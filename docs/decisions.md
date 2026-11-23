@@ -52772,3 +52772,12 @@ Still running with unique work: `fieldssp` (376/547), `ghyp2` (1344/2570), `lava
 **Two process errors this round, both self-inflicted and both cheap to avoid.** First, the queue edit broke the JSON because the inserted sentence contained a double quote (`"too slow to run"`) inside a JSON string; the parse failure was immediate and the file was restored from git. Rule: a sentence inserted into `docs/work-queue.json` never carries a `"`. Second, this session has now stopped three runs at a boundary to avoid duplicated goldens - the assignment table exists precisely because that decision was being made from memory.
 
 The evidence in L370 quotes the numbers and the runner; nothing was inferred from a progress percentage.
+## D7839 — A large golden is sharded across processes, not queued end to end
+
+`rugarch` is the worst remaining golden: 493 cases at about 40-80 s each, roughly **eleven hours** in one run. Queueing it behind `mgcv_reml2` meant the last two goldens would finish in sequence for no reason, so the big one is sharded instead: four runs over disjoint case ranges (`--from/--to` 0-124, 124-248, 248-372, 372-493), each with chunk 2 and its own chunk log (`sweep_r1..r4.tsv`), plus `mgcv_reml2` in a fifth run. Each shard's log is separate, so the resume check cannot confuse one shard's passed cases with another's.
+
+That turns eleven hours of wall clock into roughly two, at the cost of four extra processes - which the machine has (16 cores, and the earlier sweeps never pushed load above a few percent). The same trick applies to `ghyp2` if it becomes the pole.
+
+First shard results are all exit 0 (`rugarch` [124..126) 107 s, [248..250) 80 s and [250..252) 81 s), which also confirms the two-case chunk is the right size for this golden: four cases would approach 400 s and a bad cluster could still reach the timeout.
+
+The lesson is the one the earlier chunks taught in a different form: **per-case cost decides the shape of the run**, and once a golden is sliceable, "how many processes" is a scheduling question rather than a fixture problem.
