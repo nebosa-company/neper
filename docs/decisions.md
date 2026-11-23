@@ -52763,3 +52763,12 @@ Progress at the time of writing: `ghypfit` 2176/2289 (95 %), `fieldssp` 324/547 
 Completion now stands at **eight of fifteen** on x64-windows: `ghypcdf` (300), `ghyphess` (420), `ghyphess2` (448), `ghypfit` (2289 in two runs), `ghypnfit2` (30), `phangorn` (1791), `emmeanscontr` (16365), `ordinal3` (183).
 
 Still running with unique work: `fieldssp` (376/547), `ghyp2` (1344/2570), `lavaan_cfa` (400/974), `mirt` (24/112), `ghypnfit` (8/30, chunks of ~500 s for two cases). `mgcv_reml2` and `rugarch` are queued behind `mirt` in the fifth run; runs E and F must be stopped when they reach that queue, or they will duplicate it - the assignment table in D7836 is the reference.
+## D7838 — fieldssp completes (547 cases, 6049 s): nine of fifteen, and two process errors worth recording
+
+`fieldssp` finished: **547 cases, every chunk exit 0, 6049 s** at about 21.7 s per case - the golden whose per-case cost had defined the whole slow-fixture problem (D7822). It is now verified on both hosts rather than "too slow to run", and the run that was continuing into `rugarch` (a duplicate of the fifth run's queue) was stopped at the boundary, per the assignment table in D7836.
+
+**Completion: nine of fifteen** - `ghypcdf` (300), `ghyphess` (420), `ghyphess2` (448), `ghypfit` (2289), `ghypnfit2` (30), `phangorn` (1791), `emmeanscontr` (16365), `ordinal3` (183), `fieldssp` (547). Still running: `ghyp2` (1376/2570), `lavaan_cfa` (576/974), `mirt` (38/112), `ghypnfit` (10/30); `mgcv_reml2` and `rugarch` queued behind `mirt`.
+
+**Two process errors this round, both self-inflicted and both cheap to avoid.** First, the queue edit broke the JSON because the inserted sentence contained a double quote (`"too slow to run"`) inside a JSON string; the parse failure was immediate and the file was restored from git. Rule: a sentence inserted into `docs/work-queue.json` never carries a `"`. Second, this session has now stopped three runs at a boundary to avoid duplicated goldens - the assignment table exists precisely because that decision was being made from memory.
+
+The evidence in L370 quotes the numbers and the runner; nothing was inferred from a progress percentage.

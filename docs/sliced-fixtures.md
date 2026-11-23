@@ -28,7 +28,7 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `emmeanscontr` | 16365 | **16365** | 3241 s | whole golden, ~0.2 s per case |
 | `ordinal3` | 183 | **183** | 1102 s | whole golden |
 | `ghypfit` | 2289 | **2289** | 5797 s | whole golden, in two runs (544 then 1745) |
-| `fieldssp` | 547 | 324 | - | 59 %, ~25 s per case |
+| `fieldssp` | 547 | **547** | 6049 s | whole golden, ~21.7 s per case |
 | `ghyp2` | 2570 | 1316 | - | 51 %; the expensive block 1300-1650 is done |
 | `ghypnfit` | 30 | 6 | - | 20 %, ~121 s per case |
 | `lavaan_cfa` | 974 | 96 | - | 10 % |
