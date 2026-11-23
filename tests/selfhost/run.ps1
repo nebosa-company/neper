@@ -14,6 +14,11 @@ if ($LASTEXITCODE -ne 0) { throw 'the golden refresh mode failed its own check' 
 # This script and run.sh are one suite on two shells (D5191): parse, unassigned variables, fixtures one has and the other lacks.
 & python (Join-Path $repo 'scripts\check_suite_parity.py')
 if ($LASTEXITCODE -ne 0) { throw 'run.sh and run.ps1 are out of step' }
+# The R-oracle goldens are serialized evidence, and two thirds of them can no longer be regenerated on
+# this machine (D7833), so their shape and provenance are checked here rather than on the day someone
+# needs one: a golden whose tolerance accepts any answer is a case that cannot fail (D7832).
+& python (Join-Path $repo 'scripts\check_oracle_goldens.py')
+if ($LASTEXITCODE -ne 0) { throw 'an R-oracle golden is malformed' }
 & (Join-Path $repo 'scripts\build-bootstrap.ps1') | Out-Null
 New-Item -ItemType Directory -Force -Path $testBuild | Out-Null
 

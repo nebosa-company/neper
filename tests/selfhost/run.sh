@@ -39,6 +39,10 @@ gpu_run() {
 sh "$repo/tests/selfhost/refresh-goldens-test.sh"
 # This script and run.ps1 are one suite on two shells (D5191): parse, unassigned variables, fixtures one has and the other lacks.
 python3 "$repo/scripts/check_suite_parity.py"
+# The R-oracle goldens are serialized evidence, and two thirds of them can no longer be regenerated on
+# this machine (D7833), so their shape and provenance are checked here rather than on the day someone
+# needs one: a golden whose tolerance accepts any answer is a case that cannot fail (D7832).
+python3 "$repo/scripts/check_oracle_goldens.py"
 
 # A rejection test asserts only that the compiler failed, and a path that does not
 # exist fails too -- so a fixture whose path is wrong passes for the wrong reason.

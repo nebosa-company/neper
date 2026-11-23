@@ -18,7 +18,7 @@ Rscript -e 'install.packages(c("GeneralizedHyperbolic", "DistributionUtils"), li
 R_ORACLE_LIB=D:/tools/R/library Rscript scripts/r_oracle/generate.R <group>
 
 # 4. validate the result without R, then run the fixture
-python scripts/check-goldens.py <group>
+python scripts/check_oracle_goldens.py <group>
 scripts/check-fixture.sh oracle_<group>
 ```
 
@@ -36,7 +36,7 @@ assigns with `<-` and never `<<-`; `case(fn, args, want, rel, abs, input)` is th
   ucrt)` for 33. A regeneration necessarily mixes versions unless the older one is reinstalled -
   record which version produced a golden rather than assuming.
 
-`python scripts/check-goldens.py` recomputes the provenance half of this (it fails a golden whose
+`python scripts/check_oracle_goldens.py` recomputes the provenance half of this (it fails a golden whose
 `meta` lacks the R version or the package versions).
 
 ## Rules for touching a golden
