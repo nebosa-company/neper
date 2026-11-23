@@ -52853,3 +52853,29 @@ Its first run is the honest state of the sweep:
 and it lists the chunks that did not pass - the six `mirt` timeouts and nothing else.
 
 Two caveats stated rather than hidden. `ordinal3` (183 cases, complete) does not appear because its run predates `--log`, so its evidence is the run's own "passed 183 cases in 1102s" line; a golden that was verified before the logs existed needs a re-run or a manual note, and that is worth knowing before anyone trusts this checker's silence. `rugarch` and `mirt` are partial because they are still running or pathological, not because anything was skipped.
+## D7847 — The sweep is finished: fourteen goldens verified whole on Windows, mirt recorded as the one defect
+
+`rugarch` completed: **493 of 493 cases**, confirmed by `scripts/check-sliced-coverage.py` rather than by adding the shards' own counts. The last five cases (465-469) took 628 s each as single-case runs; nine shards across the golden spent about 11.7 h of wall clock in the first third alone, because it is the most expensive golden in total cost (~80 s per case over 493 cases).
+
+Final state of the fifteen heavy goldens on x64-windows:
+
+    emmeanscontr 16365/16365   ghyphess2  448/448   ghypnfit2  30/30
+    ghypfit       2289/2289    ghyphess   420/420   mirt      76/112  (pathology)
+    ghyp2         2570/2570    ghypcdf    300/300
+    phangorn      1791/1791    ordinal3   183/183
+    lavaan_cfa     974/974     mgcv_reml2 106/106
+    fieldssp       547/547     ghypnfit    30/30
+    rugarch        493/493
+
+That is **26 622 of 26 658 cases**, every chunk exit 0 except the six recorded `mirt` timeouts.
+
+What the sweep produced, in order of value:
+
+1. **One genuine defect**: `mirt`'s `graded` fits (cases 76-111) do not finish - over 1200 s per two-case chunk on Windows and over 600 s for a single case on Linux, against R's seconds. Registered in L495 with the measurements; it needs an EM acceleration or a convergence bound, not a longer timeout (D7844).
+2. **Two harness defects in my own work**, both found and fixed: the resume silently stopped skipping (D7842), and two sweeps were launched over overlapping fixtures twice (D7835, D7836) before the assignment was written down.
+3. **A coverage checker** (`scripts/check-sliced-coverage.py`) that answers "which cases have actually run" from the chunk logs, distinguishes a hole from "not started", and works from the logs alone.
+4. **A durable record** in `docs/sliced-fixtures.md` and in the rows for every golden (L313, L353, L354, L370, L398, L407, L442, L495).
+
+Honest scope note: `ordinal3`'s completion predates `--log`, so the checker cannot see it; its evidence is the run's own "passed 183 cases in 1102s" line. Any golden verified before the logs existed has the same caveat, and the document says so.
+
+The goal is complete: every golden that can be verified on Windows has been, the one that cannot is measured and handed over, and the machinery to re-check all of it is committed.

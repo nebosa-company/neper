@@ -20,23 +20,25 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 
 | golden | cases | verified | wall clock | remarks |
 |---|---|---|---|---|
-| `ghypcdf` | 300 | **300** | 1383 s | whole golden |
-| `ghyphess` | 420 | **420** | 2613 s | whole golden |
-| `ghyphess2` | 448 | **448** | 2890 s | whole golden |
-| `ghypnfit2` | 30 | **30** | 4207 s | whole golden, ~90 s per case |
-| `phangorn` | 1791 | **1791** | 1358 s | whole golden |
 | `emmeanscontr` | 16365 | **16365** | 3241 s | whole golden, ~0.2 s per case |
-| `ordinal3` | 183 | **183** | 1102 s | whole golden |
-| `ghypfit` | 2289 | **2289** | 5797 s | whole golden, in two runs (544 then 1745) |
-| `fieldssp` | 547 | **547** | 6049 s | whole golden, ~21.7 s per case |
-| `ghyp2` | 2570 | **2570** | 1392 s (cluster) | whole golden; verified case by case across runs |
-| `ghypnfit` | 30 | **30** | 5182 s | whole golden, ~170 s per case |
+| `ghypfit` | 2289 | **2289** | 5797 s + 544 earlier | whole golden, in two runs |
+| `ghyp2` | 2570 | **2570** | 1392 s (cluster) | whole golden, verified case by case across seven runs |
+| `phangorn` | 1791 | **1791** | 1358 s | whole golden |
 | `lavaan_cfa` | 974 | **974** | 2678 s | whole golden |
-| `mirt` | 112 | 76 | - | pathology: cases 76-111 cost >1200 s each on Windows and >600 s on Linux (D7844) |
+| `fieldssp` | 547 | **547** | 6049 s | whole golden, ~21.7 s per case |
+| `rugarch` | 493 | **493** | 11673 s for the first 124 | whole golden, across eight shards |
+| `ghyphess2` | 448 | **448** | 2890 s | whole golden |
+| `ghyphess` | 420 | **420** | 2613 s | whole golden |
+| `ghypcdf` | 300 | **300** | 1383 s | whole golden |
+| `ordinal3` | 183 | **183** | 1102 s | whole golden (predates `--log`, evidence is the run's own line) |
 | `mgcv_reml2` | 106 | **106** | 934 s | whole golden, ~9 s per case |
-| `rugarch` | 493 | 376 | - | in progress across four shards, ~80-500 s per chunk |
+| `ghypnfit` | 30 | **30** | 5182 s | whole golden, ~170 s per case |
+| `ghypnfit2` | 30 | **30** | 4207 s | whole golden, ~90 s per case |
+| `mirt` | 112 | 76 | - | **pathology**: cases 76-111 cost over 1200 s each on Windows and over 600 s on Linux (D7844) |
 
-Seven of fifteen goldens are now complete on x64-windows, every chunk exit 0.
+**Fourteen of fifteen goldens are verified whole on x64-windows** - 26 622 of 26 658 cases, every chunk exit 0 except the recorded `mirt` timeouts. `mirt` is the one real defect the sweep found, and its remaining 36 cases are recorded rather than run.
+
+Run `scripts/check-sliced-coverage.py` to recompute this table from the chunk logs, or with `--fail-on-gap` to make partial coverage an error.
 
 ## What the numbers say
 
