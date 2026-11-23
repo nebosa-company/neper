@@ -52738,3 +52738,21 @@ In progress: `ghypfit` 2064/2289 (90 %), `ghyphess2` 384/448 (86 %), `fieldssp` 
 **One waste worth naming: two sweeps were running the same fixtures.** The second sweep's list (`ghypnfit2`, `ghypnfit`, `mirt`, `mgcv_reml2`) overlapped the third's tail (`ghypnfit2`, `ghypnfit`, `fieldssp`, `rugarch`), and after finishing `emmeanscontr` the third had *nothing left but duplicates*. It was stopped, freeing a core for the runs that still have unique work. The lesson is small but general: when splitting a list across parallel runs, the split belongs in the script, not in my head.
 
 The completed goldens are recorded in their rows (L313 for the emmeans contrasts, L407 for the `ghyp*` family) and `docs/sliced-fixtures.md` has the refreshed table. What this buys is narrow and worth stating plainly: these goldens' *correctness* was already accepted from their fixtures; what was missing was the assurance that all of their cases had actually been executed on Windows rather than hidden behind a timeout.
+## D7836 — Seven goldens complete, and the duplicate-sweep problem fixed by an explicit assignment
+
+`ghyphess2` completed (448 cases, 2890 s, every chunk exit 0), bringing the verified-whole count to **seven of fifteen**: `ghypcdf`, `ghyphess`, `ghyphess2`, `ghypnfit2`, `phangorn`, `emmeanscontr`, `ordinal3`. The queued goldens were started on the freed cores: `ghyp2` (2570), `lavaan_cfa` (974), `mirt` (112), `mgcv_reml2` (106), `rugarch` (493).
+
+**And the overlap happened again**, which discredits the way I have been splitting work. The second sweep's list still contained `ghyp2`, `lavaan_cfa`, `mgcv_reml2` and `mirt` - exactly the three new runs I had just launched - so it was stopped the moment `ghyphess2` finished (D7835 had already caught the same mistake once). Two failures of the same kind settle it: the assignment must be explicit and written down, not held in my head.
+
+The assignment now in force, which is the one `docs/sliced-fixtures.md` reflects:
+
+| run | goldens | note |
+|---|---|---|
+| D | `ghypfit` | continues from case 544, chunk 16 |
+| E | `ghypnfit` | stops after it; `mirt`/`mgcv_reml2` are I's |
+| F | `fieldssp` | stops after it; `rugarch` is I's |
+| G | `ghyp2` | |
+| H | `lavaan_cfa` | |
+| I | `mirt`, `mgcv_reml2`, `rugarch` | |
+
+Progress at the time of writing: `ghypfit` 2176/2289 (95 %), `fieldssp` 324/547 (59 %), `ghyp2` 1316/2570 (51 %, its expensive 1300-1650 block already done), `ghypnfit` 6/30, `lavaan_cfa` 96/974, `mirt` 6/112.

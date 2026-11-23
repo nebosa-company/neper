@@ -20,21 +20,23 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 
 | golden | cases | verified | wall clock | remarks |
 |---|---|---|---|---|
-| `ghypcdf` | 300 | **300** | 1383 s | whole golden; some four-case chunks take 400 s |
-| `phangorn` | 1791 | **1791** | 1358 s | whole golden; bulk is fast, a few cases take ~470 s |
-| `ordinal3` | 183 | **183** | 1102 s | whole golden, first complete run of any sliced golden |
-| `emmeanscontr` | 16365 | **16365** | 3241 s | whole golden; ~0.2 s per case in bulk |
+| `ghypcdf` | 300 | **300** | 1383 s | whole golden |
 | `ghyphess` | 420 | **420** | 2613 s | whole golden |
-| `ghypnfit2` | 30 | **30** | 4207 s | whole golden; ~90 s per case |
-| `ghypfit` | 2289 | 2064 | - | in progress, 90%, 16-case chunks of 20-140 s |
-| `ghyphess2` | 448 | 384 | - | in progress, 86% |
-| `fieldssp` | 547 | 296 | - | in progress, 54%, ~25 s per case |
-| `ghyp2` | 2570 | 0 | - | queued; cases 1300-1650 are the expensive block (~48 s each) |
-| `lavaan_cfa` | 974 | 0 | - | queued |
+| `ghyphess2` | 448 | **448** | 2890 s | whole golden |
+| `ghypnfit2` | 30 | **30** | 4207 s | whole golden, ~90 s per case |
+| `phangorn` | 1791 | **1791** | 1358 s | whole golden |
+| `emmeanscontr` | 16365 | **16365** | 3241 s | whole golden, ~0.2 s per case |
+| `ordinal3` | 183 | **183** | 1102 s | whole golden |
+| `ghypfit` | 2289 | 2176 | - | 95 %, 16-case chunks of 20-140 s |
+| `fieldssp` | 547 | 324 | - | 59 %, ~25 s per case |
+| `ghyp2` | 2570 | 1316 | - | 51 %; the expensive block 1300-1650 is done |
+| `ghypnfit` | 30 | 6 | - | 20 %, ~121 s per case |
+| `lavaan_cfa` | 974 | 96 | - | 10 % |
+| `mirt` | 112 | 6 | - | 5 %, ~40 s per case |
 | `mgcv_reml2` | 106 | 0 | - | queued, ~19 s per case |
-| `mirt` | 112 | 0 | - | queued, ~40 s per case |
-| `ghypnfit` | 30 | 0 | - | queued, ~121 s per case |
 | `rugarch` | 493 | 0 | - | queued, ~80 s per case |
+
+Seven of fifteen goldens are now complete on x64-windows, every chunk exit 0.
 
 ## What the numbers say
 
