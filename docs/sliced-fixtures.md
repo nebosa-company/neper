@@ -31,7 +31,7 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `fieldssp` | 547 | **547** | 6049 s | whole golden, ~21.7 s per case |
 | `ghyp2` | 2570 | 1316 | - | 51 %; the expensive block 1300-1650 is done |
 | `ghypnfit` | 30 | 6 | - | 20 %, ~121 s per case |
-| `lavaan_cfa` | 974 | 96 | - | 10 % |
+| `lavaan_cfa` | 974 | **974** | 2678 s | whole golden |
 | `mirt` | 112 | 6 | - | 5 %, ~40 s per case |
 | `mgcv_reml2` | 106 | 0 | - | queued, ~19 s per case |
 | `rugarch` | 493 | 0 | - | queued, ~80 s per case |

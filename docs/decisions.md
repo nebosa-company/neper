@@ -52781,3 +52781,12 @@ That turns eleven hours of wall clock into roughly two, at the cost of four extr
 First shard results are all exit 0 (`rugarch` [124..126) 107 s, [248..250) 80 s and [250..252) 81 s), which also confirms the two-case chunk is the right size for this golden: four cases would approach 400 s and a bad cluster could still reach the timeout.
 
 The lesson is the one the earlier chunks taught in a different form: **per-case cost decides the shape of the run**, and once a golden is sliceable, "how many processes" is a scheduling question rather than a fixture problem.
+## D7840 — lavaan_cfa completes (974 cases): ten of fifteen
+
+`lavaan_cfa` finished - **974 cases, every chunk exit 0, 2678 s**, four-case chunks of about 20-28 s. It is the one sliced fixture owned by another session (sliced at the user's instruction, D7824, and otherwise untouched); its row (L354) now records the run with the numbers.
+
+Completion is **ten of fifteen**: `emmeanscontr` (16365), `ghypfit` (2289), `phangorn` (1791), `lavaan_cfa` (974), `fieldssp` (547), `ghyphess2` (448), `ghyphess` (420), `ghypcdf` (300), `ordinal3` (183), `ghypnfit2` (30).
+
+Still running: `ghyp2` (1748/2570, cheap chunks now), `mirt` (50/112), `mgcv_reml2` (62/106), `ghypnfit` (20/30 at ~150-250 s per case), and `rugarch` across four shards (376/493, 136/248, 260/372, 6/124 respectively). No shard has failed a chunk.
+
+That leaves four goldens with no completion yet, and all four have live evidence of progress rather than a stall: the slowest per-case is `ghypnfit` at roughly 250 s, the largest remaining is `ghyp2`.
