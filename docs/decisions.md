@@ -52836,3 +52836,20 @@ Worth stating plainly: this is what the sweep was for. Seven other goldens looke
 Coverage at the time of writing is 388 of 493 cases, measured by walking the chunk logs case by case rather than by adding the runs' totals - the same check that caught nothing for `ghyp2` but is the only one that would catch a gap.
 
 Two observations worth keeping. First, `rugarch` is the most expensive golden of the fifteen even though its per-case cost (~80 s average) is below `ghypnfit`'s, simply because it has 493 cases; per-case cost and total cost are different questions and the chunking has to answer the second. Second, the shard that took three hours was the *cheap* end of the range - the 372-493 shard's chunks run 450-520 s - which is another argument for measuring before splitting, now established three times in this goal (D7839, D7841, D7845).
+## D7846 — Coverage is now a checked report, not a sum of "passed N cases" lines
+
+`scripts/check-sliced-coverage.py` walks every chunk log, unions the case indexes each status-0 line covers, and prints per golden: cases, verified, complete/partial. `--fail-on-gap` exits 1 when a golden has partial coverage; by default a partial sweep is fine, because "not started" and "a hole" are different things and only the second is a defect.
+
+Its first run is the honest state of the sweep:
+
+    emmeanscontr 16365/16365 complete      lavaan_cfa    974/974 complete
+    fieldssp       547/547   complete      mgcv_reml2    106/106 complete
+    ghyp2         2570/2570  complete      phangorn     1791/1791 complete
+    ghypcdf        300/300   complete      ghypnfit       30/30 complete
+    ghypfit       2289/2289  complete      ghypnfit2      30/30 complete
+    ghyphess       420/420   complete      mirt          76/112 PARTIAL
+    ghyphess2      448/448   complete      rugarch      404/493 PARTIAL
+
+and it lists the chunks that did not pass - the six `mirt` timeouts and nothing else.
+
+Two caveats stated rather than hidden. `ordinal3` (183 cases, complete) does not appear because its run predates `--log`, so its evidence is the run's own "passed 183 cases in 1102s" line; a golden that was verified before the logs existed needs a re-run or a manual note, and that is worth knowing before anyone trusts this checker's silence. `rugarch` and `mirt` are partial because they are still running or pathological, not because anything was skipped.
