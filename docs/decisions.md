@@ -52691,3 +52691,14 @@ Coverage when written (x64-windows): **three goldens complete** - `ghypcdf` 300/
 One honest caveat is written into the document: the totals are a snapshot, the queued work is roughly ten hours of single-core CPU, and the label "verified" means *these cases ran with exit 0 through this runner*, not that the golden is guaranteed green when the rest completes.
 
 This is the artifact I would want if I picked the work up cold: which goldens are already proven on Windows, which are mid-flight, how much compute the remainder needs, and the command to resume.
+## D7832 — A golden checker found 162 cases that could never fail, and none of them measured anything
+
+`scripts/check-goldens.py` now validates every committed golden without needing R: it parses with duplicate-key rejection, requires `group`/`meta`/`cases`, requires `meta` to name the R version and package versions (provenance, D7831), requires each case to carry `fn`, an `args` list, and either a numeric `want`, a non-finite spelling (`"NA"`, `"NaN"`, `"Inf"`, `"-Inf"`) or `text`, requires tolerances to be non-negative, and *rejects a relative tolerance of 1 or more* - a window that accepts any answer. It also warns when the case count does not match the raw text, so a golden silently collapsed onto one line is noticed.
+
+Run over all 872 goldens and 1 356 691 cases it reports **0 errors, 0 warnings** - after fixing the one real defect it found.
+
+**The defect: `gslhyp` had 162 cases with `rel = 1`, i.e. a 100% window that passes whatever we answer.** The generator derived the tolerance from R's own error estimate (`rel = min(1, max(1e-9, 10*err/|val|))`), so when that estimate exceeded 10% of the value the clamp produced a case that could not fail. Those cases were not testing our hyperbolic functions at all; they were testing that we return a finite number. All 162 were removed and `oracle_gslhyp` still passes (7892 cases).
+
+The generator is fixed too: the loose set now *skips* a value case whose derived window would be 10% or worse, keeping the error-estimate case that is still meaningful. The comment in the group script records why, so a regeneration does not reintroduce them.
+
+The honest framing matters: the number of cases went **down** (8054 to 7892) and the amount proven went **up**. A golden that cannot fail is worse than no case, because the score counts it.

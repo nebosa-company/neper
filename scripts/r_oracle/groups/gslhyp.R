@@ -73,7 +73,11 @@ for (i in 1:400) {
 for (k in seq_along(loose)) {
   if (k > 400) break
   l <- loose[[k]]; r <- l[[3]]
-  cases[[length(cases) + 1]] <- case("h", c(l[[1]], 0, l[[2]]), r$val, rel = min(1, max(1e-9, 10 * r$err / abs(r$val))), abs = 1e-300)
+  # A value that R's own error puts at 10% or worse cannot judge our arithmetic: the derived window
+  # would be a case that passes whatever we answer (162 such cases had rel = 1, D7832). Keep the
+  # error-estimate case, skip an unfalsifiable value case.
+  vrel <- max(1e-9, 10 * r$err / abs(r$val))
+  if (vrel < 0.1) cases[[length(cases) + 1]] <- case("h", c(l[[1]], 0, l[[2]]), r$val, rel = vrel, abs = 1e-300)
   cases[[length(cases) + 1]] <- case("h", c(l[[1]], 1, l[[2]]), r$err, rel = if (l[[1]] == 1 && abs(l[[2]][3]) > 50) 0.5 else 1e-8, abs = 1e-300)
 }
 emit("gslhyp", "gsl", list(cases))
