@@ -52671,3 +52671,14 @@ Neither had ever run to completion on x64-windows: both were `>700 s` timeouts i
 Both rows now say so in their evidence (L442 for phangorn, L407 for the `ghyp*` family), with the numbers and the runner named. Writing this also caught a claim I had drafted too early - the L407 text initially said `ghyphess` had completed too, when the sweep was only at case 56 of 420; corrected before committing, and the correction is why the evidence now reads "still being walked the same way" for the rest.
 
 The remaining twelve goldens continue in the three sweeps. Chunk counts when this was written: 112 for the `ghypfit` sweep, 89 for the second, 819 for the third.
+## D7830 — Resume must not skip unverified cases, and five sweeps now use the free cores
+
+Two corrections to the runner, both found by pushing it harder.
+
+**A resume could skip a case it had never run.** The `--log` check tested only the chunk's *first* index, so changing `--chunk` between runs could skip a whole 16-case chunk when only its first 4-case chunk had been recorded. It now requires **every** case in the chunk to be covered by a passed chunk (`all((name, str(at)) in passed for at in range(start, start + count))`). This matters precisely because the log is meant to make a multi-hour sweep restartable: a resume that quietly drops coverage is worse than no resume at all.
+
+**Chunk size is per-run, so the big sweeps were restructured around the measured costs.** `ghypfit` (2289 cases, ~6-20 s/case in bulk but with 20-80 s spikes) was the long pole at chunk 4; restarted at **chunk 16 from case 544**, it walked cases 672-720 in two minutes - far faster than the ~25 s per four cases it was doing before. The trailing goldens were split out so they do not queue behind `emmeanscontr`'s 16 365 cases: `fieldssp` and `rugarch` in their own run, `ghypnfit2`/`ghypnfit`/`mirt`/`mgcv_reml2` in another at chunk 2 (their per-case costs are 90-121 s, so 2-4 cases per chunk is the honest size).
+
+Five runs are now concurrent on 16 cores with a load that was 6 % - each with its own pids in the executable names (D7826) and its own chunk log, so the parallelism costs nothing in correctness and roughly divides the wall clock.
+
+Early results from the new runs, all chunks exit 0: `fieldssp` [0..4) in 115 s, `ghypnfit2` [0..2) in 253 s, `ghypfit` [544..720) in two minutes.

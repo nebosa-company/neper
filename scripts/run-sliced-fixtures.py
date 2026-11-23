@@ -126,7 +126,9 @@ def main():
         began = time.time()
         while start < total:
             count = min(args.chunk, total - start)
-            if log_handle is not None and (name, str(start)) in passed:
+            # a chunk is only skippable when every case in it was covered by a passed chunk, so a
+            # resume after a chunk-size change cannot silently skip unverified cases
+            if log_handle is not None and all((name, str(at)) in passed for at in range(start, start + count)):
                 start += count
                 continue
             started = time.time()
