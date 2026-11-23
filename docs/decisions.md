@@ -52799,3 +52799,16 @@ That leaves four goldens with no completion yet, and all four have live evidence
 The shard was killed after ten minutes of that first chunk (nothing was lost - no chunk had completed) and the region was split into four runs of about 68 cases each at chunk 2: three of them finished in a second, and the one covering 1748-1816 is the only real work left in the golden. Chunk 2 is the right size there for the same reason as `rugarch`: at 150 s per case a four-case chunk reaches 600 s and an unlucky cluster could hit the 1200 s timeout.
 
 This is the second time a shard boundary was drawn from an assumption rather than a measurement (D7839 drew it from the average). The fix in both cases was the same: measure a chunk, then place the boundary.
+## D7842 — ghypnfit completes, and restarting mirt exposed that the resume had stopped working
+
+**`ghypnfit` finished: 30 cases, every chunk exit 0, 5182 s** at about 170 s per case - the slowest of the `ghyp*` family per case - recorded in L407. That is twelve goldens complete of fifteen, and the run that would have continued into `mirt`/`mgcv_reml2` was stopped at that boundary.
+
+**Restarting `mirt` from its chunk log then exposed a regression in the resume logic.** The restarted run re-ran chunk [0..2), which the log already recorded as passed. The cause is the fix from D7830: it required *every* case in a chunk to be covered, but it looked those cases up as `(name, str(at))` against a set whose keys were **chunk start indexes only** - so index 1 of a two-case chunk could never be present, and `all(...)` was always false. In other words D7830 replaced "skip when the chunk start passed" (correct but unsafe across chunk-size changes) with "never skip at all", and the only test that had exercised the resume predated that change.
+
+The fix is to expand each logged chunk into the individual case indexes it covers (`first..first+count`) and require every index of the chunk to be present. Verified with a chunk-size change this time, which is the case the old logic broke on:
+
+    first run, chunk 2 over [0..4)          -> two chunks logged
+    resume, chunk 2                          -> "passed 4 cases in 0s", nothing re-run
+    resume, chunk 4 over the same range      -> "passed 4 cases in 0s", nothing re-run
+
+The lesson is the one that keeps recurring in this session: a safety fix without a test that exercises the failure it prevents is indistinguishable from a break. The earlier "verified" resume was true of the code at the time and became false two commits later.

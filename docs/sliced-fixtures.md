@@ -30,9 +30,9 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `ghypfit` | 2289 | **2289** | 5797 s | whole golden, in two runs (544 then 1745) |
 | `fieldssp` | 547 | **547** | 6049 s | whole golden, ~21.7 s per case |
 | `ghyp2` | 2570 | 2502 | - | 97 %; only 1748-1816 is left, the expensive cluster (~150 s per case) |
-| `ghypnfit` | 30 | 6 | - | 20 %, ~121 s per case |
+| `ghypnfit` | 30 | **30** | 5182 s | whole golden, ~170 s per case |
 | `lavaan_cfa` | 974 | **974** | 2678 s | whole golden |
-| `mirt` | 112 | 6 | - | 5 %, ~40 s per case |
+| `mirt` | 112 | 74 | - | in progress, ~40 s per case early, then cheap |
 | `mgcv_reml2` | 106 | **106** | 934 s | whole golden, ~9 s per case |
 | `rugarch` | 493 | 0 | - | queued, ~80 s per case |
 

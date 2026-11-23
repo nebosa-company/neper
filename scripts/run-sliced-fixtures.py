@@ -86,7 +86,10 @@ def main():
     env.setdefault("TMP", env["TEMP"])
 
     # A sweep over every golden is hours of compute, so a --log makes it resumable: each finished
-    # chunk is one TSV line, and a line with status 0 means that chunk is not run again.
+    # chunk is one TSV line. The line records the chunk's first case and its count, so the passed set
+    # holds individual case indexes - a chunk is skippable only when every one of its cases passed,
+    # which also makes a chunk-size change between runs safe (D7842: checking only the chunk's first
+    # index, or only the indexes that appear as chunk starts, silently re-ran or skipped work).
     passed = set()
     log_handle = None
     if args.log:
@@ -95,7 +98,10 @@ def main():
                 for line in handle:
                     parts = line.rstrip("\n").split("\t")
                     if len(parts) >= 4 and parts[3] == "0":
-                        passed.add((parts[0], parts[1]))
+                        first = int(parts[1])
+                        count = int(parts[2])
+                        for index in range(first, first + count):
+                            passed.add((parts[0], index))
         log_handle = open(args.log, "a", encoding="utf-8")
 
     failures = []
@@ -128,7 +134,7 @@ def main():
             count = min(args.chunk, total - start)
             # a chunk is only skippable when every case in it was covered by a passed chunk, so a
             # resume after a chunk-size change cannot silently skip unverified cases
-            if log_handle is not None and all((name, str(at)) in passed for at in range(start, start + count)):
+            if log_handle is not None and all((name, at) in passed for at in range(start, start + count)):
                 start += count
                 continue
             started = time.time()
