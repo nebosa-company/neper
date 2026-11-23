@@ -52756,3 +52756,10 @@ The assignment now in force, which is the one `docs/sliced-fixtures.md` reflects
 | I | `mirt`, `mgcv_reml2`, `rugarch` | |
 
 Progress at the time of writing: `ghypfit` 2176/2289 (95 %), `fieldssp` 324/547 (59 %), `ghyp2` 1316/2570 (51 %, its expensive 1300-1650 block already done), `ghypnfit` 6/30, `lavaan_cfa` 96/974, `mirt` 6/112.
+## D7837 — Eight goldens complete: ghypfit finishes across two runs, and the arithmetic is checked
+
+`ghypfit` completed - the runner's closing line says "passed 1745 cases in 5797 s", and the reason it is 1745 rather than 2289 is that this run started at case 544 (`--from 544`, after the chunk-size change in D7830). The earlier run covered cases 0-544, so **544 + 1745 = 2289, the whole golden**, and both runs' chunk logs are on disk. That arithmetic is worth stating explicitly because a partial count that looks like a whole one is exactly the kind of evidence error this goal is meant to avoid: the number 1745 alone would have been a false claim of full coverage.
+
+Completion now stands at **eight of fifteen** on x64-windows: `ghypcdf` (300), `ghyphess` (420), `ghyphess2` (448), `ghypfit` (2289 in two runs), `ghypnfit2` (30), `phangorn` (1791), `emmeanscontr` (16365), `ordinal3` (183).
+
+Still running with unique work: `fieldssp` (376/547), `ghyp2` (1344/2570), `lavaan_cfa` (400/974), `mirt` (24/112), `ghypnfit` (8/30, chunks of ~500 s for two cases). `mgcv_reml2` and `rugarch` are queued behind `mirt` in the fifth run; runs E and F must be stopped when they reach that queue, or they will duplicate it - the assignment table in D7836 is the reference.
