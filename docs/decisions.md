@@ -52829,3 +52829,10 @@ So this is not a Windows problem, not a hang, and not the harness. It is **the g
 The sweep therefore covers **mirt 0-76 (verified, every chunk exit 0)** and stops there; the remaining 36 cases are recorded in L495 as the thing to fix - the fit needs acceleration, or a convergence bound, before its golden can be verified. That is a real finding to hand over rather than a gap to hide.
 
 Worth stating plainly: this is what the sweep was for. Seven other goldens looked "too slow" and turned out to be merely expensive (D7839, D7841, D7843); `mirt` is the one where the cost is a defect.
+## D7845 — rugarch's first shard completes, and its long tail is sharded again
+
+`rugarch` shard 0-124 finished: **124 cases, every chunk exit 0, 11673 s** (about three hours at 80-500 s per two-case chunk). That is a third of the golden verified. The remaining shards are at 226/248, 358/372 and 424/493, and the last one alone would have needed roughly five more hours, so its tail is split into three (424-447, 447-470, 470-493) with the same chunk-2 shape.
+
+Coverage at the time of writing is 388 of 493 cases, measured by walking the chunk logs case by case rather than by adding the runs' totals - the same check that caught nothing for `ghyp2` but is the only one that would catch a gap.
+
+Two observations worth keeping. First, `rugarch` is the most expensive golden of the fifteen even though its per-case cost (~80 s average) is below `ghypnfit`'s, simply because it has 493 cases; per-case cost and total cost are different questions and the chunking has to answer the second. Second, the shard that took three hours was the *cheap* end of the range - the 372-493 shard's chunks run 450-520 s - which is another argument for measuring before splitting, now established three times in this goal (D7839, D7841, D7845).
