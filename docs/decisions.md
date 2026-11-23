@@ -52790,3 +52790,12 @@ Completion is **ten of fifteen**: `emmeanscontr` (16365), `ghypfit` (2289), `pha
 Still running: `ghyp2` (1748/2570, cheap chunks now), `mirt` (50/112), `mgcv_reml2` (62/106), `ghypnfit` (20/30 at ~150-250 s per case), and `rugarch` across four shards (376/493, 136/248, 260/372, 6/124 respectively). No shard has failed a chunk.
 
 That leaves four goldens with no completion yet, and all four have live evidence of progress rather than a stall: the slowest per-case is `ghypnfit` at roughly 250 s, the largest remaining is `ghyp2`.
+## D7841 — mgcv_reml2 completes, and ghyp2's expensive cluster is much smaller than the shard assumed
+
+**`mgcv_reml2` finished: 106 cases, every chunk exit 0, 934 s** (two-case chunks of about 9 s per case), recorded in L353. That is eleven goldens complete of fifteen.
+
+**`ghyp2` needed a second round of sharding, and the measurement is the interesting part.** Its first run had reached case 1748 with four-case chunks of about 13 s. Sharding the rest (1748-2570) into three runs at chunk 4 then produced: shards covering 2022-2296 and 2296-2570 **passed 274 cases each in about one second** - those cases are essentially free - while the shard covering 1748-2022 sat on its first four cases for **over 600 s**. So the expensive cluster is not "1300-1650" and not most of 1748-2570: it is concentrated at the start of the 1748 region, at roughly **150 s per case**, and everything from 1816 onward is trivial.
+
+The shard was killed after ten minutes of that first chunk (nothing was lost - no chunk had completed) and the region was split into four runs of about 68 cases each at chunk 2: three of them finished in a second, and the one covering 1748-1816 is the only real work left in the golden. Chunk 2 is the right size there for the same reason as `rugarch`: at 150 s per case a four-case chunk reaches 600 s and an unlucky cluster could hit the 1200 s timeout.
+
+This is the second time a shard boundary was drawn from an assumption rather than a measurement (D7839 drew it from the average). The fix in both cases was the same: measure a chunk, then place the boundary.
