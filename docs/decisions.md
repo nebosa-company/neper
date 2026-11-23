@@ -52817,3 +52817,15 @@ The lesson is the one that keeps recurring in this session: a safety fix without
 `ghyp2` is done: the sub-sharded 1748-1816 cluster finished ("passed 68 cases in 1392 s"), and the chunk logs across every run were then walked **case by case** to confirm the coverage is complete - 2570 of 2570 with **no gap** - rather than assumed from the sum of each run's "passed N cases" line. That distinction matters here because the golden was verified across five runs (0-1748, then 1748-1816, 1816-1884, 1884-1952, 1952-2022, 2022-2296, 2296-2570); adding the counts would have looked right even if a range had been skipped twice.
 
 Thirteen goldens are now complete of fifteen; `mirt` and `rugarch` remain. `mirt` is the interesting one: resuming it with the fixed script skipped the 76 cases already logged (a saving of about an hour of re-running) and immediately hit a slow region - the first two-case chunk past case 76 has taken minutes, where the chunks before it took 1.7 s. That is the same shape as `ghyp2`'s cluster: the expensive cases are a contiguous island inside an otherwise cheap golden, and only the per-chunk log shows it.
+## D7844 — mirt's graded cases are a scaling defect on both hosts, measured, and the sweep stops at case 76
+
+`mirt` exposed the first genuine defect of the sweep that is neither a tolerance edge nor a killed process. Its cases 76-111 are all `graded` fits (n = 419, 4 items, 3 categories), and they do not finish:
+
+- x64-windows: every two-case chunk from 76 to 88 recorded **TIMEOUT at 1200 s**; the two saved individually at chunk 1 also timed out at **1800 s**.
+- x64-linux: case 76 alone was killed at **600 s**, case 78 at **606 s**.
+
+So this is not a Windows problem, not a hang, and not the harness. It is **the graded EM fit scaling badly**: R answers the same cases in seconds, and our implementation is slower than any budget by two orders of magnitude. Thirty-six such cases cannot be run, and running them at a larger timeout would spend hours to prove nothing.
+
+The sweep therefore covers **mirt 0-76 (verified, every chunk exit 0)** and stops there; the remaining 36 cases are recorded in L495 as the thing to fix - the fit needs acceleration, or a convergence bound, before its golden can be verified. That is a real finding to hand over rather than a gap to hide.
+
+Worth stating plainly: this is what the sweep was for. Seven other goldens looked "too slow" and turned out to be merely expensive (D7839, D7841, D7843); `mirt` is the one where the cost is a defect.

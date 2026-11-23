@@ -32,9 +32,9 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `ghyp2` | 2570 | **2570** | 1392 s (cluster) | whole golden; verified case by case across runs |
 | `ghypnfit` | 30 | **30** | 5182 s | whole golden, ~170 s per case |
 | `lavaan_cfa` | 974 | **974** | 2678 s | whole golden |
-| `mirt` | 112 | 76 | - | in progress; cases past 76 are slow (~5 min per two) |
+| `mirt` | 112 | 76 | - | pathology: cases 76-111 cost >1200 s each on Windows and >600 s on Linux (D7844) |
 | `mgcv_reml2` | 106 | **106** | 934 s | whole golden, ~9 s per case |
-| `rugarch` | 493 | 0 | - | queued, ~80 s per case |
+| `rugarch` | 493 | 376 | - | in progress across four shards, ~80-500 s per chunk |
 
 Seven of fifteen goldens are now complete on x64-windows, every chunk exit 0.
 
