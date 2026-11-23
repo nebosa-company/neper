@@ -52812,3 +52812,8 @@ The fix is to expand each logged chunk into the individual case indexes it cover
     resume, chunk 4 over the same range      -> "passed 4 cases in 0s", nothing re-run
 
 The lesson is the one that keeps recurring in this session: a safety fix without a test that exercises the failure it prevents is indistinguishable from a break. The earlier "verified" resume was true of the code at the time and became false two commits later.
+## D7843 — ghyp2 verified for all 2570 cases, checked case by case rather than by summing runs
+
+`ghyp2` is done: the sub-sharded 1748-1816 cluster finished ("passed 68 cases in 1392 s"), and the chunk logs across every run were then walked **case by case** to confirm the coverage is complete - 2570 of 2570 with **no gap** - rather than assumed from the sum of each run's "passed N cases" line. That distinction matters here because the golden was verified across five runs (0-1748, then 1748-1816, 1816-1884, 1884-1952, 1952-2022, 2022-2296, 2296-2570); adding the counts would have looked right even if a range had been skipped twice.
+
+Thirteen goldens are now complete of fifteen; `mirt` and `rugarch` remain. `mirt` is the interesting one: resuming it with the fixed script skipped the 76 cases already logged (a saving of about an hour of re-running) and immediately hit a slow region - the first two-case chunk past case 76 has taken minutes, where the chunks before it took 1.7 s. That is the same shape as `ghyp2`'s cluster: the expensive cases are a contiguous island inside an otherwise cheap golden, and only the per-chunk log shows it.
