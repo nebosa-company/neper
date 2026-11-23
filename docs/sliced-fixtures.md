@@ -23,12 +23,12 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `ghypcdf` | 300 | **300** | 1383 s | whole golden; some four-case chunks take 400 s |
 | `phangorn` | 1791 | **1791** | 1358 s | whole golden; bulk is fast, a few cases take ~470 s |
 | `ordinal3` | 183 | **183** | 1102 s | whole golden, first complete run of any sliced golden |
-| `ghypfit` | 2289 | 752 | - | in progress, 16-case chunks, 20-140 s each |
-| `ghyphess` | 420 | 224 | - | in progress |
-| `emmeanscontr` | 16365 | 5392 | - | in progress, ~0.2 s per case |
-| `ghypnfit2` | 30 | 4 | - | in progress, ~90 s per case |
-| `fieldssp` | 547 | 12 | - | in progress, ~25 s per case |
-| `ghyphess2` | 448 | 0 | - | queued |
+| `emmeanscontr` | 16365 | **16365** | 3241 s | whole golden; ~0.2 s per case in bulk |
+| `ghyphess` | 420 | **420** | 2613 s | whole golden |
+| `ghypnfit2` | 30 | **30** | 4207 s | whole golden; ~90 s per case |
+| `ghypfit` | 2289 | 2064 | - | in progress, 90%, 16-case chunks of 20-140 s |
+| `ghyphess2` | 448 | 384 | - | in progress, 86% |
+| `fieldssp` | 547 | 296 | - | in progress, 54%, ~25 s per case |
 | `ghyp2` | 2570 | 0 | - | queued; cases 1300-1650 are the expensive block (~48 s each) |
 | `lavaan_cfa` | 974 | 0 | - | queued |
 | `mgcv_reml2` | 106 | 0 | - | queued, ~19 s per case |

@@ -52720,3 +52720,21 @@ The honest headline is the ratio: **two thirds of the goldens are read-only evid
 Verified rather than assumed: `python scripts/check_oracle_goldens.py` reports **872 goldens, 1 356 691 cases, 0 errors, 0 warnings** on x64-windows *and* under WSL Ubuntu-24.04, `bash -n tests/selfhost/run.sh` is clean, `run.ps1` parses, and `check_suite_parity.py` reports no disagreement between the two shells - so adding the check did not break the parity rule it sits beside. Its 32 existing messages are all fixture-registration complaints from other sessions' in-flight fixtures, the same class as the `docs/library-fixtures.json` red state noted earlier, and unrelated to this change.
 
 One correction in passing: my first attempt at a PowerShell syntax check used `[System.Management.Automation.PSParser]`, which is a Windows PowerShell API that does not exist in `pwsh` 7; `[scriptblock]::Create` on the file text parses it and is the portable form. Small, but it is the third time this session that a verification command itself was the thing that needed checking.
+## D7835 — Six goldens now verified whole on Windows; the duplicate sweep was stopped
+
+The five sweeps have produced results fast enough that six of the fifteen goldens are now complete on x64-windows, every chunk exit 0:
+
+| golden | cases | wall clock |
+|---|---|---|
+| `emmeanscontr` | 16 365 | 3241 s |
+| `ghypnfit2` | 30 | 4207 s |
+| `ghyphess` | 420 | 2613 s |
+| `phangorn` | 1791 | 1358 s |
+| `ghypcdf` | 300 | 1383 s |
+| `ordinal3` | 183 | 1102 s |
+
+In progress: `ghypfit` 2064/2289 (90 %), `ghyphess2` 384/448 (86 %), `fieldssp` 296/547 (54 %). Queued: `ghyp2`, `lavaan_cfa`, `mgcv_reml2`, `mirt`, `ghypnfit`, `rugarch`.
+
+**One waste worth naming: two sweeps were running the same fixtures.** The second sweep's list (`ghypnfit2`, `ghypnfit`, `mirt`, `mgcv_reml2`) overlapped the third's tail (`ghypnfit2`, `ghypnfit`, `fieldssp`, `rugarch`), and after finishing `emmeanscontr` the third had *nothing left but duplicates*. It was stopped, freeing a core for the runs that still have unique work. The lesson is small but general: when splitting a list across parallel runs, the split belongs in the script, not in my head.
+
+The completed goldens are recorded in their rows (L313 for the emmeans contrasts, L407 for the `ghyp*` family) and `docs/sliced-fixtures.md` has the refreshed table. What this buys is narrow and worth stating plainly: these goldens' *correctness* was already accepted from their fixtures; what was missing was the assurance that all of their cases had actually been executed on Windows rather than hidden behind a timeout.
