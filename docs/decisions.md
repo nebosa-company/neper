@@ -52682,3 +52682,12 @@ Two corrections to the runner, both found by pushing it harder.
 Five runs are now concurrent on 16 cores with a load that was 6 % - each with its own pids in the executable names (D7826) and its own chunk log, so the parallelism costs nothing in correctness and roughly divides the wall clock.
 
 Early results from the new runs, all chunks exit 0: `fieldssp` [0..4) in 115 s, `ghypnfit2` [0..2) in 253 s, `ghypfit` [544..720) in two minutes.
+## D7831 — docs/sliced-fixtures.md records the sweep's coverage, so it does not live only in a scratch log
+
+The sweeps are hours long, and until now their state existed only in `.dsh-tmp/sweep*.tsv` - invisible to a later session and lost whenever the scratch directory is wiped. `docs/sliced-fixtures.md` now holds the durable record: what the runner is, how to call it, a per-golden table of cases and verified cases with wall clocks, the measured per-case costs that set the chunk sizes, and how the numbers were derived (a chunk log line with status 0 covers `count` cases from `start`).
+
+Coverage when written (x64-windows): **three goldens complete** - `ghypcdf` 300/300 in 1383 s, `phangorn` 1791/1791 in 1358 s, `ordinal3` 183/183 in 1102 s - and four in progress (`ghypfit` 752/2289, `emmeanscontr` 5392/16365, `ghyphess` 224/420, `ghypnfit2` 4/30, `fieldssp` 12/547). The rest are queued, with their per-case costs listed so the next person can size a chunk rather than guess.
+
+One honest caveat is written into the document: the totals are a snapshot, the queued work is roughly ten hours of single-core CPU, and the label "verified" means *these cases ran with exit 0 through this runner*, not that the golden is guaranteed green when the rest completes.
+
+This is the artifact I would want if I picked the work up cold: which goldens are already proven on Windows, which are mid-flight, how much compute the remainder needs, and the command to resume.
