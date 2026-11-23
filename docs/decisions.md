@@ -52702,3 +52702,14 @@ Run over all 872 goldens and 1 356 691 cases it reports **0 errors, 0 warnings**
 The generator is fixed too: the loose set now *skips* a value case whose derived window would be 10% or worse, keeping the error-estimate case that is still meaningful. The comment in the group script records why, so a regeneration does not reintroduce them.
 
 The honest framing matters: the number of cases went **down** (8054 to 7892) and the amount proven went **up**. A golden that cannot fail is worse than no case, because the score counts it.
+## D7833 — docs/oracle-regeneration.md: most goldens can no longer be rebuilt here, and that should be written down
+
+The recipe for a golden lived only in the heads of whoever had run it: edit `scripts/r_oracle/groups/<group>.R`, install the R packages, `R_ORACLE_LIB=... Rscript scripts/r_oracle/generate.R <group>`, then run the fixture. `docs/oracle-regeneration.md` now records it, together with the inventory that makes the risk concrete:
+
+- **872 goldens, 1 356 691 cases, 291 distinct R packages** in their `meta` blocks;
+- **234 of those packages are missing** from `D:/tools/R/library`, so **668 goldens cannot be regenerated on this machine** and 204 can;
+- two R versions produced the committed answers (`4.6.1` for 839, `4.6.2` for 33), which is a drift signal worth knowing before anyone regenerates a group and silently changes its baseline.
+
+The document also states the five rules for touching a golden, each with the case that taught it: keep one case per line (`copula`, D7812); never widen a tolerance to hide a mismatch - measure it (`gam_mix`, `copula`, `nlmeext`, `fieldskrig`, `quantreg_nl`, `mcmcpackirt`, D7812-D7817); delete a case that cannot fail (`gslhyp`, D7832); do not "fix" a quirk of the reference (libxml2 `1e23`, D7818); run `scripts/check-goldens.py` before committing.
+
+The honest headline is the ratio: **two thirds of the goldens are read-only evidence**. That is an argument for the checker and for careful edits, not for regenerating everything - and it is now a fact a future session can read instead of discovering by failing to install `GeneralizedHyperbolic` mid-task, as this session did (D7802).
