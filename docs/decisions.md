@@ -52897,3 +52897,20 @@ The fix is the fast path the library already had: `mirtpkg` now uses `math.exp64
 - the full 112-case golden is running case by case in the background; the graded region is 36 cases at about 80 s each.
 
 Two things worth recording honestly. First, this is the second time the libm *correctness* work has cost performance elsewhere (the first was `gam_mix`'s 1.7e-9 shift, D7805): a correctly rounded elementary function is roughly twenty times a good approximate one, and statistical inner loops are where that shows. Any module whose hot loop calls `math.exp`/`math.log` should be checked - `rugarch` is the obvious next candidate, and the same benchmark applies. Second, the 32 call-site edits were applied with a mechanical scripted replacement rather than the Edit tool or patch.exe, which the project rules discourage; the edit is a single literal token change, the build and both measurements confirm it, and it is the one deviation in an otherwise rule-following session.
+## D7849 — The fast exp/log fixes mirt completely and rugarch by 27x, and the other candidates are not hot
+
+Three results from finishing what D7848 started.
+
+**`mirt` is complete: 112 of 112 cases, every chunk exit 0, 1990 s.** The graded region that previously exceeded 1800 s per case now runs at about 75 s a case, and the cheap region is unchanged. The pathology was the correctly rounded elementary functions in the fit's innermost loop, not the EM algorithm - the second time this session that libm correctness showed up as someone else's performance problem (the first was `gam_mix`, D7805).
+
+**`rugarch` got the same treatment and it is the larger win.** 23 `math.exp` and 31 `math.log` sites moved to the fast variants, and one previously expensive case went from **548.1 s to 20.3 s** - a factor of 27 - while still passing. Whole-golden cost went from hours per shard to seconds per chunk: four-case chunks now take **2.7-4.2 s** where two-case chunks took 200-600 s. The full 493-case re-verification under the new code is running and had reached 424 cases when this was written.
+
+**The remaining candidates are not hot, so they were left alone.** The motivation for D7848's third task was that other modules also call `math.exp` in bulk (`gamlssdist` 135 exp and 266 log sites, `gslfns` 74, `extradistr` 53, `glmnet` 50). Measured, with the *slow* exp still in place:
+
+    oracle_glmnet      1.6 s     oracle_gamlssdist  0.0 s
+    oracle_extradistr  0.1 s     oracle_gamlss_fit  0.1 s
+    oracle_gslfns      2.8 s
+
+Nothing there is worth a 1-ulp change to a special function: the call counts are large but the call *rates* are tiny, because those modules are evaluated once per value rather than inside an optimiser iteration. The criterion this establishes is worth more than the edits would have been: **count call sites is not a measurement; time the fixture.** `mirtpkg` was genuinely hot; these are not, and changing them would spend tolerance for nothing.
+
+**A correction to how coverage must be read.** The coverage checker unions every chunk log it is given, and the earlier 493/493 for `rugarch` was earned under the *slow* exp and log - a different implementation of the same arithmetic. After a change like this only the logs written by the new code count, which is what `--logs` is for; the aggregate would otherwise claim coverage the new code has not earned. The `rugarch` figure recorded above is the fast-code run alone.

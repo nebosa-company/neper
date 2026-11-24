@@ -11,9 +11,9 @@ use e.algo.stat.numhess as nh
 
 type GCtx = struct { y: []const f64, n: usize, q: []f64 }
 
-fn th(t: f64) -> f64 { ret 2.0f64 / (1.0f64 + math.exp[f64](0.0f64 - 2.0f64 * t)) - 1.0f64 }
+fn th(t: f64) -> f64 { ret 2.0f64 / (1.0f64 + math.exp64(0.0f64 - 2.0f64 * t)) - 1.0f64 }
 
-fn lg(t: f64) -> f64 { ret 1.0f64 / (1.0f64 + math.exp[f64](0.0f64 - t)) }
+fn lg(t: f64) -> f64 { ret 1.0f64 / (1.0f64 + math.exp64(0.0f64 - t)) }
 
 // the log-likelihood at the natural parameters
 fn garch_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64) -> f64 {
@@ -29,7 +29,7 @@ fn garch_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64) -> f64
     i = 0usize
     while i < n {
         let e = y[i] - mu
-        ll += 0.0f64 - 0.5f64 * (math.log[f64](2.0f64 * 3.141592653589793238462643383279f64) + math.log[f64](h) + e * e / h)
+        ll += 0.0f64 - 0.5f64 * (math.log64(2.0f64 * 3.141592653589793238462643383279f64) + math.log64(h) + e * e / h)
         h = om + al * e * e + be * h
         i += 1usize
     }
@@ -39,7 +39,7 @@ fn garch_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64) -> f64
 // the natural parameters of the unconstrained x = (mu, log omega, logit of alpha + beta, logit of alpha / (alpha + beta))
 fn garch_nat(x: []const f64, o: []f64) {
     o[0usize] = x[0usize]
-    o[1usize] = math.exp[f64](x[1usize])
+    o[1usize] = math.exp64(x[1usize])
     let s = lg(x[2usize])
     let w = lg(x[3usize])
     o[2usize] = s * w
@@ -92,9 +92,9 @@ fn garch11(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
     v = v / f64(n)
     var x: [4]f64 = zero
     x[0usize] = mean
-    x[1usize] = math.log[f64](v * 0.05f64)
-    x[2usize] = math.log[f64](0.9f64 / 0.1f64)
-    x[3usize] = math.log[f64](0.1f64 / 0.8f64 * 1.0f64)
+    x[1usize] = math.log64(v * 0.05f64)
+    x[2usize] = math.log64(0.9f64 / 0.1f64)
+    x[3usize] = math.log64(0.1f64 / 0.8f64 * 1.0f64)
     var c = GCtx { y: y, n: n, q: qq }
     var round = 0usize
     while round < 4usize {
@@ -135,7 +135,7 @@ fn gjr_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64, ga: f64)
     i = 0usize
     while i < n {
         let e = y[i] - mu
-        ll += 0.0f64 - 0.5f64 * (math.log[f64](2.0f64 * 3.141592653589793238462643383279f64) + math.log[f64](h) + e * e / h)
+        ll += 0.0f64 - 0.5f64 * (math.log64(2.0f64 * 3.141592653589793238462643383279f64) + math.log64(h) + e * e / h)
         var a2 = al
         if e < 0.0f64 { a2 = al + ga }
         h = om + a2 * e * e + be * h
@@ -146,11 +146,11 @@ fn gjr_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64, ga: f64)
 
 // x = (mu, log omega, log alpha, log beta, gamma); infeasible points (alpha + gamma < 0, or persistence alpha + beta + gamma / 2 at least 1) cost a large constant
 fn gjr_f(c: *JCtx, x: []const f64) -> f64 {
-    let al = math.exp[f64](x[2usize])
-    let be = math.exp[f64](x[3usize])
+    let al = math.exp64(x[2usize])
+    let be = math.exp64(x[3usize])
     let ga = x[4usize]
     if al + ga < 0.0f64 || al + be + ga / 2.0f64 >= 0.9999f64 { ret 1.0e8f64 }
-    ret 0.0f64 - gjr_ll(c.y, c.n, x[0usize], math.exp[f64](x[1usize]), al, be, ga)
+    ret 0.0f64 - gjr_ll(c.y, c.n, x[0usize], math.exp64(x[1usize]), al, be, ga)
 }
 
 fn gjr_g(c: *JCtx, x: []const f64, g: []f64) {
@@ -193,9 +193,9 @@ fn gjrgarch11(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
     v = v / f64(n)
     var x: [5]f64 = zero
     x[0usize] = mean
-    x[1usize] = math.log[f64](v * 0.05f64)
-    x[2usize] = math.log[f64](0.05f64)
-    x[3usize] = math.log[f64](0.8f64)
+    x[1usize] = math.log64(v * 0.05f64)
+    x[2usize] = math.log64(0.05f64)
+    x[3usize] = math.log64(0.8f64)
     x[4usize] = 0.05f64
     var c = JCtx { y: y, n: n, q: qq }
     var round = 0usize
@@ -207,9 +207,9 @@ fn gjrgarch11(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
         round += 1usize
     }
     out[0usize] = x[0usize]
-    out[1usize] = math.exp[f64](x[1usize])
-    out[2usize] = math.exp[f64](x[2usize])
-    out[3usize] = math.exp[f64](x[3usize])
+    out[1usize] = math.exp64(x[1usize])
+    out[2usize] = math.exp64(x[2usize])
+    out[3usize] = math.exp64(x[3usize])
     out[4usize] = x[4usize]
     out[5usize] = gjr_ll(y, n, x[0usize], out[1usize], out[2usize], out[3usize], out[4usize])
     ret true
@@ -224,12 +224,12 @@ fn garch_t_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64, nu: 
         i += 1usize
     }
     var h = m2 / f64(n)
-    let k = nm.lgammafn((nu + 1.0f64) / 2.0f64) - nm.lgammafn(nu / 2.0f64) - 0.5f64 * math.log[f64](3.141592653589793238462643383279f64 * (nu - 2.0f64))
+    let k = nm.lgammafn((nu + 1.0f64) / 2.0f64) - nm.lgammafn(nu / 2.0f64) - 0.5f64 * math.log64(3.141592653589793238462643383279f64 * (nu - 2.0f64))
     var ll = 0.0f64
     i = 0usize
     while i < n {
         let e = y[i] - mu
-        ll += k - 0.5f64 * math.log[f64](h) - (nu + 1.0f64) / 2.0f64 * math.log[f64](1.0f64 + e * e / (h * (nu - 2.0f64)))
+        ll += k - 0.5f64 * math.log64(h) - (nu + 1.0f64) / 2.0f64 * math.log64(1.0f64 + e * e / (h * (nu - 2.0f64)))
         h = om + al * e * e + be * h
         i += 1usize
     }
@@ -239,7 +239,7 @@ fn garch_t_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64, nu: 
 fn garch_t_f(c: *GCtx, x: []const f64) -> f64 {
     var nat: [4]f64 = zero
     garch_nat(x[0usize..4usize], nat[0usize..4usize])
-    ret 0.0f64 - garch_t_ll(c.y, c.n, nat[0usize], nat[1usize], nat[2usize], nat[3usize], 2.0f64 + math.exp[f64](x[4usize]))
+    ret 0.0f64 - garch_t_ll(c.y, c.n, nat[0usize], nat[1usize], nat[2usize], nat[3usize], 2.0f64 + math.exp64(x[4usize]))
 }
 
 fn garch_t_g(c: *GCtx, x: []const f64, g: []f64) {
@@ -282,10 +282,10 @@ fn garch11_t(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
     v = v / f64(n)
     var x: [5]f64 = zero
     x[0usize] = mean
-    x[1usize] = math.log[f64](v * 0.05f64)
-    x[2usize] = math.log[f64](0.9f64 / 0.1f64)
-    x[3usize] = math.log[f64](0.1f64 / 0.8f64)
-    x[4usize] = math.log[f64](4.0f64)
+    x[1usize] = math.log64(v * 0.05f64)
+    x[2usize] = math.log64(0.9f64 / 0.1f64)
+    x[3usize] = math.log64(0.1f64 / 0.8f64)
+    x[4usize] = math.log64(4.0f64)
     var c = GCtx { y: y, n: n, q: qq }
     var round = 0usize
     while round < 3usize {
@@ -301,7 +301,7 @@ fn garch11_t(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
     out[1usize] = nat[1usize]
     out[2usize] = nat[2usize]
     out[3usize] = nat[3usize]
-    out[4usize] = 2.0f64 + math.exp[f64](x[4usize])
+    out[4usize] = 2.0f64 + math.exp64(x[4usize])
     out[5usize] = garch_t_ll(y, n, nat[0usize], nat[1usize], nat[2usize], nat[3usize], out[4usize])
     ret true
 }
@@ -316,14 +316,14 @@ fn egarch_ll(y: []const f64, n: usize, mu: f64, om: f64, al: f64, be: f64, ga: f
         m2 += (y[i] - mu) * (y[i] - mu)
         i += 1usize
     }
-    var lh = math.log[f64](m2 / f64(n))
+    var lh = math.log64(m2 / f64(n))
     let ez = math.sqrt[f64](2.0f64 / 3.141592653589793238462643383279f64)
     var ll = 0.0f64
     i = 0usize
     while i < n {
         let e = y[i] - mu
-        ll += 0.0f64 - 0.5f64 * (math.log[f64](2.0f64 * 3.141592653589793238462643383279f64) + lh + e * e * math.exp[f64](0.0f64 - lh))
-        let z = e * math.exp[f64](0.0f64 - lh / 2.0f64)
+        ll += 0.0f64 - 0.5f64 * (math.log64(2.0f64 * 3.141592653589793238462643383279f64) + lh + e * e * math.exp64(0.0f64 - lh))
+        let z = e * math.exp64(0.0f64 - lh / 2.0f64)
         lh = om + al * z + ga * (math.abs[f64](z) - ez) + be * lh
         i += 1usize
     }
@@ -393,7 +393,7 @@ fn egarch11(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
 // the IGARCH(1,1) fit (alpha + beta = 1) with a constant mean and normal innovations, x = (mu, log omega, logit alpha), the same recursion start: out = mu, omega, alpha1, beta1, the log-likelihood
 fn igarch_f(c: *GCtx, x: []const f64) -> f64 {
     let al = lg(x[2usize])
-    ret 0.0f64 - garch_ll(c.y, c.n, x[0usize], math.exp[f64](x[1usize]), al, 1.0f64 - al)
+    ret 0.0f64 - garch_ll(c.y, c.n, x[0usize], math.exp64(x[1usize]), al, 1.0f64 - al)
 }
 
 fn igarch_g(c: *GCtx, x: []const f64, g: []f64) {
@@ -435,8 +435,8 @@ fn igarch11(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
     v = v / f64(n)
     var x: [3]f64 = zero
     x[0usize] = mean
-    x[1usize] = math.log[f64](v * 0.02f64)
-    x[2usize] = math.log[f64](0.1f64 / 0.9f64)
+    x[1usize] = math.log64(v * 0.02f64)
+    x[2usize] = math.log64(0.1f64 / 0.9f64)
     var c = GCtx { y: y, n: n, q: qq }
     var round = 0usize
     while round < 3usize {
@@ -448,7 +448,7 @@ fn igarch11(a: *mem.Arena, y: []const f64, n: usize, out: []f64) -> bool {
     }
     let al = lg(x[2usize])
     out[0usize] = x[0usize]
-    out[1usize] = math.exp[f64](x[1usize])
+    out[1usize] = math.exp64(x[1usize])
     out[2usize] = al
     out[3usize] = 1.0f64 - al
     out[4usize] = garch_ll(y, n, x[0usize], out[1usize], al, 1.0f64 - al)
@@ -514,7 +514,7 @@ fn pq_ll(c: *PqCtx, par: []const f64) -> f64 {
             }
         }
         c.h[i] = hv
-        ll += 0.0f64 - 0.5f64 * (math.log[f64](2.0f64 * 3.141592653589793238462643383279f64) + math.log[f64](hv) + c.e2[i] / hv)
+        ll += 0.0f64 - 0.5f64 * (math.log64(2.0f64 * 3.141592653589793238462643383279f64) + math.log64(hv) + c.e2[i] / hv)
         i += 1usize
     }
     ret ll
@@ -528,7 +528,7 @@ fn pq_f(c: *PqCtx, x: []const f64) -> f64 {
     var k = 1usize
     var pers = 0.0f64
     while k < m {
-        par[k] = math.exp[f64](x[k])
+        par[k] = math.exp64(x[k])
         if k >= 2usize { pers += par[k] }
         k += 1usize
     }
@@ -580,15 +580,15 @@ fn sgarch_pq(a: *mem.Arena, y: []const f64, n: usize, p: usize, q: usize, out: [
     v = v / f64(n)
     var x: [8]f64 = zero
     x[0usize] = mean
-    x[1usize] = math.log[f64](v * 0.05f64)
+    x[1usize] = math.log64(v * 0.05f64)
     var k = 0usize
     while k < p {
-        x[2usize + k] = math.log[f64](0.1f64 / f64(p))
+        x[2usize + k] = math.log64(0.1f64 / f64(p))
         k += 1usize
     }
     k = 0usize
     while k < q {
-        x[2usize + p + k] = math.log[f64](0.7f64 / f64(q))
+        x[2usize + p + k] = math.log64(0.7f64 / f64(q))
         k += 1usize
     }
     var c = PqCtx { y: y, n: n, p: p, q: q, h: hh, e2: e2a, qq: qq }
@@ -603,7 +603,7 @@ fn sgarch_pq(a: *mem.Arena, y: []const f64, n: usize, p: usize, q: usize, out: [
     out[0usize] = x[0usize]
     k = 1usize
     while k < m {
-        out[k] = math.exp[f64](x[k])
+        out[k] = math.exp64(x[k])
         k += 1usize
     }
     out[m] = 0.0f64 - pq_f(&c, x[0usize..m])
@@ -650,7 +650,7 @@ fn ar_ll(c: *ArCtx, par: []const f64) -> f64 {
     i = 0usize
     while i < n {
         if i >= m { h = om + al * c.r[i - 1usize] * c.r[i - 1usize] + be * h }
-        ll += 0.0f64 - 0.5f64 * (math.log[f64](2.0f64 * 3.141592653589793238462643383279f64) + math.log[f64](h) + c.r[i] * c.r[i] / h)
+        ll += 0.0f64 - 0.5f64 * (math.log64(2.0f64 * 3.141592653589793238462643383279f64) + math.log64(h) + c.r[i] * c.r[i] / h)
         i += 1usize
     }
     ret ll
@@ -666,9 +666,9 @@ fn ar_f(c: *ArCtx, x: []const f64) -> f64 {
         par[i] = x[i]
         i += 1usize
     }
-    par[1usize + k + q] = math.exp[f64](x[1usize + k + q])
-    par[2usize + k + q] = math.exp[f64](x[2usize + k + q])
-    par[3usize + k + q] = math.exp[f64](x[3usize + k + q])
+    par[1usize + k + q] = math.exp64(x[1usize + k + q])
+    par[2usize + k + q] = math.exp64(x[2usize + k + q])
+    par[3usize + k + q] = math.exp64(x[3usize + k + q])
     if par[2usize + k + q] + par[3usize + k + q] >= 0.9999f64 { ret 1.0e8f64 }
     ret 0.0f64 - ar_ll(c, par[0usize..4usize + k + q])
 }
@@ -716,9 +716,9 @@ fn sgarch_arma(a: *mem.Arena, y: []const f64, n: usize, k: usize, q: usize, out:
     v = v / f64(n)
     var x: [10]f64 = zero
     x[0usize] = mean
-    x[1usize + k + q] = math.log[f64](v * 0.05f64)
-    x[2usize + k + q] = math.log[f64](0.1f64)
-    x[3usize + k + q] = math.log[f64](0.7f64)
+    x[1usize + k + q] = math.log64(v * 0.05f64)
+    x[2usize + k + q] = math.log64(0.1f64)
+    x[3usize + k + q] = math.log64(0.7f64)
     var c = ArCtx { y: y, n: n, k: k, q: q, r: rr, qq: qq }
     var round = 0usize
     while round < 3usize {
@@ -733,9 +733,9 @@ fn sgarch_arma(a: *mem.Arena, y: []const f64, n: usize, k: usize, q: usize, out:
         out[i] = x[i]
         i += 1usize
     }
-    out[1usize + k + q] = math.exp[f64](x[1usize + k + q])
-    out[2usize + k + q] = math.exp[f64](x[2usize + k + q])
-    out[3usize + k + q] = math.exp[f64](x[3usize + k + q])
+    out[1usize + k + q] = math.exp64(x[1usize + k + q])
+    out[2usize + k + q] = math.exp64(x[2usize + k + q])
+    out[3usize + k + q] = math.exp64(x[3usize + k + q])
     out[m] = 0.0f64 - ar_f(&c, x[0usize..m])
     ret true
 }

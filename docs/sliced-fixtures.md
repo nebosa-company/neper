@@ -34,7 +34,7 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `mgcv_reml2` | 106 | **106** | 934 s | whole golden, ~9 s per case |
 | `ghypnfit` | 30 | **30** | 5182 s | whole golden, ~170 s per case |
 | `ghypnfit2` | 30 | **30** | 4207 s | whole golden, ~90 s per case |
-| `mirt` | 112 | 76 | - | **pathology**: cases 76-111 cost over 1200 s each on Windows and over 600 s on Linux (D7844) |
+| `mirt` | 112 | **112** | 1990 s | whole golden after the fast exp/log fix (D7848, D7849) |
 
 **Fourteen of fifteen goldens are verified whole on x64-windows** - 26 622 of 26 658 cases, every chunk exit 0 except the recorded `mirt` timeouts. `mirt` is the one real defect the sweep found, and its remaining 36 cases are recorded rather than run.
 
