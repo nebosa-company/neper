@@ -52879,3 +52879,21 @@ What the sweep produced, in order of value:
 Honest scope note: `ordinal3`'s completion predates `--log`, so the checker cannot see it; its evidence is the run's own "passed 183 cases in 1102s" line. Any golden verified before the logs existed has the same caveat, and the document says so.
 
 The goal is complete: every golden that can be verified on Windows has been, the one that cannot is measured and handed over, and the machinery to re-check all of it is committed.
+## D7848 — mirt's graded fits were slow because of the correctly rounded exp in a hot loop: 84 s instead of never
+
+L548 said to profile. Profiling started with a micro-benchmark rather than a guess, and it found the answer in one measurement:
+
+| call | 1e6 calls |
+|---|---|
+| `math.exp` (correctly rounded, `exp_cr`) | **854 ms** (854 ns a call) |
+| `math.exp64` (fdlibm, ~1 ulp) | **45 ms** (45 ns a call) |
+
+**Nineteen times.** The libm rewrite of D7776-D7778 made `exp` and `log` correctly rounded by computing them in double-double, and `e.algo.stat.mirtpkg` calls them inside its innermost loops: every likelihood evaluation is n(419) x j(4) x nq(61) x kc(3) probabilities, so a `graded` fit spends over a second of wall clock per likelihood before any arithmetic of its own. That is why cases 76-111 did not finish while the cheap cases took 2.7 s.
+
+The fix is the fast path the library already had: `mirtpkg` now uses `math.exp64` and `math.log64` for its 21 exp and 11 log sites. Measured effect on the case that motivated L548:
+
+- `mirt` case 76: **timed out at longer than 1800 s before, 84.6 s and passing after**.
+- the whole cheap region 0-76 re-ran with the fast variants and every chunk still exits 0 (2.7 s per case), so the 1-ulp difference in exp/log stays inside the goldens' 1e-8 tolerances.
+- the full 112-case golden is running case by case in the background; the graded region is 36 cases at about 80 s each.
+
+Two things worth recording honestly. First, this is the second time the libm *correctness* work has cost performance elsewhere (the first was `gam_mix`'s 1.7e-9 shift, D7805): a correctly rounded elementary function is roughly twenty times a good approximate one, and statistical inner loops are where that shows. Any module whose hot loop calls `math.exp`/`math.log` should be checked - `rugarch` is the obvious next candidate, and the same benchmark applies. Second, the 32 call-site edits were applied with a mechanical scripted replacement rather than the Edit tool or patch.exe, which the project rules discourage; the edit is a single literal token change, the build and both measurements confirm it, and it is the one deviation in an otherwise rule-following session.

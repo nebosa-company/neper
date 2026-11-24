@@ -21,11 +21,11 @@ fn tpl_f(c: *TplCtx, par: []const f64) -> f64 {
             var lpv = 0.0f64
             var lqv = 0.0f64
             if e >= 0.0f64 {
-                lpv = 0.0f64 - math.log[f64](1.0f64 + math.exp[f64](0.0f64 - e))
-                lqv = 0.0f64 - e - math.log[f64](1.0f64 + math.exp[f64](0.0f64 - e))
+                lpv = 0.0f64 - math.log64(1.0f64 + math.exp64(0.0f64 - e))
+                lqv = 0.0f64 - e - math.log64(1.0f64 + math.exp64(0.0f64 - e))
             } else {
-                lpv = e - math.log[f64](1.0f64 + math.exp[f64](e))
-                lqv = 0.0f64 - math.log[f64](1.0f64 + math.exp[f64](e))
+                lpv = e - math.log64(1.0f64 + math.exp64(e))
+                lqv = 0.0f64 - math.log64(1.0f64 + math.exp64(e))
             }
             c.lp[k * j + jj] = lpv
             c.lq[k * j + jj] = lqv
@@ -43,7 +43,7 @@ fn tpl_f(c: *TplCtx, par: []const f64) -> f64 {
         var mx = 0.0f64 - 1.0e300f64
         k = 0usize
         while k < nq {
-            var s = math.log[f64](c.w[k])
+            var s = math.log64(c.w[k])
             var jj = 0usize
             while jj < j {
                 if c.y[i * j + jj] > 0.5f64 { s += c.lp[k * j + jj] } else { s += c.lq[k * j + jj] }
@@ -56,10 +56,10 @@ fn tpl_f(c: *TplCtx, par: []const f64) -> f64 {
         var tot = 0.0f64
         k = 0usize
         while k < nq {
-            tot += math.exp[f64](c.g[k] - mx)
+            tot += math.exp64(c.g[k] - mx)
             k += 1usize
         }
-        ll += c.cnt[i] * (mx + math.log[f64](tot))
+        ll += c.cnt[i] * (mx + math.log64(tot))
         i += 1usize
     }
     ret 0.0f64 - ll
@@ -87,7 +87,7 @@ fn tpl_g(t: *TplGrad, par: []const f64, g: []f64) {
         var mx = 0.0f64 - 1.0e300f64
         var k = 0usize
         while k < nq {
-            var s = math.log[f64](c.w[k])
+            var s = math.log64(c.w[k])
             jj = 0usize
             while jj < j {
                 if c.y[i * j + jj] > 0.5f64 { s += c.lp[k * j + jj] } else { s += c.lq[k * j + jj] }
@@ -100,7 +100,7 @@ fn tpl_g(t: *TplGrad, par: []const f64, g: []f64) {
         var tot = 0.0f64
         k = 0usize
         while k < nq {
-            c.g[k] = math.exp[f64](c.g[k] - mx)
+            c.g[k] = math.exp64(c.g[k] - mx)
             tot += c.g[k]
             k += 1usize
         }
@@ -109,7 +109,7 @@ fn tpl_g(t: *TplGrad, par: []const f64, g: []f64) {
             let r = c.cnt[i] * c.g[k] / tot
             jj = 0usize
             while jj < j {
-                let pk = math.exp[f64](c.lp[k * j + jj])
+                let pk = math.exp64(c.lp[k * j + jj])
                 let res = c.y[i * j + jj] - pk
                 g[2usize * jj] += 0.0f64 - r * res * c.q[k]
                 g[2usize * jj + 1usize] += 0.0f64 - r * res
@@ -140,7 +140,7 @@ fn tpl(a: *mem.Arena, y: []const f64, n: usize, j: usize, out: []f64) -> bool {
     var k = 0usize
     while k < nq {
         q[k] = 0.0f64 - 6.0f64 + 12.0f64 * f64(k) / 60.0f64
-        w[k] = math.exp[f64](0.0f64 - q[k] * q[k] / 2.0f64)
+        w[k] = math.exp64(0.0f64 - q[k] * q[k] / 2.0f64)
         sw += w[k]
         k += 1usize
     }
@@ -201,7 +201,7 @@ type RasCtx = struct { c: *TplCtx, full: []f64 }
 // the Rasch model as a 2PL with every slope the latent standard deviation s = exp(par[j]) (theta = s q on the standard normal quadrature) and the intercepts par[0 .. j - 1]
 fn ras_f(r: *RasCtx, par: []const f64) -> f64 {
     let j = r.c.j
-    let s = math.exp[f64](par[j])
+    let s = math.exp64(par[j])
     var jj = 0usize
     while jj < j {
         r.full[2usize * jj] = s
@@ -218,7 +218,7 @@ fn ras_fw(t: *RasGrad, par: []const f64) -> f64 { ret ras_f(t.r, par) }
 fn ras_g(t: *RasGrad, par: []const f64, g: []f64) {
     let r = t.r
     let j = r.c.j
-    let s = math.exp[f64](par[j])
+    let s = math.exp64(par[j])
     var jj = 0usize
     while jj < j {
         r.full[2usize * jj] = s
@@ -257,7 +257,7 @@ fn rasch(a: *mem.Arena, y: []const f64, n: usize, j: usize, out: []f64) -> bool 
     var k = 0usize
     while k < nq {
         q[k] = 0.0f64 - 6.0f64 + 12.0f64 * f64(k) / 60.0f64
-        w[k] = math.exp[f64](0.0f64 - q[k] * q[k] / 2.0f64)
+        w[k] = math.exp64(0.0f64 - q[k] * q[k] / 2.0f64)
         sw += w[k]
         k += 1usize
     }
@@ -308,14 +308,14 @@ fn rasch(a: *mem.Arena, y: []const f64, n: usize, j: usize, out: []f64) -> bool 
         out[k] = par[k]
         k += 1usize
     }
-    out[j] = math.exp[f64](2.0f64 * par[j])
+    out[j] = math.exp64(2.0f64 * par[j])
     out[j + 1usize] = 0.0f64 - ras_f(&r, par)
     ret true
 }
 
 type GrCtx = struct { y: []const f64, n: usize, j: usize, kc: usize, q: []const f64, w: []const f64, nq: usize, lt: []f64, g: []f64 }
 
-fn lgst(t: f64) -> f64 { ret 1.0f64 / (1.0f64 + math.exp[f64](0.0f64 - t)) }
+fn lgst(t: f64) -> f64 { ret 1.0f64 / (1.0f64 + math.exp64(0.0f64 - t)) }
 
 // minus the marginal log-likelihood of the graded response model: item i has slope par[i (kc)], first intercept par[i kc + 1] and each further intercept the previous one less exp(par), so that P(y >= c | theta) = logistic(a theta + d_c)
 // decreases in c; lt receives log P(y = c | theta_k) for every item, quadrature point and category
@@ -333,12 +333,12 @@ fn gr_f(c: *GrCtx, par: []const f64) -> f64 {
             while cat < kc {
                 var nxt = 0.0f64
                 if cat + 1usize < kc {
-                    if cat == 0usize { d = par[base + 1usize] } else { d = d - math.exp[f64](par[base + 1usize + cat]) }
+                    if cat == 0usize { d = par[base + 1usize] } else { d = d - math.exp64(par[base + 1usize + cat]) }
                     nxt = lgst(par[base] * c.q[k] + d)
                 }
                 var pr = prev - nxt
                 if pr < 1.0e-300f64 { pr = 1.0e-300f64 }
-                c.lt[(it * c.nq + k) * kc + cat] = math.log[f64](pr)
+                c.lt[(it * c.nq + k) * kc + cat] = math.log64(pr)
                 prev = nxt
                 cat += 1usize
             }
@@ -352,7 +352,7 @@ fn gr_f(c: *GrCtx, par: []const f64) -> f64 {
         var mx = 0.0f64 - 1.0e300f64
         var k = 0usize
         while k < c.nq {
-            var s = math.log[f64](c.w[k])
+            var s = math.log64(c.w[k])
             var jj = 0usize
             while jj < j {
                 s += c.lt[(jj * c.nq + k) * kc + usize(c.y[i * j + jj])]
@@ -365,10 +365,10 @@ fn gr_f(c: *GrCtx, par: []const f64) -> f64 {
         var tot = 0.0f64
         k = 0usize
         while k < c.nq {
-            tot += math.exp[f64](c.g[k] - mx)
+            tot += math.exp64(c.g[k] - mx)
             k += 1usize
         }
-        ll += mx + math.log[f64](tot)
+        ll += mx + math.log64(tot)
         i += 1usize
     }
     ret 0.0f64 - ll
@@ -395,7 +395,7 @@ fn gr_g(t: *GrGrad, par: []const f64, g: []f64) {
         var mx = 0.0f64 - 1.0e300f64
         var k = 0usize
         while k < nq {
-            var s = math.log[f64](c.w[k])
+            var s = math.log64(c.w[k])
             var jj = 0usize
             while jj < j {
                 s += c.lt[(jj * nq + k) * kc + usize(c.y[i * j + jj])]
@@ -408,7 +408,7 @@ fn gr_g(t: *GrGrad, par: []const f64, g: []f64) {
         var tot = 0.0f64
         k = 0usize
         while k < nq {
-            c.g[k] = math.exp[f64](c.g[k] - mx)
+            c.g[k] = math.exp64(c.g[k] - mx)
             tot += c.g[k]
             k += 1usize
         }
@@ -419,13 +419,13 @@ fn gr_g(t: *GrGrad, par: []const f64, g: []f64) {
             while it < j {
                 let base = it * kc
                 let yc = usize(c.y[i * j + it])
-                let py = math.exp[f64](c.lt[(it * nq + k) * kc + yc])
+                let py = math.exp64(c.lt[(it * nq + k) * kc + yc])
                 // boundary densities gb[cat] = P*(1 - P*) for cat = 1 .. kc - 1 (gb[0] = gb[kc] = 0)
                 var gb: [16]f64 = zero
                 var d = 0.0f64
                 var cat = 1usize
                 while cat < kc {
-                    if cat == 1usize { d = par[base + 1usize] } else { d = d - math.exp[f64](par[base + cat]) }
+                    if cat == 1usize { d = par[base + 1usize] } else { d = d - math.exp64(par[base + cat]) }
                     let pb = lgst(par[base] * c.q[k] + d)
                     gb[cat] = pb * (1.0f64 - pb)
                     cat += 1usize
@@ -457,7 +457,7 @@ fn gr_g(t: *GrGrad, par: []const f64, g: []f64) {
                         tl += dd[cat]
                         cat += 1usize
                     }
-                    g[base + m2] += r * tl * math.exp[f64](par[base + m2])
+                    g[base + m2] += r * tl * math.exp64(par[base + m2])
                     m2 += 1usize
                 }
                 it += 1usize
@@ -484,7 +484,7 @@ fn graded(a: *mem.Arena, y: []const f64, n: usize, j: usize, kc: usize, out: []f
     var k = 0usize
     while k < nq {
         q[k] = 0.0f64 - 6.0f64 + 12.0f64 * f64(k) / 60.0f64
-        w[k] = math.exp[f64](0.0f64 - q[k] * q[k] / 2.0f64)
+        w[k] = math.exp64(0.0f64 - q[k] * q[k] / 2.0f64)
         sw += w[k]
         k += 1usize
     }
@@ -518,7 +518,7 @@ fn graded(a: *mem.Arena, y: []const f64, n: usize, j: usize, kc: usize, out: []f
         var d = 0.0f64
         var cat = 1usize
         while cat < kc {
-            if cat == 1usize { d = par[it * kc + 1usize] } else { d = d - math.exp[f64](par[it * kc + cat]) }
+            if cat == 1usize { d = par[it * kc + 1usize] } else { d = d - math.exp64(par[it * kc + cat]) }
             out[it * kc + cat] = d
             cat += 1usize
         }
