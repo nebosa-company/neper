@@ -26,7 +26,7 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `phangorn` | 1791 | **1791** | 1358 s | whole golden |
 | `lavaan_cfa` | 974 | **974** | 2678 s | whole golden |
 | `fieldssp` | 547 | **547** | 6049 s | whole golden, ~21.7 s per case |
-| `rugarch` | 493 | **493** | 11673 s for the first 124 | whole golden, across eight shards |
+| `rugarch` | 493 | **493** | 1337 s | whole golden after the fast exp/log fix (D7849); was ~11.7 h for the first third |
 | `ghyphess2` | 448 | **448** | 2890 s | whole golden |
 | `ghyphess` | 420 | **420** | 2613 s | whole golden |
 | `ghypcdf` | 300 | **300** | 1383 s | whole golden |
@@ -36,7 +36,7 @@ not yet started; nothing here is skipped permanently - every case stays reachabl
 | `ghypnfit2` | 30 | **30** | 4207 s | whole golden, ~90 s per case |
 | `mirt` | 112 | **112** | 1990 s | whole golden after the fast exp/log fix (D7848, D7849) |
 
-**Fourteen of fifteen goldens are verified whole on x64-windows** - 26 622 of 26 658 cases, every chunk exit 0 except the recorded `mirt` timeouts. `mirt` is the one real defect the sweep found, and its remaining 36 cases are recorded rather than run.
+**All fifteen goldens are verified whole on x64-windows** - 26 658 of 26 658 cases. `mirt` and `rugarch` were re-verified after the fast exp/log change (D7848, D7849): `mirt` 112/112 in 1990 s and `rugarch` 493/493 in 1337 s, the latter down from hours per shard.
 
 Run `scripts/check-sliced-coverage.py` to recompute this table from the chunk logs, or with `--fail-on-gap` to make partial coverage an error.
 

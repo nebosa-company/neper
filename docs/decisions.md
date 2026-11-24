@@ -52914,3 +52914,32 @@ Three results from finishing what D7848 started.
 Nothing there is worth a 1-ulp change to a special function: the call counts are large but the call *rates* are tiny, because those modules are evaluated once per value rather than inside an optimiser iteration. The criterion this establishes is worth more than the edits would have been: **count call sites is not a measurement; time the fixture.** `mirtpkg` was genuinely hot; these are not, and changing them would spend tolerance for nothing.
 
 **A correction to how coverage must be read.** The coverage checker unions every chunk log it is given, and the earlier 493/493 for `rugarch` was earned under the *slow* exp and log - a different implementation of the same arithmetic. After a change like this only the logs written by the new code count, which is what `--logs` is for; the aggregate would otherwise claim coverage the new code has not earned. The `rugarch` figure recorded above is the fast-code run alone.
+## D7850 — All fifteen goldens are now verified whole on Windows, and the last two got faster doing it
+
+`rugarch` passed **493 of 493 cases in 1337 s** under the fast-code run - about **2.7 s a case** where it had been roughly 80 s, after the same `exp64`/`log64` change that fixed `mirt` (D7848, D7849). Its earlier verification needed eight shards and hours per third; the whole golden now finishes in twenty-two minutes.
+
+**All fifteen heavy goldens are verified whole on x64-windows: 26 658 of 26 658 cases.**
+
+| golden | cases | time |
+|---|---|---|
+| `emmeanscontr` | 16365 | 3241 s |
+| `ghypfit` | 2289 | 5797 s + 544 earlier |
+| `ghyp2` | 2570 | 1392 s (cluster alone) |
+| `phangorn` | 1791 | 1358 s |
+| `lavaan_cfa` | 974 | 2678 s |
+| `fieldssp` | 547 | 6049 s |
+| `rugarch` | 493 | **1337 s** (was hours per shard) |
+| `ghyphess2` | 448 | 2890 s |
+| `ghyphess` | 420 | 2613 s |
+| `ghypcdf` | 300 | 1383 s |
+| `ordinal3` | 183 | 1102 s |
+| `mgcv_reml2` | 106 | 934 s |
+| `mirt` | 112 | **1990 s** (graded cases were unbounded) |
+| `ghypnfit` | 30 | 5182 s |
+| `ghypnfit2` | 30 | 4207 s |
+
+The two goldens that had to be re-verified because their code changed are marked; the other thirteen are unaffected because the change was confined to `mirtpkg` and `rugarchpkg`.
+
+What this arc is worth, stated honestly: the sweep's original purpose was coverage, and it delivered that (L548 aside), but the bigger prize came from taking one measured benchmark seriously. A 19x difference between two exponentials, in a loop that runs hundreds of thousands of times per likelihood, was the whole of `mirt`'s "hang" and most of `rugarch`'s cost. Neither was an algorithmic problem; both were a correctness optimisation applied where the caller could not afford it.
+
+Remaining known cost: `mirt`'s graded cases still take about 75 s each (a real EM fit over 419 subjects, down from unbounded) and `ghypnfit` about 170 s a case. Those are the next profiling targets if suite time matters, and L548's acceptance now stands at "under 10 s for a typical rugarch case" - met - and "under 30 s for a mirt graded fit" - not yet, at ~75 s.
