@@ -13,21 +13,6 @@ use e.mem
 
 fn pi() -> f64 { ret 3.141592653589793238462643383279f64 }
 
-// K_nu(x), x > 0: the trapezoid rule (step 0.1, whose error falls like exp(-pi^2 / h)) on integral_0^inf exp(-x cosh t) cosh(nu t) dt, whose terms fall off doubly exponentially
-fn bessel_knu(nu: f64, x: f64) -> f64 {
-    let h = 0.1f64
-    var s = 0.5f64 * math.exp[f64](0.0f64 - x)
-    var k = 1usize
-    while k < 4000usize {
-        let t = h * f64(k)
-        let e = x * (math.exp[f64](t) + math.exp[f64](0.0f64 - t)) / 2.0f64
-        if e > 745.0f64 { break }
-        s += math.exp[f64](0.0f64 - e) * (math.exp[f64](nu * t) + math.exp[f64](0.0f64 - nu * t)) / 2.0f64
-        k += 1usize
-    }
-    ret s * h
-}
-
 // I_nu(x), x >= 0, nu >= 0: the power series, every term positive
 fn bessel_inu(nu: f64, x: f64) -> f64 {
     if x == 0.0f64 {
@@ -45,6 +30,108 @@ fn bessel_inu(nu: f64, x: f64) -> f64 {
         k += 1usize
     }
     ret s
+}
+
+// I_{-a}(x), a > 0 and not an integer, the same power series summed upward from k0 = ceil(a), where every gamma argument is positive, and then
+// downward to k = 0, so no sign-carrying gamma is needed
+fn bessel_inu_neg(a: f64, x: f64) -> f64 {
+    let hx = 0.5f64 * x
+    let k0 = usize(math.floor[f64](a) + 1.0f64)
+    let t0 = math.exp[f64]((2.0f64 * f64(k0) - a) * math.log[f64](hx) - sp.lgamma(f64(k0) + 1.0f64) - sp.lgamma(f64(k0) + 1.0f64 - a))
+    var s = t0
+    var t = t0
+    var k = k0
+    while k < 3000usize {
+        k += 1usize
+        t = t * hx * hx / (f64(k) * (f64(k) - a))
+        s += t
+        if t < s * 1.0e-17f64 { break }
+    }
+    t = t0
+    k = k0
+    while k > 0usize {
+        t = t * f64(k) * (f64(k) - a) / (hx * hx)
+        s += t
+        k -= 1usize
+    }
+    ret s
+}
+
+// K_n(x) for an integer n >= 0 and x > 0: the three closed-form sums of DLMF 10.31.2, with psi(m) = -gamma + H_{m-1}
+fn bessel_kn_series(n: usize, x: f64) -> f64 {
+    let hx = 0.5f64 * x
+    let xx = hx * hx
+    let gam = 0.577215664901532860606512090082f64
+    var f = 1.0f64
+    var j = 1usize
+    while j < n {
+        f = f * f64(j)
+        j += 1usize
+    }
+    var first = 0.0f64
+    if n > 0usize {
+        first = f
+        var term = f
+        var k1 = 0usize
+        while k1 + 1usize < n {
+            term = term * (0.0f64 - xx) / (f64(k1 + 1usize) * f64(n - k1 - 1usize))
+            first += term
+            k1 += 1usize
+        }
+    }
+    var v = 0.5f64 * math.pow[f64](hx, 0.0f64 - f64(n)) * first
+    let inu = bessel_inu(f64(n), x)
+    if n % 2usize == 0usize { v += 0.0f64 - math.log[f64](hx) * inu } else { v += math.log[f64](hx) * inu }
+    var nfac = f
+    if n > 0usize { nfac = nfac * f64(n) }
+    var t = 1.0f64 / nfac
+    var hk = 0.0f64
+    var hnk = 0.0f64
+    var r = 1usize
+    while r <= n {
+        hnk += 1.0f64 / f64(r)
+        r += 1usize
+    }
+    var acc = (hk + hnk - 2.0f64 * gam) * t
+    var k = 0usize
+    while k < 500usize {
+        k += 1usize
+        t = t * xx / (f64(k) * (f64(n) + f64(k)))
+        hk += 1.0f64 / f64(k)
+        hnk += 1.0f64 / (f64(n) + f64(k))
+        let add = (hk + hnk - 2.0f64 * gam) * t
+        acc += add
+        if math.abs[f64](add) < math.abs[f64](acc) * 1.0e-18f64 { break }
+    }
+    if n % 2usize == 0usize { v += 0.5f64 * math.pow[f64](hx, f64(n)) * acc } else { v -= 0.5f64 * math.pow[f64](hx, f64(n)) * acc }
+    ret v
+}
+
+// K_nu(x), x > 0: for x < 2 the series K_nu = pi/2 (I_{-nu} - I_nu) / sin(nu pi), or its integer limit (bessel_kn_series); otherwise the trapezoid rule
+// (step 0.1, whose error falls like exp(-pi^2 / h)) on integral_0^inf exp(-x cosh t) cosh(nu t) dt, whose terms fall off doubly exponentially.
+// An order within 1e-4 of an integer keeps the trapezoid, because the reflection formula cancels there (1e-4 costs about four digits);
+// and so does an (order, x) whose series' first term would underflow ((2 ceil(a) - a) |ln(x/2)| >= 700), where the trapezoid is no worse.
+fn bessel_knu(nu: f64, x: f64) -> f64 {
+    var a = nu
+    if a < 0.0f64 { a = 0.0f64 - a }
+    if x < 2.0f64 && a <= 170.0f64 {
+        let nf = math.floor[f64](a + 0.5f64)
+        if a == nf { ret bessel_kn_series(usize(nf), x) }
+        if math.abs[f64](a - nf) >= 1.0e-4f64 && (a + 2.0f64) * math.abs[f64](math.log[f64](0.5f64 * x)) < 700.0f64 {
+            ret 0.5f64 * pi() * (bessel_inu_neg(a, x) - bessel_inu(a, x)) / math.sin[f64](pi() * a)
+        }
+    }
+    let h = 0.1f64
+    var s = 0.5f64 * math.exp[f64](0.0f64 - x)
+    var k = 1usize
+    while k < 4000usize {
+        let t = h * f64(k)
+        let e = x * (math.exp[f64](t) + math.exp[f64](0.0f64 - t)) / 2.0f64
+        if e > 745.0f64 { break }
+        s += math.exp[f64](0.0f64 - e) * (math.exp[f64](nu * t) + math.exp[f64](0.0f64 - nu * t)) / 2.0f64
+        k += 1usize
+    }
+    ret s * h
 }
 
 // J_n(x) for integer n: the mean of cos(n theta - x sin theta) over a full period, exact to rounding once the rule has more points than the integrand's frequency
