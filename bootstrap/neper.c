@@ -7971,7 +7971,10 @@ static int assemble_and_link(Compiler *c, const char *asm_path, const char *obj_
         f = fopen(batch, "wb");
         if (!f) return 0;
         fprintf(f, "@echo off\r\ncall %s -arch=x64 -host_arch=x64 >nul\r\n", qd);
-        fprintf(f, "link /nologo /debug:full /include:np_nepersym /subsystem:console /entry:mainCRTStartup /out:%s %s %s kernel32.lib shell32.lib advapi32.lib >%s 2>&1\r\n", qe, qo, qr, ql);
+        /* The E linker gives every executable it emits 16 MB of stack (src/link_pe.e), and the
+            compiler needs it: NIR lowering of a program that calls e.algo.stat.gslfns overflows
+            the linker's 1 MB default and dies on 0xC00000FD with no diagnostic (C340). */
+        fprintf(f, "link /nologo /debug:full /include:np_nepersym /subsystem:console /STACK:16777216 /entry:mainCRTStartup /out:%s %s %s kernel32.lib shell32.lib advapi32.lib >%s 2>&1\r\n", qe, qo, qr, ql);
         fprintf(f, "if errorlevel 1 ( type %s 1>&2 & exit /b 1 )\r\n", ql);
         fclose(f);
         if (command_status(command) != 0) return 0;
