@@ -398,6 +398,47 @@ fn infinity_bits(negative: bool, mantissa: u32, exponent_bits: u32) -> u64 {
 // ever be a jam bit, and the accumulator has room for the near one shifted up by it.
 const ALIGN_LIMIT: i64 = 128i64
 
+// The value `total * 2^base` rounded to the float format (`mantissa` includes the hidden bit,
+// `exponent_bits` is the exponent field's width): the significand keeps `mantissa` bits from the
+// leading one down, unless the format's lowest exponent stops it sooner, which is what a
+// subnormal result is. Shared by fma and exp's subnormal tail (D7858).
+fn round_scaled(total: *const Wide, base: i64, negative: bool, mantissa: u32, exponent_bits: u32) -> u64 {
+    // An exact cancellation is a positive zero under round-to-nearest.
+    if wide_is_zero(total) { ret put_together(false, 0u64, 0u64, mantissa, exponent_bits) }
+    let bias = (1i64 << (exponent_bits - 1u32)) - 1i64
+    let exponent_mask = (1u64 << exponent_bits) - 1u64
+    let lowest_exponent = 1i64 - bias - i64(mantissa - 1u32)
+    let msb = wide_msb(total)
+    var keep = i64(msb) + 1i64 - i64(mantissa)
+    if lowest_exponent - base > keep { keep = lowest_exponent - base }
+    var kept = 0u64
+    if keep < 0i64 {
+        // Fewer bits than the format holds, and room to place them exactly. `keep` stays
+        // negative: the lowest kept bit sits that far below `base`, and the field says so.
+        kept = wide_extract(total, 0u32, msb + 1u32) << u32(0i64 - keep)
+    } else {
+        kept = wide_extract(total, u32(keep), mantissa)
+        if keep > 0i64 {
+            let guard = wide_bit(total, u32(keep - 1i64))
+            let sticky = wide_any_below(total, u32(keep - 1i64))
+            if guard && (sticky || (kept & 1u64) != 0u64) {
+                kept += 1u64
+                if kept == (1u64 << mantissa) {
+                    kept = kept >> 1u32
+                    keep += 1i64
+                }
+            }
+        }
+    }
+    let field = base + keep + i64(mantissa - 1u32) + bias
+    let fraction_mask = (1u64 << (mantissa - 1u32)) - 1u64
+    if kept >= (1u64 << (mantissa - 1u32)) {
+        if field >= i64(exponent_mask) { ret infinity_bits(negative, mantissa, exponent_bits) }
+        ret put_together(negative, u64(field), kept & fraction_mask, mantissa, exponent_bits)
+    }
+    ret put_together(negative, 0u64, kept, mantissa, exponent_bits)
+}
+
 fn fma_bits(a: u64, b: u64, c: u64, mantissa: u32, exponent_bits: u32) -> u64 {
     let pa = take_apart(a, mantissa, exponent_bits)
     let pb = take_apart(b, mantissa, exponent_bits)
@@ -453,42 +494,7 @@ fn fma_bits(a: u64, b: u64, c: u64, mantissa: u32, exponent_bits: u32) -> u64 {
         }
     }
     // An exact cancellation is a positive zero under round-to-nearest.
-    if wide_is_zero(&total) { ret put_together(false, 0u64, 0u64, mantissa, exponent_bits) }
-    // The result is `total * 2^base`. Its leading bit sits at `base + msb`; the significand
-    // keeps `mantissa` bits from there down, unless the format's lowest exponent stops it
-    // sooner, which is what a subnormal result is.
-    let bias = (1i64 << (exponent_bits - 1u32)) - 1i64
-    let exponent_mask = (1u64 << exponent_bits) - 1u64
-    let lowest_exponent = 1i64 - bias - i64(mantissa - 1u32)
-    let msb = wide_msb(&total)
-    var keep = i64(msb) + 1i64 - i64(mantissa)
-    if lowest_exponent - base > keep { keep = lowest_exponent - base }
-    var kept = 0u64
-    if keep < 0i64 {
-        // Fewer bits than the format holds, and room to place them exactly. `keep` stays
-        // negative: the lowest kept bit sits that far below `base`, and the field says so.
-        kept = wide_extract(&total, 0u32, msb + 1u32) << u32(0i64 - keep)
-    } else {
-        kept = wide_extract(&total, u32(keep), mantissa)
-        if keep > 0i64 {
-            let guard = wide_bit(&total, u32(keep - 1i64))
-            let sticky = wide_any_below(&total, u32(keep - 1i64))
-            if guard && (sticky || (kept & 1u64) != 0u64) {
-                kept += 1u64
-                if kept == (1u64 << mantissa) {
-                    kept = kept >> 1u32
-                    keep += 1i64
-                }
-            }
-        }
-    }
-    let field = base + keep + i64(mantissa - 1u32) + bias
-    let fraction_mask = (1u64 << (mantissa - 1u32)) - 1u64
-    if kept >= (1u64 << (mantissa - 1u32)) {
-        if field >= i64(exponent_mask) { ret infinity_bits(negative, mantissa, exponent_bits) }
-        ret put_together(negative, u64(field), kept & fraction_mask, mantissa, exponent_bits)
-    }
-    ret put_together(negative, 0u64, kept, mantissa, exponent_bits)
+    ret round_scaled(&total, base, negative, mantissa, exponent_bits)
 }
 
 fn fma[F: type](a: F, b: F, c: F) -> F {
@@ -558,6 +564,33 @@ fn scale(y: f64, n: i64) -> f64 {
         ret y * power_of_two(n)
     }
     ret y * power_of_two(n + 1000i64) * power_of_two(-1000i64)
+}
+
+// `(sh + sl) * 2^n` rounded once, for the exponents where the result is subnormal or near it.
+// `scale(sh, n) + scale(sl, n)` rounds each term onto the subnormal grid before adding them, so
+// a value a hair above the 2^-1075 midpoint loses the hair and rounds to zero; here the pair is
+// summed in the wide accumulator at its own bits and rounded once (D7858). `|sl| < |sh|` holds
+// for exp's series, so the sum keeps sh's sign.
+fn exp_scale_dd(sh: f64, sl: f64, n: i64) -> f64 {
+    let a = take_apart(mem.bitcast[u64](sh), 53u32, 11u32)
+    let b = take_apart(mem.bitcast[u64](sl), 53u32, 11u32)
+    if a.kind != 0u8 { ret 0.0f64 }
+    var first = wide_zero()
+    var second = wide_zero()
+    first.limbs[0usize] = a.significand
+    var base = a.exponent
+    if b.kind == 0u8 {
+        second.limbs[0usize] = b.significand
+        if b.exponent < base { base = b.exponent }
+    }
+    if a.exponent - base > ALIGN_LIMIT { base = a.exponent - ALIGN_LIMIT }
+    if b.kind == 0u8 && b.exponent - base > ALIGN_LIMIT { base = b.exponent - ALIGN_LIMIT }
+    if a.exponent >= base { wide_shl(&first, u32(a.exponent - base)) } else { wide_shr_jam(&first, u32(base - a.exponent)) }
+    if b.kind == 0u8 {
+        if b.exponent >= base { wide_shl(&second, u32(b.exponent - base)) } else { wide_shr_jam(&second, u32(base - b.exponent)) }
+        if b.negative { wide_sub(&first, &second) } else { wide_add(&first, &second) }
+    }
+    ret mem.bitcast[f64](round_scaled(&first, base + n, false, 53u32, 11u32))
 }
 
 // exp(hi - lo) * 2^n with |hi - lo| within half a log of two: the core of `exp` and `exp2`,
@@ -668,13 +701,15 @@ fn exp_cr(x: f64) -> f64 {
 
 // exp of the double-double argument (th, tl), rounded once: the same reduction as exp_cr, but the reduced
 // argument keeps the low part of the input, which is what pow needs after multiplying its log by the
-// exponent (D7778).
+// exponent (D7778). The guard below is only A guard for the i64 conversion: it sits a little past the
+// true round-to-zero bound (ln 2^-1075 = -745.1332191019412, one ulp below the old constant) so the
+// subnormal tail is decided by the rounding rather than clamped (D7858).
 fn exp_dd(th: f64, tl: f64) -> f64 {
     // the exponent range guards: without them the i64 conversion below traps on a large argument, which is
     // what oracle_grf hit through erfc_cf (D7814)
     if th != th { ret nan64() }
     if th > 709.782712893384f64 { ret inf64() }
-    if th < 0.0f64 - 745.1332191019411f64 { ret 0.0f64 }
+    if th < 0.0f64 - 746.0f64 { ret 0.0f64 }
     var half = 0.5f64
     if th < 0.0f64 { half = -0.5f64 }
     let n = i64(th * 1.4426950408889634f64 + half)
@@ -685,6 +720,7 @@ fn exp_dd(th: f64, tl: f64) -> f64 {
     let (t3, t4) = two_sum(t1, 0.0f64 - pl)
     let (rh, rl) = dd_add(t3, t2 + t4, tl, 0.0f64)
     let (sh, sl) = exp_series(rh, rl)
+    if n < 0i64 - 1021i64 { ret exp_scale_dd(sh, sl, n) }
     ret scale(sh, n) + scale(sl, n)
 }
 
@@ -1580,19 +1616,31 @@ fn integer_kind(y: f64) -> i64 {
 
 // pow, correctly rounded for a positive base: the logarithm comes back as a pair, the exponent scales it in
 // double-double, and exp_dd rounds once. Negative bases, zeros, infinities and NaNs keep the fdlibm rules,
-// which is where the sign and the integer-exponent cases live (D7778).
+// which is where the sign and the integer-exponent cases live (D7778). An infinite exponent is C99's table
+// (pow(x, +inf) is 0, +inf or 1 by whether x is below, above or at 1), which the log path cannot express
+// because a finite x times an infinite y is just an infinite `th` (D7858).
 fn pow_cr(x: f64, y: f64) -> f64 {
     let hx = high_word(x)
     if (hx >> 31u32) != 0u32 { ret pow64(x, y) }
     if x == 0.0f64 { ret pow64(x, y) }
     if !(x == x) || !(y == y) { ret pow64(x, y) }
     if x == inf64() { ret pow64(x, y) }
+    if y == inf64() {
+        if x > 1.0f64 { ret inf64() }
+        if x < 1.0f64 { ret 0.0f64 }
+        ret 1.0f64
+    }
+    if y == 0.0f64 - inf64() {
+        if x > 1.0f64 { ret 0.0f64 }
+        if x < 1.0f64 { ret inf64() }
+        ret 1.0f64
+    }
     if y == 0.0f64 { ret 1.0f64 }
     if x == 1.0f64 { ret 1.0f64 }
     let (lh, ll) = log_dd(x)
     let (th, tl) = dd_mul(y, 0.0f64, lh, ll)
     if th > 709.782712893384f64 { ret inf64() }
-    if th < 0.0f64 - 745.1332191019411f64 { ret 0.0f64 }
+    if th < 0.0f64 - 746.0f64 { ret 0.0f64 }
     ret exp_dd(th, tl)
 }
 fn pow64(x: f64, y: f64) -> f64 {
