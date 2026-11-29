@@ -6,8 +6,11 @@ Delivery commitment and presentation order come from `modules.json`'s `core`,
 This is the next-contract design, not an installed-toolchain availability report.
 The coordinated changes in `stdlib-hardening.md` migrate delivered CPU APIs during
 M2.5-core or T2 according to ownership; later facilities retain their stated delivery gates. Semantic details in `spec.md` remain
-authoritative; this file fixes names, public value shapes and signatures. A module
-implements no additional public declaration unless this file is amended.
+authoritative; this file fixes names, public value shapes and signatures. A delivered
+module (`surface:"source"` in `modules.json`) is its own surface: its section below is
+generated from `lib/e` by `scripts/render_module_surfaces.py`, so a declaration is added
+by changing the source, not this file. A `partial` or `spec` module's fence is the
+hand-written plan for what is not delivered yet, and is edited here.
 
 Notation follows neper source except where a compiler intrinsic's signature uses the
 explicit dependent metavariables documented with that intrinsic. `type X = struct {
@@ -3308,6 +3311,7 @@ fn alias3(a: *mem.Arena, x: str, y: str, z: str) -> []const str
 fn alias4(a: *mem.Arena, x: str, y: str, z: str, w: str) -> []const str
 fn register(r: *f.Registry, a: *mem.Arena) -> err
 fn out_of_memory() -> f.Value
+fn secure_unit(c: *f.Call) -> f64
 ```
 
 The random/hash/encode, array, reference and extraction functions of the formula library (49 functions): RANDOM, UUID, MD5, SHA1, SHA256, CRC32, BASE64, URLENCODE, GENERATEPASSWORD; the lambda forms MAP, FILTER, REDUCE, SORT (V8's order for ties and inconsistent comparisons), ANY, ALL and JOIN, FLAT, UNIQUE, COMPACT, COLLECT, GET, SPLIT, SLICE; ROW, CURRENTUSER, ISCHANGED, NAME, PROPERTY and the other host references (read from `Context.host`, `prior`, `meta`); JSONQUERY and XMLQUERY. `register` adds them to a registry.
@@ -5404,6 +5408,13 @@ fn van_der_corput(index: u64, base: u64) -> f64
 fn halton(index: u64, base: u64) -> f64
 fn halton_point(index: u64, out: []f64) -> err
 fn prime(d: usize) -> u64
+fn congru_next(state: *u64, modulus: u64, mult: u64, incr: u64) -> f64
+fn mod_one(x: f64) -> f64
+fn taocp_next(aa: []f64, ran_u: []f64)
+fn taocp_start(seed: u64, ran_u: []f64) -> err
+fn taocp_values(seed: u64, out: []f64) -> err
+fn korobov_generator(base: u64, n: u64, d: usize, out: []u64) -> err
+fn korobov_sequence(n: u64, generator: []const u64, d: usize, out: []f64) -> err
 ```
 
 Low-discrepancy sequences: `sobol` and the incremental `sobol_start`/`sobol_next` in
@@ -9020,6 +9031,8 @@ fn sb_rules(w: []u8, n: usize, region: usize, rules: str) -> (usize, bool)
 fn sb_exception(w: []u8, n: usize) -> (usize, bool)
 fn sb_prefix_region(w: []const u8, n: usize) -> usize
 fn snowball(word: str, out: []u8) -> (str, err)
+fn snowball_exact(word: str, out: []u8) -> (str, err)
+fn snowball_case(word: str, out: []u8, fold: bool) -> (str, err)
 ```
 
 `porter` is the 1980 algorithm as published, `lancaster` the Paice/Husk stemmer
@@ -18701,7 +18714,7 @@ fn fast_marching_update(vertices: []const f64, ta: f64, tb: f64, a: usize, b: us
 fn geodesic_fast_marching(vertices: []const f64, triangles: []const u32, source: u32, distance: []f64, state: []u8) -> err
 fn cotangents(vertices: []const f64, triangles: []const u32, cot: []f64, mass: []f64)
 fn apply(op: *const Operator, x: []const f64, y: []f64)
-fn conjugate_gradient(op: *const Operator, b: []const f64, x: []f64, r: []f64, p: []f64, q: []f64, iterations: usize)
+fn conjugate_gradient(op: *Operator, b: []const f64, x: []f64, r: []f64, p: []f64, q: []f64, iterations: usize)
 fn geodesic_heat(vertices: []const f64, triangles: []const u32, source: u32, iterations: usize, distance: []f64, scratch: []f64) -> err
 fn parameterize_lscm(vertices: []const f64, triangles: []const u32, pin_a: u32, pin_b: u32, iterations: usize, uv: []f64, scratch: []f64) -> err
 fn ball_centre(points: []const f64, normals: []const f64, rho: f64, i: usize, j: usize, k: usize) -> (bool, g3.Vec3)
@@ -18725,6 +18738,7 @@ fn csg_all_polygons(c: *Csg, node: u32, list: *u32)
 fn csg_load(c: *Csg, vertices: []const f64, triangles: []const u32) -> (u32, err)
 fn boolean_bsp(c: *Csg, a_vertices: []const f64, a_triangles: []const u32, b_vertices: []const f64, b_triangles: []const u32, op: BooleanOp, out: []f64) -> (usize, err)
 fn revolve(profile: []const f64, segments: usize, out_vertices: []f64, out_triangles: []u32) -> (usize, usize, err)
+fn apply_mut(op: *Operator, x: []const f64, y: []f64)
 ```
 
 Over indexed triangle (and quad) meshes in caller arrays: `half_edge` with `is_closed`,
@@ -21703,7 +21717,7 @@ Header names compare by ASCII case folding. Obsolete line folding is rejected.
 ```neper
 type Kind = enum u8 { Null, Boolean, Int, Long, Float, Double, Bytes, String, Record, Enum, Array, Map, Union, Fixed }
 type Schema = struct { kind: []Kind, name: []str, child_start: []usize, child_count: []usize, children: []u32, size: []usize, fallback: []str }
-type Decoder = struct { data: []const u8, pos: usize }
+type Decoder = struct { data: []const u8, pos: usize, depth: usize }
 type Sink = struct { data: []u8, used: usize }
 error Mismatch
 error Malformed
@@ -21742,6 +21756,10 @@ fn resolve(w: *const Schema, wn: u32, r: *const Schema, rn: u32) -> err
 fn copy_value(w: *const Schema, wn: u32, d: *Decoder, o: *Sink) -> err
 fn decode_resolved(w: *const Schema, wn0: u32, r: *const Schema, rn0: u32, d: *Decoder, o: *Sink) -> err
 fn byte_count(d: *const Decoder, n: i64) -> (usize, err)
+error TooDeep
+const MAX_DEPTH: usize = 512usize
+fn skip_value(s: *const Schema, node: u32, d: *Decoder) -> err
+fn decode_resolved_value(w: *const Schema, wn0: u32, r: *const Schema, rn0: u32, d: *Decoder, o: *Sink) -> err
 ```
 
 Avro binary encoding over caller cursors (`decoder`, `sink`, zigzag varints, the
@@ -23493,7 +23511,7 @@ fn canonical_headers_text(a: *mem.Arena, p: []const Pair) -> str
 fn hmac(a: *mem.Arena, key: []const u8, message: str) -> [32]u8
 fn signature(a: *mem.Arena, secret: str, date: str, region: str, service: str, to_sign: str) -> str
 fn http_date(a: *mem.Arena, timestamp: str) -> str
-type Request = struct  { method: str, url: str, headers: []const Header, params: []const Pair, have_params: bool, body: str, region: str, service: str, access_key: str, secret_key: str, token: str, timestamp: str, s3: bool, payload_signing: bool, streaming_input: bool }
+type Request = struct { method: str, url: str, headers: []const Header, params: []const Pair, have_params: bool, body: str, region: str, service: str, access_key: str, secret_key: str, token: str, timestamp: str, s3: bool, payload_signing: bool, streaming_input: bool }
 fn sign_request(a: *mem.Arena, r: Request) -> Signed
 fn text_of(v: json.Value, key: str) -> str
 fn flag_of(v: json.Value, key: str, default_value: bool) -> bool
@@ -23998,6 +24016,11 @@ fn is_base64(s: str) -> bool
 fn valid(t: Type, text: str) -> bool
 fn int_unbounded(s: str, negative_ok: bool, positive_ok: bool, zero_ok: bool) -> bool
 fn leap_digits(s: str, start: usize, end: usize, negative: bool) -> bool
+fn percent_ok(s: str) -> bool
+fn digit_count(s: str) -> usize
+fn is_float_mode(s: str, lx: bool) -> bool
+fn is_duration_mode(s: str, lx: bool) -> bool
+fn valid_mode(t: Type, text: str, lx: bool) -> bool
 ```
 
 XML Schema 1.0 built-in datatypes: `valid(type, text)` answers whether `text` is a legal lexical form of
@@ -24018,7 +24041,7 @@ const NONE: u32 = 4294967295u32
 const UNBOUNDED: u32 = 4294967295u32
 const ANY_TYPE: u32 = 39u32
 const ANY_SIMPLE_TYPE: u32 = 40u32
-const BUILTINS: usize = 41usize
+const BUILTINS: usize = 43usize
 
 type Variety = enum u8 { Atomic, List, Union }
 type ParticleKind = enum u8 { Element, Sequence, Choice, All, Any }
@@ -24027,8 +24050,8 @@ type Facets = struct { has_length: bool, length: u64, has_min_length: bool, min_
 type AttrUse = struct { name: str, ns: str, type_index: u32, required: bool, prohibited: bool, has_fixed: bool, fixed: str }
 type TypeDef = struct { name: str, ns: str, complex: bool, builtin: bool, variety: Variety, base: u32, item: u32, members: []u32, facets: Facets, content: Content, particle: u32, attributes: []AttrUse, any_attribute: bool, simple_type: u32, attr_rule: str, attr_tns: str }
 type Particle = struct { kind: ParticleKind, min: u32, max: u32, element: u32, children: []u32, rule: str, rule_tns: str }
-type ElementDecl = struct { name: str, ns: str, type_index: u32, nillable: bool, has_fixed: bool, fixed: str }
-type Schema = struct { types: []TypeDef, type_count: usize, particles: []Particle, particle_count: usize, elements: []ElementDecl, element_count: usize, roots: []u32, root_count: usize, target_namespace: str }
+type ElementDecl = struct { name: str, ns: str, type_index: u32, nillable: bool, has_fixed: bool, fixed: str, has_default: bool, default_text: str }
+type Schema = struct { types: []TypeDef, type_count: usize, particles: []Particle, particle_count: usize, elements: []ElementDecl, element_count: usize, roots: []u32, root_count: usize, target_namespace: str, libxml2: bool }
 type ErrorCode = enum u8 { None, UnknownRoot, UnexpectedElement, MissingContent, UnknownAttribute, MissingAttribute, BadValue, BadAttributeValue, NotEmpty, TextNotAllowed, FixedMismatch, NilNotAllowed, DuplicateId, UnresolvedIdref, ProhibitedAttribute }
 type Result = struct { valid: bool, code: ErrorCode, node: xml.NodeId }
 
@@ -24101,8 +24124,8 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64
 fn num2(s: str, at: usize) -> i64
 fn instant(prim: xsd.Type, s: str, assumed: i64) -> (i64, i64, bool)
 fn cmp_instants(d1: i64, t1: i64, d2: i64, t2: i64) -> i32
-fn compare_temporal(prim: xsd.Type, x: str, y: str) -> i32
-fn compare_values(prim: xsd.Type, x: str, y: str) -> i32
+fn compare_temporal(prim: xsd.Type, x: str, y: str, libxml2: bool) -> i32
+fn compare_values(prim: xsd.Type, x: str, y: str, libxml2: bool) -> i32
 fn is_ordered(prim: xsd.Type) -> bool
 fn binary_length(prim: xsd.Type, text: str) -> usize
 fn measured_length(prim: xsd.Type, has_prim: bool, text: str) -> usize
@@ -24144,6 +24167,9 @@ fn validate_children(w: *Walk, def: TypeDef, id: xml.NodeId, text_pos: usize) ->
 fn validate(a: *mem.Arena, s: *const Schema, d: *const xml.Document) -> (Result, err)
 fn validate_text(a: *mem.Arena, s: *const Schema, source: []const u8) -> (Result, err)
 fn node_path(a: *mem.Arena, d: *const xml.Document, id: xml.NodeId) -> (str, err)
+fn load_libxml2(a: *mem.Arena, source: []const u8) -> (Schema, err)
+fn qname_based(s: *const Schema, t_in: u32) -> bool
+fn qname_bound(w: *const Walk, t: u32, value: str, id: xml.NodeId) -> bool
 ```
 
 XML Schema 1.0 validation of an instance, over `e.fmt.xml` and the built-in datatypes of `e.fmt.xsd`.
@@ -24179,7 +24205,7 @@ type Variables = struct { items: []Variable, count: usize }
 type Extensions = struct { current: XNode, has_current: bool }
 type Expr = struct { kind: u8, op: u8, left: u32, right: u32, text: str, number: f64, args: []u32, steps: []Step, absolute: bool, preds: []u32 }
 type Step = struct { axis: u8, test: u8, prefix: str, local: str, preds: []u32 }
-type Compiled = struct { exprs: []Expr, count: usize, root: u32, bindings: []const Binding }
+type Compiled = struct { exprs: []Expr, count: usize, root: u32, bindings: []const Binding, libxml2: bool }
 
 const E_OR: u8 = 1u8
 const E_AND: u8 = 2u8
@@ -24267,7 +24293,7 @@ const K_OR: u8 = 41u8
 const K_MOD: u8 = 42u8
 const K_DIV: u8 = 43u8
 
-fn tokenize(a: *mem.Arena, text: str) -> ([]Token, usize, err)
+fn tokenize(a: *mem.Arena, text: str, lx: bool) -> ([]Token, usize, err)
 
 type Parser = struct { a: *mem.Arena, tokens: []Token, count: usize, at: usize, exprs: []Expr, used: usize, depth: u32 }
 
@@ -24324,15 +24350,15 @@ fn lookup_binding(c: *const Compiled, prefix: str) -> (str, bool)
 fn matches_test(d: *const xml.Document, c: *const Compiled, step: Step, n: XNode) -> bool
 fn char_count(text: str) -> usize
 fn char_offset(text: str, k: usize) -> usize
-fn number_text(a: *mem.Arena, x: f64) -> (str, err)
+fn number_text(a: *mem.Arena, x: f64, libxml2: bool) -> (str, err)
 fn strip_integer_fraction(text: str) -> str
 fn text_number(a: *mem.Arena, text: str) -> f64
 fn to_string(a: *mem.Arena, d: *const xml.Document, v: Value) -> (str, err)
-fn to_number(a: *mem.Arena, d: *const xml.Document, v: Value) -> (f64, err)
+fn to_number(a: *mem.Arena, d: *const xml.Document, v: Value, lx: bool) -> (f64, err)
 fn to_boolean(v: Value) -> bool
 fn compare_numbers(op: u8, x: f64, y: f64) -> bool
 fn compare_strings(op: u8, x: str, y: str) -> bool
-fn compare(a: *mem.Arena, d: *const xml.Document, op: u8, x: Value, y: Value) -> (bool, err)
+fn compare(a: *mem.Arena, d: *const xml.Document, op: u8, x: Value, y: Value, lx: bool) -> (bool, err)
 fn compare_bools(op: u8, x: bool, y: bool) -> bool
 
 type Env = struct { a: *mem.Arena, d: *const xml.Document, c: *const Compiled, vars: *const Variables, ext: *const Extensions, depth: u32 }
@@ -24354,6 +24380,14 @@ fn evaluate(a: *mem.Arena, c: *const Compiled, d: *const xml.Document, ctx: Cont
 fn no_variables() -> Variables
 fn no_extensions() -> Extensions
 fn run(a: *mem.Arena, d: *const xml.Document, text: str, bindings: []const Binding) -> (Value, err)
+fn exponent_end(text: str, at: usize) -> usize
+fn compile_with(a: *mem.Arena, text: str, bindings: []const Binding, lx: bool) -> (Compiled, err)
+fn number_text_spec(a: *mem.Arena, x: f64) -> (str, err)
+fn number_of_text(a: *mem.Arena, text: str, lx: bool) -> f64
+fn pow10(e: i64) -> f64
+fn text_number_lx(a: *mem.Arena, text: str) -> f64
+fn to_string_mode(a: *mem.Arena, d: *const xml.Document, v: Value, libxml2: bool) -> (str, err)
+fn run_libxml2(a: *mem.Arena, d: *const xml.Document, text: str, bindings: []const Binding) -> (Value, err)
 ```
 
 XPath 1.0 over an `e.fmt.xml` document. `compile` parses an expression once into an arena (prefixes bound
@@ -25574,7 +25608,7 @@ fn subgrid_prepare_lane(l: *Layout, g: *Grid, id: u32, start: usize, span: usize
 fn subgrid_prepare_lane_rows(l: *Layout, g: *Grid, id: u32, start: usize, span: usize)
 fn subgrid_tracks(a: *mem.Arena, sizes: []const f64, parent_gap: f64, own_gap: f64, edge_start: f64, edge_end: f64, out: *list.List[GTrack])
 fn subgrid_own_names(a: *mem.Arena, text: str, names: *list.List[GName])
-fn subgrid_names(l: *Layout, src: *const list.List[GName], start: i32, count: i32) -> []const GName
+fn subgrid_names(l: *Layout, src: *const list.List[GName], start: i32, count: i32, flip: bool) -> []const GName
 fn text_wrap_balance(cs: *const style.Style) -> bool
 fn transform_cb(l: *const Layout, b: u32) -> bool
 fn unquote_ellipsis(v: str) -> str
@@ -25593,6 +25627,8 @@ fn lanes_span(tr: []GTrack, n: usize, gap: f64, fallback: f64) -> f64
 fn lanes_stack_align(l: *Layout, b: u32, g: *Grid, cs: *const style.Style, columns: bool, extent: f64)
 fn lanes_tolerance(l: *Layout, cs: *const style.Style, total: f64) -> f64
 fn pick_run(ends: []f64, nl: usize, span: usize, tol: f64, prev: usize) -> usize
+fn push_name_by_line(names: *list.List[GName], name: str, line: i32)
+fn flow_frame(s: *const style.Style, code: u8) -> u8
 ```
 
 ### `e.fmt.css.geom`
@@ -25975,6 +26011,8 @@ fn decode_single(a: *mem.Arena, index: usize, bytes: []const u8) -> (str, err)
 fn decode_user_defined(a: *mem.Arena, bytes: []const u8) -> (str, err)
 fn decode(a: *mem.Arena, name: str, bytes: []const u8) -> (str, err)
 fn decode_sniffing_bom(a: *mem.Arena, name: str, bytes: []const u8) -> (str, err)
+fn encode_single(a: *mem.Arena, index: usize, text: str, sub: u8) -> (str, err)
+fn single_index(name: str) -> usize
 ```
 
 ### `e.text.charset_table`
@@ -26087,7 +26125,7 @@ type Redirect = enum u8 { Follow, Error, Manual }
 type Request = struct { url: str, method: http.Method, headers: []const http.Header, body: []const u8, redirect: Redirect, credentials: Credentials, referrer: str, dest: str }
 type Response = struct { url: str, status: u16, status_text: str, headers: []const http.Header, body: []const u8, redirected: bool, redirects: usize }
 type Config = struct { roots: []const u8, user_agent: str, accept_language: str, body_limit: usize, max_redirects: usize, allow_file: bool, file_root: str, block_hosts: []const str, allow_hosts: []const str, third_hosts: []const str, typed_hosts: []const str, typed_types: []const str }
-type Client = struct { a: *mem.Arena, cfg: Config, jar: cookie.Jar, h1_hosts: [16]str, h1_count: usize, blocked: usize }
+type Client = struct { a: *mem.Arena, cfg: Config, jar: cookie.Jar, h1_hosts: [16]str, h1_count: usize, blocked: usize, roots: []const u8, roots_read: bool }
 fn default_config(roots: []const u8) -> Config
 fn client(a: *mem.Arena, cfg: Config, max_cookies: usize) -> (Client, err)
 fn unix_seconds() -> i64
@@ -26128,6 +26166,7 @@ error CertificateExpired
 error CertificateName
 error CertificateSelfSigned
 error CertificateUntrusted
+fn drop_body_header(name: str) -> bool
 ```
 
 ### `e.web.page`
@@ -26136,7 +26175,7 @@ error CertificateUntrusted
 error NotRenderable
 error LoadFailed
 type ImageEntry = struct { url: str, state: u8, width: u32, height: u32, img: image.Image, svg: str, texture: scene.TextureId, uploaded: bool, has_w: bool, has_h: bool, ratio: f32 }
-type Page = struct { pa: *mem.Arena, va: mem.Arena, client: *fetch.Client, blocked0: usize, fonts: *fontset.Set, url: str, status: u16, charset: str, title: str, mime: str, base: url.Url, tree: dom.Dom, sheets: []const str, images: list.List[ImageEntry], renderer: *scene.Renderer, has_renderer: bool, font_base: usize, view: *view.View, ctx: *js.Interp, scripted: bool, seen_version: u64, view_width: f32, view_height: f32, csp: csp.PolicySet, box_map: []u32, box_rev: u64, has_box_map: bool }
+type Page = struct { pa: *mem.Arena, va: mem.Arena, client: *fetch.Client, blocked0: usize, fonts: *fontset.Set, url: str, status: u16, charset: str, title: str, mime: str, base: url.Url, tree: dom.Dom, sheets: []const str, images: list.List[ImageEntry], renderer: *scene.Renderer, has_renderer: bool, font_base: usize, view: *view.View, ctx: *js.Interp, scripted: bool, seen_version: u64, view_width: f32, view_height: f32, csp: csp.PolicySet, box_map: []u32, box_rev: u64, has_box_map: bool, imports_capped: bool }
 fn lower_byte(c: u8) -> u8
 fn eq_fold(x: str, y: str) -> bool
 fn starts_fold(s: str, prefix: str) -> bool
@@ -26148,7 +26187,7 @@ fn sniff_label(label: str) -> (str, bool)
 fn absolutize_css(a: *mem.Arena, text: str, base: *const url.Url) -> str
 fn is_ident_byte(c: u8) -> bool
 fn imports_of(p: *Page, text: str) -> []const str
-fn push_sheet(p: *Page, out: *list.List[str], text_in: str, base: *const url.Url, depth: usize)
+fn push_sheet(p: *Page, out: *list.List[str], st: *Imports, text_in: str, base: *const url.Url, depth: usize)
 fn collect_sheets(p: *Page) -> []const str
 fn image_entry(p: *Page, abs: str) -> *ImageEntry
 fn img_source(p: *Page, node: html.NodeId) -> (str, bool)
@@ -26206,6 +26245,9 @@ fn query_attr(p: *Page, selector: str, name: str) -> (str, bool)
 fn query_text(p: *Page, selector: str) -> (str, bool)
 fn set_value(p: *Page, selector: str, value: str) -> bool
 fn svg_view_box(p: *Page, node: html.NodeId) -> (str, bool)
+type Imports = struct { seen: list.List[str], fetched: usize, capped: bool }
+const MAX_IMPORTS: usize = 32usize
+fn seen_url(st: *Imports, abs: str) -> bool
 ```
 
 ### `e.js.lex`
@@ -26399,7 +26441,7 @@ const X_STAR_AS: u8 = 6u8
 
 ```neper
 error ParseError
-type Parser = struct { a: *mem.Arena, lx: lex.Lexer, tok: lex.Tok, prev_end: usize, prev_start: usize, prev_line: u32, nodes: list.List[ast.Node], kids: list.List[u32], strs: list.List[ast.TemplateStr], vars: list.List[u32], strict: bool, no_in: bool, in_function: bool, in_generator: bool, in_async: bool, uses_args: bool, blk: u32, module: bool, anon_default: bool, top_await: bool, sub_flag: bool, message: str, line: u32, parens: list.List[u32] }
+type Parser = struct { a: *mem.Arena, lx: lex.Lexer, tok: lex.Tok, prev_end: usize, prev_start: usize, prev_line: u32, nodes: list.List[ast.Node], kids: list.List[u32], strs: list.List[ast.TemplateStr], vars: list.List[u32], strict: bool, no_in: bool, in_function: bool, in_generator: bool, in_async: bool, uses_args: bool, blk: u32, module: bool, anon_default: bool, top_await: bool, sub_flag: bool, message: str, line: u32, parens: list.List[u32], nesting: u32 }
 fn fail(p: *Parser, message: str) -> err
 fn adv(p: *Parser) -> err
 fn is_p(p: *const Parser, text: str) -> bool
@@ -26476,6 +26518,8 @@ fn parse_module_source(p: *Parser) -> (str, err)
 fn parse_using(p: *Parser, kind: u8) -> (u32, err)
 fn typed_spec(a: *mem.Arena, spec: str, kind: str) -> str
 fn using_ahead(p: *Parser, for_head: bool) -> (u8, err)
+const MAX_NESTING: u32 = 1500u32
+fn parse_primary_inner(p: *Parser) -> (u32, err)
 ```
 
 ### `e.js.interp`
@@ -26529,7 +26573,7 @@ const K_NONE: u8 = 0u8
 const K_BASE: u8 = 1u8
 const K_DERIVED: u8 = 2u8
 type Protos = struct { object: *Obj, function: *Obj, array: *Obj, string: *Obj, number: *Obj, boolean: *Obj, symbol: *Obj, error_proto: *Obj, type_error: *Obj, range_error: *Obj, syntax_error: *Obj, reference_error: *Obj, eval_error: *Obj, uri_error: *Obj, iterator: *Obj, array_iterator: *Obj, generator: *Obj, promise: *Obj, regexp: *Obj, date: *Obj, map: *Obj, set: *Obj, bigint: *Obj, arguments: *Obj, gen_function: *Obj, async_function: *Obj, async_generator: *Obj, async_gen_function: *Obj, map_iterator: *Obj, set_iterator: *Obj, weakmap: *Obj, weakset: *Obj, regexp_string_iterator: *Obj, array_buffer: *Obj, typed_array: *Obj, data_view: *Obj, aggregate_error: *Obj }
-type Interp = struct { a: *mem.Arena, protos: Protos, global: *Obj, global_env: *Env, thrown: Value, depth: u32, max_depth: u32, next_symbol: u32, callee: *Obj, new_target: Value, has_new_target: bool, steps: u64, step_limit: u64, sym_iterator: *Sym, sym_has_instance: *Sym, sym_to_primitive: *Sym, sym_to_string_tag: *Sym, sym_species: *Sym, sym_async_iterator: *Sym, sym_is_concat_spreadable: *Sym, sym_unscopables: *Sym, sym_dispose: *Sym, sym_async_dispose: *Sym, sym_match: *Sym, sym_replace: *Sym, sym_search: *Sym, sym_split: *Sym, sym_match_all: *Sym, registry: list.List[*Sym], message: str, host: *void, hole: *Sym, eval_fn: *Obj, last: *Obj, rng_state: u64, next_object: u64, jobs: list.List[Job], promise_ctor: *Obj, regexp_ctor: *Obj, array_buffer_ctor: *Obj, last_abstract: *Obj, ta_ctors: [13]*Obj, ta_protos: [13]*Obj, last_print: str, quiet: bool, px_hook: ProxyHook, px_err: err, mem_limit: usize, array_values_fn: *Obj, array_next_fn: *Obj, obj_to_string_fn: *Obj, env_free: *Env, suppressed_ctor: *Obj, array_ctor: *Obj, function_ctor: *Obj, str_iter_proto: *Obj, thrower: *Obj, proto_indexed: bool, var_names: list.List[str], var_names_init: bool, tmpl_sites: list.List[TemplateSite], tmpl_init: bool, gprog: *ast.Program, rx_valid: bool, rx_input_ok: bool, rx_input: str, rx_units: []const u16, rx_caps: []const i64, ux_src: str, ux_units: []const u16, modules: list.List[*void], module_loader: ModuleLoader, module_hook: ModuleHook, has_modules: bool, script_url: str, pending_module_body: bool, caller: *Interp, has_caller: bool, donor: *Interp, hub: *AgentHub, has_hub: bool, tzdb: *void, has_tzdb: bool, shadow_proto: *Obj, eval_early: bool, eval_probe: bool, class_hint: str, tail_fn: Value, tail_this: Value, tail_args: []const Value, tail_set: bool, mod_order: u32, loading_internal: bool, rx_quiet: bool, gens: list.List[*GenState], wasm: *void, no_eval: bool }
+type Interp = struct { a: *mem.Arena, protos: Protos, global: *Obj, global_env: *Env, thrown: Value, depth: u32, max_depth: u32, eval_depth: u32, next_symbol: u32, callee: *Obj, new_target: Value, has_new_target: bool, steps: u64, step_limit: u64, sym_iterator: *Sym, sym_has_instance: *Sym, sym_to_primitive: *Sym, sym_to_string_tag: *Sym, sym_species: *Sym, sym_async_iterator: *Sym, sym_is_concat_spreadable: *Sym, sym_unscopables: *Sym, sym_dispose: *Sym, sym_async_dispose: *Sym, sym_match: *Sym, sym_replace: *Sym, sym_search: *Sym, sym_split: *Sym, sym_match_all: *Sym, registry: list.List[*Sym], message: str, host: *void, hole: *Sym, eval_fn: *Obj, last: *Obj, rng_state: u64, next_object: u64, jobs: list.List[Job], promise_ctor: *Obj, regexp_ctor: *Obj, array_buffer_ctor: *Obj, last_abstract: *Obj, ta_ctors: [13]*Obj, ta_protos: [13]*Obj, last_print: str, quiet: bool, px_hook: ProxyHook, px_err: err, mem_limit: usize, array_values_fn: *Obj, array_next_fn: *Obj, obj_to_string_fn: *Obj, env_free: *Env, suppressed_ctor: *Obj, array_ctor: *Obj, function_ctor: *Obj, str_iter_proto: *Obj, thrower: *Obj, proto_indexed: bool, var_names: list.List[str], var_names_init: bool, tmpl_sites: list.List[TemplateSite], tmpl_init: bool, gprog: *ast.Program, rx_valid: bool, rx_input_ok: bool, rx_input: str, rx_units: []const u16, rx_caps: []const i64, ux_src: str, ux_units: []const u16, modules: list.List[*void], module_loader: ModuleLoader, module_hook: ModuleHook, has_modules: bool, script_url: str, pending_module_body: bool, caller: *Interp, has_caller: bool, donor: *Interp, hub: *AgentHub, has_hub: bool, tzdb: *void, has_tzdb: bool, shadow_proto: *Obj, eval_early: bool, eval_probe: bool, class_hint: str, tail_fn: Value, tail_this: Value, tail_args: []const Value, tail_set: bool, mod_order: u32, loading_internal: bool, rx_quiet: bool, gens: list.List[*GenState], wasm: *void, no_eval: bool }
 fn null_interp() -> *Interp
 fn undefv() -> Value
 fn null_value() -> Value
@@ -27004,6 +27048,8 @@ fn realm_chain_revoked(f: *Obj) -> bool
 fn sync_iter_close_quiet(it: *Interp, iter: Iter)
 fn ta_copy_raw(it: *Interp, dst: *Obj, di: usize, src: *Obj, si: usize)
 fn throw_in_caller(it: *Interp, type_error: bool, message: str) -> err
+const MAX_EVAL_DEPTH: u32 = 1200u32
+fn eval_node(it: *Interp, f: *Frame, id: u32) -> (Value, err)
 ```
 
 ### `e.js.b_array`
@@ -27053,7 +27099,7 @@ fn array_copy_within(it: *js.Interp, this_val: js.Value, args: []const js.Value)
 fn sort_compare(it: *js.Interp, cmp: js.Value, x: js.Value, y: js.Value) -> (f64, err)
 fn merge_sort(it: *js.Interp, cmp: js.Value, items: []js.Value, tmp: []js.Value, lo: usize, hi: usize) -> err
 fn array_sort(it: *js.Interp, this_val: js.Value, args: []const js.Value) -> (js.Value, err)
-fn flatten_into(it: *js.Interp, target_arr: *js.Obj, src: *js.Obj, depth: f64, mapper: js.Value, this_arg: js.Value, start: f64, known_len: f64) -> (f64, err)
+fn flatten_into(it: *js.Interp, target_arr: *js.Obj, src: *js.Obj, depth: f64, mapper: js.Value, this_arg: js.Value, start: f64, known_len: f64, level: u32) -> (f64, err)
 fn array_flat(it: *js.Interp, this_val: js.Value, args: []const js.Value) -> (js.Value, err)
 fn array_flat_map(it: *js.Interp, this_val: js.Value, args: []const js.Value) -> (js.Value, err)
 fn make_array_iterator(it: *js.Interp, o: *js.Obj, kind: f64) -> js.Value
@@ -28190,6 +28236,11 @@ fn remember_credentials(h: *Host, u: str, include_credentials: bool) -> err
 fn remembered_credentials(h: *Host, u: str) -> bool
 fn n_encoding_name(it: *js.Interp, this_val: js.Value, args: []const js.Value) -> (js.Value, err)
 fn n_to_ascii_domain(it: *js.Interp, this_val: js.Value, args: []const js.Value) -> (js.Value, err)
+const TASK_STEP_BUDGET: u64 = 50000000u64
+type TaskBudget = struct { steps: u64, limit: u64 }
+fn begin_task(it: *js.Interp) -> TaskBudget
+fn end_task(it: *js.Interp, saved: TaskBudget)
+fn pump_self_task(it: *js.Interp) -> f64
 ```
 
 ### `e.fmt.html.template`
@@ -30459,7 +30510,7 @@ with shift-preferring conflict counts, and `parse` answering the reduce sequence
 
 ```neper
 type Event = struct { kind: u32, start: usize, end: usize }
-type Cx = struct { src: str, furthest: usize, expected: str, noted: bool, events: []Event, count: usize, overflow: bool }
+type Cx = struct { src: str, furthest: usize, expected: str, noted: bool, events: []Event, count: usize, overflow: bool, depth: usize, too_deep: bool }
 
 fn context(src: str, events: []Event) -> Cx
 fn reset(cx: *Cx)
@@ -30494,6 +30545,8 @@ fn label(cx: *Cx, off: usize, p: fn(*Cx, usize) -> (usize, bool), name: str) -> 
 fn chainl1(cx: *Cx, off: usize, operand: fn(*Cx, usize) -> (usize, bool), op: fn(*Cx, usize) -> (usize, bool), kind: u32) -> (usize, bool)
 fn chainr1(cx: *Cx, off: usize, operand: fn(*Cx, usize) -> (usize, bool), op: fn(*Cx, usize) -> (usize, bool), kind: u32) -> (usize, bool)
 fn parse_all(cx: *Cx, p: fn(*Cx, usize) -> (usize, bool)) -> (usize, bool)
+const MAX_DEPTH: usize = 2048usize
+fn call(cx: *Cx, f: fn(*Cx, usize) -> (usize, bool), off: usize) -> (usize, bool)
 ```
 
 A parser-combinator kit over a caller's string, in nom's style. A parser is a function
@@ -31523,6 +31576,12 @@ fn f_cdf(x: f64, d1: f64, d2: f64) -> f64
 fn choose(n: f64, k: f64) -> f64
 fn infinity() -> f64
 fn negative_infinity() -> f64
+fn dd_div_d(ah: f64, al: f64, d: f64) -> (f64, f64)
+fn dd_div(ah: f64, al: f64, bh: f64, bl: f64) -> (f64, f64)
+fn erf_pair(x: f64) -> (f64, f64)
+fn erfc_cf(x: f64) -> f64
+fn erf_plain(x: f64) -> f64
+fn erfc_plain(x: f64) -> f64
 ```
 
 Lanczos log-gamma, series and continued-fraction incomplete gamma and beta,
@@ -31589,6 +31648,91 @@ fn yoshida[Ctx: type](ctx: *Ctx, acceleration: fn(*Ctx, []const f64, []f64), x: 
 fn euler_maruyama[Ctx: type](ctx: *Ctx, drift: fn(*Ctx, f64, []const f64, []f64), diffusion: fn(*Ctx, f64, []const f64, []f64), t: f64, y: []f64, h: f64, noise: []const f64, scratch: []f64) -> err
 error Invalid
 fn has_scratch(scratch_len: usize, count: usize, vectors: usize) -> bool
+type RkTab = struct { stage: usize, qerr: usize, fsal: bool, dense: usize }
+type RkRun = struct { t: f64, dt: f64, errold: f64, it_ext: usize, it_tot: usize, it_rej: usize, istate: i64 }
+fn rk_a(a: []f64, stage: usize, j: usize, k: usize, v: f64)
+fn rk_vec(x: []f64, v0: f64, v1: f64, v2: f64, v3: f64, v4: f64, v5: f64, v6: f64)
+fn rk_method(id: usize, a: []f64, b1: []f64, b2: []f64, c: []f64, d: []f64) -> RkTab
+fn rk_fmin(a: f64, b: f64) -> f64
+fn rk_fmax(a: f64, b: f64) -> f64
+fn rk_maxerr(y0: []const f64, y1: []const f64, y2: []const f64, atol: []const f64, rtol: []const f64, n: usize) -> f64
+fn rk_core[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), tab: RkTab, n: usize, nt: usize, interpolate: bool, tmax: f64, hmin: f64, hmax: f64, alpha: f64, beta: f64, maxsteps: usize, tt: []const f64, yout: []f64, run: *RkRun, y0: []f64, y1: []f64, y2: []f64, dy1: []f64, dy2: []f64, fj: []f64, tmp: []f64, ff: []f64, rr: []f64, a: []const f64, b1: []const f64, b2: []const f64, c: []const f64, d: []const f64, atol: []const f64, rtol: []const f64)
+fn rk_solve[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), method: usize, times: []const f64, y: []const f64, rtol: []const f64, atol: []const f64, hmin: f64, hmax_in: f64, hini_in: f64, tcrit_in: f64, maxsteps: usize, out: []f64, scratch: []f64) -> err
+type Lsoda = struct { n: usize, nyh: usize, conit: f64, crate: f64, hold: f64, rmax: f64, ccmax: f64, el0: f64, h: f64, hmin: f64, hmxi: f64, hu: f64, rc: f64, tn: f64, uround: f64, ialth: usize, ipup: usize, lmax: usize, nqnyh: usize, nslp: usize, icf: i64, ierpj: i64, iersl: i64, jcur: usize, jstart: i64, kflag: i64, l: usize, meth: usize, miter: usize, maxord: usize, maxcor: usize, msbp: usize, mxncf: usize, nq: usize, nst: usize, nfe: usize, nje: usize, nqu: usize, pdest: f64, pdlast: f64, ratio: f64, pdnorm: f64, icount: i64, irflag: usize, jtyp: usize, mused: usize, mxordn: usize, mxords: usize, tsw: f64, mxstep: usize, nslast: usize, initd: bool, tolsf: f64, rtol: f64, atol: f64, mode: usize, tret: f64, ngc: usize, nge: usize, imax: usize, last: usize, irfnd: usize, itaskc: usize, one: bool, alpha: f64, x2: f64, t0: f64, t1: f64, tlast: f64, toutc: f64, xroot: f64, g0: []f64, g1: []f64, gx: []f64, jroot: []usize, yh: []f64, ewt: []f64, savf: []f64, acor: []f64, wm: []f64, el: []f64, elco: []f64, tesco: []f64, cm1: []f64, cm2: []f64, sm1: []f64, ipvt: []usize, ytmp: []f64, ftem: []f64 }
+fn ls_elco(s: *Lsoda, i: usize, q: usize) -> f64
+fn ls_tesco(s: *Lsoda, k: usize, q: usize) -> f64
+fn ls_sign(a: f64, b: f64) -> f64
+fn ls_dmnorm(n: usize, v: []const f64, w: []const f64) -> f64
+fn ls_dcfode(meth: usize, elco: []f64, tesco: []f64)
+fn ls_dgefa(a: []f64, n: usize, ipvt: []usize) -> usize
+fn ls_dgesl(a: []const f64, n: usize, ipvt: []const usize, b: []f64)
+fn ls_intdy0(s: *Lsoda, t: f64, dky: []f64) -> i64
+fn ls_prja[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Lsoda, y: []f64)
+fn ls_pascal(s: *Lsoda, sign: f64)
+fn ls_stoda[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Lsoda, y: []f64)
+fn ls_dvnorm(n: usize, v: []const f64, w: []const f64) -> f64
+fn ls_prje[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Lsoda, y: []f64)
+fn ls_stode[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Lsoda, y: []f64)
+fn ls_anyzero(s: *Lsoda, v: []const f64) -> bool
+fn ls_sgn1(v: f64) -> f64
+fn ls_droots(s: *Lsoda, hming: f64, jflag_in: i64) -> i64
+fn ls_drchek[Ctx: type](ctx: *Ctx, g: fn(*Ctx, f64, []const f64, []f64), s: *Lsoda, job: usize, y: []f64) -> i64
+fn ls_nrm(s: *Lsoda, n: usize, v: []const f64) -> f64
+fn ls_dewset(s: *Lsoda)
+fn ls_ewt_invert(s: *Lsoda) -> bool
+fn ls_call[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Lsoda, y: []f64, tin: f64, tout: f64, first: bool, hini_in: f64, hmax: f64, hmin_in: f64, itask4: bool, tcrit: f64, ng: usize, g: fn(*Ctx, f64, []const f64, []f64)) -> i64
+type Hist = struct { n: usize, cnt: usize, cap: usize, t: []f64, y: []f64, dy: []f64 }
+type RootRec = struct { ng: usize, rootevent: bool, termmask: usize, rows: usize, nroot: usize, stopped: bool, troot: [100]f64, ind: [100]usize, val: [300]f64, lag: bool, hist: *Hist }
+fn hist_push[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), h: *Hist, t: f64, y: []const f64) -> bool
+fn hist_find(h: *Hist, t: f64) -> usize
+fn hist_past(h: *Hist, t: f64, i: usize, deriv: bool) -> f64
+fn ls_run[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, mxordn: usize, mxords: usize, mode: usize, meth0: usize, miter0: usize, maxord0: usize, evt: []const f64, evf: fn(*Ctx, f64, []f64), rr: *RootRec, g: fn(*Ctx, f64, []const f64, []f64), out: []f64) -> err
+fn lsoda_event_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, mxordn: usize, mxords: usize, evt: []const f64, evf: fn(*Ctx, f64, []f64), out: []f64) -> err
+fn lsode_event_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, adams: bool, evt: []const f64, evf: fn(*Ctx, f64, []f64), out: []f64) -> err
+fn ev_none[Ctx: type](c: *Ctx, t: f64, y: []f64)
+fn lsodar_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), g: fn(*Ctx, f64, []const f64, []f64), ng: usize, rootevent: bool, termmask: usize, evf: fn(*Ctx, f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, mxordn: usize, mxords: usize, rr: *RootRec, out: []f64) -> err
+fn dede_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), hist: *Hist, times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, mxordn: usize, mxords: usize, out: []f64) -> err
+fn lsoda_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, mxordn: usize, mxords: usize, out: []f64) -> err
+fn lsode_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, adams: bool, maxord_in: usize, out: []f64) -> err
+fn dd_two_sum(a: f64, b: f64) -> (f64, f64)
+fn dd_norm(h: f64, l: f64) -> (f64, f64)
+fn dd_add(ah: f64, al: f64, bh: f64, bl: f64) -> (f64, f64)
+fn dd_mul(ah: f64, al: f64, bh: f64, bl: f64) -> (f64, f64)
+fn dd_div_d(ah: f64, al: f64, d: f64) -> (f64, f64)
+fn dd_exp(ah: f64, al: f64) -> (f64, f64)
+fn dd_pow(x: f64, y: f64) -> f64
+fn rad_dec(n: usize, a: []f64, ip: []usize) -> usize
+fn rad_sol(n: usize, a: []const f64, b: []f64, ip: []const usize)
+fn rad_decc(n: usize, ar: []f64, ai: []f64, ip: []usize) -> usize
+fn rad_solc(n: usize, ar: []const f64, ai: []const f64, br: []f64, bi: []f64, ip: []const usize)
+fn rad_powi(x_in: f64, m: usize) -> f64
+fn rad_scal(n: usize, atol: f64, rtol: f64, y: []const f64, scal: []f64)
+fn radau_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0in: []const f64, rtol_in: f64, atol_in: f64, hmax_in: f64, hini: f64, maxsteps: usize, mass: []const f64, out: []f64) -> err
+type Vode = struct { n: usize, meth: usize, miter: usize, maxord: usize, mxstep: usize, acnrm: f64, ccmxj: f64, conp: f64, crate: f64, drc: f64, eta: f64, etamax: f64, h: f64, hmin: f64, hmxi: f64, hnew: f64, hscal: f64, prl1: f64, rc: f64, rl1: f64, tn: f64, uround: f64, hu: f64, rtol: f64, atol: f64, h0: f64, el: [14]f64, tau: [14]f64, tq: [6]f64, icf: i64, jcur: usize, jstart: i64, kflag: i64, kuth: usize, l: usize, lmax: usize, msbj: usize, newh: usize, newq: usize, nq: usize, nqwait: usize, nslj: usize, nslp: usize, ipup: usize, nst: usize, nfe: usize, nje: usize, nlu: usize, nni: usize, niter: usize, yh: []f64, ewt: []f64, savf: []f64, acor: []f64, y: []f64, wm: []f64, jsave: []f64, ipvt: []usize }
+fn vo_dewset(s: *Vode)
+fn vo_ewt_invert(s: *Vode) -> bool
+fn vo_hin[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Vode, tout: f64, t0: f64) -> i64
+fn vo_indy0(s: *Vode, t: f64, dky: []f64) -> i64
+fn vo_set(s: *Vode)
+fn vo_just(s: *Vode, iord: i64)
+fn vo_jac[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Vode) -> i64
+fn vo_nlsd[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Vode, nflag: i64) -> i64
+fn vo_pascal(s: *Vode, sign: f64)
+fn vo_step[Ctx: type](ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), s: *Vode)
+fn vo_hit(s: *Vode, tcrit: f64) -> bool
+fn vo_run[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, adams: bool, maxord_in: usize, evt: []const f64, evf: fn(*Ctx, f64, []f64), out: []f64) -> err
+fn vode_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, adams: bool, maxord_in: usize, out: []f64) -> err
+fn vode_event_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, f: fn(*Ctx, f64, []const f64, []f64), times: []const f64, y0: []const f64, rtol: f64, atol: f64, hmin: f64, hmax_in: f64, hini: f64, maxsteps: usize, adams: bool, maxord_in: usize, evt: []const f64, evf: fn(*Ctx, f64, []f64), out: []f64) -> err
+type Daspk = struct { n: usize, maxord: usize, x: f64, h: f64, hold: f64, cj: f64, cjold: f64, sv: f64, hmin: f64, uround: f64, k: usize, kold: usize, ns: usize, iphase: usize, jstart: i64, jcalc: i64, idid: i64, nst: usize, alpha: [8]f64, beta: [8]f64, gamma: [8]f64, psi: [8]f64, sigma: [8]f64, phi: []f64, wt: []f64, delta: []f64, e: []f64, y: []f64, yp: []f64, wm: []f64, ipvt: []usize }
+fn dp_wnrm(n: usize, v: []const f64, rwt: []const f64) -> f64
+fn dp_weights(s: *Daspk, rtol: f64, atol: f64, y: []const f64) -> bool
+fn dp_trp(s: *Daspk, x: f64, xout: f64, kold: usize, yout: []f64, ypout: []f64)
+fn dp_nsd[Ctx: type](ctx: *Ctx, res: fn(*Ctx, f64, []const f64, []const f64, []f64), s: *Daspk, confac: f64, tolnew: f64) -> i64
+fn dp_matd[Ctx: type](ctx: *Ctx, res: fn(*Ctx, f64, []const f64, []const f64, []f64), s: *Daspk) -> usize
+fn dp_nedd[Ctx: type](ctx: *Ctx, res: fn(*Ctx, f64, []const f64, []const f64, []f64), s: *Daspk, kp1: usize, cjlast: f64) -> i64
+fn dp_step[Ctx: type](ctx: *Ctx, res: fn(*Ctx, f64, []const f64, []const f64, []f64), s: *Daspk)
+fn rk_min_us(a: usize, b: usize) -> usize
+fn daspk_solve[Ctx: type](a: *mem.Arena, ctx: *Ctx, res: fn(*Ctx, f64, []const f64, []const f64, []f64), times: []const f64, y0: []const f64, dy0: []const f64, rtol: f64, atol: f64, hmax_in: f64, hini: f64, maxord_in: usize, maxsteps: usize, out: []f64) -> err
 ```
 
 Every stepper advances the caller's state by one step of `h` in place over caller
@@ -31980,6 +32124,27 @@ fn dbscan(x: []const f64, n: usize, d: usize, eps: f64, min_points: usize, label
 fn core_distance(x: []const f64, n: usize, d: usize, i: usize, eps: f64, min_points: usize, work: []f64) -> f64
 fn infinity() -> f64
 fn optics(x: []const f64, n: usize, d: usize, eps: f64, min_points: usize, order: []usize, reachability: []f64, scratch: []f64, work: []f64, marks: []usize) -> err
+fn knn_distance(x: []const f64, n: usize, d: usize, k: usize, out: []f64, scratch: []f64)
+fn lof(x: []const f64, n: usize, d: usize, min_pts: usize, out: []f64, kd: []f64, lrd: []f64, scratch: []f64)
+fn knn_list(x: []const f64, n: usize, d: usize, k: usize, row: usize, ids: []usize, dist: []f64)
+fn snn_shared(x: []const f64, n: usize, d: usize, k: usize, i: usize, c: usize, ids: []usize, dist: []f64, jids: []usize, jdist: []f64) -> f64
+fn frnn_count(x: []const f64, n: usize, d: usize, row: usize, eps: f64) -> (usize, f64)
+fn snn_links(x: []const f64, n: usize, d: usize, k: usize, eps: f64, ids: []usize, adj: []u8, near: []usize, nd: []f64)
+fn snn_cluster(x: []const f64, n: usize, d: usize, k: usize, eps: f64, min_points: usize, labels: []usize, ids: []usize, adj: []u8, near: []usize, nd: []f64, queue: []usize) -> usize
+fn adj_count(adj: []const u8, n: usize, i: usize) -> usize
+fn jp_cluster(x: []const f64, n: usize, d: usize, k: usize, kt: usize, labels: []usize, ids: []usize, adj: []u8, near: []usize, nd: []f64, queue: []usize) -> usize
+fn xi_rd(rd: []const f64, n: i64, i: i64) -> f64
+fn xi_inf(v: f64) -> bool
+fn xi_valid(rd: []const f64, n: i64, i: i64) -> bool
+fn xi_down(rd: []const f64, n: i64, i: i64, ixi: f64) -> bool
+fn xi_up(rd: []const f64, n: i64, i: i64, ixi: f64) -> bool
+fn xi_filter(ss: []i64, se: []i64, smax: []f64, smib: []f64, ns: usize, mib: f64, ixi: f64) -> usize
+fn optics_xi(a: *mem.Arena, order: []const usize, reach: []const f64, pred: []const usize, n: usize, min_pts: usize, xi: f64, minimum: bool, correct: bool, labels: []usize) -> (usize, err)
+type Hdb = struct { n: usize, ncl: usize, nsal: usize, cluster: []usize, order: []usize, nch: []usize, ch1: []usize, ch2: []usize, seq_pt: []usize, seq_cl: []usize, sal: []usize, qq: []usize, coredist: []f64, prob: []f64, glosh: []f64, mheight: []f64, stab: []f64, birth: []f64, death: []f64, seq_eps: []f64, cscore: []f64, mleft: []i64, mright: []i64 }
+fn hdb_descendants(h: *Hdb, c: usize) -> usize
+fn hdb_sal_remove(h: *Hdb, v: usize)
+fn hdb_fosc(h: *Hdb, cid: usize, sel_eps: f64) -> f64
+fn hdbscan(a: *mem.Arena, x: []const f64, n: usize, d: usize, min_pts: usize, sel_eps: f64) -> (Hdb, err)
 ```
 
 `dbscan` labels clusters and `NOISE` from `eps` and `min_points` (the point itself
@@ -32141,6 +32306,8 @@ fn random_forest(a: *mem.Arena, x: []const f64, y: []const f64, n: usize, d: usi
 fn forest_predict(f: *const Forest, sample: []const f64, bins: []usize) -> (f64, err)
 fn gradient_boost(a: *mem.Arena, x: []const f64, y: []const f64, n: usize, d: usize, rounds: usize, rate: f64, max_depth: usize, min_samples: usize, residuals: []f64) -> (Boost, err)
 fn boost_predict(b: *const Boost, sample: []const f64) -> f64
+fn sort_by_feature(x: []const f64, d: usize, feature: usize, order: []usize, count: usize)
+fn sift_down(x: []const f64, d: usize, feature: usize, order: []usize, root0: usize, end: usize)
 ```
 
 Trees live in the arena as `Node`s (`LEAF` marks a leaf): `cart` grows one by the

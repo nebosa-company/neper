@@ -2828,6 +2828,7 @@
     "math_mc",
     "math_mcmc",
     "math_narrow",
+    "math_nmath",
     "math_ode",
     "math_opt_meta",
     "math_opt_milp",

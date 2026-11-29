@@ -85,6 +85,9 @@ class ModulePlanTests(unittest.TestCase):
         self.assertTrue(any("undeclared signature qualifier" in e for e in
                             checker.validate(fixture(), api("fn run(x: other.Type)"))))
 
+    def test_template_placeholder_is_not_a_function(self):
+        self.assertEqual(checker.validate(fixture(), api("fn %FN%_run(x: usize)")), [])
+
     def test_package_module_blocker(self):
         plan = fixture()
         plan["packages"] = [{"name": "x.owner.package", "blocked_by": ["e.sample"]}]

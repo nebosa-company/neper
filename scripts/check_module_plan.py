@@ -116,7 +116,7 @@ def validate(plan, catalogue, root=ROOT):
             if qualifier in value_names:
                 errors.append(f"{name}: import qualifier collides with declaration {qualifier}")
         blocked = set(value_names) | set(type_names) | set(aliases) | RESERVED
-        for declaration in re.findall(r"^fn [^\n]+", body, re.M):
+        for declaration in re.findall(r"^fn \w+[^\n]*", body, re.M):
             function = re.match(r"fn (\w+)", declaration)[1]
             # Catalogue signatures are single-line; nested callback types are
             # unnamed. This intentionally does not implement full language parsing.

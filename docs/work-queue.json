@@ -4228,17 +4228,6 @@
       "evidence": "Opened from the 2026-11-13 library review. Acceptance: byte gate after every move; no file under lib/e/ui is over 6,000 lines. Notes: docs/library-hardening-plan.md."
     },
     {
-      "id": "L263",
-      "category": "library",
-      "group": "Library",
-      "order": 512,
-      "title": "The catalogue is generated, not synced",
-      "score": 0,
-      "model": "opus",
-      "thinking": "high",
-      "evidence": "Opened from the 2026-11-13 library review. Acceptance: adding a helper to a source module needs no docs edit; the pending fences total the 102 declarations `library-fixtures.json` lists. Notes: docs/library-hardening-plan.md."
-    },
-    {
       "id": "C330",
       "category": "compiler",
       "group": "OS targets",

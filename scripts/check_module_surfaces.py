@@ -1,18 +1,19 @@
-"""Verify delivered module declarations against the frozen catalogue.
+"""Verify delivered module declarations against the catalogue.
 
 The language has no visibility mechanism (spec section 12): every module-scope
-declaration is exported. So a module at `surface:"source"` must declare precisely
-what `docs/module-apis.md` fences for it -- an extra declaration is an undeclared
-public symbol, and a missing one is a surface that does not exist.
+declaration is exported. A delivered module (`surface:"source"` in `docs/modules.json`)
+is therefore its own surface -- its catalogue section in `docs/module-apis.md` is
+*generated* from the source by `scripts/render_module_surfaces.py` (L263), so adding a
+helper is a source change and needs no catalogue edit. For such a module this checker
+only holds the compiler's semantic index to the names the source declares.
+
+A module at `surface:"partial"` or `"spec"` still owns a hand-written fence: that fence
+is the plan for what is not yet delivered, so every name in it must exist in the source
+(or as a compiler seed), and a delivered M1/M2 module may keep helpers outside it.
 
 A declaration may be satisfied two ways: written in `lib/e/<path>.e`, or seeded by the
 compiler as an intrinsic in `src/resolve.e`. `e.mem` and `e.os` are almost entirely
 the second kind.
-
-With ``--compiler``, the checker also asks the compiler to parse, resolve and index
-each source module, then compares its checked declarations with the catalogue. M1/M2
-partial modules must deliver every catalogue name, but may retain helper or legacy
-declarations until their migration makes the whole source surface exact.
 
 Usage:  python scripts/check_module_surfaces.py [--compiler PATH --os TARGET]
 """
@@ -84,19 +85,16 @@ def source_declarations(module, target_os=None):
     return set(DECLARATION.findall(path.read_text(encoding='utf-8')))
 
 
-def compare(module, fenced, written, seeded):
-    """The whole rule, over sets: what is public must be exactly what is declared."""
+def compare_compiler_names(module, written, seeded, compiled):
+    """A delivered module's surface is its source; the index must agree on the names."""
     problems = []
-    for name in sorted(written - fenced):
-        problems.append('%s: `%s` is declared in source but not in its surface; the '
-                        'language has no visibility mechanism, so it is a public '
-                        'symbol the plan does not know about' % (module, name))
-    for name in sorted(fenced - (written | seeded)):
-        problems.append('%s: `%s` is in its surface but neither written in source nor '
-                        'seeded as an intrinsic' % (module, name))
-    for name in sorted(seeded - fenced - written):
-        problems.append('%s: `%s` is seeded as an intrinsic but not in its surface' %
-                        (module, name))
+    seen = {name for _kind, name in compiled}
+    for name in sorted(written - seen - seeded):
+        problems.append('%s: `%s` is declared in source but the compiler semantic '
+                        'index does not list it' % (module, name))
+    for name in sorted(seen - written - seeded):
+        problems.append('%s: `%s` is in the compiler semantic index but not among the '
+                        'source declarations' % (module, name))
     return problems
 
 
@@ -249,36 +247,37 @@ def main(argv=None):
         if not exact and not partial:
             continue
         module = entry['name']
-        fenced = surfaces.get(module)
-        if fenced is None:
-            failures.append('%s: delivered but has no fence in '
-                            'docs/module-apis.md' % module)
-            continue
         written = source_declarations(module)
         if written is None:
             failures.append('%s: delivered but has no lib/e source' % module)
             continue
         module_seeds = seeded.get(module, set())
         if exact:
-            failures.extend(compare(module, fenced, written, module_seeds))
+            # L263: the section is generated from the source (render_module_surfaces.py),
+            # so the source is the surface and the fence is not a gate.
+            fenced = written | module_seeds
         else:
+            fenced = surfaces.get(module)
+            if fenced is None:
+                failures.append('%s: delivered but has no fence in '
+                                'docs/module-apis.md' % module)
+                continue
             failures.extend(compare_delivered(module, fenced, written, module_seeds))
         if args.compiler:
             compiled, failure = compiler_declarations(
                 args.compiler, module, args.arch, args.target_os)
             if failure:
                 failures.append(failure)
+            elif exact:
+                failures.extend(compare_compiler_names(
+                    module, written, module_seeds, compiled))
             else:
-                if exact:
-                    failures.extend(compare_compiler_declarations(
-                        module, declarations.get(module, {}), compiled))
-                else:
-                    # e.simd's catalogue intentionally uses the dependent T/N/M
-                    # metavariables that SL01 exempts; its checked source spells the
-                    # same types through meta.element_type/array_len.
-                    failures.extend(compare_delivered_compiler_declarations(
-                        module, declarations.get(module, {}), compiled,
-                        module_seeds, module != 'e.simd'))
+                # e.simd's catalogue intentionally uses the dependent T/N/M
+                # metavariables that SL01 exempts; its checked source spells the
+                # same types through meta.element_type/array_len.
+                failures.extend(compare_delivered_compiler_declarations(
+                    module, declarations.get(module, {}), compiled,
+                    module_seeds, module != 'e.simd'))
         if exact:
             exact_checked += 1
         else:
@@ -291,7 +290,7 @@ def main(argv=None):
               (exact_checked, partial_checked, spec_checked, len(failures)))
         return 1
     evidence = ' and compiler-resolved declarations' if args.compiler else ''
-    print('PASS: %d exact source surfaces, %d delivered M1/M2 partial catalogues and '
+    print('PASS: %d generated source surfaces, %d delivered M1/M2 partial catalogues and '
           '%d variant-composed spec surfaces (%s) match their source%s' %
           (exact_checked, partial_checked, spec_checked, ', '.join(spec_targets), evidence))
     return 0
