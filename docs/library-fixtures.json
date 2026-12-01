@@ -13,7 +13,8 @@
     "algo_bignum",
     "algo_gaps_a",
     "oracle_gmp",
-    "oracle_mpfr"
+    "oracle_mpfr",
+    "oracle_rsa_oaep"
    ]
   },
   {
@@ -313,7 +314,8 @@
     "misc_gaps",
     "net_dns",
     "net_tls",
-    "oracle_ml_dsa44"
+    "oracle_ml_dsa44",
+    "oracle_rsa_oaep"
    ]
   },
   {

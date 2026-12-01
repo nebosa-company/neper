@@ -1639,8 +1639,9 @@ fn pss_hash(message: []const u8, salt: []const u8) -> [32]u8 {
     ret out
 }
 
-// Private RSA is unavailable until `e.algo.bignum` has constant-time modular
-// exponentiation. Public PSS and PKCS#1 v1.5 verification remain available.
+// PSS signing is still the remaining RSA piece (L551 gap 6): the private exponentiation
+// exists now (`rsa_private_op`), so the PSS encoder and a constant-time schedule are what is
+// missing. Public PSS and PKCS#1 v1.5 verification remain available.
 fn rsa_pss_sign(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err) {
     ret (0usize, Unsupported)
 }
@@ -1748,6 +1749,385 @@ fn rsa_pkcs1v15_verify_hash_e(a: *mem.Arena, n: []const u8, e: []const u8, messa
     }
     if !hash.equal_constant_time(expected[..k], em[..k]) { ret InvalidSignature }
     ret ok
+}
+
+// MGF1-SHA256 with a seed of any length (OAEP masks up to 223 bytes); PSS's digest-sized
+// seed uses `mgf1_xor_hash` above.
+fn mgf1_xor_sha256(seed: []const u8, mask: []u8) {
+    var counter = 0u32
+    var at = 0usize
+    while at < mask.len {
+        var h = hash.sha256_init()
+        hash.sha256_update(&h, seed)
+        var c: [4]u8 = zero
+        c[0] = u8(counter >> 24u32)
+        c[1] = u8((counter >> 16u32) & 255u32)
+        c[2] = u8((counter >> 8u32) & 255u32)
+        c[3] = u8(counter & 255u32)
+        hash.sha256_update(&h, c[0..])
+        let block = hash.sha256_done(&h)
+        var i = 0usize
+        while i < 32usize && at < mask.len {
+            mask[at] = mask[at] ^ block[i]
+            at += 1usize
+            i += 1usize
+        }
+        counter += 1u32
+    }
+}
+
+// --- RSAES-OAEP and RSAES-PKCS1-v1_5 (RFC 8017 7.1 and 7.2), and seeded RSA key generation.
+// Keys are big-endian byte strings with no leading zero byte; the modulus may be up to 4096
+// bits. OAEP uses SHA-256 for the label hash and MGF1, with the 32-byte seed the caller
+// supplies. A ciphertext that does not decode answers `Invalid`.
+//
+// ponytail: the private exponentiation is `bignum.int_mod_pow` -- variable-time, like the
+// ML-DSA signer; a constant-time schedule is L220's item.
+fn rsa_private_op(a: *mem.Arena, n: []const u8, d: []const u8, ciphertext: []const u8, out: []u8) -> bool {
+    let (modulus, n_error) = bignum.int_from_bytes_be(a, n)
+    if n_error != ok { ret false }
+    let (exponent, d_error) = bignum.int_from_bytes_be(a, d)
+    if d_error != ok { ret false }
+    let (c, c_error) = bignum.int_from_bytes_be(a, ciphertext)
+    if c_error != ok || bignum.int_cmp(c, modulus) >= 0i32 { ret false }
+    let (m, m_error) = bignum.int_mod_pow(a, c, exponent, modulus)
+    if m_error != ok { ret false }
+    ret bignum.int_to_bytes_be(m, out) == ok
+}
+
+fn rsa_oaep_encrypt(a: *mem.Arena, n: []const u8, e: []const u8, label: []const u8, message: []const u8, seed: [32]u8, out: []u8) -> (usize, err) {
+    let k = n.len
+    let h_len = 32usize
+    if k > rsa_max_bytes() || k < 2usize * h_len + 2usize || out.len < k { ret (0usize, Invalid) }
+    if message.len > k - 2usize * h_len - 2usize { ret (0usize, Invalid) }
+    let db_len = k - h_len - 1usize
+    var db: [512]u8 = zero
+    let l_hash = hash.sha256(label)
+    mem.copy[u8](db[0..h_len], l_hash[0..])
+    db[db_len - message.len - 1usize] = 1u8
+    mem.copy[u8](db[db_len - message.len..db_len], message)
+    var mask: [512]u8 = zero
+    mgf1_xor_sha256(seed[0..], mask[0..db_len])
+    var i = 0usize
+    while i < db_len {
+        db[i] = db[i] ^ mask[i]
+        i += 1usize
+    }
+    var seed_mask: [64]u8 = zero
+    mgf1_xor_sha256(db[0..db_len], seed_mask[0..h_len])
+    var em: [512]u8 = zero
+    em[0] = 0u8
+    i = 0usize
+    while i < h_len {
+        em[1usize + i] = seed[i] ^ seed_mask[i]
+        i += 1usize
+    }
+    mem.copy[u8](em[1usize + h_len..k], db[0..db_len])
+    if !rsa_public_op(a, n, e, em[0..k], out[0..k]) { ret (0usize, Invalid) }
+    ret (k, ok)
+}
+
+fn rsa_oaep_decrypt(a: *mem.Arena, n: []const u8, d: []const u8, label: []const u8, ciphertext: []const u8, out: []u8) -> (usize, err) {
+    let k = n.len
+    let h_len = 32usize
+    if k > rsa_max_bytes() || k < 2usize * h_len + 2usize || ciphertext.len != k { ret (0usize, Invalid) }
+    var em: [512]u8 = zero
+    if !rsa_private_op(a, n, d, ciphertext, em[0..k]) { ret (0usize, Invalid) }
+    if em[0] != 0u8 { ret (0usize, Invalid) }
+    let db_len = k - h_len - 1usize
+    var seed: [32]u8 = zero
+    var seed_mask: [64]u8 = zero
+    mgf1_xor_sha256(em[1usize + h_len..k], seed_mask[0..h_len])
+    var i = 0usize
+    while i < h_len {
+        seed[i] = em[1usize + i] ^ seed_mask[i]
+        i += 1usize
+    }
+    var db: [512]u8 = zero
+    mem.copy[u8](db[0..db_len], em[1usize + h_len..k])
+    var mask: [512]u8 = zero
+    mgf1_xor_sha256(seed[0..], mask[0..db_len])
+    i = 0usize
+    while i < db_len {
+        db[i] = db[i] ^ mask[i]
+        i += 1usize
+    }
+    let l_hash = hash.sha256(label)
+    if !hash.equal_constant_time(l_hash[0..], db[0..h_len]) { ret (0usize, Invalid) }
+    var at = h_len
+    while at < db_len && db[at] == 0u8 { at += 1usize }
+    if at == db_len || db[at] != 1u8 { ret (0usize, Invalid) }
+    at += 1usize
+    let message_len = db_len - at
+    if message_len > out.len { ret (0usize, TooSmall) }
+    mem.copy[u8](out[0..message_len], db[at..db_len])
+    ret (message_len, ok)
+}
+
+// The padding string is the first nonzero bytes of SHAKE256(seed), so encryption is
+// reproducible from the caller's seed and a fresh seed gives a fresh ciphertext.
+fn rsa_pkcs1v15_encrypt(a: *mem.Arena, n: []const u8, e: []const u8, message: []const u8, seed: [32]u8, out: []u8) -> (usize, err) {
+    let k = n.len
+    if k > rsa_max_bytes() || message.len + 11usize > k || out.len < k { ret (0usize, Invalid) }
+    let ps_len = k - message.len - 3usize
+    var em: [512]u8 = zero
+    em[0] = 0u8
+    em[1] = 2u8
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, seed[0..])
+    var at = 2usize
+    var byte: [1]u8 = zero
+    while at < 2usize + ps_len {
+        hash.shake_squeeze(&xof, byte[0..])
+        if byte[0] != 0u8 {
+            em[at] = byte[0]
+            at += 1usize
+        }
+    }
+    em[k - message.len - 1usize] = 0u8
+    mem.copy[u8](em[k - message.len..k], message)
+    if !rsa_public_op(a, n, e, em[0..k], out[0..k]) { ret (0usize, Invalid) }
+    ret (k, ok)
+}
+
+fn rsa_pkcs1v15_decrypt(a: *mem.Arena, n: []const u8, d: []const u8, ciphertext: []const u8, out: []u8) -> (usize, err) {
+    let k = n.len
+    if k > rsa_max_bytes() || ciphertext.len != k { ret (0usize, Invalid) }
+    var em: [512]u8 = zero
+    if !rsa_private_op(a, n, d, ciphertext, em[0..k]) { ret (0usize, Invalid) }
+    if em[0] != 0u8 || em[1] != 2u8 { ret (0usize, Invalid) }
+    var at = 2usize
+    while at < k && em[at] != 0u8 { at += 1usize }
+    if at == k || at < 10usize { ret (0usize, Invalid) }
+    at += 1usize
+    let message_len = k - at
+    if message_len > out.len { ret (0usize, TooSmall) }
+    mem.copy[u8](out[0..message_len], em[at..k])
+    ret (message_len, ok)
+}
+
+type RsaKey = struct { n: []u8, e: [3]u8, d: []u8, p: []u8, q: []u8 }
+
+// A candidate of `out.len` bytes with the top two bits and the low bit set, from
+// SHAKE256(seed || tag || attempt).
+fn rsa_candidate(seed: [32]u8, tag: u8, attempt: usize, out: []u8) {
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, seed[0..])
+    var t: [1]u8 = zero
+    t[0] = tag
+    hash.shake_absorb(&xof, t[0..])
+    var counter: [4]u8 = zero
+    counter[0] = u8(attempt & 255usize)
+    counter[1] = u8((attempt >> 8u32) & 255usize)
+    counter[2] = u8((attempt >> 16u32) & 255usize)
+    counter[3] = u8((attempt >> 24u32) & 255usize)
+    hash.shake_absorb(&xof, counter[0..])
+    hash.shake_squeeze(&xof, out)
+    out[0] = out[0] | 192u8
+    out[out.len - 1usize] = out[out.len - 1usize] | 1u8
+}
+
+fn rsa_mod_small(limbs: []const u32, m: u32) -> u32 {
+    var rem = 0u64
+    var i = limbs.len
+    while i > 0usize {
+        i -= 1usize
+        rem = ((rem << 32u32) | u64(limbs[i])) % u64(m)
+    }
+    ret u32(rem)
+}
+
+// Trial division by the odd numbers below 1000: nearly every composite candidate dies here.
+fn rsa_small_factor(limbs: []const u32) -> bool {
+    var divisor = 3u32
+    while divisor < 1000u32 {
+        if rsa_mod_small(limbs, divisor) == 0u32 { ret true }
+        divisor += 2u32
+    }
+    ret false
+}
+
+fn rsa_mr_round(a: *mem.Arena, n: bignum.Int, n_minus_one: bignum.Int, d: bignum.Int, s: usize, base: u32) -> bool {
+    let (b, b_error) = bignum.int_from_i64(a, i64(base))
+    if b_error != ok { ret false }
+    let (x0, x_error) = bignum.int_mod_pow(a, b, d, n)
+    if x_error != ok { ret false }
+    var x = x0
+    let (one, one_error) = bignum.int_from_i64(a, 1i64)
+    if one_error != ok { ret false }
+    if bignum.int_cmp(x, one) == 0i32 || bignum.int_cmp(x, n_minus_one) == 0i32 { ret true }
+    let (two, two_error) = bignum.int_from_i64(a, 2i64)
+    if two_error != ok { ret false }
+    var round = 1usize
+    while round < s {
+        let (square, square_error) = bignum.int_mod_pow(a, x, two, n)
+        if square_error != ok { ret false }
+        if bignum.int_cmp(square, n_minus_one) == 0i32 { ret true }
+        x = square
+        round += 1usize
+    }
+    ret false
+}
+
+// Miller-Rabin with the first sixteen primes and eight odd bases drawn from the seed.
+fn rsa_probable_prime(a: *mem.Arena, candidate: bignum.Int, seed: [32]u8) -> bool {
+    let (one, one_error) = bignum.int_from_i64(a, 1i64)
+    if one_error != ok { ret false }
+    let (two, two_error) = bignum.int_from_i64(a, 2i64)
+    if two_error != ok { ret false }
+    let (n_minus_one, sub_error) = bignum.int_sub(a, candidate, one)
+    if sub_error != ok { ret false }
+    var d = n_minus_one
+    var s = 0usize
+    while bignum.bit_of(d.limbs, 0usize) == false {
+        let (quotient, _, div_error) = bignum.int_divmod(a, d, two)
+        if div_error != ok { ret false }
+        d = quotient
+        s += 1usize
+    }
+    let bases: [16]u32 = [16]u32{ 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53 }
+    var i = 0usize
+    while i < 16usize {
+        if !rsa_mr_round(a, candidate, n_minus_one, d, s, bases[i]) { ret false }
+        i += 1usize
+    }
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, seed[0..])
+    var extra: [4]u8 = zero
+    i = 0usize
+    while i < 8usize {
+        hash.shake_squeeze(&xof, extra[0..])
+        let base = (u32(extra[0]) | (u32(extra[1]) << 8u32) | (u32(extra[2]) << 16u32) | (u32(extra[3]) << 24u32)) | 1u32
+        if !rsa_mr_round(a, candidate, n_minus_one, d, s, base) { ret false }
+        i += 1usize
+    }
+    ret true
+}
+
+// The first `bits`-bit prime candidate from the seed's stream, with gcd(e, p - 1) = 1 for
+// e = 65537; answers `Invalid` when 8192 candidates all fail (probability ~2^-8192).
+fn rsa_prime(a: *mem.Arena, seed: [32]u8, tag: u8, bits: usize, out: []u8) -> err {
+    let bytes = (bits + 7usize) / 8usize
+    if bytes > out.len || bytes < 16usize { ret TooSmall }
+    var buf: [256]u8 = zero
+    var attempt = 0usize
+    while attempt < 8192usize {
+        let mark = mem.mark(a)
+        rsa_candidate(seed, tag, attempt, buf[0..bytes])
+        attempt += 1usize
+        let (candidate, candidate_error) = bignum.int_from_bytes_be(a, buf[0..bytes])
+        if candidate_error == ok && !rsa_small_factor(candidate.limbs) {
+            let (one, one_error) = bignum.int_from_i64(a, 1i64)
+            if one_error == ok {
+                let (p_minus_one, sub_error) = bignum.int_sub(a, candidate, one)
+                if sub_error == ok && rsa_mod_small(p_minus_one.limbs, 65537u32) != 0u32 {
+                    if rsa_probable_prime(a, candidate, seed) {
+                        mem.copy[u8](out[0..bytes], buf[0..bytes])
+                        mem.reset(a, mark)
+                        ret ok
+                    }
+                }
+            }
+        }
+        mem.reset(a, mark)
+    }
+    ret Invalid
+}
+
+// |p - q| > 2^(half - 100), the FIPS 186-5 distance rule that keeps Fermat factoring away.
+fn rsa_gap_ok(a: *mem.Arena, p: bignum.Int, q: bignum.Int, half: usize) -> bool {
+    var gap: bignum.Int = zero
+    if bignum.int_cmp(p, q) > 0i32 {
+        let (value, failure) = bignum.int_sub(a, p, q)
+        if failure != ok { ret false }
+        gap = value
+    } else {
+        let (value, failure) = bignum.int_sub(a, q, p)
+        if failure != ok { ret false }
+        gap = value
+    }
+    ret bignum.int_bits(gap) > half - 100usize
+}
+
+// An RSA key of `bits` bits with e = 65537, deterministic in `seed`. p and q are probable
+// primes at least 2^(bits/2 - 100) apart; d = e^-1 mod lcm(p - 1, q - 1).
+fn rsa_keygen(a: *mem.Arena, bits: usize, seed: [32]u8) -> (RsaKey, err) {
+    var key: RsaKey = zero
+    if bits < 1024usize || bits > 4096usize || bits % 16usize != 0usize { ret (key, Invalid) }
+    let k = bits / 8usize
+    let half = bits / 2usize
+    let (n_out, n_error) = mem.alloc[u8](a, k)
+    if n_error != ok { ret (key, n_error) }
+    let (d_out, d_error) = mem.alloc[u8](a, k)
+    if d_error != ok { ret (key, d_error) }
+    let (p_out, p_error) = mem.alloc[u8](a, k / 2usize)
+    if p_error != ok { ret (key, p_error) }
+    let (q_out, q_error) = mem.alloc[u8](a, k / 2usize)
+    if q_error != ok { ret (key, q_error) }
+    var p_buf: [256]u8 = zero
+    var q_buf: [256]u8 = zero
+    let (one, one_error) = bignum.int_from_i64(a, 1i64)
+    if one_error != ok { ret (key, one_error) }
+    var round = 0usize
+    while round < 32usize {
+        let p_tag = u8(1usize + round * 2usize)
+        let q_tag = u8(2usize + round * 2usize)
+        if rsa_prime(a, seed, p_tag, half, p_buf[0..]) != ok { ret (key, Invalid) }
+        if rsa_prime(a, seed, q_tag, half, q_buf[0..]) != ok { ret (key, Invalid) }
+        if !hash.equal_constant_time(p_buf[0..half / 8usize], q_buf[0..half / 8usize]) {
+            let (p_int, pe) = bignum.int_from_bytes_be(a, p_buf[0..half / 8usize])
+            let (q_int, qe) = bignum.int_from_bytes_be(a, q_buf[0..half / 8usize])
+            if pe == ok && qe == ok {
+                let (product, product_error) = bignum.int_mul(a, p_int, q_int)
+                if product_error == ok && bignum.int_bits(product) == bits && rsa_gap_ok(a, p_int, q_int, half) {
+                    let (p_minus_one, pme) = bignum.int_sub(a, p_int, one)
+                    let (q_minus_one, qme) = bignum.int_sub(a, q_int, one)
+                    if pme == ok && qme == ok {
+                        let (g, ge) = bignum.int_gcd(a, p_minus_one, q_minus_one)
+                        let (both, be) = bignum.int_mul(a, p_minus_one, q_minus_one)
+                        if ge == ok && be == ok {
+                            let (lambda, remainder, le) = bignum.int_divmod(a, both, g)
+                            if le == ok && bignum.int_bits(remainder) == 0usize {
+                                let lambda_mod = rsa_mod_small(lambda.limbs, 65537u32)
+                                var multiplier = 0usize
+                                var found = false
+                                while multiplier < 65537usize {
+                                    if (1u64 + u64(multiplier) * u64(lambda_mod)) % 65537u64 == 0u64 {
+                                        found = true
+                                        break
+                                    }
+                                    multiplier += 1usize
+                                }
+                                if found {
+                                    let (m_int, me) = bignum.int_from_i64(a, i64(multiplier))
+                                    let (scaled, se) = bignum.int_mul(a, lambda, m_int)
+                                    let (numerator, ae) = bignum.int_add(a, scaled, one)
+                                    if me == ok && se == ok && ae == ok {
+                                        let (e_int, ee) = bignum.int_from_i64(a, 65537i64)
+                                        let (d_value, _, de) = bignum.int_divmod(a, numerator, e_int)
+                                        if ee == ok && de == ok && bignum.int_bits(d_value) > 0usize {
+                                            if bignum.int_to_bytes_be(product, n_out) == ok && bignum.int_to_bytes_be(d_value, d_out) == ok {
+                                                mem.copy[u8](p_out[0..half / 8usize], p_buf[0..half / 8usize])
+                                                mem.copy[u8](q_out[0..half / 8usize], q_buf[0..half / 8usize])
+                                                key.n = n_out
+                                                key.e = [3]u8{ 1, 0, 1 }
+                                                key.d = d_out
+                                                key.p = p_out
+                                                key.q = q_out
+                                                ret (key, ok)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        round += 1usize
+    }
+    ret (key, Invalid)
 }
 
 // ML-DSA-44 by FIPS 204 (k = l = 4, eta = 2, tau = 39, gamma1 = 2^17, gamma2 = (q-1)/88,
@@ -2175,10 +2555,11 @@ fn dsa_absorb_w1(xof: *hash.Shake, w1: []const i64) {
     hash.shake_absorb(xof, packed[0..])
 }
 
-// ML-DSA.Sign_internal with rnd = 0^32 (the deterministic variant): ctx may be empty and at
-// most 255 bytes; sig is c_tilde || z || hints (2420 bytes). The rejection loop retries up to
-// 1024 times and answers `Invalid` if every attempt is discarded.
-fn ml_dsa_sign(sk: []const u8, message: []const u8, ctx: []const u8, sig: []u8) -> err {
+// ML-DSA.Sign_internal with caller randomness: rnd = 0^32 is the deterministic variant, as
+// FIPS 204 section 5.2 describes. ctx may be empty and at most 255 bytes; sig is
+// c_tilde || z || hints (2420 bytes). The rejection loop retries up to 1024 times and
+// answers `Invalid` if every attempt is discarded.
+fn ml_dsa_sign_with_rnd(sk: []const u8, message: []const u8, ctx: []const u8, rnd: [32]u8, sig: []u8) -> err {
     if sk.len < 2560usize || sig.len < 2420usize { ret TooSmall }
     if ctx.len > 255usize { ret Invalid }
     var a: [4096]i64 = zero
@@ -2199,7 +2580,6 @@ fn ml_dsa_sign(sk: []const u8, message: []const u8, ctx: []const u8, sig: []u8) 
     let mu = dsa_mu(sk[64..128], message, ctx)
     var seed = hash.shake256_init()
     hash.shake_absorb(&seed, sk[32..64])
-    var rnd: [32]u8 = zero
     hash.shake_absorb(&seed, rnd[0..])
     hash.shake_absorb(&seed, mu[0..])
     var rho2: [64]u8 = zero
@@ -2321,6 +2701,12 @@ fn ml_dsa_sign(sk: []const u8, message: []const u8, ctx: []const u8, sig: []u8) 
         }
     }
     ret Invalid
+}
+
+// The deterministic signature (FIPS 204's default): Sign_internal with rnd = 0^32.
+fn ml_dsa_sign(sk: []const u8, message: []const u8, ctx: []const u8, sig: []u8) -> err {
+    var no_rnd: [32]u8 = zero
+    ret ml_dsa_sign_with_rnd(sk, message, ctx, no_rnd, sig)
 }
 
 // ML-DSA.Verify_internal: true when the hints decode, ||z|| < gamma1 - beta and c_tilde matches.

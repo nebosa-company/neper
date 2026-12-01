@@ -4759,4 +4759,6 @@ D7858	2186	The next suite gate after L263 is math.pow, and it is a real gap rath
 D7859	2014	pow rounds its subnormal tail once, and an infinite exponent gets C99's table
 D7860	1844	CUDA's normal no-device contract already holds; the cold-driver transient is what L550 records
 D7861	2003	gpu_cpu accepts Lost from CUDA discovery; the normal no-device contract is untouched
-D7862	1834	ML-DSA-44 signing is the deterministic FIPS 204 variant, gated on ACVP
+D7862	1835	ML-DSA-44 signing is the deterministic FIPS 204 variant, gated on ACVP
+D7863	1112	randomized ML-DSA-44 signing is a separate `rnd` argument, not a mode
+D7864	2563	RSA OAEP and PKCS#1 v1.5 encryption plus seeded key generation, gated on Wycheproof

@@ -1,10 +1,12 @@
 // ML-DSA-44 (FIPS 204) against the NIST ACVP vectors: `tests/oracle/ml_dsa44_acvp.json` holds
-// the 25 ML-DSA-44 keyGen cases (seed -> pk, sk) and the 15 sigGen cases of the deterministic
-// external pure group (sk, message, context -> signature) from ACVP-Server
+// the 25 ML-DSA-44 keyGen cases (seed -> pk, sk), the 15 sigGen cases of the deterministic
+// external pure group (sk, message, context -> signature) and the 15 of the randomized external
+// pure group (sk, message, context, rnd -> signature), from ACVP-Server
 // `gen-val/json-files/ML-DSA-{keyGen,sigGen}-FIPS204`. Each expected answer is compared byte for
 // byte through SHA-256, so a signature that differs in one bit fails. Every keyGen case also
-// signs a message seeded from its own seed and verifies it, and the refusals are checked: a
-// flipped signature bit, a changed message and a changed context must not verify.
+// signs a message seeded from its own seed and verifies it, both deterministically and with
+// caller randomness, and the refusals are checked: a flipped signature bit, a changed message
+// and a changed context must not verify.
 use e.crypto.hash as hash
 use e.crypto.sign as sign
 use e.io
@@ -68,6 +70,18 @@ fn roundtrip(a: *mem.Arena, seed: [32]u8, pk: []const u8, sk: []const u8) -> boo
     var again: [2420]u8 = zero
     if sign.ml_dsa_sign(sk, message[0..177], ctx[0..], again[0..]) != ok { ret false }
     if !same(sig[0..], again[0..]) { ret false }
+    var rnd: [32]u8 = zero
+    i = 0usize
+    while i < 32usize {
+        rnd[i] = seed[i]
+        i += 1usize
+    }
+    if sign.ml_dsa_sign_with_rnd(sk, message[0..177], ctx[0..], rnd, again[0..]) != ok { ret false }
+    if !sign.ml_dsa_verify(pk, message[0..177], ctx[0..], again[0..]) { ret false }
+    if same(sig[0..], again[0..]) { ret false }
+    var no_rnd: [32]u8 = zero
+    if sign.ml_dsa_sign_with_rnd(sk, message[0..177], ctx[0..], no_rnd, again[0..]) != ok { ret false }
+    if !same(sig[0..], again[0..]) { ret false }
     sig[17] = sig[17] ^ 1u8
     if sign.ml_dsa_verify(pk, message[0..177], ctx[0..], sig[0..]) { ret false }
     sig[17] = sig[17] ^ 1u8
@@ -110,6 +124,25 @@ fn run_case(a: *mem.Arena, c: *const oracle.Case) -> bool {
         if sk.len != 2560usize { ret false }
         var sig: [2420]u8 = zero
         if sign.ml_dsa_sign(sk, message, ctx, sig[0..]) != ok { ret false }
+        let got = hash.sha256(sig[0..])
+        let want = unhex(a, c.text)
+        if !same(got[0..], want) { ret false }
+        ret true
+    }
+    if str.eq(c.name, "siggen_rnd") {
+        let sk = unhex(a, c.inputs[0])
+        let message = unhex(a, c.inputs[1])
+        let ctx = unhex(a, c.inputs[2])
+        let rnd = unhex(a, c.inputs[3])
+        if sk.len != 2560usize || rnd.len != 32usize { ret false }
+        var rnd_array: [32]u8 = zero
+        var i = 0usize
+        while i < 32usize {
+            rnd_array[i] = rnd[i]
+            i += 1usize
+        }
+        var sig: [2420]u8 = zero
+        if sign.ml_dsa_sign_with_rnd(sk, message, ctx, rnd_array, sig[0..]) != ok { ret false }
         let got = hash.sha256(sig[0..])
         let want = unhex(a, c.text)
         if !same(got[0..], want) { ret false }
