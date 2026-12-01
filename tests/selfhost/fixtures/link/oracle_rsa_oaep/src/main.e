@@ -84,17 +84,18 @@ fn key_shape_ok(a: *mem.Arena, key: sign.RsaKey) -> bool {
 fn round_trip(a: *mem.Arena, key: sign.RsaKey) -> bool {
     let seed: [32]u8 = [32]u8{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 }
     let message = "rsa oaep and pkcs1 round trip"
+    let oaep = sign.rsa_oaep_sha256()
     var ciphertext: [512]u8 = zero
     var plain: [512]u8 = zero
-    let (ct_len, enc_error) = sign.rsa_oaep_encrypt(a, key.n, key.e[0..], "ctx", message, seed, ciphertext[0..])
+    let (ct_len, enc_error) = sign.rsa_oaep_encrypt(a, key.n, key.e[0..], "ctx", message, seed[0..], oaep, ciphertext[0..])
     if enc_error != ok { ret false }
-    let (pt_len, dec_error) = sign.rsa_oaep_decrypt(a, key.n, key.d, "ctx", ciphertext[0..ct_len], plain[0..])
+    let (pt_len, dec_error) = sign.rsa_oaep_decrypt(a, key.n, key.d, "ctx", ciphertext[0..ct_len], oaep, plain[0..])
     if dec_error != ok || !str.eq(plain[0..pt_len], message) { ret false }
     ciphertext[0] = ciphertext[0] ^ 1u8
-    let (_, bad_oaep) = sign.rsa_oaep_decrypt(a, key.n, key.d, "ctx", ciphertext[0..ct_len], plain[0..])
+    let (_, bad_oaep) = sign.rsa_oaep_decrypt(a, key.n, key.d, "ctx", ciphertext[0..ct_len], oaep, plain[0..])
     if bad_oaep != sign.Invalid { ret false }
     ciphertext[0] = ciphertext[0] ^ 1u8
-    let (_, wrong_label) = sign.rsa_oaep_decrypt(a, key.n, key.d, "other", ciphertext[0..ct_len], plain[0..])
+    let (_, wrong_label) = sign.rsa_oaep_decrypt(a, key.n, key.d, "other", ciphertext[0..ct_len], oaep, plain[0..])
     if wrong_label != sign.Invalid { ret false }
     let (pk_len, pk_error) = sign.rsa_pkcs1v15_encrypt(a, key.n, key.e[0..], message, seed, ciphertext[0..])
     if pk_error != ok { ret false }
@@ -105,57 +106,77 @@ fn round_trip(a: *mem.Arena, key: sign.RsaKey) -> bool {
     ret bad_pkcs1 == sign.Invalid
 }
 
+fn parse_id(s: str) -> u16 {
+    let (value, e) = str.parse_u64(s)
+    if e != ok { os.exit(92i32) }
+    ret u16(value)
+}
+
 fn decrypt_case(a: *mem.Arena, c: *const oracle.Case, oaep: bool) -> bool {
-    let n = unhex(a, c.inputs[0])
-    let d = unhex(a, c.inputs[1])
-    var at = 2usize
-    var label: []const u8 = ""
+    var at = 0usize
+    var oaep_config = sign.rsa_oaep_sha256()
     if oaep {
-        label = unhex(a, c.inputs[2])
-        at = 3usize
+        let hash_id = parse_id(c.inputs[0])
+        let mgf_hash_id = parse_id(c.inputs[1])
+        oaep_config = sign.RsaOaep { hash_id: hash_id, mgf_hash_id: mgf_hash_id }
+        at = 2usize
     }
-    let ciphertext = unhex(a, c.inputs[at])
+    let n = unhex(a, c.inputs[at])
+    let d = unhex(a, c.inputs[at + 1usize])
+    var label: []const u8 = ""
+    var ciphertext: []const u8 = zero
+    if oaep {
+        label = unhex(a, c.inputs[at + 2usize])
+        ciphertext = unhex(a, c.inputs[at + 3usize])
+    } else {
+        ciphertext = unhex(a, c.inputs[at + 2usize])
+    }
     var plain: [512]u8 = zero
     if str.eq(c.text, "invalid") {
         if oaep {
-            let (_, e) = sign.rsa_oaep_decrypt(a, n, d, label, ciphertext, plain[0..])
-            ret e == sign.Invalid
+            let (_, failure) = sign.rsa_oaep_decrypt(a, n, d, label, ciphertext, oaep_config, plain[0..])
+            ret failure == sign.Invalid
         }
         let (_, pk) = sign.rsa_pkcs1v15_decrypt(a, n, d, ciphertext, plain[0..])
         ret pk == sign.Invalid
     }
     let want = unhex(a, c.text)
     if oaep {
-        let (len, e) = sign.rsa_oaep_decrypt(a, n, d, label, ciphertext, plain[0..])
-        ret e == ok && same(plain[0..len], want)
+        let (len, failure) = sign.rsa_oaep_decrypt(a, n, d, label, ciphertext, oaep_config, plain[0..])
+        ret failure == ok && same(plain[0..len], want)
     }
     let (len, pk) = sign.rsa_pkcs1v15_decrypt(a, n, d, ciphertext, plain[0..])
     ret pk == ok && same(plain[0..len], want)
 }
 
 fn encrypt_case(a: *mem.Arena, c: *const oracle.Case, oaep: bool) -> bool {
-    let n = unhex(a, c.inputs[0])
-    let e = unhex(a, c.inputs[1])
-    var at = 2usize
-    var label: []const u8 = ""
+    var at = 0usize
+    var oaep_config = sign.rsa_oaep_sha256()
     if oaep {
-        label = unhex(a, c.inputs[2])
-        at = 3usize
+        let hash_id = parse_id(c.inputs[0])
+        let mgf_hash_id = parse_id(c.inputs[1])
+        oaep_config = sign.RsaOaep { hash_id: hash_id, mgf_hash_id: mgf_hash_id }
+        at = 2usize
     }
-    let message = unhex(a, c.inputs[at])
-    let seed = unhex(a, c.inputs[at + 1usize])
+    let n = unhex(a, c.inputs[at])
+    let e = unhex(a, c.inputs[at + 1usize])
+    let want = unhex(a, c.text)
+    var ciphertext: [512]u8 = zero
+    if oaep {
+        let label = unhex(a, c.inputs[at + 2usize])
+        let message = unhex(a, c.inputs[at + 3usize])
+        let seed = unhex(a, c.inputs[at + 4usize])
+        let (len, enc_failure) = sign.rsa_oaep_encrypt(a, n, e, label, message, seed, oaep_config, ciphertext[0..])
+        ret enc_failure == ok && same(ciphertext[0..len], want)
+    }
+    let message = unhex(a, c.inputs[at + 2usize])
+    let seed = unhex(a, c.inputs[at + 3usize])
     if seed.len != 32usize { ret false }
     var seed_array: [32]u8 = zero
     var i = 0usize
     while i < 32usize {
         seed_array[i] = seed[i]
         i += 1usize
-    }
-    let want = unhex(a, c.text)
-    var ciphertext: [512]u8 = zero
-    if oaep {
-        let (len, enc_failure) = sign.rsa_oaep_encrypt(a, n, e, label, message, seed_array, ciphertext[0..])
-        ret enc_failure == ok && same(ciphertext[0..len], want)
     }
     let (len, pk_failure) = sign.rsa_pkcs1v15_encrypt(a, n, e, message, seed_array, ciphertext[0..])
     ret pk_failure == ok && same(ciphertext[0..len], want)
@@ -173,7 +194,7 @@ fn run_case(a: *mem.Arena, c: *const oracle.Case, key: sign.RsaKey) -> bool {
         let want = unhex(a, c.inputs[3])
         let ciphertext = unhex(a, c.text)
         var plain: [512]u8 = zero
-        let (len, dec_failure) = sign.rsa_oaep_decrypt(a, key.n, key.d, label, ciphertext, plain[0..])
+        let (len, dec_failure) = sign.rsa_oaep_decrypt(a, key.n, key.d, label, ciphertext, sign.rsa_oaep_sha256(), plain[0..])
         ret dec_failure == ok && same(plain[0..len], want)
     }
     ret false

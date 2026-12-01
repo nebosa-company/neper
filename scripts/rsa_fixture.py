@@ -1,19 +1,16 @@
 # -*- coding: utf-8 -*-
 """Generate tests/oracle/rsa_oaep.json for the oracle_rsa_oaep fixture.
 
-Sources, both trimmed into the golden:
+Sources, all trimmed into the golden:
 
-  * Wycheproof `rsa_oaep_2048_sha256_mgf1sha256_test.json` and
-    `rsa_pkcs1_2048_test.json` (testvectors_v1): their decryption vectors carry the private
-    key, the ciphertext, the OAEP label and Wycheproof's expected result.
+  * Wycheproof `rsa_oaep_2048_<sha>_mgf1<mgf>_test.json` (testvectors_v1), seven hash/MGF1
+    combinations from SHA-1 to SHA-512, and `rsa_pkcs1_2048_test.json`; their decryption
+    vectors carry the private key, the ciphertext, the OAEP label and Wycheproof's result.
   * This file's own RFC 8017 encoders (OAEP with a caller seed, PKCS#1 v1.5 with the padding
-    string taken from SHAKE256(seed)) produce the expected ciphertexts for the encrypt paths,
-    so the Neper encryptors are compared against an independent implementation rather than
-    against themselves.
+    string from SHAKE256(seed)) produce the expected ciphertexts for the encrypt paths, so
+    the Neper encryptors are compared against an independent implementation.
   * `--keygen-n` adds one `keygen_oaep` case: an OAEP ciphertext produced by Python's
-    `cryptography` under the n, e that Neper's rsa_keygen emits for a fixed seed. The fixture
-    regenerates that key and decrypts the ciphertext, which ties the generated private
-    exponent to an outside implementation.
+    `cryptography` under the n, e that Neper's rsa_keygen emits for a fixed seed.
 
     python scripts/rsa_fixture.py [--wycheproof DIR] [--keygen-n HEX] [--keygen-e HEX]
 
@@ -24,41 +21,49 @@ import hashlib
 import json
 import os
 import struct
-import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/"
-FILES = {
-    "oaep": "rsa_oaep_2048_sha256_mgf1sha256_test.json",
-    "pkcs1": "rsa_pkcs1_2048_test.json",
-}
+
+# (file stem, label hash, MGF1 hash) for the OAEP sets, and the PKCS#1 v1.5 set.
+OAEP_FILES = (
+    ("rsa_oaep_2048_sha1_mgf1sha1", 160, 160),
+    ("rsa_oaep_2048_sha256_mgf1sha1", 256, 160),
+    ("rsa_oaep_2048_sha256_mgf1sha256", 256, 256),
+    ("rsa_oaep_2048_sha384_mgf1sha384", 384, 384),
+    ("rsa_oaep_2048_sha384_mgf1sha1", 384, 160),
+    ("rsa_oaep_2048_sha512_mgf1sha512", 512, 512),
+    ("rsa_oaep_2048_sha512_mgf1sha1", 512, 160),
+)
+PKCS1_FILE = "rsa_pkcs1_2048_test.json"
+HASHES = {160: hashlib.sha1, 256: hashlib.sha256, 384: hashlib.sha384, 512: hashlib.sha512}
 
 
-def fetch(name, local_dir):
+def load(name, local_dir):
     if local_dir:
-        path = os.path.join(local_dir, name)
-        with open(path, encoding="utf-8") as handle:
+        with open(os.path.join(local_dir, name), encoding="utf-8") as handle:
             return json.load(handle)
-    with urllib.request.urlopen(BASE + name, timeout=180) as response:
+    with urllib.request.urlopen(BASE + name, timeout=300) as response:
         return json.loads(response.read())
 
 
-def mgf1(seed, length):
+def mgf1(seed, length, hash_id):
     out = b""
     counter = 0
     while len(out) < length:
-        out += hashlib.sha256(seed + struct.pack(">I", counter)).digest()
+        out += HASHES[hash_id](seed + struct.pack(">I", counter)).digest()
         counter += 1
     return out[:length]
 
 
-def oaep_encode(n, label, message, seed):
+def oaep_encode(n, label, message, seed, hash_id, mgf_hash_id):
     k = (n.bit_length() + 7) // 8
-    l_hash = hashlib.sha256(label).digest()
-    db = l_hash + b"\x00" * (k - len(message) - 2 * 32 - 2) + b"\x01" + message
-    masked_db = bytes(a ^ b for a, b in zip(db, mgf1(seed, len(db))))
-    masked_seed = bytes(a ^ b for a, b in zip(seed, mgf1(masked_db, 32)))
+    h_len = HASHES[hash_id]().digest_size
+    l_hash = HASHES[hash_id](label).digest()
+    db = l_hash + b"\x00" * (k - len(message) - 2 * h_len - 2) + b"\x01" + message
+    masked_db = bytes(a ^ b for a, b in zip(db, mgf1(seed, len(db), mgf_hash_id)))
+    masked_seed = bytes(a ^ b for a, b in zip(seed, mgf1(masked_db, h_len, mgf_hash_id)))
     return b"\x00" + masked_seed + masked_db
 
 
@@ -75,8 +80,8 @@ def rsaep(n, e, em):
     return pow(int.from_bytes(em, "big"), e, n).to_bytes(k, "big")
 
 
-def decryption_cases(name, cases):
-    for group in cases["testGroups"]:
+def oaep_decryption_cases(name, hash_id, mgf_hash_id, data):
+    for group in data["testGroups"]:
         key = group["privateKey"]
         n = int(key["modulus"], 16)
         d = int(key["privateExponent"], 16)
@@ -84,54 +89,65 @@ def decryption_cases(name, cases):
         n_hex = n.to_bytes(n_bytes, "big").hex()
         d_hex = d.to_bytes(n_bytes, "big").hex()
         for test in group["tests"]:
-            if name == "oaep":
-                label = bytes.fromhex(test["label"])
-                inputs = [n_hex, d_hex, label.hex(), test["ct"]]
-                fn = "oaep_decrypt"
-            else:
-                inputs = [n_hex, d_hex, test["ct"]]
-                fn = "pkcs1_decrypt"
-            if test["result"] == "valid":
+            text = "invalid"
+            if test["result"] in ("valid", "acceptable"):
                 text = test["msg"]
-            elif test["result"] == "acceptable":
-                text = test["msg"]
-            else:
-                text = "invalid"
-            yield {"fn": fn, "args": [], "in": inputs, "text": text}
+            yield {"fn": "oaep_decrypt", "args": [],
+                   "in": [str(hash_id), str(mgf_hash_id), n_hex, d_hex, bytes.fromhex(test["label"]).hex(), test["ct"]],
+                   "text": text}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--wycheproof", default="", help="directory holding the two Wycheproof JSON files (default: download)")
-    parser.add_argument("--keygen-n", default="", help="n in hex that Neper's rsa_keygen emits for KEYGEN_SEED")
+    parser.add_argument("--wycheproof", default="", help="directory holding the Wycheproof JSON files (default: download)")
+    parser.add_argument("--keygen-n", default="", help="n in hex that Neper's rsa_keygen emits for the fixture's seed")
     parser.add_argument("--keygen-e", default="")
     args = parser.parse_args()
 
-    oaep = fetch(FILES["oaep"], args.wycheproof)
-    pkcs1 = fetch(FILES["pkcs1"], args.wycheproof)
-    cases = list(decryption_cases("oaep", oaep)) + list(decryption_cases("pkcs1", pkcs1))
+    cases = []
+    for stem, hash_id, mgf_hash_id in OAEP_FILES:
+        data = load(stem + "_test.json", args.wycheproof)
+        cases.extend(oaep_decryption_cases(stem, hash_id, mgf_hash_id, data))
+    pkcs1 = load(PKCS1_FILE, args.wycheproof)
+    for group in pkcs1["testGroups"]:
+        key = group["privateKey"]
+        n = int(key["modulus"], 16)
+        d = int(key["privateExponent"], 16)
+        n_bytes = (n.bit_length() + 7) // 8
+        n_hex = n.to_bytes(n_bytes, "big").hex()
+        d_hex = d.to_bytes(n_bytes, "big").hex()
+        for test in group["tests"]:
+            text = "invalid"
+            if test["result"] in ("valid", "acceptable"):
+                text = test["msg"]
+            cases.append({"fn": "pkcs1_decrypt", "args": [], "in": [n_hex, d_hex, test["ct"]], "text": text})
 
-    # Encrypt-path vectors against the first OAEP key and the first PKCS#1 key.
-    oaep_group = oaep["testGroups"][0]
-    n = int(oaep_group["privateKey"]["modulus"], 16)
-    e = int(oaep_group["privateKey"]["publicExponent"], 16)
-    n_hex = n.to_bytes((n.bit_length() + 7) // 8, "big").hex()
-    e_hex = e.to_bytes((e.bit_length() + 7) // 8, "big").hex()
+    # Encrypt-path vectors, one per OAEP hash/MGF pair, against that set's own key.
     messages = [b"", b"a", bytes(range(32))]
     labels = [b"", b"label", b"\x00\x01\xfe"]
-    seeds = [bytes([0x5a]) * 32, bytes(range(32)), bytes([0xff]) * 32]
-    for message, label, seed in zip(messages, labels, seeds):
-        ct = rsaep(n, e, oaep_encode(n, label, message, seed))
-        cases.append({"fn": "oaep_encrypt", "args": [], "in": [n_hex, e_hex, label.hex(), message.hex(), seed.hex()], "text": ct.hex()})
+    for index, (stem, hash_id, mgf_hash_id) in enumerate(OAEP_FILES):
+        data = load(stem + "_test.json", args.wycheproof)
+        key = data["testGroups"][0]["privateKey"]
+        n = int(key["modulus"], 16)
+        e = int(key["publicExponent"], 16)
+        n_hex = n.to_bytes((n.bit_length() + 7) // 8, "big").hex()
+        e_hex = e.to_bytes((e.bit_length() + 7) // 8, "big").hex()
+        seed = bytes([(0x40 + index)]) * HASHES[hash_id]().digest_size
+        for message, label in zip(messages, labels):
+            ct = rsaep(n, e, oaep_encode(n, label, message, seed, hash_id, mgf_hash_id))
+            cases.append({"fn": "oaep_encrypt", "args": [],
+                          "in": [str(hash_id), str(mgf_hash_id), n_hex, e_hex, label.hex(), message.hex(), seed.hex()],
+                          "text": ct.hex()})
 
-    pkcs1_group = pkcs1["testGroups"][0]
-    n1 = int(pkcs1_group["privateKey"]["modulus"], 16)
-    e1 = int(pkcs1_group["privateKey"]["publicExponent"], 16)
-    n1_hex = n1.to_bytes((n1.bit_length() + 7) // 8, "big").hex()
-    e1_hex = e1.to_bytes((e1.bit_length() + 7) // 8, "big").hex()
-    for message, seed in zip(messages, seeds):
-        ct = rsaep(n1, e1, pkcs1_encode(n1, message, seed))
-        cases.append({"fn": "pkcs1_encrypt", "args": [], "in": [n1_hex, e1_hex, message.hex(), seed.hex()], "text": ct.hex()})
+    key = pkcs1["testGroups"][0]["privateKey"]
+    n = int(key["modulus"], 16)
+    e = int(key["publicExponent"], 16)
+    n_hex = n.to_bytes((n.bit_length() + 7) // 8, "big").hex()
+    e_hex = e.to_bytes((e.bit_length() + 7) // 8, "big").hex()
+    for message in messages:
+        seed = bytes([0x5a]) * 32
+        ct = rsaep(n, e, pkcs1_encode(n, message, seed))
+        cases.append({"fn": "pkcs1_encrypt", "args": [], "in": [n_hex, e_hex, message.hex(), seed.hex()], "text": ct.hex()})
 
     if args.keygen_n:
         nk = int(args.keygen_n, 16)
@@ -145,13 +161,15 @@ def main():
             public = rsa.RSAPublicNumbers(ek, nk).public_key()
             ct = public.encrypt(message, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=b"keygen"))
         except ImportError:
-            ct = rsaep(nk, ek, oaep_encode(nk, b"keygen", message, seed))
-        cases.append({"fn": "keygen_oaep", "args": [], "in": [args.keygen_n, format(ek, "x"), b"keygen".hex(), message.hex()], "text": ct.hex()})
+            ct = rsaep(nk, ek, oaep_encode(nk, b"keygen", message, seed, 256, 256))
+        cases.append({"fn": "keygen_oaep", "args": [],
+                      "in": [args.keygen_n, format(ek, "x"), b"keygen".hex(), message.hex()], "text": ct.hex()})
 
+    sources = ", ".join(stem for stem, _, _ in OAEP_FILES) + " and " + PKCS1_FILE
     golden = {
         "group": "rsa_oaep",
         "meta": {
-            "r": "Wycheproof %s and %s decryption vectors (C2SP testvectors_v1), plus RFC 8017 OEAP/PKCS#1 v1.5 ciphertexts computed by scripts/rsa_fixture.py; the keygen_oaep case is a Python cryptography ciphertext under Neper's rsa_keygen output" % (FILES["oaep"], FILES["pkcs1"]),
+            "r": "Wycheproof %s decryption vectors (C2SP testvectors_v1), plus RFC 8017 OAEP/PKCS#1 v1.5 ciphertexts computed by scripts/rsa_fixture.py; the keygen_oaep case is a Python cryptography ciphertext under Neper's rsa_keygen output" % sources,
         },
         "cases": cases,
     }

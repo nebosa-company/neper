@@ -433,12 +433,13 @@ fn dh(a: *mem.Arena, secret: []const u8, peer_public: []const u8, out: []u8) -> 
     ret (written, shared_error)
 }
 
-// ML-KEM-768 by FIPS 203 (k = 3, eta1 = eta2 = 2, du = 10, dv = 4): the NTT over
-// Z_3329 with zeta = 17 in bit-reversed order, SampleNTT from SHAKE128, the centred
-// binomial sampler from SHAKE256, byte encodings at 12, 10, 4 and 1 bits, and the
-// K-PKE scheme under the Fujisaki-Okamoto transform with implicit rejection. The
-// seeds d, z and m come from the caller; every result lands in caller storage.
-// Polynomials are 256 `i32` coefficients in [0, q); a vector is 768 of them in a row.
+// ML-KEM by FIPS 203, for k = 2, 3 and 4 (ML-KEM-512, -768 and -1024; eta1 = eta2 = 2,
+// du = 10, dv = 4): the NTT over Z_3329 with zeta = 17 in bit-reversed order, SampleNTT
+// from SHAKE128, the centred binomial sampler from SHAKE256, byte encodings at 12, 10, 4
+// and 1 bits, and the K-PKE scheme under the Fujisaki-Okamoto transform with implicit
+// rejection. The seeds d, z and m come from the caller; every result lands in caller
+// storage. Polynomials are 256 `i32` coefficients in [0, q); a vector holds 256 k of them
+// in a row. The zero-argument length functions name ML-KEM-768; the `_k` ones take k.
 //
 // ponytail: coefficient arithmetic is plain `%` by q, not Montgomery or Barrett.
 
@@ -565,24 +566,41 @@ fn kem_sample_ntt(rho: []const u8, j: u8, i: u8, out: []i32) {
     }
 }
 
-// SamplePolyCBD_2 over PRF(seed, nonce) = SHAKE256(seed || nonce, 128).
-fn kem_sample_cbd(seed: []const u8, nonce: u8, out: []i32) {
+// SamplePolyCBD_eta over PRF(seed, nonce) = SHAKE256(seed || nonce, 64 eta): each coefficient
+// is the sum of eta bits minus the sum of the next eta bits (eta = 2, or 3 for ML-KEM-512's s).
+fn kem_sample_cbd_eta(seed: []const u8, nonce: u8, eta: usize, out: []i32) {
     var s = hash.shake256_init()
     hash.shake_absorb(&s, seed)
     var n: [1]u8 = zero
     n[0] = nonce
     hash.shake_absorb(&s, n[0..])
-    var buf: [128]u8 = zero
-    hash.shake_squeeze(&s, buf[0..])
+    var buf: [192]u8 = zero
+    hash.shake_squeeze(&s, buf[0..64usize * eta])
     var i = 0usize
     while i < 256usize {
-        let byte = u32(buf[i / 2usize])
-        let nibble = (byte >> u32((i % 2usize) * 4usize)) & 15u32
-        let x = i32((nibble & 1u32) + ((nibble >> 1u32) & 1u32))
-        let y = i32(((nibble >> 2u32) & 1u32) + ((nibble >> 3u32) & 1u32))
+        var x = 0i32
+        var y = 0i32
+        var j = 0usize
+        while j < eta {
+            let bit_x = i * 2usize * eta + j
+            let bit_y = i * 2usize * eta + eta + j
+            x += i32((u32(buf[bit_x / 8usize]) >> u32(bit_x % 8usize)) & 1u32)
+            y += i32((u32(buf[bit_y / 8usize]) >> u32(bit_y % 8usize)) & 1u32)
+            j += 1usize
+        }
         out[i] = (x + kem_q() - y) % kem_q()
         i += 1usize
     }
+}
+
+fn kem_sample_cbd(seed: []const u8, nonce: u8, out: []i32) {
+    kem_sample_cbd_eta(seed, nonce, 2usize, out)
+}
+
+// eta1 = 3 for ML-KEM-512 and 2 for ML-KEM-768/-1024 (FIPS 203 Table 2).
+fn kem_eta1(k: usize) -> usize {
+    if k == 2usize { ret 3usize }
+    ret 2usize
 }
 
 // ByteEncode_d: 256 coefficients of d bits each, little-endian bit order, into 32d bytes.
@@ -656,17 +674,46 @@ fn kem_sub(f: []i32, g: []const i32) {
     }
 }
 
-// A-hat from rho, row-major: a[(i * 3 + j) * 256 ..] = SampleNTT(rho, j, i).
-fn kem_matrix(rho: []const u8, a: []i32) {
+// A-hat from rho, row-major over k rows and k columns: a[(i * k + j) * 256 ..] = SampleNTT(rho, j, i).
+fn kem_matrix(rho: []const u8, k: usize, a: []i32) {
     var i = 0usize
-    while i < 3usize {
+    while i < k {
         var j = 0usize
-        while j < 3usize {
-            kem_sample_ntt(rho, u8(j & 255usize), u8(i & 255usize), a[(i * 3usize + j) * 256usize..(i * 3usize + j + 1usize) * 256usize])
+        while j < k {
+            kem_sample_ntt(rho, u8(j & 255usize), u8(i & 255usize), a[(i * k + j) * 256usize..(i * k + j + 1usize) * 256usize])
             j += 1usize
         }
         i += 1usize
     }
+}
+
+// ML-KEM-512, -768 and -1024 (k = 2, 3, 4): ek is 384 k + 32 bytes, dk is 768 k + 96, the
+// ciphertext is 32 (du k + dv). du and dv are 10 and 4 except for ML-KEM-1024's 11 and 5.
+fn kem_k_valid(k: usize) -> bool { ret k >= 2usize && k <= 4usize }
+
+fn kem_du(k: usize) -> usize {
+    if k == 4usize { ret 11usize }
+    ret 10usize
+}
+
+fn kem_dv(k: usize) -> usize {
+    if k == 4usize { ret 5usize }
+    ret 4usize
+}
+
+fn ml_kem_ek_len_k(k: usize) -> usize {
+    if !kem_k_valid(k) { ret 0usize }
+    ret 384usize * k + 32usize
+}
+
+fn ml_kem_dk_len_k(k: usize) -> usize {
+    if !kem_k_valid(k) { ret 0usize }
+    ret 768usize * k + 96usize
+}
+
+fn ml_kem_ct_len_k(k: usize) -> usize {
+    if !kem_k_valid(k) { ret 0usize }
+    ret 32usize * (kem_du(k) * k + kem_dv(k))
 }
 
 fn ml_kem_ek_len() -> usize { ret 1184usize }
@@ -674,32 +721,32 @@ fn ml_kem_dk_len() -> usize { ret 2400usize }
 fn ml_kem_ct_len() -> usize { ret 1088usize }
 
 // K-PKE.KeyGen(d): ek = Encode12(t-hat) || rho, dk_pke = Encode12(s-hat).
-fn kem_pke_keygen(d: [32]u8, ek: []u8, dk: []u8) {
+fn kem_pke_keygen(k: usize, eta1: usize, d: [32]u8, ek: []u8, dk: []u8) {
     var seed: [33]u8 = zero
     var i = 0usize
     while i < 32usize {
         seed[i] = d[i]
         i += 1usize
     }
-    seed[32] = 3u8
+    seed[32] = u8(k & 255usize)
     let g = hash.sha3_512(seed[0..])
-    var a: [2304]i32 = zero
-    kem_matrix(g[0..32], a[0..])
-    var s: [768]i32 = zero
-    var e: [768]i32 = zero
+    var a: [4096]i32 = zero
+    kem_matrix(g[0..32], k, a[0..])
+    var s: [1024]i32 = zero
+    var e: [1024]i32 = zero
     i = 0usize
-    while i < 3usize {
-        kem_sample_cbd(g[32..64], u8(i & 255usize), s[i * 256usize..(i + 1usize) * 256usize])
-        kem_sample_cbd(g[32..64], u8((i + 3usize) & 255usize), e[i * 256usize..(i + 1usize) * 256usize])
+    while i < k {
+        kem_sample_cbd_eta(g[32..64], u8(i & 255usize), eta1, s[i * 256usize..(i + 1usize) * 256usize])
+        kem_sample_cbd_eta(g[32..64], u8((i + k) & 255usize), eta1, e[i * 256usize..(i + 1usize) * 256usize])
         kem_ntt(s[i * 256usize..(i + 1usize) * 256usize])
         kem_ntt(e[i * 256usize..(i + 1usize) * 256usize])
         i += 1usize
     }
     i = 0usize
-    while i < 3usize {
+    while i < k {
         var j = 0usize
-        while j < 3usize {
-            kem_mul_acc(e[i * 256usize..(i + 1usize) * 256usize], a[(i * 3usize + j) * 256usize..(i * 3usize + j + 1usize) * 256usize], s[j * 256usize..(j + 1usize) * 256usize])
+        while j < k {
+            kem_mul_acc(e[i * 256usize..(i + 1usize) * 256usize], a[(i * k + j) * 256usize..(i * k + j + 1usize) * 256usize], s[j * 256usize..(j + 1usize) * 256usize])
             j += 1usize
         }
         kem_encode(e[i * 256usize..(i + 1usize) * 256usize], 12usize, ek[i * 384usize..(i + 1usize) * 384usize])
@@ -708,51 +755,52 @@ fn kem_pke_keygen(d: [32]u8, ek: []u8, dk: []u8) {
     }
     i = 0usize
     while i < 32usize {
-        ek[1152usize + i] = g[i]
+        ek[384usize * k + i] = g[i]
         i += 1usize
     }
 }
 
-// K-PKE.Encrypt(ek, m, r) into c (1088 bytes).
-fn kem_pke_encrypt(ek: []const u8, m: []const u8, r: []const u8, c: []u8) {
-    var t: [768]i32 = zero
+// K-PKE.Encrypt(ek, m, r) into c (32 (du k + dv) bytes).
+fn kem_pke_encrypt(k: usize, eta1: usize, ek: []const u8, m: []const u8, r: []const u8, c: []u8) {
+    var t: [1024]i32 = zero
     var i = 0usize
-    while i < 3usize {
+    while i < k {
         kem_decode(ek[i * 384usize..(i + 1usize) * 384usize], 12usize, t[i * 256usize..(i + 1usize) * 256usize])
         i += 1usize
     }
-    var a: [2304]i32 = zero
-    kem_matrix(ek[1152..1184], a[0..])
-    var y: [768]i32 = zero
-    var e1: [768]i32 = zero
+    var a: [4096]i32 = zero
+    kem_matrix(ek[384usize * k..384usize * k + 32usize], k, a[0..])
+    var y: [1024]i32 = zero
+    var e1: [1024]i32 = zero
     i = 0usize
-    while i < 3usize {
-        kem_sample_cbd(r, u8(i & 255usize), y[i * 256usize..(i + 1usize) * 256usize])
-        kem_sample_cbd(r, u8((i + 3usize) & 255usize), e1[i * 256usize..(i + 1usize) * 256usize])
+    while i < k {
+        kem_sample_cbd_eta(r, u8(i & 255usize), eta1, y[i * 256usize..(i + 1usize) * 256usize])
+        kem_sample_cbd(r, u8((i + k) & 255usize), e1[i * 256usize..(i + 1usize) * 256usize])
         kem_ntt(y[i * 256usize..(i + 1usize) * 256usize])
         i += 1usize
     }
     var e2: [256]i32 = zero
-    kem_sample_cbd(r, 6u8, e2[0..])
+    kem_sample_cbd(r, u8((2usize * k) & 255usize), e2[0..])
     // u = NTT^-1(A^T o y) + e1, compressed to du bits.
-    var acc: [768]i32 = zero
+    let du = kem_du(k)
+    var acc: [1024]i32 = zero
     i = 0usize
-    while i < 3usize {
+    while i < k {
         var j = 0usize
-        while j < 3usize {
-            kem_mul_acc(acc[i * 256usize..(i + 1usize) * 256usize], a[(j * 3usize + i) * 256usize..(j * 3usize + i + 1usize) * 256usize], y[j * 256usize..(j + 1usize) * 256usize])
+        while j < k {
+            kem_mul_acc(acc[i * 256usize..(i + 1usize) * 256usize], a[(j * k + i) * 256usize..(j * k + i + 1usize) * 256usize], y[j * 256usize..(j + 1usize) * 256usize])
             j += 1usize
         }
         kem_intt(acc[i * 256usize..(i + 1usize) * 256usize])
         kem_add(acc[i * 256usize..(i + 1usize) * 256usize], e1[i * 256usize..(i + 1usize) * 256usize])
-        kem_compress(acc[i * 256usize..(i + 1usize) * 256usize], 10usize)
-        kem_encode(acc[i * 256usize..(i + 1usize) * 256usize], 10usize, c[i * 320usize..(i + 1usize) * 320usize])
+        kem_compress(acc[i * 256usize..(i + 1usize) * 256usize], du)
+        kem_encode(acc[i * 256usize..(i + 1usize) * 256usize], du, c[i * 32usize * du..(i + 1usize) * 32usize * du])
         i += 1usize
     }
     // v = NTT^-1(t o y) + e2 + Decompress1(m), compressed to dv bits.
     var w: [256]i32 = zero
     i = 0usize
-    while i < 3usize {
+    while i < k {
         kem_mul_acc(w[0..], t[i * 256usize..(i + 1usize) * 256usize], y[i * 256usize..(i + 1usize) * 256usize])
         i += 1usize
     }
@@ -762,27 +810,30 @@ fn kem_pke_encrypt(ek: []const u8, m: []const u8, r: []const u8, c: []u8) {
     kem_decode(m, 1usize, mu[0..])
     kem_decompress(mu[0..], 1usize)
     kem_add(w[0..], mu[0..])
-    kem_compress(w[0..], 4usize)
-    kem_encode(w[0..], 4usize, c[960..1088])
+    let dv = kem_dv(k)
+    kem_compress(w[0..], dv)
+    kem_encode(w[0..], dv, c[32usize * du * k..32usize * (du * k + dv)])
 }
 
 // K-PKE.Decrypt(dk_pke, c) -> the 32-byte message.
-fn kem_pke_decrypt(dk: []const u8, c: []const u8) -> [32]u8 {
-    var u: [768]i32 = zero
+fn kem_pke_decrypt(k: usize, dk: []const u8, c: []const u8) -> [32]u8 {
+    let du = kem_du(k)
+    let dv = kem_dv(k)
+    var u: [1024]i32 = zero
     var i = 0usize
-    while i < 3usize {
-        kem_decode(c[i * 320usize..(i + 1usize) * 320usize], 10usize, u[i * 256usize..(i + 1usize) * 256usize])
-        kem_decompress(u[i * 256usize..(i + 1usize) * 256usize], 10usize)
+    while i < k {
+        kem_decode(c[i * 32usize * du..(i + 1usize) * 32usize * du], du, u[i * 256usize..(i + 1usize) * 256usize])
+        kem_decompress(u[i * 256usize..(i + 1usize) * 256usize], du)
         kem_ntt(u[i * 256usize..(i + 1usize) * 256usize])
         i += 1usize
     }
     var v: [256]i32 = zero
-    kem_decode(c[960..1088], 4usize, v[0..])
-    kem_decompress(v[0..], 4usize)
+    kem_decode(c[32usize * du * k..32usize * (du * k + dv)], dv, v[0..])
+    kem_decompress(v[0..], dv)
     var s: [256]i32 = zero
     var w: [256]i32 = zero
     i = 0usize
-    while i < 3usize {
+    while i < k {
         kem_decode(dk[i * 384usize..(i + 1usize) * 384usize], 12usize, s[0..])
         kem_mul_acc(w[0..], s[0..], u[i * 256usize..(i + 1usize) * 256usize])
         i += 1usize
@@ -795,44 +846,70 @@ fn kem_pke_decrypt(dk: []const u8, c: []const u8) -> [32]u8 {
     ret m
 }
 
-// ML-KEM.KeyGen_internal(d, z): ek (1184 bytes) and dk = dk_pke || ek || H(ek) || z (2400).
-fn ml_kem_keygen(d: [32]u8, z: [32]u8, ek: []u8, dk: []u8) -> err {
-    if ek.len < 1184usize || dk.len < 2400usize { ret TooSmall }
-    kem_pke_keygen(d, ek[0..1184], dk[0..1152])
+// True when every 12-bit entry of `bytes` is a canonical coefficient (< q); FIPS 203 7.2-7.3.
+fn kem_coefficients_canonical(bytes: []const u8, coefficients: usize) -> bool {
+    var coefficient = 0usize
+    while coefficient < coefficients {
+        var a = 0u32
+        var j = 0usize
+        while j < 12usize {
+            let bit = coefficient * 12usize + j
+            a = a | (((u32(bytes[bit / 8usize]) >> u32(bit % 8usize)) & 1u32) << u32(j))
+            j += 1usize
+        }
+        if a >= 3329u32 { ret false }
+        coefficient += 1usize
+    }
+    ret true
+}
+
+// ML-KEM.CheckEncapsulationKey(ek): the length and canonical t coefficients.
+fn ml_kem_encapsulation_key_check(k: usize, ek: []const u8) -> bool {
+    if !kem_k_valid(k) || ek.len != ml_kem_ek_len_k(k) { ret false }
+    ret kem_coefficients_canonical(ek[0..384usize * k], 256usize * k)
+}
+
+// ML-KEM.CheckDecapsulationKey(dk): canonical dk_pke coefficients and H(ek) inside dk.
+fn ml_kem_decapsulation_key_check(k: usize, dk: []const u8) -> bool {
+    if !kem_k_valid(k) || dk.len != ml_kem_dk_len_k(k) { ret false }
+    if !kem_coefficients_canonical(dk[0..384usize * k], 256usize * k) { ret false }
+    let ek_len = ml_kem_ek_len_k(k)
+    let expected = hash.sha3_256(dk[384usize * k..384usize * k + ek_len])
+    ret hash.equal_constant_time(expected[0..], dk[384usize * k + ek_len..384usize * k + ek_len + 32usize])
+}
+
+// ML-KEM.KeyGen_internal(d, z): ek (384 k + 32 bytes) and dk = dk_pke || ek || H(ek) || z.
+fn ml_kem_keygen_k(k: usize, d: [32]u8, z: [32]u8, ek: []u8, dk: []u8) -> err {
+    if !kem_k_valid(k) { ret Unsupported }
+    let ek_len = ml_kem_ek_len_k(k)
+    let dk_pke_len = 384usize * k
+    if ek.len < ek_len || dk.len < ml_kem_dk_len_k(k) { ret TooSmall }
+    kem_pke_keygen(k, kem_eta1(k), d, ek[0..ek_len], dk[0..dk_pke_len])
     var i = 0usize
-    while i < 1184usize {
-        dk[1152usize + i] = ek[i]
+    while i < ek_len {
+        dk[dk_pke_len + i] = ek[i]
         i += 1usize
     }
-    let h = hash.sha3_256(ek[0..1184])
+    let h = hash.sha3_256(ek[0..ek_len])
     i = 0usize
     while i < 32usize {
-        dk[2336usize + i] = h[i]
-        dk[2368usize + i] = z[i]
+        dk[dk_pke_len + ek_len + i] = h[i]
+        dk[dk_pke_len + ek_len + 32usize + i] = z[i]
         i += 1usize
     }
     ret ok
 }
 
-// ML-KEM.Encaps_internal(ek, m): the ciphertext (1088 bytes) and the shared key.
-fn ml_kem_encaps(ek: []const u8, m: [32]u8, c: []u8) -> ([32]u8, err) {
+// ML-KEM.Encaps_internal(ek, m): the ciphertext (320 k + 128 bytes) and the shared key.
+fn ml_kem_encaps_k(k: usize, ek: []const u8, m: [32]u8, c: []u8) -> ([32]u8, err) {
     var key: [32]u8 = zero
-    if ek.len != 1184usize || c.len < 1088usize { ret (key, TooSmall) }
-    // FIPS 203 7.2: every 12-bit coefficient of ek[0:1152] must be below q = 3329.
-    var coefficient = 0usize
-    while coefficient < 768usize {
-        var a = 0u32
-        var j = 0usize
-        while j < 12usize {
-            let bit = coefficient * 12usize + j
-            a = a | (((u32(ek[bit / 8usize]) >> u32(bit % 8usize)) & 1u32) << u32(j))
-            j += 1usize
-        }
-        if a >= 3329u32 { ret (key, InvalidKey) }
-        coefficient += 1usize
-    }
+    let ek_len = ml_kem_ek_len_k(k)
+    let ct_len = ml_kem_ct_len_k(k)
+    if ek_len == 0usize || ek.len != ek_len || c.len < ct_len { ret (key, TooSmall) }
+    // FIPS 203 7.2: every 12-bit coefficient of t must be below q = 3329.
+    if !kem_coefficients_canonical(ek[0..384usize * k], 256usize * k) { ret (key, InvalidKey) }
     var input: [64]u8 = zero
-    let h = hash.sha3_256(ek[0..1184])
+    let h = hash.sha3_256(ek[0..ek_len])
     var i = 0usize
     while i < 32usize {
         input[i] = m[i]
@@ -840,7 +917,7 @@ fn ml_kem_encaps(ek: []const u8, m: [32]u8, c: []u8) -> ([32]u8, err) {
         i += 1usize
     }
     let g = hash.sha3_512(input[0..])
-    kem_pke_encrypt(ek, m[0..], g[32..64], c[0..1088])
+    kem_pke_encrypt(k, kem_eta1(k), ek, m[0..], g[32..64], c[0..ct_len])
     i = 0usize
     while i < 32usize {
         key[i] = g[i]
@@ -850,31 +927,36 @@ fn ml_kem_encaps(ek: []const u8, m: [32]u8, c: []u8) -> ([32]u8, err) {
 }
 
 // ML-KEM.Decaps_internal(dk, c): the shared key, or J(z || c) when c fails to re-encrypt.
-fn ml_kem_decaps(dk: []const u8, c: []const u8) -> ([32]u8, err) {
+fn ml_kem_decaps_k(k: usize, dk: []const u8, c: []const u8) -> ([32]u8, err) {
     var key: [32]u8 = zero
-    if dk.len != 2400usize || c.len != 1088usize { ret (key, TooSmall) }
-    // FIPS 203 7.3: dk[2336:2368] must be H(dk[1152:2336]).
-    let expected = hash.sha3_256(dk[1152usize..2336usize])
-    if !hash.equal_constant_time(expected[0..], dk[2336usize..2368usize]) { ret (key, InvalidKey) }
-    let m = kem_pke_decrypt(dk[0..1152], c)
+    let dk_len = ml_kem_dk_len_k(k)
+    let ct_len = ml_kem_ct_len_k(k)
+    if dk_len == 0usize || dk.len != dk_len || c.len != ct_len { ret (key, TooSmall) }
+    let dk_pke_len = 384usize * k
+    let ek_len = ml_kem_ek_len_k(k)
+    // FIPS 203 7.3: dk_pke must be canonical and dk[dk_pke_len + ek_len ..] must be H(ek).
+    if !kem_coefficients_canonical(dk[0..dk_pke_len], 256usize * k) { ret (key, InvalidKey) }
+    let expected = hash.sha3_256(dk[dk_pke_len..dk_pke_len + ek_len])
+    if !hash.equal_constant_time(expected[0..], dk[dk_pke_len + ek_len..dk_pke_len + ek_len + 32usize]) { ret (key, InvalidKey) }
+    let m = kem_pke_decrypt(k, dk[0..dk_pke_len], c)
     var input: [64]u8 = zero
     var i = 0usize
     while i < 32usize {
         input[i] = m[i]
-        input[32usize + i] = dk[2336usize + i]
+        input[32usize + i] = dk[dk_pke_len + ek_len + i]
         i += 1usize
     }
     let g = hash.sha3_512(input[0..])
     var reject = hash.shake256_init()
-    hash.shake_absorb(&reject, dk[2368..2400])
-    hash.shake_absorb(&reject, c[0..1088])
+    hash.shake_absorb(&reject, dk[dk_pke_len + ek_len + 32usize..dk_len])
+    hash.shake_absorb(&reject, c[0..ct_len])
     var bar: [32]u8 = zero
     hash.shake_squeeze(&reject, bar[0..])
-    var again: [1088]u8 = zero
-    kem_pke_encrypt(dk[1152..2336], m[0..], g[32..64], again[0..])
+    var again: [1600]u8 = zero
+    kem_pke_encrypt(k, kem_eta1(k), dk[dk_pke_len..dk_pke_len + ek_len], m[0..], g[32..64], again[0..ct_len])
     var difference = 0u32
     i = 0usize
-    while i < 1088usize {
+    while i < ct_len {
         difference = difference | u32(again[i] ^ c[i])
         i += 1usize
     }
@@ -888,13 +970,38 @@ fn ml_kem_decaps(dk: []const u8, c: []const u8) -> ([32]u8, err) {
     ret (key, ok)
 }
 
-// One full round: keygen from (d, z), encaps with m, decaps; answers both shared keys.
-fn ml_kem(d: [32]u8, z: [32]u8, m: [32]u8, ek: []u8, dk: []u8, c: []u8) -> ([32]u8, [32]u8, err) {
+fn ml_kem_keygen(d: [32]u8, z: [32]u8, ek: []u8, dk: []u8) -> err {
+    ret ml_kem_keygen_k(3usize, d, z, ek, dk)
+}
+
+fn ml_kem_encaps(ek: []const u8, m: [32]u8, c: []u8) -> ([32]u8, err) {
+    let (key, error_value) = ml_kem_encaps_k(3usize, ek, m, c)
+    ret (key, error_value)
+}
+
+fn ml_kem_decaps(dk: []const u8, c: []const u8) -> ([32]u8, err) {
+    let (key, error_value) = ml_kem_decaps_k(3usize, dk, c)
+    ret (key, error_value)
+}
+
+// One full round at parameter set k (2, 3 or 4): keygen from (d, z), encaps with m, decaps;
+// answers both shared keys.
+fn ml_kem_k(k: usize, d: [32]u8, z: [32]u8, m: [32]u8, ek: []u8, dk: []u8, c: []u8) -> ([32]u8, [32]u8, err) {
     var none: [32]u8 = zero
-    let keygen_error = ml_kem_keygen(d, z, ek, dk)
+    let ek_len = ml_kem_ek_len_k(k)
+    let dk_len = ml_kem_dk_len_k(k)
+    let ct_len = ml_kem_ct_len_k(k)
+    if ek_len == 0usize || ek.len < ek_len || dk.len < dk_len || c.len < ct_len { ret (none, none, TooSmall) }
+    let keygen_error = ml_kem_keygen_k(k, d, z, ek[0..ek_len], dk[0..dk_len])
     if keygen_error != ok { ret (none, none, keygen_error) }
-    let (sent, encaps_error) = ml_kem_encaps(ek, m, c)
+    let (sent, encaps_error) = ml_kem_encaps_k(k, ek[0..ek_len], m, c[0..ct_len])
     if encaps_error != ok { ret (none, none, encaps_error) }
-    let (received, decaps_error) = ml_kem_decaps(dk, c)
+    let (received, decaps_error) = ml_kem_decaps_k(k, dk[0..dk_len], c[0..ct_len])
     ret (sent, received, decaps_error)
+}
+
+// One full round at ML-KEM-768.
+fn ml_kem(d: [32]u8, z: [32]u8, m: [32]u8, ek: []u8, dk: []u8, c: []u8) -> ([32]u8, [32]u8, err) {
+    let (sent, received, error_value) = ml_kem_k(3usize, d, z, m, ek, dk, c)
+    ret (sent, received, error_value)
 }

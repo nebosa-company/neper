@@ -985,3 +985,4 @@ web_page_imports
 web_script_budget
 oracle_ml_dsa44
 oracle_rsa_oaep
+oracle_ml_kem

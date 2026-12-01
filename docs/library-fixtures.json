@@ -268,7 +268,8 @@
     "differential",
     "net_ssh",
     "net_tls_roots",
-    "oracle_ml_dsa44"
+    "oracle_ml_dsa44",
+    "oracle_ml_kem"
    ]
   },
   {
@@ -283,7 +284,8 @@
     "crypto_pq",
     "crypto_sign_plan",
     "net_ssh",
-    "net_tls"
+    "net_tls",
+    "oracle_ml_kem"
    ]
   },
   {

@@ -867,11 +867,15 @@ fn p256_joint_mul(u1: P256Int, u2: P256Int, public: P256Affine) -> P256Point {
     ret out
 }
 
-// The digest of `message` under the hash `hash_id` names (256, 384 or 512 for SHA-2 of that size) and
-// its length in bytes; the length is zero for any other id. The signature schemes of X.509 and TLS
-// pair a curve or an RSA key with one of these three.
+// The digest of `message` under the hash `hash_id` names (256, 384 or 512 for SHA-2 of that size,
+// 160 for SHA-1) and its length in bytes; the length is zero for any other id.
 fn digest_of(message: []const u8, hash_id: u16) -> ([64]u8, usize) {
     var out: [64]u8 = zero
+    if hash_id == 160u16 {
+        let d = hash.sha1(message)
+        mem.copy[u8](out[0..], d[0..])
+        ret (out, 20usize)
+    }
     if hash_id == 256u16 {
         let d = hash.sha256(message)
         mem.copy[u8](out[0..], d[0..])
@@ -1751,23 +1755,23 @@ fn rsa_pkcs1v15_verify_hash_e(a: *mem.Arena, n: []const u8, e: []const u8, messa
     ret ok
 }
 
-// MGF1-SHA256 with a seed of any length (OAEP masks up to 223 bytes); PSS's digest-sized
-// seed uses `mgf1_xor_hash` above.
-fn mgf1_xor_sha256(seed: []const u8, mask: []u8) {
+// MGF1 with the hash `hash_id` names and a seed of any length (OAEP masks reach 491 bytes);
+// PSS's digest-sized seed keeps using `mgf1_xor_hash`.
+fn mgf1_xor_long(seed: []const u8, mask: []u8, hash_id: u16) {
+    var input: [512]u8 = zero
+    if seed.len > 508usize { ret }
+    mem.copy[u8](input[0..], seed)
     var counter = 0u32
     var at = 0usize
     while at < mask.len {
-        var h = hash.sha256_init()
-        hash.sha256_update(&h, seed)
-        var c: [4]u8 = zero
-        c[0] = u8(counter >> 24u32)
-        c[1] = u8((counter >> 16u32) & 255u32)
-        c[2] = u8((counter >> 8u32) & 255u32)
-        c[3] = u8(counter & 255u32)
-        hash.sha256_update(&h, c[0..])
-        let block = hash.sha256_done(&h)
+        input[seed.len] = u8(counter >> 24u32)
+        input[seed.len + 1usize] = u8((counter >> 16u32) & 255u32)
+        input[seed.len + 2usize] = u8((counter >> 8u32) & 255u32)
+        input[seed.len + 3usize] = u8(counter & 255u32)
+        let (block, block_len) = digest_of(input[..seed.len + 4usize], hash_id)
+        if block_len == 0usize { ret }
         var i = 0usize
-        while i < 32usize && at < mask.len {
+        while i < block_len && at < mask.len {
             mask[at] = mask[at] ^ block[i]
             at += 1usize
             i += 1usize
@@ -1778,8 +1782,8 @@ fn mgf1_xor_sha256(seed: []const u8, mask: []u8) {
 
 // --- RSAES-OAEP and RSAES-PKCS1-v1_5 (RFC 8017 7.1 and 7.2), and seeded RSA key generation.
 // Keys are big-endian byte strings with no leading zero byte; the modulus may be up to 4096
-// bits. OAEP uses SHA-256 for the label hash and MGF1, with the 32-byte seed the caller
-// supplies. A ciphertext that does not decode answers `Invalid`.
+// bits. OAEP takes the hash for the label and for MGF1 (SHA-1, SHA-256, SHA-384 or SHA-512)
+// and a caller seed as long as that hash. A ciphertext that does not decode answers `Invalid`.
 //
 // ponytail: the private exponentiation is `bignum.int_mod_pow` -- variable-time, like the
 // ML-DSA signer; a constant-time schedule is L220's item.
@@ -1795,26 +1799,31 @@ fn rsa_private_op(a: *mem.Arena, n: []const u8, d: []const u8, ciphertext: []con
     ret bignum.int_to_bytes_be(m, out) == ok
 }
 
-fn rsa_oaep_encrypt(a: *mem.Arena, n: []const u8, e: []const u8, label: []const u8, message: []const u8, seed: [32]u8, out: []u8) -> (usize, err) {
+// The OAEP hash pair: the label hash and the MGF1 hash (RFC 8017 lets them differ, as
+// RSA-OAEP with SHA-256 and MGF1-SHA-1 does).
+type RsaOaep = struct { hash_id: u16, mgf_hash_id: u16 }
+
+fn rsa_oaep_sha256() -> RsaOaep { ret RsaOaep { hash_id: 256u16, mgf_hash_id: 256u16 } }
+
+fn rsa_oaep_encrypt(a: *mem.Arena, n: []const u8, e: []const u8, label: []const u8, message: []const u8, seed: []const u8, oaep: RsaOaep, out: []u8) -> (usize, err) {
     let k = n.len
-    let h_len = 32usize
-    if k > rsa_max_bytes() || k < 2usize * h_len + 2usize || out.len < k { ret (0usize, Invalid) }
+    let (l_hash, h_len) = digest_of(label, oaep.hash_id)
+    if h_len == 0usize || k > rsa_max_bytes() || k < 2usize * h_len + 2usize || out.len < k || seed.len != h_len { ret (0usize, Invalid) }
     if message.len > k - 2usize * h_len - 2usize { ret (0usize, Invalid) }
     let db_len = k - h_len - 1usize
     var db: [512]u8 = zero
-    let l_hash = hash.sha256(label)
-    mem.copy[u8](db[0..h_len], l_hash[0..])
+    mem.copy[u8](db[0..h_len], l_hash[0..h_len])
     db[db_len - message.len - 1usize] = 1u8
     mem.copy[u8](db[db_len - message.len..db_len], message)
     var mask: [512]u8 = zero
-    mgf1_xor_sha256(seed[0..], mask[0..db_len])
+    mgf1_xor_long(seed, mask[0..db_len], oaep.mgf_hash_id)
     var i = 0usize
     while i < db_len {
         db[i] = db[i] ^ mask[i]
         i += 1usize
     }
     var seed_mask: [64]u8 = zero
-    mgf1_xor_sha256(db[0..db_len], seed_mask[0..h_len])
+    mgf1_xor_long(db[0..db_len], seed_mask[0..h_len], oaep.mgf_hash_id)
     var em: [512]u8 = zero
     em[0] = 0u8
     i = 0usize
@@ -1827,17 +1836,17 @@ fn rsa_oaep_encrypt(a: *mem.Arena, n: []const u8, e: []const u8, label: []const 
     ret (k, ok)
 }
 
-fn rsa_oaep_decrypt(a: *mem.Arena, n: []const u8, d: []const u8, label: []const u8, ciphertext: []const u8, out: []u8) -> (usize, err) {
+fn rsa_oaep_decrypt(a: *mem.Arena, n: []const u8, d: []const u8, label: []const u8, ciphertext: []const u8, oaep: RsaOaep, out: []u8) -> (usize, err) {
     let k = n.len
-    let h_len = 32usize
-    if k > rsa_max_bytes() || k < 2usize * h_len + 2usize || ciphertext.len != k { ret (0usize, Invalid) }
+    let (l_hash, h_len) = digest_of(label, oaep.hash_id)
+    if h_len == 0usize || k > rsa_max_bytes() || k < 2usize * h_len + 2usize || ciphertext.len != k { ret (0usize, Invalid) }
     var em: [512]u8 = zero
     if !rsa_private_op(a, n, d, ciphertext, em[0..k]) { ret (0usize, Invalid) }
     if em[0] != 0u8 { ret (0usize, Invalid) }
     let db_len = k - h_len - 1usize
-    var seed: [32]u8 = zero
+    var seed: [64]u8 = zero
     var seed_mask: [64]u8 = zero
-    mgf1_xor_sha256(em[1usize + h_len..k], seed_mask[0..h_len])
+    mgf1_xor_long(em[1usize + h_len..k], seed_mask[0..h_len], oaep.mgf_hash_id)
     var i = 0usize
     while i < h_len {
         seed[i] = em[1usize + i] ^ seed_mask[i]
@@ -1846,14 +1855,13 @@ fn rsa_oaep_decrypt(a: *mem.Arena, n: []const u8, d: []const u8, label: []const 
     var db: [512]u8 = zero
     mem.copy[u8](db[0..db_len], em[1usize + h_len..k])
     var mask: [512]u8 = zero
-    mgf1_xor_sha256(seed[0..], mask[0..db_len])
+    mgf1_xor_long(seed[0..h_len], mask[0..db_len], oaep.mgf_hash_id)
     i = 0usize
     while i < db_len {
         db[i] = db[i] ^ mask[i]
         i += 1usize
     }
-    let l_hash = hash.sha256(label)
-    if !hash.equal_constant_time(l_hash[0..], db[0..h_len]) { ret (0usize, Invalid) }
+    if !hash.equal_constant_time(l_hash[0..h_len], db[0..h_len]) { ret (0usize, Invalid) }
     var at = h_len
     while at < db_len && db[at] == 0u8 { at += 1usize }
     if at == db_len || db[at] != 1u8 { ret (0usize, Invalid) }
