@@ -1758,9 +1758,9 @@ fn rsa_pkcs1v15_verify_hash_e(a: *mem.Arena, n: []const u8, e: []const u8, messa
 // deterministic signature (rnd = 0^32) with its rejection loop, and verification.
 // Polynomials are 256 `i64` coefficients in [0, q); vectors are laid out in a row.
 //
-// ponytail: arithmetic is plain `%` by q. Key generation and public verification are
-// available; signing fails closed until its secret-dependent rejection loop is
-// replaced by an audited constant-time implementation.
+// ponytail: arithmetic is plain `%` by q and the rejection loop is variable-time on secret
+// data (the FIPS 204 procedure itself is). Key generation, signing and verification are all
+// available; a constant-time schedule is the separate hardening item L220.
 
 fn dsa_q() -> i64 { ret 8380417i64 }
 fn dsa_gamma1() -> i64 { ret 131072i64 }
@@ -2175,12 +2175,10 @@ fn dsa_absorb_w1(xof: *hash.Shake, w1: []const i64) {
     hash.shake_absorb(xof, packed[0..])
 }
 
-// ML-DSA signing is disabled: this answers `Unsupported` before anything else runs, because the
-// signer below is not constant-time on this library's variable-time bignum and a signing key must
-// not touch it. The unreachable body is ML-DSA.Sign_internal with rnd = 0^32 (the deterministic
-// variant); ctx may be empty and at most 255 bytes; sig would be c_tilde || z || hints (2420 bytes).
+// ML-DSA.Sign_internal with rnd = 0^32 (the deterministic variant): ctx may be empty and at
+// most 255 bytes; sig is c_tilde || z || hints (2420 bytes). The rejection loop retries up to
+// 1024 times and answers `Invalid` if every attempt is discarded.
 fn ml_dsa_sign(sk: []const u8, message: []const u8, ctx: []const u8, sig: []u8) -> err {
-    ret Unsupported
     if sk.len < 2560usize || sig.len < 2420usize { ret TooSmall }
     if ctx.len > 255usize { ret Invalid }
     var a: [4096]i64 = zero

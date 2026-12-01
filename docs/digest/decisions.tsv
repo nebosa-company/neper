@@ -4719,4 +4719,44 @@ D7819	1509	The two "stuck" fixtures are slow on BOTH hosts: not a Windows proble
 D7820	2376	Windows test pass, closing ledger: all 211 CRAN fixtures run on Windows, every failure fixed or documented
 D7821	1782	The 700 s classification, completed: fourteen fixtures are pathological and fieldssp ends abnormally
 D7822	1767	fieldssp: 21.7 s per case, and the "abnormal exit" was a killed process, not a trap
-D7823	2330	the paid layer is the retained attestation, not the agent
+D7823	2331	the paid layer is the retained attestation, not the agent
+D7823	1919	Pathological fixtures can now run in slices, so a 3-hour golden is testable in bounded runs
+D7824	1783	The remaining eleven pathological fixtures are sliced too, so the whole slow list is runnable in bounded runs
+D7825	1967	The sliced runner: `scripts/run-sliced-fixtures.py`, verified end to end on ordinal3
+D7826	1814	The sliced runner is resumable, and two defects the first long sweep exposed
+D7827	1688	The runner works on both hosts, and the sweep restarted with its chunk log
+D7828	1417	The sweep runs as three processes: cheap goldens finish in minutes, expensive ones stall inside a chunk
+D7829	1376	Two goldens verified whole on Windows: phangorn 1791 cases and ghypcdf 300 cases
+D7830	1685	Resume must not skip unverified cases, and five sweeps now use the free cores
+D7831	1466	docs/sliced-fixtures.md records the sweep's coverage, so it does not live only in a scratch log
+D7832	1801	A golden checker found 162 cases that could never fail, and none of them measured anything
+D7833	1646	docs/oracle-regeneration.md: most goldens can no longer be rebuilt here, and that should be written down
+D7834	1601	The golden checker runs in the suite on both shells, and it needed no new infrastructure
+D7835	1556	Six goldens now verified whole on Windows; the duplicate sweep was stopped
+D7836	1482	Seven goldens complete, and the duplicate-sweep problem fixed by an explicit assignment
+D7837	1270	Eight goldens complete: ghypfit finishes across two runs, and the arithmetic is checked
+D7838	1493	fieldssp completes (547 cases, 6049 s): nine of fifteen, and two process errors worth recording
+D7839	1347	A large golden is sharded across processes, not queued end to end
+D7840	1015	lavaan_cfa completes (974 cases): ten of fifteen
+D7841	1580	mgcv_reml2 completes, and ghyp2's expensive cluster is much smaller than the shard assumed
+D7842	1794	ghypnfit completes, and restarting mirt exposed that the resume had stopped working
+D7843	1151	ghyp2 verified for all 2570 cases, checked case by case rather than by summing runs
+D7844	1383	mirt's graded cases are a scaling defect on both hosts, measured, and the sweep stops at case 76
+D7845	1228	rugarch's first shard completes, and its long tail is sharded again
+D7846	1546	Coverage is now a checked report, not a sum of "passed N cases" lines
+D7847	2375	The sweep is finished: fourteen goldens verified whole on Windows, mirt recorded as the one defect
+D7848	2211	mirt's graded fits were slow because of the correctly rounded exp in a hot loop: 84 s instead of never
+D7849	2452	The fast exp/log fixes mirt completely and rugarch by 27x, and the other candidates are not hot
+D7850	2130	All fifteen goldens are now verified whole on Windows, and the last two got faster doing it
+D7851	1378	ghypnfit's cost has the same shape, but the ghyp goldens are tighter, so it is measured before it is changed
+D7852	1744	The ghyp experiment says no: its exp/log are not the cost (3% for a 1-ulp risk)
+D7853	1311	The bessel cache is measured and reverted: the arguments do not repeat
+D7854	3334	The small-x Bessel K branch is a series, and it takes 40 % off ghypnfit case 0
+D7855	1626	The bootstrap's 1 MB compiler stack is a recorded blocker, not a landed fix
+D7856	1615	C340 landed: the bootstrap hands the compiler the E linker's 16 MB stack
+D7857	2548	A delivered module's catalogue section is generated from its source
+D7858	2186	The next suite gate after L263 is math.pow, and it is a real gap rather than a tolerance
+D7859	2014	pow rounds its subnormal tail once, and an infinite exponent gets C99's table
+D7860	1844	CUDA's normal no-device contract already holds; the cold-driver transient is what L550 records
+D7861	2003	gpu_cpu accepts Lost from CUDA discovery; the normal no-device contract is untouched
+D7862	1834	ML-DSA-44 signing is the deterministic FIPS 204 variant, gated on ACVP

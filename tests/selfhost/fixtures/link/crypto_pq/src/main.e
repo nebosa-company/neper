@@ -1,8 +1,8 @@
 // Post-quantum schemes against Python oracles: SHAKE128/256 against hashlib,
 // ML-KEM-768 (FIPS 203) against kyber-py for two seed sets -- ek, dk and c by their
 // SHA-256, the shared key byte for byte, and the implicit-rejection key of a tampered
-// ciphertext -- ML-DSA-44 key generation plus fail-closed signing, and XMSS (RFC
-// 8391) against a byte-exact Python replica. Every check has its own exit code.
+// ciphertext -- ML-DSA-44 key generation, deterministic signing and verification, and XMSS
+// (RFC 8391) against a byte-exact Python replica. Every check has its own exit code.
 use e.os
 use e.io
 use e.mem
@@ -49,10 +49,12 @@ fn dsa_check(seed: [32]u8, message: []const u8, ctx: []const u8, pk_hash: [32]u8
     if !same(h_pk[0..], pk_hash[0..]) { os.exit(base + 1i32) }
     let h_sk = hash.sha256(sk[0..])
     if !same(h_sk[0..], sk_hash[0..]) { os.exit(base + 2i32) }
-    if sign.ml_dsa_sign(sk[0..], message, ctx, sig[0..]) != sign.Unsupported { os.exit(base + 3i32) }
+    if sign.ml_dsa_sign(sk[0..], message, ctx, sig[0..]) != ok { os.exit(base + 3i32) }
+    if !sign.ml_dsa_verify(pk[0..], message, ctx, sig[0..]) { os.exit(base + 4i32) }
     let (good, full_error) = sign.ml_dsa(seed, message, ctx, pk[0..], sk[0..], sig[0..])
-    if full_error != sign.Unsupported || good { os.exit(base + 4i32) }
-    if sign.ml_dsa_verify(pk[0..], message, ctx, sig[0..]) { os.exit(base + 5i32) }
+    if full_error != ok || !good { os.exit(base + 5i32) }
+    sig[7] = sig[7] ^ 1u8
+    if sign.ml_dsa_verify(pk[0..], message, ctx, sig[0..]) { os.exit(base + 6i32) }
 }
 
 fn main(a: *mem.Arena, args: []str) -> err {
@@ -101,7 +103,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let kem1_reject: [32]u8 = [32]u8{ 11, 248, 142, 192, 222, 166, 178, 220, 123, 59, 182, 228, 61, 108, 152, 239, 171, 144, 92, 131, 225, 22, 224, 242, 108, 168, 80, 234, 49, 99, 48, 246 }
     kem_check(d1, z1, m1, kem1_ek_hash, kem1_dk_hash, kem1_ct_hash, kem1_key, kem1_reject, 20i32)
 
-    // 30-48: ML-DSA-44 keygen over two seeds; variable-time signing fails closed.
+    // 30-48: ML-DSA-44 keygen over two seeds; deterministic signing round-trips, a flipped
+    // signature bit is refused.
     var seed1: [32]u8 = zero
     i = 0usize
     while i < 32usize {
