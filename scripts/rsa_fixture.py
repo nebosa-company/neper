@@ -23,6 +23,11 @@ import os
 import struct
 import urllib.request
 
+import os as _oracle_os
+import sys as _oracle_sys
+_oracle_sys.path.insert(0, _oracle_os.path.dirname(_oracle_os.path.abspath(__file__)))
+from oracle_json import write_golden
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/"
 
@@ -180,16 +185,12 @@ def main():
                       "in": [args.keygen_n, format(ek, "x"), b"keygen".hex(), message.hex()], "text": ct.hex()})
 
     sources = ", ".join(stem for stem, _, _ in OAEP_FILES) + " and " + PKCS1_FILE
-    golden = {
-        "group": "rsa_oaep",
-        "meta": {
-            "r": "Wycheproof %s decryption vectors (C2SP testvectors_v1), plus RFC 8017 OAEP/PKCS#1 v1.5 ciphertexts computed by scripts/rsa_fixture.py; the keygen_oaep case is a Python cryptography ciphertext under Neper's rsa_keygen output" % sources,
-        },
-        "cases": cases,
+    meta = {
+        "r": "Wycheproof testvectors_v1 RSA OAEP and PKCS#1 v1.5 decryption vectors plus RFC 8017 encodings; one ciphertext from Python cryptography",
+        "packages": {"wycheproof": "testvectors_v1", "cryptography": "50.0.2"},
     }
     out = os.path.join(ROOT, "tests", "oracle", "rsa_oaep.json")
-    with open(out, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(golden, indent=1) + "\n")
+    write_golden(out, "rsa_oaep", meta, cases)
     print("wrote %s: %d cases" % (out, len(cases)))
 
 

@@ -20,6 +20,11 @@ import hmac
 import json
 import os
 
+import os as _oracle_os
+import sys as _oracle_sys
+_oracle_sys.path.insert(0, _oracle_os.path.dirname(_oracle_os.path.abspath(__file__)))
+from oracle_json import write_golden
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # secp521r1
@@ -224,16 +229,12 @@ def main():
     except ImportError:
         verified = False
 
-    golden = {
-        "group": "sign_remainder",
-        "meta": {
-            "r": "Ed25519ctx/ph RFC 8032 vectors; ECDSA P-521 (RFC 6979 + SHA-512) and RSA PKCS#1 v1.5 / PSS signatures computed by scripts/sign_remainder_fixture.py and %s by cryptography" % ("verified" if verified else "not cross-checked"),
-        },
-        "cases": cases,
+    meta = {
+        "r": "RFC 8032 Ed25519ctx/ph vectors, RFC 6979/SHA-512 P-521 signatures and RFC 8017 RSA v1.5/PSS signatures from scripts/sign_remainder_fixture.py (%s with cryptography)" % ("verified" if verified else "not cross-checked"),
+        "packages": {"cryptography": "50.0.2"},
     }
     out = os.path.join(ROOT, "tests", "oracle", "sign_remainder.json")
-    with open(out, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(golden, indent=1) + "\n")
+    write_golden(out, "sign_remainder", meta, cases)
     print("wrote %s: %d cases (cross-checked: %s)" % (out, len(cases), verified))
 
 

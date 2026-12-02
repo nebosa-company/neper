@@ -17,6 +17,11 @@ import os
 import sys
 import urllib.request
 
+import os as _oracle_os
+import sys as _oracle_sys
+_oracle_sys.path.insert(0, _oracle_os.path.dirname(_oracle_os.path.abspath(__file__)))
+from oracle_json import write_golden
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://raw.githubusercontent.com/usnistgov/ACVP-Server/master/gen-val/json-files/"
 FILES = ("SLH-DSA-keyGen-FIPS205", "SLH-DSA-sigGen-FIPS205")
@@ -75,16 +80,12 @@ def main():
                           "in": [str(set_value), test["sk"], test["message"], test["context"]],
                           "text": digest(answer["signature"])})
 
-    golden = {
-        "group": "slh_dsa_acvp",
-        "meta": {
-            "r": "NIST ACVP-Server SLH-DSA-keyGen-FIPS205 and SLH-DSA-sigGen-FIPS205, all twelve parameter sets: keyGen skSeed/skPrf/pkSeed->pk,sk and the deterministic external pure sigGen. pk, sk and signatures are compared by SHA-256.",
-        },
-        "cases": cases,
+    meta = {
+        "r": "NIST ACVP-Server gen-val SLH-DSA-keyGen-FIPS205 and SLH-DSA-sigGen-FIPS205 (all twelve parameter sets, deterministic external pure)",
+        "packages": {"nist-acvp-server": "master"},
     }
     out = os.path.join(ROOT, "tests", "oracle", "slh_dsa_acvp.json")
-    with open(out, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(golden, indent=1) + "\n")
+    write_golden(out, "slh_dsa_acvp", meta, cases)
     print("wrote %s: %d cases" % (out, len(cases)))
 
 
