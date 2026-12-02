@@ -375,6 +375,87 @@ fn sha384(data: []const u8) -> [48]u8 {
     ret sha384_done(&s)
 }
 
+// SHA-224 (FIPS 180-4 6.3): SHA-256 from its own initial state, the digest cut to 28 bytes.
+fn sha224_init() -> Sha256 {
+    var s: Sha256 = zero
+    s.h[0] = 3238371032u32
+    s.h[1] = 914150663u32
+    s.h[2] = 812702999u32
+    s.h[3] = 4144912697u32
+    s.h[4] = 4290775857u32
+    s.h[5] = 1750603025u32
+    s.h[6] = 1694076839u32
+    s.h[7] = 3204075428u32
+    ret s
+}
+
+fn sha224(data: []const u8) -> [28]u8 {
+    var s = sha224_init()
+    sha256_update(&s, data)
+    let full = sha256_done(&s)
+    var out: [28]u8 = zero
+    var i = 0usize
+    while i < 28usize {
+        out[i] = full[i]
+        i += 1usize
+    }
+    ret out
+}
+
+// SHA-512/224 and SHA-512/256 (FIPS 180-4 6.6 and 6.7): SHA-512 from their own initial
+// states, the digest cut to 28 or 32 bytes.
+fn sha512_224_init() -> Sha512 {
+    var s: Sha512 = zero
+    s.h[0] = 10105294471447203234u64
+    s.h[1] = 8350123849800275158u64
+    s.h[2] = 2160240930085379202u64
+    s.h[3] = 7466358040605728719u64
+    s.h[4] = 1111592415079452072u64
+    s.h[5] = 8638871050018654530u64
+    s.h[6] = 4583966954114332360u64
+    s.h[7] = 1230299281376055969u64
+    ret s
+}
+
+fn sha512_224(data: []const u8) -> [28]u8 {
+    var s = sha512_224_init()
+    sha512_update(&s, data)
+    let full = sha512_done(&s)
+    var out: [28]u8 = zero
+    var i = 0usize
+    while i < 28usize {
+        out[i] = full[i]
+        i += 1usize
+    }
+    ret out
+}
+
+fn sha512_256_init() -> Sha512 {
+    var s: Sha512 = zero
+    s.h[0] = 2463787394917988140u64
+    s.h[1] = 11481187982095705282u64
+    s.h[2] = 2563595384472711505u64
+    s.h[3] = 10824532655140301501u64
+    s.h[4] = 10819967247969091555u64
+    s.h[5] = 13717434660681038226u64
+    s.h[6] = 3098927326965381290u64
+    s.h[7] = 1060366662362279074u64
+    ret s
+}
+
+fn sha512_256(data: []const u8) -> [32]u8 {
+    var s = sha512_256_init()
+    sha512_update(&s, data)
+    let full = sha512_done(&s)
+    var out: [32]u8 = zero
+    var i = 0usize
+    while i < 32usize {
+        out[i] = full[i]
+        i += 1usize
+    }
+    ret out
+}
+
 // Keccak-f[1600]: twenty-four rounds of theta, rho, pi, chi and iota over 25 lanes.
 fn keccak_round_constant(round: usize) -> u64 {
     let table: [24]u64 = [24]u64{

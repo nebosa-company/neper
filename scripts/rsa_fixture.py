@@ -29,15 +29,29 @@ BASE = "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/"
 # (file stem, label hash, MGF1 hash) for the OAEP sets, and the PKCS#1 v1.5 set.
 OAEP_FILES = (
     ("rsa_oaep_2048_sha1_mgf1sha1", 160, 160),
+    ("rsa_oaep_2048_sha224_mgf1sha1", 224, 160),
+    ("rsa_oaep_2048_sha224_mgf1sha224", 224, 224),
     ("rsa_oaep_2048_sha256_mgf1sha1", 256, 160),
     ("rsa_oaep_2048_sha256_mgf1sha256", 256, 256),
     ("rsa_oaep_2048_sha384_mgf1sha384", 384, 384),
     ("rsa_oaep_2048_sha384_mgf1sha1", 384, 160),
     ("rsa_oaep_2048_sha512_mgf1sha512", 512, 512),
     ("rsa_oaep_2048_sha512_mgf1sha1", 512, 160),
+    ("rsa_oaep_2048_sha512_224_mgf1sha1", 5224, 160),
+    ("rsa_oaep_2048_sha512_224_mgf1sha512_224", 5224, 5224),
+    ("rsa_oaep_3072_sha512_256_mgf1sha1", 5226, 160),
+    ("rsa_oaep_3072_sha512_256_mgf1sha512_256", 5226, 5226),
 )
 PKCS1_FILE = "rsa_pkcs1_2048_test.json"
-HASHES = {160: hashlib.sha1, 256: hashlib.sha256, 384: hashlib.sha384, 512: hashlib.sha512}
+HASHES = {
+    160: hashlib.sha1,
+    224: hashlib.sha224,
+    256: hashlib.sha256,
+    384: hashlib.sha384,
+    512: hashlib.sha512,
+    5224: lambda data=b"": hashlib.new("sha512_224", data),
+    5226: lambda data=b"": hashlib.new("sha512_256", data),
+}
 
 
 def load(name, local_dir):

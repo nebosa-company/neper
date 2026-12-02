@@ -269,7 +269,8 @@
     "net_ssh",
     "net_tls_roots",
     "oracle_ml_dsa44",
-    "oracle_ml_kem"
+    "oracle_ml_kem",
+    "oracle_slh_dsa"
    ]
   },
   {
@@ -304,8 +305,12 @@
    "milestone": null,
    "schedule": "later",
    "catalogue": 228,
-   "delivered": 228,
-   "pending": [],
+   "delivered": 225,
+   "pending": [
+    "dsa_beta",
+    "dsa_gamma1",
+    "dsa_gamma2"
+   ],
    "fixtures": [
     "crypto_cms",
     "crypto_pq",
@@ -317,7 +322,8 @@
     "net_dns",
     "net_tls",
     "oracle_ml_dsa44",
-    "oracle_rsa_oaep"
+    "oracle_rsa_oaep",
+    "oracle_slh_dsa"
    ]
   },
   {

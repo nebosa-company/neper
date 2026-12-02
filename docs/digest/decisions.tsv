@@ -4764,3 +4764,6 @@ D7863	1112	randomized ML-DSA-44 signing is a separate `rnd` argument, not a mode
 D7864	2563	RSA OAEP and PKCS#1 v1.5 encryption plus seeded key generation, gated on Wycheproof
 D7865	1770	ML-KEM-512 and ML-KEM-1024 are the same K-PKE at k = 2 and 4, gated on ACVP
 D7866	1742	OAEP takes its hash and MGF1 hash (SHA-1 to SHA-512), gated on seven Wycheproof sets
+D7867	1791	ML-DSA-65 and ML-DSA-87 are the same code at k = 6/8, l = 5/7
+D7868	2218	SLH-DSA implements all twelve FIPS 205 sets, with the vectors trimmed only for suite time
+D7869	1388	SHA-224, SHA-512/224 and SHA-512/256 join the hash module, closing the OAEP ceiling

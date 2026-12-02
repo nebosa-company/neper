@@ -867,14 +867,30 @@ fn p256_joint_mul(u1: P256Int, u2: P256Int, public: P256Affine) -> P256Point {
     ret out
 }
 
-// The digest of `message` under the hash `hash_id` names (256, 384 or 512 for SHA-2 of that size,
-// 160 for SHA-1) and its length in bytes; the length is zero for any other id.
+// The digest of `message` under the hash `hash_id` names (160 SHA-1, 224 SHA-224, 256/384/512
+// SHA-2 of that size, 5224 SHA-512/224, 5226 SHA-512/256) and its length in bytes; the length
+// is zero for any other id.
 fn digest_of(message: []const u8, hash_id: u16) -> ([64]u8, usize) {
     var out: [64]u8 = zero
     if hash_id == 160u16 {
         let d = hash.sha1(message)
         mem.copy[u8](out[0..], d[0..])
         ret (out, 20usize)
+    }
+    if hash_id == 224u16 {
+        let d = hash.sha224(message)
+        mem.copy[u8](out[0..], d[0..])
+        ret (out, 28usize)
+    }
+    if hash_id == 5224u16 {
+        let d = hash.sha512_224(message)
+        mem.copy[u8](out[0..], d[0..])
+        ret (out, 28usize)
+    }
+    if hash_id == 5226u16 {
+        let d = hash.sha512_256(message)
+        mem.copy[u8](out[0..], d[0..])
+        ret (out, 32usize)
     }
     if hash_id == 256u16 {
         let d = hash.sha256(message)
@@ -2138,22 +2154,49 @@ fn rsa_keygen(a: *mem.Arena, bits: usize, seed: [32]u8) -> (RsaKey, err) {
     ret (key, Invalid)
 }
 
-// ML-DSA-44 by FIPS 204 (k = l = 4, eta = 2, tau = 39, gamma1 = 2^17, gamma2 = (q-1)/88,
-// beta = 78, omega = 80, d = 13): the NTT over Z_8380417 with zeta = 1753 in
-// bit-reversed order, RejNTTPoly from SHAKE128, RejBoundedPoly and ExpandMask from
-// SHAKE256, SampleInBall, Power2Round, Decompose with MakeHint/UseHint, the bit
-// packers of pkEncode/skEncode/sigEncode, keygen from a 32-byte seed, the
-// deterministic signature (rnd = 0^32) with its rejection loop, and verification.
-// Polynomials are 256 `i64` coefficients in [0, q); vectors are laid out in a row.
+// ML-DSA by FIPS 204, for the three parameter sets the standard defines: ML-DSA-44 (set 2,
+// k = l = 4, eta = 2, tau = 39, gamma1 = 2^17, gamma2 = (q-1)/88, omega = 80), ML-DSA-65
+// (set 3, k = 6, l = 5, eta = 4, tau = 49, gamma1 = 2^19, gamma2 = (q-1)/32, omega = 55) and
+// ML-DSA-87 (set 5, k = 8, l = 7, eta = 2, tau = 60, gamma1 = 2^19, gamma2 = (q-1)/32,
+// omega = 75); beta = tau * eta and c_tilde is 32, 48 or 64 bytes. The NTT over Z_8380417
+// with zeta = 1753 in bit-reversed order, RejNTTPoly from SHAKE128, RejBoundedPoly and
+// ExpandMask from SHAKE256, SampleInBall, Power2Round, Decompose with MakeHint/UseHint, the
+// bit packers, keygen from a 32-byte seed, the signature with its rejection loop (rnd = 0^32
+// is the deterministic variant), and verification. Polynomials are 256 `i64` coefficients in
+// [0, q); vectors are laid out in a row.
 //
 // ponytail: arithmetic is plain `%` by q and the rejection loop is variable-time on secret
 // data (the FIPS 204 procedure itself is). Key generation, signing and verification are all
 // available; a constant-time schedule is the separate hardening item L220.
 
+// The FIPS 204 parameters of one set; `set` is the security category the standard names the
+// parameter set by (2 = ML-DSA-44, 3 = ML-DSA-65, 5 = ML-DSA-87).
+type MlDsaParams = struct {
+    k: usize, l: usize, eta: usize, tau: usize, omega: usize,
+    gamma1: i64, gamma2: i64, beta: i64, high_count: i64,
+    gamma1_bits: usize, eta_bits: usize, w1_bits: usize,
+    c_tilde_len: usize, z_len: usize, pk_len: usize, sk_len: usize, sig_len: usize,
+}
+
+fn ml_dsa_params(set: usize) -> MlDsaParams {
+    var p: MlDsaParams = zero
+    if set == 2usize {
+        p = MlDsaParams { k: 4usize, l: 4usize, eta: 2usize, tau: 39usize, omega: 80usize, gamma1: 131072i64, gamma2: 95232i64, beta: 78i64, high_count: 44i64, gamma1_bits: 18usize, eta_bits: 3usize, w1_bits: 6usize, c_tilde_len: 32usize, z_len: 576usize, pk_len: 1312usize, sk_len: 2560usize, sig_len: 2420usize }
+    } else if set == 3usize {
+        p = MlDsaParams { k: 6usize, l: 5usize, eta: 4usize, tau: 49usize, omega: 55usize, gamma1: 524288i64, gamma2: 261888i64, beta: 196i64, high_count: 16i64, gamma1_bits: 20usize, eta_bits: 4usize, w1_bits: 4usize, c_tilde_len: 48usize, z_len: 640usize, pk_len: 1952usize, sk_len: 4032usize, sig_len: 3309usize }
+    } else if set == 5usize {
+        p = MlDsaParams { k: 8usize, l: 7usize, eta: 2usize, tau: 60usize, omega: 75usize, gamma1: 524288i64, gamma2: 261888i64, beta: 120i64, high_count: 16i64, gamma1_bits: 20usize, eta_bits: 3usize, w1_bits: 4usize, c_tilde_len: 64usize, z_len: 640usize, pk_len: 2592usize, sk_len: 4896usize, sig_len: 4627usize }
+    }
+    ret p
+}
+
+fn ml_dsa_set_valid(set: usize) -> bool { ret set == 2usize || set == 3usize || set == 5usize }
+
+// The FIPS 204 maxima: k = 8, l = 7, so A is 8 * 7 polynomials and a vector is 8.
+fn dsa_a_max() -> usize { ret 14336usize }
+fn dsa_vec_max() -> usize { ret 2048usize }
+
 fn dsa_q() -> i64 { ret 8380417i64 }
-fn dsa_gamma1() -> i64 { ret 131072i64 }
-fn dsa_gamma2() -> i64 { ret 95232i64 }
-fn dsa_beta() -> i64 { ret 78i64 }
 
 fn dsa_bitrev8(i: usize) -> usize {
     var r = 0usize
@@ -2355,7 +2398,9 @@ fn dsa_rej_ntt_poly(rho: []const u8, s: u8, r: u8, out: []i64) {
 }
 
 // RejBoundedPoly(rho' || r as two bytes) from SHAKE256, eta = 2: 2 - (z mod 5) for z < 15.
-fn dsa_rej_bounded_poly(rho: []const u8, nonce: usize, out: []i64) {
+// RejBoundedPoly(rho || nonce as two bytes) from SHAKE256: eta = 2 takes 2 - (z mod 5) for
+// z < 15, eta = 4 takes 4 - z for z < 9.
+fn dsa_rej_bounded_poly(rho: []const u8, nonce: usize, eta: usize, out: []i64) {
     var xof = hash.shake256_init()
     hash.shake_absorb(&xof, rho)
     var index: [2]u8 = zero
@@ -2368,49 +2413,60 @@ fn dsa_rej_bounded_poly(rho: []const u8, nonce: usize, out: []i64) {
         hash.shake_squeeze(&xof, byte[0..])
         let z0 = i64(byte[0] & 15u8)
         let z1 = i64(byte[0] >> 4u32)
-        if z0 < 15i64 {
-            out[count] = (2i64 - z0 % 5i64 + dsa_q()) % dsa_q()
-            count += 1usize
-        }
-        if z1 < 15i64 && count < 256usize {
-            out[count] = (2i64 - z1 % 5i64 + dsa_q()) % dsa_q()
-            count += 1usize
+        if eta == 4usize {
+            if z0 < 9i64 {
+                out[count] = (4i64 - z0 + dsa_q()) % dsa_q()
+                count += 1usize
+            }
+            if z1 < 9i64 && count < 256usize {
+                out[count] = (4i64 - z1 + dsa_q()) % dsa_q()
+                count += 1usize
+            }
+        } else {
+            if z0 < 15i64 {
+                out[count] = (2i64 - z0 % 5i64 + dsa_q()) % dsa_q()
+                count += 1usize
+            }
+            if z1 < 15i64 && count < 256usize {
+                out[count] = (2i64 - z1 % 5i64 + dsa_q()) % dsa_q()
+                count += 1usize
+            }
         }
     }
 }
 
-// ExpandA: a[(r * 4 + s) * 256 ..] = RejNTTPoly(rho, s, r).
-fn dsa_expand_a(rho: []const u8, a: []i64) {
+// ExpandA: a[(r * l + s) * 256 ..] = RejNTTPoly(rho, s, r).
+fn dsa_expand_a(rho: []const u8, p: MlDsaParams, a: []i64) {
     var r = 0usize
-    while r < 4usize {
+    while r < p.k {
         var s = 0usize
-        while s < 4usize {
-            dsa_rej_ntt_poly(rho, u8(s & 255usize), u8(r & 255usize), a[(r * 4usize + s) * 256usize..(r * 4usize + s + 1usize) * 256usize])
+        while s < p.l {
+            dsa_rej_ntt_poly(rho, u8(s & 255usize), u8(r & 255usize), a[(r * p.l + s) * 256usize..(r * p.l + s + 1usize) * 256usize])
             s += 1usize
         }
         r += 1usize
     }
 }
 
-// ExpandMask: y[r] from SHAKE256(rho'' || (kappa + r) as two bytes), 18 bits per coefficient.
-fn dsa_expand_mask(rho: []const u8, kappa: usize, y: []i64) {
+// ExpandMask: y[r] from SHAKE256(rho'' || (kappa + r) as two bytes), gamma1_bits per coefficient.
+fn dsa_expand_mask(rho: []const u8, p: MlDsaParams, kappa: usize, y: []i64) {
     var r = 0usize
-    while r < 4usize {
+    while r < p.l {
         var xof = hash.shake256_init()
         hash.shake_absorb(&xof, rho)
         var index: [2]u8 = zero
         index[0] = u8((kappa + r) & 255usize)
         index[1] = u8(((kappa + r) >> 8u32) & 255usize)
         hash.shake_absorb(&xof, index[0..])
-        var v: [576]u8 = zero
-        hash.shake_squeeze(&xof, v[0..])
-        dsa_unpack_centered(v[0..], dsa_gamma1(), 18usize, y[r * 256usize..(r + 1usize) * 256usize])
+        var v: [640]u8 = zero
+        hash.shake_squeeze(&xof, v[0..p.z_len])
+        dsa_unpack_centered(v[0..p.z_len], p.gamma1, p.gamma1_bits, y[r * 256usize..(r + 1usize) * 256usize])
         r += 1usize
     }
 }
 
-// SampleInBall(c_tilde): tau = 39 coefficients of +-1 placed by a Fisher-Yates walk.
-fn dsa_sample_in_ball(c_tilde: []const u8, c: []i64) {
+// SampleInBall(c_tilde): tau coefficients of +-1 placed by a Fisher-Yates walk.
+fn dsa_sample_in_ball(c_tilde: []const u8, tau: usize, c: []i64) {
     var i = 0usize
     while i < 256usize {
         c[i] = 0i64
@@ -2420,7 +2476,7 @@ fn dsa_sample_in_ball(c_tilde: []const u8, c: []i64) {
     hash.shake_absorb(&xof, c_tilde)
     var signs: [8]u8 = zero
     hash.shake_squeeze(&xof, signs[0..])
-    i = 217usize
+    i = 256usize - tau
     var byte: [1]u8 = zero
     while i < 256usize {
         hash.shake_squeeze(&xof, byte[0..])
@@ -2430,7 +2486,7 @@ fn dsa_sample_in_ball(c_tilde: []const u8, c: []i64) {
             j = usize(byte[0])
         }
         c[i] = c[j]
-        let bit = i + 39usize - 256usize
+        let bit = i + tau - 256usize
         if ((signs[bit / 8usize] >> u32(bit % 8usize)) & 1u8) == 1u8 {
             c[j] = dsa_q() - 1i64
         } else {
@@ -2448,60 +2504,72 @@ fn dsa_power2round(r: i64) -> (i64, i64) {
 }
 
 // Decompose: r = r1 * 2 gamma2 + r0 with r0 in (-gamma2, gamma2]; answers (r1, r0 centered).
-fn dsa_decompose(r: i64) -> (i64, i64) {
-    var r0 = r % (2i64 * dsa_gamma2())
-    if r0 > dsa_gamma2() { r0 -= 2i64 * dsa_gamma2() }
+fn dsa_decompose(r: i64, gamma2: i64) -> (i64, i64) {
+    var r0 = r % (2i64 * gamma2)
+    if r0 > gamma2 { r0 -= 2i64 * gamma2 }
     if r - r0 == dsa_q() - 1i64 { ret (0i64, r0 - 1i64) }
-    ret ((r - r0) / (2i64 * dsa_gamma2()), r0)
+    ret ((r - r0) / (2i64 * gamma2), r0)
 }
 
-fn dsa_high_bits(r: i64) -> i64 {
-    let (r1, _) = dsa_decompose(r)
+fn dsa_high_bits(r: i64, gamma2: i64) -> i64 {
+    let (r1, _) = dsa_decompose(r, gamma2)
     ret r1
 }
 
-fn dsa_make_hint(z: i64, r: i64) -> u8 {
-    if dsa_high_bits(r) != dsa_high_bits((r + z) % dsa_q()) { ret 1u8 }
+fn dsa_make_hint(z: i64, r: i64, gamma2: i64) -> u8 {
+    if dsa_high_bits(r, gamma2) != dsa_high_bits((r + z) % dsa_q(), gamma2) { ret 1u8 }
     ret 0u8
 }
 
-fn dsa_use_hint(h: u8, r: i64) -> i64 {
-    let (r1, r0) = dsa_decompose(r)
+fn dsa_use_hint(h: u8, r: i64, p: MlDsaParams) -> i64 {
+    let (r1, r0) = dsa_decompose(r, p.gamma2)
     if h == 0u8 { ret r1 }
-    if r0 > 0i64 { ret (r1 + 1i64) % 44i64 }
-    ret (r1 + 43i64) % 44i64
+    if r0 > 0i64 { ret (r1 + 1i64) % p.high_count }
+    ret (r1 + p.high_count - 1i64) % p.high_count
 }
+
+fn ml_dsa_pk_len_set(set: usize) -> usize { ret ml_dsa_params(set).pk_len }
+fn ml_dsa_sk_len_set(set: usize) -> usize { ret ml_dsa_params(set).sk_len }
+fn ml_dsa_sig_len_set(set: usize) -> usize { ret ml_dsa_params(set).sig_len }
 
 fn ml_dsa_pk_len() -> usize { ret 1312usize }
 fn ml_dsa_sk_len() -> usize { ret 2560usize }
 fn ml_dsa_sig_len() -> usize { ret 2420usize }
 
-// ML-DSA.KeyGen_internal(seed): pk = rho || t1 (1312 bytes), sk = rho || K || tr || s1 || s2 || t0 (2560).
-fn ml_dsa_keygen(seed: [32]u8, pk: []u8, sk: []u8) -> err {
-    if pk.len < 1312usize || sk.len < 2560usize { ret TooSmall }
+// ML-DSA.KeyGen_internal(seed) for one parameter set: pk = rho || t1, and
+// sk = rho || K || tr || s1 || s2 || t0 in the lengths of that set.
+fn ml_dsa_keygen_set(set: usize, seed: [32]u8, pk: []u8, sk: []u8) -> err {
+    if !ml_dsa_set_valid(set) { ret Unsupported }
+    let p = ml_dsa_params(set)
+    let eta_bytes = 32usize * p.eta_bits
+    if pk.len < p.pk_len || sk.len < p.sk_len { ret TooSmall }
     var xof = hash.shake256_init()
     hash.shake_absorb(&xof, seed[0..])
     var kl: [2]u8 = zero
-    kl[0] = 4u8
-    kl[1] = 4u8
+    kl[0] = u8(p.k & 255usize)
+    kl[1] = u8(p.l & 255usize)
     hash.shake_absorb(&xof, kl[0..])
     var seeds: [128]u8 = zero
     hash.shake_squeeze(&xof, seeds[0..])
-    var a: [4096]i64 = zero
-    dsa_expand_a(seeds[0..32], a[0..])
-    var s1: [1024]i64 = zero
-    var s2: [1024]i64 = zero
-    var s1hat: [1024]i64 = zero
+    var a: [14336]i64 = zero
+    dsa_expand_a(seeds[0..32], p, a[0..])
+    var s1: [2048]i64 = zero
+    var s2: [2048]i64 = zero
+    var s1hat: [2048]i64 = zero
     var r = 0usize
-    while r < 4usize {
-        dsa_rej_bounded_poly(seeds[32..96], r, s1[r * 256usize..(r + 1usize) * 256usize])
-        dsa_rej_bounded_poly(seeds[32..96], r + 4usize, s2[r * 256usize..(r + 1usize) * 256usize])
+    while r < p.l {
+        dsa_rej_bounded_poly(seeds[32..96], r, p.eta, s1[r * 256usize..(r + 1usize) * 256usize])
         var i = 0usize
         while i < 256usize {
             s1hat[r * 256usize + i] = s1[r * 256usize + i]
             i += 1usize
         }
         dsa_ntt(s1hat[r * 256usize..(r + 1usize) * 256usize])
+        r += 1usize
+    }
+    r = 0usize
+    while r < p.k {
+        dsa_rej_bounded_poly(seeds[32..96], p.l + r, p.eta, s2[r * 256usize..(r + 1usize) * 256usize])
         r += 1usize
     }
     var i = 0usize
@@ -2511,13 +2579,16 @@ fn ml_dsa_keygen(seed: [32]u8, pk: []u8, sk: []u8) -> err {
         sk[32usize + i] = seeds[96usize + i]
         i += 1usize
     }
-    var t0: [1024]i64 = zero
+    let s1_base = 128usize
+    let s2_base = s1_base + p.l * eta_bytes
+    let t0_base = s2_base + p.k * eta_bytes
+    var t0: [2048]i64 = zero
     r = 0usize
-    while r < 4usize {
+    while r < p.k {
         var t: [256]i64 = zero
         var s = 0usize
-        while s < 4usize {
-            dsa_mul_acc(t[0..], a[(r * 4usize + s) * 256usize..(r * 4usize + s + 1usize) * 256usize], s1hat[s * 256usize..(s + 1usize) * 256usize])
+        while s < p.l {
+            dsa_mul_acc(t[0..], a[(r * p.l + s) * 256usize..(r * p.l + s + 1usize) * 256usize], s1hat[s * 256usize..(s + 1usize) * 256usize])
             s += 1usize
         }
         dsa_intt(t[0..])
@@ -2531,15 +2602,27 @@ fn ml_dsa_keygen(seed: [32]u8, pk: []u8, sk: []u8) -> err {
             i += 1usize
         }
         dsa_pack(t1[0..], 10usize, pk[32usize + r * 320usize..32usize + (r + 1usize) * 320usize])
-        dsa_pack_centered(s1[r * 256usize..(r + 1usize) * 256usize], 2i64, 3usize, sk[128usize + r * 96usize..128usize + (r + 1usize) * 96usize])
-        dsa_pack_centered(s2[r * 256usize..(r + 1usize) * 256usize], 2i64, 3usize, sk[512usize + r * 96usize..512usize + (r + 1usize) * 96usize])
-        dsa_pack_centered(t0[r * 256usize..(r + 1usize) * 256usize], 4096i64, 13usize, sk[896usize + r * 416usize..896usize + (r + 1usize) * 416usize])
+        dsa_pack_centered(t0[r * 256usize..(r + 1usize) * 256usize], 4096i64, 13usize, sk[t0_base + r * 416usize..t0_base + (r + 1usize) * 416usize])
+        r += 1usize
+    }
+    r = 0usize
+    while r < p.l {
+        dsa_pack_centered(s1[r * 256usize..(r + 1usize) * 256usize], i64(p.eta), p.eta_bits, sk[s1_base + r * eta_bytes..s1_base + (r + 1usize) * eta_bytes])
+        r += 1usize
+    }
+    r = 0usize
+    while r < p.k {
+        dsa_pack_centered(s2[r * 256usize..(r + 1usize) * 256usize], i64(p.eta), p.eta_bits, sk[s2_base + r * eta_bytes..s2_base + (r + 1usize) * eta_bytes])
         r += 1usize
     }
     var tr = hash.shake256_init()
-    hash.shake_absorb(&tr, pk[0..1312])
+    hash.shake_absorb(&tr, pk[0..p.pk_len])
     hash.shake_squeeze(&tr, sk[64..128])
     ret ok
+}
+
+fn ml_dsa_keygen(seed: [32]u8, pk: []u8, sk: []u8) -> err {
+    ret ml_dsa_keygen_set(2usize, seed, pk, sk)
 }
 
 // mu = H(tr || 0 || |ctx| || ctx || message, 64): the pure-variant message formatting.
@@ -2556,31 +2639,43 @@ fn dsa_mu(tr: []const u8, message: []const u8, ctx: []const u8) -> [64]u8 {
     ret mu
 }
 
-// w1Encode: 6 bits per coefficient, absorbed straight into the challenge hash.
-fn dsa_absorb_w1(xof: *hash.Shake, w1: []const i64) {
-    var packed: [768]u8 = zero
-    dsa_pack(w1, 6usize, packed[0..])
-    hash.shake_absorb(xof, packed[0..])
+// w1Encode: w1_bits per coefficient (6 for gamma2 = (q-1)/88, 4 for (q-1)/32), absorbed
+// straight into the challenge hash.
+fn dsa_absorb_w1(p: MlDsaParams, xof: *hash.Shake, w1: []const i64) {
+    var packed: [1536]u8 = zero
+    let bytes = p.k * 256usize * p.w1_bits / 8usize
+    dsa_pack(w1[0..p.k * 256usize], p.w1_bits, packed[0..bytes])
+    hash.shake_absorb(xof, packed[0..bytes])
 }
 
-// ML-DSA.Sign_internal with caller randomness: rnd = 0^32 is the deterministic variant, as
-// FIPS 204 section 5.2 describes. ctx may be empty and at most 255 bytes; sig is
-// c_tilde || z || hints (2420 bytes). The rejection loop retries up to 1024 times and
-// answers `Invalid` if every attempt is discarded.
-fn ml_dsa_sign_with_rnd(sk: []const u8, message: []const u8, ctx: []const u8, rnd: [32]u8, sig: []u8) -> err {
-    if sk.len < 2560usize || sig.len < 2420usize { ret TooSmall }
+// ML-DSA.Sign_internal with caller randomness for one parameter set: rnd = 0^32 is the
+// deterministic variant, as FIPS 204 section 5.2 describes. ctx may be empty and at most 255
+// bytes; sig is c_tilde || z || hints in that set's lengths. The rejection loop retries up to
+// 1024 times and answers `Invalid` if every attempt is discarded.
+fn ml_dsa_sign_with_rnd_set(set: usize, sk: []const u8, message: []const u8, ctx: []const u8, rnd: [32]u8, sig: []u8) -> err {
+    if !ml_dsa_set_valid(set) { ret Unsupported }
+    let p = ml_dsa_params(set)
+    let eta_bytes = 32usize * p.eta_bits
+    if sk.len < p.sk_len || sig.len < p.sig_len { ret TooSmall }
     if ctx.len > 255usize { ret Invalid }
-    var a: [4096]i64 = zero
-    dsa_expand_a(sk[0..32], a[0..])
-    var s1hat: [1024]i64 = zero
-    var s2hat: [1024]i64 = zero
-    var t0hat: [1024]i64 = zero
+    var a: [14336]i64 = zero
+    dsa_expand_a(sk[0..32], p, a[0..])
+    let s1_base = 128usize
+    let s2_base = s1_base + p.l * eta_bytes
+    let t0_base = s2_base + p.k * eta_bytes
+    var s1hat: [2048]i64 = zero
+    var s2hat: [2048]i64 = zero
+    var t0hat: [2048]i64 = zero
     var r = 0usize
-    while r < 4usize {
-        dsa_unpack_centered(sk[128usize + r * 96usize..128usize + (r + 1usize) * 96usize], 2i64, 3usize, s1hat[r * 256usize..(r + 1usize) * 256usize])
-        dsa_unpack_centered(sk[512usize + r * 96usize..512usize + (r + 1usize) * 96usize], 2i64, 3usize, s2hat[r * 256usize..(r + 1usize) * 256usize])
-        dsa_unpack_centered(sk[896usize + r * 416usize..896usize + (r + 1usize) * 416usize], 4096i64, 13usize, t0hat[r * 256usize..(r + 1usize) * 256usize])
+    while r < p.l {
+        dsa_unpack_centered(sk[s1_base + r * eta_bytes..s1_base + (r + 1usize) * eta_bytes], i64(p.eta), p.eta_bits, s1hat[r * 256usize..(r + 1usize) * 256usize])
         dsa_ntt(s1hat[r * 256usize..(r + 1usize) * 256usize])
+        r += 1usize
+    }
+    r = 0usize
+    while r < p.k {
+        dsa_unpack_centered(sk[s2_base + r * eta_bytes..s2_base + (r + 1usize) * eta_bytes], i64(p.eta), p.eta_bits, s2hat[r * 256usize..(r + 1usize) * 256usize])
+        dsa_unpack_centered(sk[t0_base + r * 416usize..t0_base + (r + 1usize) * 416usize], 4096i64, 13usize, t0hat[r * 256usize..(r + 1usize) * 256usize])
         dsa_ntt(s2hat[r * 256usize..(r + 1usize) * 256usize])
         dsa_ntt(t0hat[r * 256usize..(r + 1usize) * 256usize])
         r += 1usize
@@ -2592,60 +2687,66 @@ fn ml_dsa_sign_with_rnd(sk: []const u8, message: []const u8, ctx: []const u8, rn
     hash.shake_absorb(&seed, mu[0..])
     var rho2: [64]u8 = zero
     hash.shake_squeeze(&seed, rho2[0..])
+    let z_base = p.c_tilde_len
+    let h_base = z_base + p.l * p.z_len
     var kappa = 0usize
-    var y: [1024]i64 = zero
-    var yhat: [1024]i64 = zero
-    var w: [1024]i64 = zero
-    var w1: [1024]i64 = zero
+    var y: [2048]i64 = zero
+    var yhat: [2048]i64 = zero
+    var w: [2048]i64 = zero
+    var w1: [2048]i64 = zero
     var c: [256]i64 = zero
-    var z: [1024]i64 = zero
-    var hints: [1024]u8 = zero
+    var z: [2048]i64 = zero
+    var hints: [2048]u8 = zero
     var attempts = 0usize
     while attempts < 1024usize {
         attempts += 1usize
-        dsa_expand_mask(rho2[0..], kappa, y[0..])
-        kappa += 4usize
+        dsa_expand_mask(rho2[0..], p, kappa, y[0..])
+        kappa += p.l
         var i = 0usize
-        while i < 1024usize {
+        while i < p.l * 256usize {
             yhat[i] = y[i]
+            i += 1usize
+        }
+        i = 0usize
+        while i < p.k * 256usize {
             w[i] = 0i64
             i += 1usize
         }
         r = 0usize
-        while r < 4usize {
+        while r < p.l {
             dsa_ntt(yhat[r * 256usize..(r + 1usize) * 256usize])
             r += 1usize
         }
         r = 0usize
-        while r < 4usize {
+        while r < p.k {
             var s = 0usize
-            while s < 4usize {
-                dsa_mul_acc(w[r * 256usize..(r + 1usize) * 256usize], a[(r * 4usize + s) * 256usize..(r * 4usize + s + 1usize) * 256usize], yhat[s * 256usize..(s + 1usize) * 256usize])
+            while s < p.l {
+                dsa_mul_acc(w[r * 256usize..(r + 1usize) * 256usize], a[(r * p.l + s) * 256usize..(r * p.l + s + 1usize) * 256usize], yhat[s * 256usize..(s + 1usize) * 256usize])
                 s += 1usize
             }
             dsa_intt(w[r * 256usize..(r + 1usize) * 256usize])
             r += 1usize
         }
         i = 0usize
-        while i < 1024usize {
-            w1[i] = dsa_high_bits(w[i])
+        while i < p.k * 256usize {
+            w1[i] = dsa_high_bits(w[i], p.gamma2)
             i += 1usize
         }
         var challenge = hash.shake256_init()
         hash.shake_absorb(&challenge, mu[0..])
-        dsa_absorb_w1(&challenge, w1[0..])
-        hash.shake_squeeze(&challenge, sig[0..32])
-        dsa_sample_in_ball(sig[0..32], c[0..])
+        dsa_absorb_w1(p, &challenge, w1[0..])
+        hash.shake_squeeze(&challenge, sig[0..p.c_tilde_len])
+        dsa_sample_in_ball(sig[0..p.c_tilde_len], p.tau, c[0..])
         dsa_ntt(c[0..])
         // z = y + c s1; r0 = LowBits(w - c s2); ct0 and the hints.
         var ok_so_far = true
         r = 0usize
-        while r < 4usize && ok_so_far {
+        while r < p.l && ok_so_far {
             var cs1: [256]i64 = zero
             dsa_mul_acc(cs1[0..], c[0..], s1hat[r * 256usize..(r + 1usize) * 256usize])
             dsa_intt(cs1[0..])
             dsa_add(cs1[0..], y[r * 256usize..(r + 1usize) * 256usize])
-            if dsa_norm_reaches(cs1[0..], dsa_gamma1() - dsa_beta()) { ok_so_far = false }
+            if dsa_norm_reaches(cs1[0..], p.gamma1 - p.beta) { ok_so_far = false }
             i = 0usize
             while i < 256usize {
                 z[r * 256usize + i] = cs1[i]
@@ -2655,7 +2756,7 @@ fn ml_dsa_sign_with_rnd(sk: []const u8, message: []const u8, ctx: []const u8, rn
         }
         var hint_count = 0usize
         r = 0usize
-        while r < 4usize && ok_so_far {
+        while r < p.k && ok_so_far {
             var cs2: [256]i64 = zero
             dsa_mul_acc(cs2[0..], c[0..], s2hat[r * 256usize..(r + 1usize) * 256usize])
             dsa_intt(cs2[0..])
@@ -2663,52 +2764,56 @@ fn ml_dsa_sign_with_rnd(sk: []const u8, message: []const u8, ctx: []const u8, rn
             i = 0usize
             while i < 256usize {
                 wcs2[i] = (w[r * 256usize + i] + dsa_q() - cs2[i]) % dsa_q()
-                let (_, low) = dsa_decompose(wcs2[i])
-                if dsa_abs(low) >= dsa_gamma2() - dsa_beta() { ok_so_far = false }
+                let (_, low) = dsa_decompose(wcs2[i], p.gamma2)
+                if dsa_abs(low) >= p.gamma2 - p.beta { ok_so_far = false }
                 i += 1usize
             }
             var ct0: [256]i64 = zero
             dsa_mul_acc(ct0[0..], c[0..], t0hat[r * 256usize..(r + 1usize) * 256usize])
             dsa_intt(ct0[0..])
-            if dsa_norm_reaches(ct0[0..], dsa_gamma2()) { ok_so_far = false }
+            if dsa_norm_reaches(ct0[0..], p.gamma2) { ok_so_far = false }
             i = 0usize
             while i < 256usize {
-                let h = dsa_make_hint(dsa_q() - ct0[i], (wcs2[i] + ct0[i]) % dsa_q())
+                let h = dsa_make_hint(dsa_q() - ct0[i], (wcs2[i] + ct0[i]) % dsa_q(), p.gamma2)
                 hints[r * 256usize + i] = h
                 hint_count += usize(h)
                 i += 1usize
             }
             r += 1usize
         }
-        if ok_so_far && hint_count <= 80usize {
+        if ok_so_far && hint_count <= p.omega {
             r = 0usize
-            while r < 4usize {
-                dsa_pack_centered(z[r * 256usize..(r + 1usize) * 256usize], dsa_gamma1(), 18usize, sig[32usize + r * 576usize..32usize + (r + 1usize) * 576usize])
+            while r < p.l {
+                dsa_pack_centered(z[r * 256usize..(r + 1usize) * 256usize], p.gamma1, p.gamma1_bits, sig[z_base + r * p.z_len..z_base + (r + 1usize) * p.z_len])
                 r += 1usize
             }
             var at = 0usize
-            while at < 84usize {
-                sig[2336usize + at] = 0u8
+            while at < p.omega + p.k {
+                sig[h_base + at] = 0u8
                 at += 1usize
             }
             var index = 0usize
             r = 0usize
-            while r < 4usize {
+            while r < p.k {
                 var j = 0usize
                 while j < 256usize {
                     if hints[r * 256usize + j] == 1u8 {
-                        sig[2336usize + index] = u8(j & 255usize)
+                        sig[h_base + index] = u8(j & 255usize)
                         index += 1usize
                     }
                     j += 1usize
                 }
-                sig[2416usize + r] = u8(index & 255usize)
+                sig[h_base + p.omega + r] = u8(index & 255usize)
                 r += 1usize
             }
             ret ok
         }
     }
     ret Invalid
+}
+
+fn ml_dsa_sign_with_rnd(sk: []const u8, message: []const u8, ctx: []const u8, rnd: [32]u8, sig: []u8) -> err {
+    ret ml_dsa_sign_with_rnd_set(2usize, sk, message, ctx, rnd, sig)
 }
 
 // The deterministic signature (FIPS 204's default): Sign_internal with rnd = 0^32.
@@ -2718,54 +2823,58 @@ fn ml_dsa_sign(sk: []const u8, message: []const u8, ctx: []const u8, sig: []u8) 
 }
 
 // ML-DSA.Verify_internal: true when the hints decode, ||z|| < gamma1 - beta and c_tilde matches.
-fn ml_dsa_verify(pk: []const u8, message: []const u8, ctx: []const u8, sig: []const u8) -> bool {
-    if pk.len < 1312usize || sig.len < 2420usize || ctx.len > 255usize { ret false }
+fn ml_dsa_verify_set(set: usize, pk: []const u8, message: []const u8, ctx: []const u8, sig: []const u8) -> bool {
+    if !ml_dsa_set_valid(set) { ret false }
+    let p = ml_dsa_params(set)
+    if pk.len < p.pk_len || sig.len < p.sig_len || ctx.len > 255usize { ret false }
+    let z_base = p.c_tilde_len
+    let h_base = z_base + p.l * p.z_len
     // HintBitUnpack, refusing a malformed encoding.
-    var hints: [1024]u8 = zero
+    var hints: [2048]u8 = zero
     var index = 0usize
     var r = 0usize
-    while r < 4usize {
-        let end = usize(sig[2416usize + r])
-        if end < index || end > 80usize { ret false }
+    while r < p.k {
+        let end = usize(sig[h_base + p.omega + r])
+        if end < index || end > p.omega { ret false }
         let first = index
         while index < end {
-            if index > first && sig[2336usize + index - 1usize] >= sig[2336usize + index] { ret false }
-            hints[r * 256usize + usize(sig[2336usize + index])] = 1u8
+            if index > first && sig[h_base + index - 1usize] >= sig[h_base + index] { ret false }
+            hints[r * 256usize + usize(sig[h_base + index])] = 1u8
             index += 1usize
         }
         r += 1usize
     }
-    while index < 80usize {
-        if sig[2336usize + index] != 0u8 { ret false }
+    while index < p.omega {
+        if sig[h_base + index] != 0u8 { ret false }
         index += 1usize
     }
-    var a: [4096]i64 = zero
-    dsa_expand_a(pk[0..32], a[0..])
-    var zhat: [1024]i64 = zero
+    var a: [14336]i64 = zero
+    dsa_expand_a(pk[0..32], p, a[0..])
+    var zhat: [2048]i64 = zero
     r = 0usize
-    while r < 4usize {
-        dsa_unpack_centered(sig[32usize + r * 576usize..32usize + (r + 1usize) * 576usize], dsa_gamma1(), 18usize, zhat[r * 256usize..(r + 1usize) * 256usize])
-        if dsa_norm_reaches(zhat[r * 256usize..(r + 1usize) * 256usize], dsa_gamma1() - dsa_beta()) { ret false }
+    while r < p.l {
+        dsa_unpack_centered(sig[z_base + r * p.z_len..z_base + (r + 1usize) * p.z_len], p.gamma1, p.gamma1_bits, zhat[r * 256usize..(r + 1usize) * 256usize])
+        if dsa_norm_reaches(zhat[r * 256usize..(r + 1usize) * 256usize], p.gamma1 - p.beta) { ret false }
         dsa_ntt(zhat[r * 256usize..(r + 1usize) * 256usize])
         r += 1usize
     }
     var tr = hash.shake256_init()
-    hash.shake_absorb(&tr, pk[0..1312])
+    hash.shake_absorb(&tr, pk[0..p.pk_len])
     var tr_bytes: [64]u8 = zero
     hash.shake_squeeze(&tr, tr_bytes[0..])
     let mu = dsa_mu(tr_bytes[0..], message, ctx)
     var c: [256]i64 = zero
-    dsa_sample_in_ball(sig[0..32], c[0..])
+    dsa_sample_in_ball(sig[0..p.c_tilde_len], p.tau, c[0..])
     dsa_ntt(c[0..])
     var challenge = hash.shake256_init()
     hash.shake_absorb(&challenge, mu[0..])
-    var w1: [1024]i64 = zero
+    var w1: [2048]i64 = zero
     r = 0usize
-    while r < 4usize {
+    while r < p.k {
         var w: [256]i64 = zero
         var s = 0usize
-        while s < 4usize {
-            dsa_mul_acc(w[0..], a[(r * 4usize + s) * 256usize..(r * 4usize + s + 1usize) * 256usize], zhat[s * 256usize..(s + 1usize) * 256usize])
+        while s < p.l {
+            dsa_mul_acc(w[0..], a[(r * p.l + s) * 256usize..(r * p.l + s + 1usize) * 256usize], zhat[s * 256usize..(s + 1usize) * 256usize])
             s += 1usize
         }
         var t1: [256]i64 = zero
@@ -2782,24 +2891,856 @@ fn ml_dsa_verify(pk: []const u8, message: []const u8, ctx: []const u8, sig: []co
         dsa_intt(w[0..])
         i = 0usize
         while i < 256usize {
-            w1[r * 256usize + i] = dsa_use_hint(hints[r * 256usize + i], w[i])
+            w1[r * 256usize + i] = dsa_use_hint(hints[r * 256usize + i], w[i], p)
             i += 1usize
         }
         r += 1usize
     }
-    dsa_absorb_w1(&challenge, w1[0..])
-    var c_tilde: [32]u8 = zero
-    hash.shake_squeeze(&challenge, c_tilde[0..])
-    ret hash.equal_constant_time(c_tilde[0..], sig[0..32])
+    dsa_absorb_w1(p, &challenge, w1[0..])
+    var c_tilde: [64]u8 = zero
+    hash.shake_squeeze(&challenge, c_tilde[0..p.c_tilde_len])
+    ret hash.equal_constant_time(c_tilde[0..p.c_tilde_len], sig[0..p.c_tilde_len])
 }
 
-// One full round: keygen from the seed, sign, verify; answers the verdict.
-fn ml_dsa(seed: [32]u8, message: []const u8, ctx: []const u8, pk: []u8, sk: []u8, sig: []u8) -> (bool, err) {
-    let keygen_error = ml_dsa_keygen(seed, pk, sk)
+fn ml_dsa_verify(pk: []const u8, message: []const u8, ctx: []const u8, sig: []const u8) -> bool {
+    ret ml_dsa_verify_set(2usize, pk, message, ctx, sig)
+}
+
+// One full round at one parameter set: keygen from the seed, sign, verify; answers the verdict.
+fn ml_dsa_set(set: usize, seed: [32]u8, message: []const u8, ctx: []const u8, pk: []u8, sk: []u8, sig: []u8) -> (bool, err) {
+    let keygen_error = ml_dsa_keygen_set(set, seed, pk, sk)
     if keygen_error != ok { ret (false, keygen_error) }
-    let sign_error = ml_dsa_sign(sk, message, ctx, sig)
+    var no_rnd: [32]u8 = zero
+    let sign_error = ml_dsa_sign_with_rnd_set(set, sk, message, ctx, no_rnd, sig)
     if sign_error != ok { ret (false, sign_error) }
-    ret (ml_dsa_verify(pk, message, ctx, sig), ok)
+    ret (ml_dsa_verify_set(set, pk, message, ctx, sig), ok)
+}
+
+// One full round at ML-DSA-44.
+fn ml_dsa(seed: [32]u8, message: []const u8, ctx: []const u8, pk: []u8, sk: []u8, sig: []u8) -> (bool, err) {
+    let (good, error_value) = ml_dsa_set(2usize, seed, message, ctx, pk, sk, sig)
+    ret (good, error_value)
+}
+
+// SLH-DSA by FIPS 205: the twelve parameter sets (SHA2 and SHAKE at 128/192/256 bits, the s
+// and f variants), the WOTS+ chains, FORS few-time signature, XMSS trees and the hypertree,
+// with the pure external interface M' = 0x00 || |ctx| || ctx || message. The hash instantiations
+// follow FIPS 205 section 11: SHAKE256 for the SHAKE sets, and for the SHA2 sets SHA-256 with a
+// 64-byte zero pad for F/PRF, SHA-256 (n = 16) or SHA-512 (n = 24, 32) for H/T_l, HMAC-SHA-256
+// or HMAC-SHA-512 for PRF_msg, and MGF1-SHA-256 or MGF1-SHA-512 for H_msg. Parameters carry the
+// FIPS 205 set index: 0-5 are SHA2-128s, -128f, -192s, -192f, -256s, -256f; 6-11 are the SHAKE
+// sets in the same order.
+//
+// ponytail: the trees are computed by recursion with no caching, so signing recomputes each
+// authentication path from its leaves; a BDS-style traversal is the upgrade if signing time
+// matters. Nothing is constant time.
+
+type SlhParams = struct {
+    n: usize, h: usize, d: usize, h_m: usize, a: usize, k: usize, m: usize,
+    len1: usize, len2: usize, len: usize,
+    sha2: bool, sha256_inputs: bool,
+    pk_len: usize, sk_len: usize, sig_len: usize,
+}
+
+fn slh_params(set: usize) -> SlhParams {
+    var p: SlhParams = zero
+    if set < 6usize { p.sha2 = true }
+    var base = set
+    if set >= 6usize { base = set - 6usize }
+    if base < 2usize {
+        p.n = 16usize
+    } else if base < 4usize {
+        p.n = 24usize
+    } else {
+        p.n = 32usize
+    }
+    let small = base % 2usize == 0usize
+    if small {
+        if p.n == 16usize {
+            p.h = 63usize
+            p.d = 7usize
+            p.a = 12usize
+            p.k = 14usize
+        } else if p.n == 24usize {
+            p.h = 63usize
+            p.d = 7usize
+            p.a = 14usize
+            p.k = 17usize
+        } else {
+            p.h = 64usize
+            p.d = 8usize
+            p.a = 14usize
+            p.k = 22usize
+        }
+    } else {
+        if p.n == 16usize {
+            p.h = 66usize
+            p.d = 22usize
+            p.a = 6usize
+            p.k = 33usize
+        } else if p.n == 24usize {
+            p.h = 66usize
+            p.d = 22usize
+            p.a = 8usize
+            p.k = 33usize
+        } else {
+            p.h = 68usize
+            p.d = 17usize
+            p.a = 9usize
+            p.k = 35usize
+        }
+    }
+    p.h_m = p.h / p.d
+    p.sha256_inputs = p.n == 16usize
+    p.len1 = 2usize * p.n
+    p.len2 = 3usize
+    p.len = p.len1 + p.len2
+    let md_len = (p.k * p.a + 7usize) / 8usize
+    let tree_len = (p.h - p.h_m + 7usize) / 8usize
+    let leaf_len = (p.h_m + 7usize) / 8usize
+    p.m = md_len + tree_len + leaf_len
+    p.pk_len = 2usize * p.n
+    p.sk_len = 4usize * p.n
+    p.sig_len = (1usize + p.k * (p.a + 1usize) + p.h + p.d * p.len) * p.n
+    ret p
+}
+
+fn slh_set_valid(set: usize) -> bool { ret set <= 11usize }
+
+fn slh_dsa_pk_len_set(set: usize) -> usize {
+    if !slh_set_valid(set) { ret 0usize }
+    ret slh_params(set).pk_len
+}
+
+fn slh_dsa_sk_len_set(set: usize) -> usize {
+    if !slh_set_valid(set) { ret 0usize }
+    ret slh_params(set).sk_len
+}
+
+fn slh_dsa_sig_len_set(set: usize) -> usize {
+    if !slh_set_valid(set) { ret 0usize }
+    ret slh_params(set).sig_len
+}
+
+// --- the 32-byte FIPS 205 address, and the 22-byte compaction the SHA2 hash layer signs over.
+
+fn slh_addr_put_u32(addr: []u8, at: usize, value: u32) {
+    addr[at] = u8((value >> 24u32) & 255u32)
+    addr[at + 1usize] = u8((value >> 16u32) & 255u32)
+    addr[at + 2usize] = u8((value >> 8u32) & 255u32)
+    addr[at + 3usize] = u8(value & 255u32)
+}
+
+fn slh_addr(layer: u32, tree: u64) -> [32]u8 {
+    var addr: [32]u8 = zero
+    slh_addr_put_u32(addr[0..], 0usize, layer)
+    var i = 0usize
+    while i < 8usize {
+        addr[15usize - i] = u8((tree >> u32(i * 8usize)) & 255u64)
+        i += 1usize
+    }
+    ret addr
+}
+
+fn slh_addr_copy(addr: []const u8) -> [32]u8 {
+    var out: [32]u8 = zero
+    mem.copy[u8](out[0..], addr)
+    ret out
+}
+
+fn slh_addr_set_type(addr: []u8, addr_type: usize) { slh_addr_put_u32(addr, 16usize, u32(addr_type)) }
+
+fn slh_addr_compact(addr: []const u8) -> [22]u8 {
+    var out: [22]u8 = zero
+    out[0] = addr[3usize]
+    var i = 0usize
+    while i < 8usize {
+        out[1usize + i] = addr[8usize + i]
+        i += 1usize
+    }
+    i = 0usize
+    while i < 13usize {
+        out[9usize + i] = addr[19usize + i]
+        i += 1usize
+    }
+    ret out
+}
+
+// --- the hash layer of FIPS 205 section 11.
+
+fn slh_sha2_into(p: SlhParams, use_sha512: bool, seed: []const u8, addr: []const u8, payload: []const u8, out: []u8) {
+    let compact = slh_addr_compact(addr)
+    var zeros: [128]u8 = zero
+    if use_sha512 {
+        var h = hash.sha512_init()
+        hash.sha512_update(&h, seed)
+        hash.sha512_update(&h, zeros[0..128usize - p.n])
+        hash.sha512_update(&h, compact[0..])
+        hash.sha512_update(&h, payload)
+        let digest = hash.sha512_done(&h)
+        mem.copy[u8](out[0..p.n], digest[0..p.n])
+    } else {
+        var h = hash.sha256_init()
+        hash.sha256_update(&h, seed)
+        hash.sha256_update(&h, zeros[0..64usize - p.n])
+        hash.sha256_update(&h, compact[0..])
+        hash.sha256_update(&h, payload)
+        let digest = hash.sha256_done(&h)
+        mem.copy[u8](out[0..p.n], digest[0..p.n])
+    }
+}
+
+fn slh_f(p: SlhParams, pk_seed: []const u8, addr: []const u8, payload: []const u8, out: []u8) {
+    if p.sha2 {
+        slh_sha2_into(p, false, pk_seed, addr, payload, out)
+        ret
+    }
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, pk_seed)
+    hash.shake_absorb(&xof, addr)
+    hash.shake_absorb(&xof, payload)
+    hash.shake_squeeze(&xof, out[0..p.n])
+}
+
+fn slh_h(p: SlhParams, pk_seed: []const u8, addr: []const u8, payload: []const u8, out: []u8) {
+    if p.sha2 {
+        slh_sha2_into(p, !p.sha256_inputs, pk_seed, addr, payload, out)
+        ret
+    }
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, pk_seed)
+    hash.shake_absorb(&xof, addr)
+    hash.shake_absorb(&xof, payload)
+    hash.shake_squeeze(&xof, out[0..p.n])
+}
+
+fn slh_tl(p: SlhParams, pk_seed: []const u8, addr: []const u8, payload: []const u8, out: []u8) {
+    if p.sha2 {
+        slh_sha2_into(p, !p.sha256_inputs, pk_seed, addr, payload, out)
+        ret
+    }
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, pk_seed)
+    hash.shake_absorb(&xof, addr)
+    hash.shake_absorb(&xof, payload)
+    hash.shake_squeeze(&xof, out[0..p.n])
+}
+
+fn slh_prf(p: SlhParams, pk_seed: []const u8, sk_seed: []const u8, addr: []const u8, out: []u8) {
+    if p.sha2 {
+        slh_sha2_into(p, false, pk_seed, addr, sk_seed, out)
+        ret
+    }
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, pk_seed)
+    hash.shake_absorb(&xof, addr)
+    hash.shake_absorb(&xof, sk_seed)
+    hash.shake_squeeze(&xof, out[0..p.n])
+}
+
+// The M' prefix every pure-interface call hashes: 0x00 || |ctx| || ctx || message.
+fn slh_absorb_prefix(h: *hash.Sha256, ctx: []const u8, message: []const u8) {
+    var head: [2]u8 = zero
+    head[1] = u8(ctx.len & 255usize)
+    hash.sha256_update(h, head[0..])
+    hash.sha256_update(h, ctx)
+    hash.sha256_update(h, message)
+}
+
+fn slh_absorb_prefix_512(h: *hash.Sha512, ctx: []const u8, message: []const u8) {
+    var head: [2]u8 = zero
+    head[1] = u8(ctx.len & 255usize)
+    hash.sha512_update(h, head[0..])
+    hash.sha512_update(h, ctx)
+    hash.sha512_update(h, message)
+}
+
+fn slh_absorb_prefix_shake(xof: *hash.Shake, ctx: []const u8, message: []const u8) {
+    var head: [2]u8 = zero
+    head[1] = u8(ctx.len & 255usize)
+    hash.shake_absorb(xof, head[0..])
+    hash.shake_absorb(xof, ctx)
+    hash.shake_absorb(xof, message)
+}
+
+fn slh_hmac_into(p: SlhParams, use_sha512: bool, key: []const u8, opt_rand: []const u8, ctx: []const u8, message: []const u8, out: []u8) {
+    var pad: [128]u8 = zero
+    var i = 0usize
+    while i < pad.len {
+        pad[i] = 54u8
+        i += 1usize
+    }
+    i = 0usize
+    while i < key.len {
+        pad[i] = pad[i] ^ key[i]
+        i += 1usize
+    }
+    var inner_digest: [64]u8 = zero
+    var inner_len = 0usize
+    if use_sha512 {
+        var inner = hash.sha512_init()
+        hash.sha512_update(&inner, pad[0..128usize])
+        var head: [2]u8 = zero
+        head[1] = u8(ctx.len & 255usize)
+        hash.sha512_update(&inner, opt_rand)
+        hash.sha512_update(&inner, head[0..])
+        hash.sha512_update(&inner, ctx)
+        hash.sha512_update(&inner, message)
+        let digest = hash.sha512_done(&inner)
+        mem.copy[u8](inner_digest[0..], digest[0..])
+        inner_len = 64usize
+    } else {
+        var inner = hash.sha256_init()
+        hash.sha256_update(&inner, pad[0..64usize])
+        var head: [2]u8 = zero
+        head[1] = u8(ctx.len & 255usize)
+        hash.sha256_update(&inner, opt_rand)
+        hash.sha256_update(&inner, head[0..])
+        hash.sha256_update(&inner, ctx)
+        hash.sha256_update(&inner, message)
+        let digest = hash.sha256_done(&inner)
+        mem.copy[u8](inner_digest[0..], digest[0..])
+        inner_len = 32usize
+    }
+    i = 0usize
+    while i < pad.len {
+        pad[i] = 92u8
+        i += 1usize
+    }
+    i = 0usize
+    while i < key.len {
+        pad[i] = pad[i] ^ key[i]
+        i += 1usize
+    }
+    if use_sha512 {
+        var outer = hash.sha512_init()
+        hash.sha512_update(&outer, pad[0..128usize])
+        hash.sha512_update(&outer, inner_digest[0..inner_len])
+        let digest = hash.sha512_done(&outer)
+        mem.copy[u8](out[0..p.n], digest[0..p.n])
+    } else {
+        var outer = hash.sha256_init()
+        hash.sha256_update(&outer, pad[0..64usize])
+        hash.sha256_update(&outer, inner_digest[0..inner_len])
+        let digest = hash.sha256_done(&outer)
+        mem.copy[u8](out[0..p.n], digest[0..p.n])
+    }
+}
+
+fn slh_prf_msg(p: SlhParams, sk_prf: []const u8, opt_rand: []const u8, ctx: []const u8, message: []const u8, out: []u8) {
+    if p.sha2 {
+        slh_hmac_into(p, !p.sha256_inputs, sk_prf, opt_rand, ctx, message, out)
+        ret
+    }
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, sk_prf)
+    hash.shake_absorb(&xof, opt_rand)
+    slh_absorb_prefix_shake(&xof, ctx, message)
+    hash.shake_squeeze(&xof, out[0..p.n])
+}
+
+fn slh_mgf1(seed: []const u8, out: []u8, use_sha512: bool) {
+    var counter = 0u32
+    var at = 0usize
+    var c: [4]u8 = zero
+    while at < out.len {
+        c[0] = u8(counter >> 24u32)
+        c[1] = u8((counter >> 16u32) & 255u32)
+        c[2] = u8((counter >> 8u32) & 255u32)
+        c[3] = u8(counter & 255u32)
+        if use_sha512 {
+            var h = hash.sha512_init()
+            hash.sha512_update(&h, seed)
+            hash.sha512_update(&h, c[0..])
+            let block = hash.sha512_done(&h)
+            var i = 0usize
+            while i < 64usize && at < out.len {
+                out[at] = block[i]
+                at += 1usize
+                i += 1usize
+            }
+        } else {
+            var h = hash.sha256_init()
+            hash.sha256_update(&h, seed)
+            hash.sha256_update(&h, c[0..])
+            let block = hash.sha256_done(&h)
+            var i = 0usize
+            while i < 32usize && at < out.len {
+                out[at] = block[i]
+                at += 1usize
+                i += 1usize
+            }
+        }
+        counter += 1u32
+    }
+}
+
+fn slh_h_msg(p: SlhParams, r: []const u8, pk_seed: []const u8, pk_root: []const u8, ctx: []const u8, message: []const u8, out: []u8) {
+    if p.sha2 {
+        let use_sha512 = !p.sha256_inputs
+        var inner_digest: [64]u8 = zero
+        var inner_len = 0usize
+        if use_sha512 {
+            var inner = hash.sha512_init()
+            hash.sha512_update(&inner, r)
+            hash.sha512_update(&inner, pk_seed)
+            hash.sha512_update(&inner, pk_root)
+            slh_absorb_prefix_512(&inner, ctx, message)
+            let digest = hash.sha512_done(&inner)
+            mem.copy[u8](inner_digest[0..], digest[0..])
+            inner_len = 64usize
+        } else {
+            var inner = hash.sha256_init()
+            hash.sha256_update(&inner, r)
+            hash.sha256_update(&inner, pk_seed)
+            hash.sha256_update(&inner, pk_root)
+            slh_absorb_prefix(&inner, ctx, message)
+            let digest = hash.sha256_done(&inner)
+            mem.copy[u8](inner_digest[0..], digest[0..])
+            inner_len = 32usize
+        }
+        var seed: [128]u8 = zero
+        let seed_len = 2usize * p.n + inner_len
+        mem.copy[u8](seed[0..p.n], r)
+        mem.copy[u8](seed[p.n..2usize * p.n], pk_seed)
+        mem.copy[u8](seed[2usize * p.n..seed_len], inner_digest[0..inner_len])
+        slh_mgf1(seed[0..seed_len], out[0..p.m], use_sha512)
+        ret
+    }
+    var xof = hash.shake256_init()
+    hash.shake_absorb(&xof, r)
+    hash.shake_absorb(&xof, pk_seed)
+    hash.shake_absorb(&xof, pk_root)
+    slh_absorb_prefix_shake(&xof, ctx, message)
+    hash.shake_squeeze(&xof, out[0..p.m])
+}
+
+// --- WOTS+ (FIPS 205 section 5) and the message-digit helper.
+
+fn slh_base2b(data: []const u8, bits_per: usize, out: []u32) {
+    var total = 0u32
+    var have = 0usize
+    var at = 0usize
+    var i = 0usize
+    while i < out.len {
+        while have < bits_per {
+            total = (total << 8u32) | u32(data[at])
+            at += 1usize
+            have += 8usize
+        }
+        have -= bits_per
+        out[i] = (total >> u32(have)) & ((1u32 << u32(bits_per)) - 1u32)
+        i += 1usize
+    }
+}
+
+fn slh_wots_digits(p: SlhParams, message: []const u8, out: []u32) {
+    slh_base2b(message, 4usize, out[0..p.len1])
+    var csum = 0u32
+    var i = 0usize
+    while i < p.len1 {
+        csum += 15u32 - out[i]
+        i += 1usize
+    }
+    csum = csum << u32((8usize - ((p.len2 * 4usize) % 8usize)) % 8usize)
+    var csum_bytes: [2]u8 = zero
+    csum_bytes[0] = u8((csum >> 8u32) & 255u32)
+    csum_bytes[1] = u8(csum & 255u32)
+    slh_base2b(csum_bytes[0..], 4usize, out[p.len1..p.len])
+}
+
+fn slh_wots_chain(p: SlhParams, start_value: []const u8, begin: usize, steps: usize, pk_seed: []const u8, addr: []u8, out: []u8) {
+    var value: [32]u8 = zero
+    mem.copy[u8](value[0..p.n], start_value[0..p.n])
+    var step = begin
+    while step < begin + steps {
+        slh_addr_put_u32(addr, 28usize, u32(step))
+        slh_f(p, pk_seed, addr, value[0..p.n], value[0..p.n])
+        step += 1usize
+    }
+    mem.copy[u8](out[0..p.n], value[0..p.n])
+}
+
+fn slh_wots_public_key(p: SlhParams, sk_seed: []const u8, pk_seed: []const u8, addr: []u8, out: []u8) {
+    let keypair = u32((u32(addr[20usize]) << 24u32) | (u32(addr[21usize]) << 16u32) | (u32(addr[22usize]) << 8u32) | u32(addr[23usize]))
+    var chain_addr = slh_addr_copy(addr)
+    slh_addr_set_type(chain_addr[0..], 0usize)
+    var prf_addr = slh_addr_copy(addr)
+    slh_addr_set_type(prf_addr[0..], 5usize)
+    slh_addr_put_u32(prf_addr[0..], 20usize, keypair)
+    var collected: [2144]u8 = zero
+    var i = 0usize
+    while i < p.len {
+        slh_addr_put_u32(prf_addr[0..], 24usize, u32(i))
+        var sk: [32]u8 = zero
+        slh_prf(p, pk_seed, sk_seed, prf_addr[0..], sk[0..])
+        slh_addr_put_u32(chain_addr[0..], 24usize, u32(i))
+        slh_wots_chain(p, sk[0..p.n], 0usize, 15usize, pk_seed, chain_addr[0..], collected[i * p.n..(i + 1usize) * p.n])
+        i += 1usize
+    }
+    var pk_addr = slh_addr_copy(addr)
+    slh_addr_set_type(pk_addr[0..], 1usize)
+    slh_addr_put_u32(pk_addr[0..], 20usize, keypair)
+    slh_tl(p, pk_seed, pk_addr[0..], collected[0..p.len * p.n], out)
+}
+
+fn slh_wots_sign(p: SlhParams, message: []const u8, sk_seed: []const u8, pk_seed: []const u8, addr: []u8, out: []u8) {
+    var digits: [67]u32 = zero
+    slh_wots_digits(p, message, digits[0..])
+    let keypair = u32((u32(addr[20usize]) << 24u32) | (u32(addr[21usize]) << 16u32) | (u32(addr[22usize]) << 8u32) | u32(addr[23usize]))
+    var chain_addr = slh_addr_copy(addr)
+    slh_addr_set_type(chain_addr[0..], 0usize)
+    var prf_addr = slh_addr_copy(addr)
+    slh_addr_set_type(prf_addr[0..], 5usize)
+    slh_addr_put_u32(prf_addr[0..], 20usize, keypair)
+    var i = 0usize
+    while i < p.len {
+        slh_addr_put_u32(prf_addr[0..], 24usize, u32(i))
+        var sk: [32]u8 = zero
+        slh_prf(p, pk_seed, sk_seed, prf_addr[0..], sk[0..])
+        slh_addr_put_u32(chain_addr[0..], 24usize, u32(i))
+        slh_wots_chain(p, sk[0..p.n], 0usize, usize(digits[i]), pk_seed, chain_addr[0..], out[i * p.n..(i + 1usize) * p.n])
+        i += 1usize
+    }
+}
+
+fn slh_wots_public_key_from_sig(p: SlhParams, sig: []const u8, message: []const u8, pk_seed: []const u8, addr: []u8, out: []u8) {
+    var digits: [67]u32 = zero
+    slh_wots_digits(p, message, digits[0..])
+    let keypair = u32((u32(addr[20usize]) << 24u32) | (u32(addr[21usize]) << 16u32) | (u32(addr[22usize]) << 8u32) | u32(addr[23usize]))
+    var chain_addr = slh_addr_copy(addr)
+    slh_addr_set_type(chain_addr[0..], 0usize)
+    var collected: [2144]u8 = zero
+    var i = 0usize
+    while i < p.len {
+        slh_addr_put_u32(chain_addr[0..], 24usize, u32(i))
+        slh_wots_chain(p, sig[i * p.n..(i + 1usize) * p.n], usize(digits[i]), 15usize - usize(digits[i]), pk_seed, chain_addr[0..], collected[i * p.n..(i + 1usize) * p.n])
+        i += 1usize
+    }
+    var pk_addr = slh_addr_copy(addr)
+    slh_addr_set_type(pk_addr[0..], 1usize)
+    slh_addr_put_u32(pk_addr[0..], 20usize, keypair)
+    slh_tl(p, pk_seed, pk_addr[0..], collected[0..p.len * p.n], out)
+}
+
+// --- FORS (FIPS 205 section 6).
+
+fn slh_fors_sk(p: SlhParams, sk_seed: []const u8, pk_seed: []const u8, addr: []const u8, index: u64, out: []u8) {
+    var prf_addr = slh_addr_copy(addr)
+    slh_addr_set_type(prf_addr[0..], 6usize)
+    slh_addr_put_u32(prf_addr[0..], 20usize, u32((u32(addr[20usize]) << 24u32) | (u32(addr[21usize]) << 16u32) | (u32(addr[22usize]) << 8u32) | u32(addr[23usize])))
+    slh_addr_put_u32(prf_addr[0..], 28usize, u32(index))
+    slh_prf(p, pk_seed, sk_seed, prf_addr[0..], out)
+}
+
+fn slh_fors_node(p: SlhParams, sk_seed: []const u8, pk_seed: []const u8, cur: u64, dep: usize, addr: []const u8, out: []u8) {
+    if dep == 0usize {
+        var leaf_addr = slh_addr_copy(addr)
+        slh_addr_put_u32(leaf_addr[0..], 24usize, 0u32)
+        slh_addr_put_u32(leaf_addr[0..], 28usize, u32(cur))
+        var sk: [32]u8 = zero
+        slh_fors_sk(p, sk_seed, pk_seed, leaf_addr[0..], cur, sk[0..])
+        slh_f(p, pk_seed, leaf_addr[0..], sk[0..p.n], out)
+        ret
+    }
+    var left: [32]u8 = zero
+    var right: [32]u8 = zero
+    slh_fors_node(p, sk_seed, pk_seed, 2u64 * cur, dep - 1usize, addr, left[0..])
+    slh_fors_node(p, sk_seed, pk_seed, 2u64 * cur + 1u64, dep - 1usize, addr, right[0..])
+    var node_addr = slh_addr_copy(addr)
+    slh_addr_put_u32(node_addr[0..], 24usize, u32(dep))
+    slh_addr_put_u32(node_addr[0..], 28usize, u32(cur))
+    var pair: [64]u8 = zero
+    mem.copy[u8](pair[0..p.n], left[0..p.n])
+    mem.copy[u8](pair[p.n..2usize * p.n], right[0..p.n])
+    slh_h(p, pk_seed, node_addr[0..], pair[0..2usize * p.n], out)
+}
+
+fn slh_fors_sign(p: SlhParams, md: []const u8, sk_seed: []const u8, pk_seed: []const u8, addr: []const u8, out: []u8) {
+    var indices: [35]u32 = zero
+    slh_base2b(md, p.a, indices[0..p.k])
+    var at = 0usize
+    var i = 0usize
+    while i < p.k {
+        let index = u64(indices[i])
+        slh_fors_sk(p, sk_seed, pk_seed, addr, u64(i) * (1u64 << u32(p.a)) + index, out[at..at + p.n])
+        at += p.n
+        var j = 0usize
+        while j < p.a {
+            let sibling = (index >> u32(j)) ^ 1u64
+            let node_index = u64(i) * (1u64 << u32(p.a - j)) + sibling
+            slh_fors_node(p, sk_seed, pk_seed, node_index, j, addr, out[at..at + p.n])
+            at += p.n
+            j += 1usize
+        }
+        i += 1usize
+    }
+}
+
+fn slh_fors_public_key_from_sig(p: SlhParams, sig: []const u8, md: []const u8, pk_seed: []const u8, addr: []const u8, out: []u8) {
+    var indices: [35]u32 = zero
+    slh_base2b(md, p.a, indices[0..p.k])
+    var roots: [1120]u8 = zero
+    var at = 0usize
+    var i = 0usize
+    while i < p.k {
+        let index = u64(indices[i])
+        var node_addr = slh_addr_copy(addr)
+        slh_addr_put_u32(node_addr[0..], 24usize, 0u32)
+        slh_addr_put_u32(node_addr[0..], 28usize, u32(u64(i) * (1u64 << u32(p.a)) + index))
+        var node: [32]u8 = zero
+        slh_f(p, pk_seed, node_addr[0..], sig[at..at + p.n], node[0..])
+        at += p.n
+        var j = 0usize
+        while j < p.a {
+            slh_addr_put_u32(node_addr[0..], 24usize, u32(j + 1usize))
+            let auth = sig[at..at + p.n]
+            at += p.n
+            let current = u32((u32(node_addr[28usize]) << 24u32) | (u32(node_addr[29usize]) << 16u32) | (u32(node_addr[30usize]) << 8u32) | u32(node_addr[31usize]))
+            var pair: [64]u8 = zero
+            if ((indices[i] >> u32(j)) % 2u32) == 0u32 {
+                slh_addr_put_u32(node_addr[0..], 28usize, current / 2u32)
+                mem.copy[u8](pair[0..p.n], node[0..p.n])
+                mem.copy[u8](pair[p.n..2usize * p.n], auth)
+            } else {
+                slh_addr_put_u32(node_addr[0..], 28usize, (current - 1u32) / 2u32)
+                mem.copy[u8](pair[0..p.n], auth)
+                mem.copy[u8](pair[p.n..2usize * p.n], node[0..p.n])
+            }
+            slh_h(p, pk_seed, node_addr[0..], pair[0..2usize * p.n], node[0..])
+            j += 1usize
+        }
+        mem.copy[u8](roots[i * p.n..(i + 1usize) * p.n], node[0..p.n])
+        i += 1usize
+    }
+    var roots_addr = slh_addr_copy(addr)
+    slh_addr_set_type(roots_addr[0..], 4usize)
+    slh_tl(p, pk_seed, roots_addr[0..], roots[0..p.k * p.n], out)
+}
+
+// --- XMSS (FIPS 205 section 7) and the hypertree (section 8).
+
+fn slh_xmss_node(p: SlhParams, sk_seed: []const u8, pk_seed: []const u8, cur: u64, dep: usize, addr: []const u8, out: []u8) {
+    if dep == 0usize {
+        var leaf_addr = slh_addr_copy(addr)
+        slh_addr_set_type(leaf_addr[0..], 0usize)
+        slh_addr_put_u32(leaf_addr[0..], 20usize, u32(cur))
+        slh_wots_public_key(p, sk_seed, pk_seed, leaf_addr[0..], out)
+        ret
+    }
+    var left: [32]u8 = zero
+    var right: [32]u8 = zero
+    slh_xmss_node(p, sk_seed, pk_seed, 2u64 * cur, dep - 1usize, addr, left[0..])
+    slh_xmss_node(p, sk_seed, pk_seed, 2u64 * cur + 1u64, dep - 1usize, addr, right[0..])
+    var node_addr = slh_addr_copy(addr)
+    slh_addr_set_type(node_addr[0..], 2usize)
+    slh_addr_put_u32(node_addr[0..], 20usize, 0u32)
+    slh_addr_put_u32(node_addr[0..], 24usize, u32(dep))
+    slh_addr_put_u32(node_addr[0..], 28usize, u32(cur))
+    var pair: [64]u8 = zero
+    mem.copy[u8](pair[0..p.n], left[0..p.n])
+    mem.copy[u8](pair[p.n..2usize * p.n], right[0..p.n])
+    slh_h(p, pk_seed, node_addr[0..], pair[0..2usize * p.n], out)
+}
+
+fn slh_xmss_sign(p: SlhParams, message: []const u8, sk_seed: []const u8, index: u64, pk_seed: []const u8, addr: []const u8, out: []u8) {
+    var wots_addr = slh_addr_copy(addr)
+    slh_addr_set_type(wots_addr[0..], 0usize)
+    slh_addr_put_u32(wots_addr[0..], 20usize, u32(index))
+    slh_wots_sign(p, message, sk_seed, pk_seed, wots_addr[0..], out[0..p.len * p.n])
+    var at = p.len * p.n
+    var j = 0usize
+    while j < p.h_m {
+        let sibling = (index >> u32(j)) ^ 1u64
+        slh_xmss_node(p, sk_seed, pk_seed, sibling, j, addr, out[at..at + p.n])
+        at += p.n
+        j += 1usize
+    }
+}
+
+fn slh_xmss_public_key_from_sig(p: SlhParams, index: u64, sig: []const u8, message: []const u8, pk_seed: []const u8, addr: []const u8, out: []u8) {
+    var wots_addr = slh_addr_copy(addr)
+    slh_addr_set_type(wots_addr[0..], 0usize)
+    slh_addr_put_u32(wots_addr[0..], 20usize, u32(index))
+    var node: [32]u8 = zero
+    slh_wots_public_key_from_sig(p, sig[0..p.len * p.n], message, pk_seed, wots_addr[0..], node[0..])
+    var node_addr = slh_addr_copy(addr)
+    slh_addr_set_type(node_addr[0..], 2usize)
+    slh_addr_put_u32(node_addr[0..], 28usize, u32(index))
+    var at = p.len * p.n
+    var k = 0usize
+    while k < p.h_m {
+        slh_addr_put_u32(node_addr[0..], 24usize, u32(k + 1usize))
+        let auth = sig[at..at + p.n]
+        at += p.n
+        let current = u32((u32(node_addr[28usize]) << 24u32) | (u32(node_addr[29usize]) << 16u32) | (u32(node_addr[30usize]) << 8u32) | u32(node_addr[31usize]))
+        var pair: [64]u8 = zero
+        if ((index >> u32(k)) % 2u64) == 0u64 {
+            slh_addr_put_u32(node_addr[0..], 28usize, current / 2u32)
+            mem.copy[u8](pair[0..p.n], node[0..p.n])
+            mem.copy[u8](pair[p.n..2usize * p.n], auth)
+        } else {
+            slh_addr_put_u32(node_addr[0..], 28usize, (current - 1u32) / 2u32)
+            mem.copy[u8](pair[0..p.n], auth)
+            mem.copy[u8](pair[p.n..2usize * p.n], node[0..p.n])
+        }
+        slh_h(p, pk_seed, node_addr[0..], pair[0..2usize * p.n], node[0..])
+        k += 1usize
+    }
+    mem.copy[u8](out[0..p.n], node[0..p.n])
+}
+
+fn slh_hypertree_sign(p: SlhParams, message: []const u8, sk_seed: []const u8, tree_index_value: u64, leaf_index_value: u64, pk_seed: []const u8, out: []u8) {
+    let xmss_len = (p.h_m + p.len) * p.n
+    var tree_index = tree_index_value
+    var leaf_index = leaf_index_value
+    var addr = slh_addr(0u32, tree_index)
+    var root: [32]u8 = zero
+    slh_xmss_sign(p, message, sk_seed, leaf_index, pk_seed, addr[0..], out[0..xmss_len])
+    slh_xmss_public_key_from_sig(p, leaf_index, out[0..xmss_len], message, pk_seed, addr[0..], root[0..])
+    var layer = 1usize
+    while layer < p.d {
+        leaf_index = tree_index % (1u64 << u32(p.h_m))
+        tree_index = tree_index >> u32(p.h_m)
+        slh_addr_put_u32(addr[0..], 0usize, u32(layer))
+        var i = 0usize
+        while i < 8usize {
+            addr[15usize - i] = u8((tree_index >> u32(i * 8usize)) & 255u64)
+            i += 1usize
+        }
+        let at = layer * xmss_len
+        slh_xmss_sign(p, root[0..p.n], sk_seed, leaf_index, pk_seed, addr[0..], out[at..at + xmss_len])
+        if layer + 1usize < p.d {
+            slh_xmss_public_key_from_sig(p, leaf_index, out[at..at + xmss_len], root[0..p.n], pk_seed, addr[0..], root[0..])
+        }
+        layer += 1usize
+    }
+}
+
+fn slh_hypertree_verify(p: SlhParams, message: []const u8, sig: []const u8, pk_seed: []const u8, tree_index_value: u64, leaf_index_value: u64, pk_root: []const u8) -> bool {
+    let xmss_len = (p.h_m + p.len) * p.n
+    var tree_index = tree_index_value
+    var leaf_index = leaf_index_value
+    var addr = slh_addr(0u32, tree_index)
+    var node: [32]u8 = zero
+    slh_xmss_public_key_from_sig(p, leaf_index, sig[0..xmss_len], message, pk_seed, addr[0..], node[0..])
+    var layer = 1usize
+    while layer < p.d {
+        leaf_index = tree_index % (1u64 << u32(p.h_m))
+        tree_index = tree_index >> u32(p.h_m)
+        slh_addr_put_u32(addr[0..], 0usize, u32(layer))
+        var i = 0usize
+        while i < 8usize {
+            addr[15usize - i] = u8((tree_index >> u32(i * 8usize)) & 255u64)
+            i += 1usize
+        }
+        let at = layer * xmss_len
+        slh_xmss_public_key_from_sig(p, leaf_index, sig[at..at + xmss_len], node[0..p.n], pk_seed, addr[0..], node[0..])
+        layer += 1usize
+    }
+    ret hash.equal_constant_time(node[0..p.n], pk_root[0..p.n])
+}
+
+fn slh_from_be(bytes: []const u8) -> u64 {
+    var value = 0u64
+    var i = 0usize
+    while i < bytes.len {
+        value = (value << 8u64) | u64(bytes[i])
+        i += 1usize
+    }
+    ret value
+}
+
+// --- the public interface: keygen from the three n-byte seeds, pure signing and verification.
+
+fn slh_dsa_keygen_set(set: usize, sk_seed: []const u8, sk_prf: []const u8, pk_seed: []const u8, pk: []u8, sk: []u8) -> err {
+    if !slh_set_valid(set) { ret Unsupported }
+    let p = slh_params(set)
+    if sk_seed.len < p.n || sk_prf.len < p.n || pk_seed.len < p.n || pk.len < p.pk_len || sk.len < p.sk_len { ret TooSmall }
+    var addr = slh_addr(u32(p.d - 1usize), 0u64)
+    var root: [32]u8 = zero
+    slh_xmss_node(p, sk_seed, pk_seed, 0u64, p.h_m, addr[0..], root[0..])
+    var i = 0usize
+    while i < p.n {
+        pk[i] = pk_seed[i]
+        pk[p.n + i] = root[i]
+        sk[i] = sk_seed[i]
+        sk[p.n + i] = sk_prf[i]
+        sk[2usize * p.n + i] = pk_seed[i]
+        sk[3usize * p.n + i] = root[i]
+        i += 1usize
+    }
+    ret ok
+}
+
+fn slh_dsa_sign_with_randomness(set: usize, sk: []const u8, message: []const u8, ctx: []const u8, opt_rand: []const u8, sig: []u8) -> err {
+    if !slh_set_valid(set) { ret Unsupported }
+    let p = slh_params(set)
+    if sk.len < p.sk_len || sig.len < p.sig_len { ret TooSmall }
+    if ctx.len > 255usize || opt_rand.len < p.n { ret Invalid }
+    let sk_seed = sk[0..p.n]
+    let sk_prf = sk[p.n..2usize * p.n]
+    let pk_seed = sk[2usize * p.n..3usize * p.n]
+    let pk_root = sk[3usize * p.n..4usize * p.n]
+    var r: [32]u8 = zero
+    slh_prf_msg(p, sk_prf, opt_rand, ctx, message, r[0..])
+    mem.copy[u8](sig[0..p.n], r[0..p.n])
+    var digest: [49]u8 = zero
+    slh_h_msg(p, r[0..p.n], pk_seed, pk_root, ctx, message, digest[0..])
+    let md_len = (p.k * p.a + 7usize) / 8usize
+    let tree_len = (p.h - p.h_m + 7usize) / 8usize
+    let leaf_len = (p.h_m + 7usize) / 8usize
+    var tree_index = slh_from_be(digest[md_len..md_len + tree_len])
+    if p.h - p.h_m < 64usize {
+        tree_index = tree_index % (1u64 << u32(p.h - p.h_m))
+    }
+    var leaf_index = slh_from_be(digest[md_len + tree_len..md_len + tree_len + leaf_len]) % (1u64 << u32(p.h_m))
+    var fors_addr = slh_addr(0u32, tree_index)
+    slh_addr_set_type(fors_addr[0..], 3usize)
+    slh_addr_put_u32(fors_addr[0..], 20usize, u32(leaf_index))
+    let fors_len = p.k * (p.a + 1usize) * p.n
+    let fors_at = p.n
+    slh_fors_sign(p, digest[0..md_len], sk_seed, pk_seed, fors_addr[0..], sig[fors_at..fors_at + fors_len])
+    var fors_pk: [32]u8 = zero
+    slh_fors_public_key_from_sig(p, sig[fors_at..fors_at + fors_len], digest[0..md_len], pk_seed, fors_addr[0..], fors_pk[0..])
+    let ht_at = fors_at + fors_len
+    slh_hypertree_sign(p, fors_pk[0..p.n], sk_seed, tree_index, leaf_index, pk_seed, sig[ht_at..ht_at + (p.h + p.d * p.len) * p.n])
+    ret ok
+}
+
+fn slh_dsa_sign_set(set: usize, sk: []const u8, message: []const u8, ctx: []const u8, sig: []u8) -> err {
+    if !slh_set_valid(set) { ret Unsupported }
+    let p = slh_params(set)
+    if sk.len < p.sk_len { ret TooSmall }
+    let pk_seed = sk[2usize * p.n..3usize * p.n]
+    ret slh_dsa_sign_with_randomness(set, sk, message, ctx, pk_seed, sig)
+}
+
+fn slh_dsa_verify_set(set: usize, pk: []const u8, message: []const u8, ctx: []const u8, sig: []const u8) -> bool {
+    if !slh_set_valid(set) { ret false }
+    let p = slh_params(set)
+    if pk.len < p.pk_len || sig.len < p.sig_len || ctx.len > 255usize { ret false }
+    let pk_seed = pk[0..p.n]
+    let pk_root = pk[p.n..2usize * p.n]
+    var digest: [49]u8 = zero
+    slh_h_msg(p, sig[0..p.n], pk_seed, pk_root, ctx, message, digest[0..])
+    let md_len = (p.k * p.a + 7usize) / 8usize
+    let tree_len = (p.h - p.h_m + 7usize) / 8usize
+    let leaf_len = (p.h_m + 7usize) / 8usize
+    var tree_index = slh_from_be(digest[md_len..md_len + tree_len])
+    if p.h - p.h_m < 64usize {
+        tree_index = tree_index % (1u64 << u32(p.h - p.h_m))
+    }
+    let leaf_index = slh_from_be(digest[md_len + tree_len..md_len + tree_len + leaf_len]) % (1u64 << u32(p.h_m))
+    let fors_len = p.k * (p.a + 1usize) * p.n
+    let fors_at = p.n
+    var fors_addr = slh_addr(0u32, tree_index)
+    slh_addr_set_type(fors_addr[0..], 3usize)
+    slh_addr_put_u32(fors_addr[0..], 20usize, u32(leaf_index))
+    var fors_pk: [32]u8 = zero
+    slh_fors_public_key_from_sig(p, sig[fors_at..fors_at + fors_len], digest[0..md_len], pk_seed, fors_addr[0..], fors_pk[0..])
+    let ht_at = fors_at + fors_len
+    ret slh_hypertree_verify(p, fors_pk[0..p.n], sig[ht_at..ht_at + (p.h + p.d * p.len) * p.n], pk_seed, tree_index, leaf_index, pk_root)
 }
 
 // XMSS by RFC 8391 with the XMSS-SHA2_h_256 functions (n = 32, w = 16, len = 67, the
