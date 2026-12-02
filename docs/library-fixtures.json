@@ -323,6 +323,7 @@
     "net_tls",
     "oracle_ml_dsa44",
     "oracle_rsa_oaep",
+    "oracle_sign_remainder",
     "oracle_slh_dsa"
    ]
   },

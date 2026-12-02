@@ -624,6 +624,125 @@ fn ed25519_verify(public: Ed25519PublicKey, message: []const u8, signature: Ed25
     ret bytes_equal(lhs, rhs)
 }
 
+// Ed25519ctx and Ed25519ph (RFC 8032 5.1): dom2(F, C) = "SigEd25519 no Ed25519 collisions" ||
+// octet(F) || octet(|C|) || C, with F = 0 for Ed25519ctx and 1 for Ed25519ph, whose message is
+// SHA-512(M). Plain Ed25519 above is the no-context, no-prehash case and is unchanged.
+fn ed25519_dom2(ph: bool, ctx: []const u8, out: []u8) -> usize {
+    let domain = "SigEd25519 no Ed25519 collisions"
+    var at = 0usize
+    while at < domain.len {
+        out[at] = domain[at]
+        at += 1usize
+    }
+    var flag = 0u8
+    if ph { flag = 1u8 }
+    out[at] = flag
+    out[at + 1usize] = u8(ctx.len & 255usize)
+    at += 2usize
+    var i = 0usize
+    while i < ctx.len {
+        out[at + i] = ctx[i]
+        i += 1usize
+    }
+    ret at + ctx.len
+}
+
+fn ed25519_sign_ext(secret: Ed25519SecretKey, message: []const u8, ctx: []const u8, ph: bool) -> (Ed25519Signature, err) {
+    if ctx.len > 255usize { ret (zero, Invalid) }
+    let digest = hash.sha512(secret.bytes[0..])
+    let a = clamp(digest[0..32])
+    let base = pt_base()
+    let public = pt_encode(pt_mul(a, base))
+    var dom: [289]u8 = zero
+    let dom_len = ed25519_dom2(ph, ctx, dom[0..])
+    var prehash: [64]u8 = zero
+    var m: []const u8 = message
+    if ph {
+        prehash = hash.sha512(message)
+        m = prehash[0..]
+    }
+    var h = hash.sha512_init()
+    hash.sha512_update(&h, dom[0..dom_len])
+    hash.sha512_update(&h, digest[32..64])
+    hash.sha512_update(&h, m)
+    let r_digest = hash.sha512_done(&h)
+    let r = sc_from_bytes(r_digest[0..])
+    let r_bytes = sc_to_bytes(r)
+    let big_r = pt_encode(pt_mul(r_bytes, base))
+    var k_hash = hash.sha512_init()
+    hash.sha512_update(&k_hash, dom[0..dom_len])
+    hash.sha512_update(&k_hash, big_r[0..])
+    hash.sha512_update(&k_hash, public[0..])
+    hash.sha512_update(&k_hash, m)
+    let k_digest = hash.sha512_done(&k_hash)
+    let k = sc_from_bytes(k_digest[0..])
+    let s = sc_to_bytes(sc_add(r, sc_mul(k, sc_from_bytes(a[0..]))))
+    var signature: Ed25519Signature = zero
+    var i = 0usize
+    while i < 32usize {
+        signature.bytes[i] = big_r[i]
+        signature.bytes[32usize + i] = s[i]
+        i += 1usize
+    }
+    ret (signature, ok)
+}
+
+fn ed25519_verify_ext(public: Ed25519PublicKey, message: []const u8, ctx: []const u8, ph: bool, signature: Ed25519Signature) -> bool {
+    if ctx.len > 255usize { ret false }
+    let (a, a_ok) = pt_decode(public.bytes)
+    if !a_ok { ret false }
+    let a2 = pt_add(a, a)
+    let a4 = pt_add(a2, a2)
+    if pt_is_identity(pt_add(a4, a4)) { ret false }
+    var r_bytes: [32]u8 = zero
+    var s_bytes: [32]u8 = zero
+    var i = 0usize
+    while i < 32usize {
+        r_bytes[i] = signature.bytes[i]
+        s_bytes[i] = signature.bytes[32usize + i]
+        i += 1usize
+    }
+    let (r, r_ok) = pt_decode(r_bytes)
+    if !r_ok { ret false }
+    if !sc_canonical(s_bytes[0..]) { ret false }
+    var dom: [289]u8 = zero
+    let dom_len = ed25519_dom2(ph, ctx, dom[0..])
+    var prehash: [64]u8 = zero
+    var m: []const u8 = message
+    if ph {
+        prehash = hash.sha512(message)
+        m = prehash[0..]
+    }
+    var k_hash = hash.sha512_init()
+    hash.sha512_update(&k_hash, dom[0..dom_len])
+    hash.sha512_update(&k_hash, r_bytes[0..])
+    hash.sha512_update(&k_hash, public.bytes[0..])
+    hash.sha512_update(&k_hash, m)
+    let k_digest = hash.sha512_done(&k_hash)
+    let k = sc_to_bytes(sc_from_bytes(k_digest[0..]))
+    let lhs = pt_encode(pt_mul(s_bytes, pt_base()))
+    let rhs = pt_encode(pt_add(r, pt_mul(k, a)))
+    ret bytes_equal(lhs, rhs)
+}
+
+fn ed25519ctx_sign(secret: Ed25519SecretKey, message: []const u8, ctx: []const u8) -> (Ed25519Signature, err) {
+    let (signature, sign_error) = ed25519_sign_ext(secret, message, ctx, false)
+    ret (signature, sign_error)
+}
+
+fn ed25519ctx_verify(public: Ed25519PublicKey, message: []const u8, ctx: []const u8, signature: Ed25519Signature) -> bool {
+    ret ed25519_verify_ext(public, message, ctx, false, signature)
+}
+
+fn ed25519ph_sign(secret: Ed25519SecretKey, message: []const u8, ctx: []const u8) -> (Ed25519Signature, err) {
+    let (signature, sign_error) = ed25519_sign_ext(secret, message, ctx, true)
+    ret (signature, sign_error)
+}
+
+fn ed25519ph_verify(public: Ed25519PublicKey, message: []const u8, ctx: []const u8, signature: Ed25519Signature) -> bool {
+    ret ed25519_verify_ext(public, message, ctx, true, signature)
+}
+
 // ECDSA P-256 verification for TLS and X.509. Values are eight little-endian
 // 32-bit limbs; modular multiplication uses bounded double-and-add so the
 // implementation needs no wider integer or platform crypto dependency.
@@ -1609,6 +1728,358 @@ fn schnorr_verify(public_x: [32]u8, message: []const u8, signature: [64]u8) -> b
     ret p256_equal(affine.x, r)
 }
 
+// --- ECDSA P-521 (secp521r1, SHA-512). The field and curve arithmetic runs on
+// `e.algo.bignum` in Jacobian coordinates, so one inversion closes a scalar multiplication;
+// signing is RFC 6979 deterministic with HMAC-SHA-512. Variable-time, like the other private
+// operations here; a constant-time schedule is L220's hardening item.
+type P521SecretKey = struct { bytes: [66]u8 }
+type P521PublicKey = struct { bytes: [133]u8 }
+type P521Point = struct { x: bignum.Int, y: bignum.Int, z: bignum.Int, infinity: bool }
+
+fn p521_p_hex() -> str { ret "01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" }
+fn p521_n_hex() -> str { ret "01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409" }
+fn p521_b_hex() -> str { ret "0051953EB9618E1C9A1F929A21A0B68540EEA2DA725B99B315F3B8B489918EF109E156193951EC7E937B1652C0BD3BB1BF073573DF883D2C34F1EF451FD46B503F00" }
+fn p521_gx_hex() -> str { ret "00C6858E06B70404E9CD9E3ECB662395B4429C648139053FB521F828AF606B4D3DBAA14B5E77EFE75928FE1DC127A2FFA8DE3348B3C1856A429BF97E7E31C2E5BD66" }
+fn p521_gy_hex() -> str { ret "011839296A789A3BC0045C8A5FB42C7D1BD998F54449579B446817AFBD17273E662C97EE72995EF42640C550B9013FAD0761353C7086A272C24088BE94769FD16650" }
+
+fn p521_p(a: *mem.Arena) -> bignum.Int {
+    let (v, _) = bignum.int_parse(a, p521_p_hex(), 16u8)
+    ret v
+}
+
+fn p521_n(a: *mem.Arena) -> bignum.Int {
+    let (v, _) = bignum.int_parse(a, p521_n_hex(), 16u8)
+    ret v
+}
+
+fn p521_zero_int(a: *mem.Arena) -> bignum.Int {
+    let (v, _) = bignum.int_from_i64(a, 0i64)
+    ret v
+}
+
+fn p521_one_point(a: *mem.Arena, p: bignum.Int) -> P521Point {
+    let (x, _) = bignum.int_parse(a, p521_gx_hex(), 16u8)
+    let (y, _) = bignum.int_parse(a, p521_gy_hex(), 16u8)
+    let (z, _) = bignum.int_from_i64(a, 1i64)
+    ret P521Point { x: x, y: y, z: z, infinity: false }
+}
+
+fn p521_infinity(a: *mem.Arena) -> P521Point {
+    let (z, _) = bignum.int_from_i64(a, 0i64)
+    ret P521Point { x: z, y: z, z: z, infinity: true }
+}
+
+fn p521_add(a: *mem.Arena, x: bignum.Int, y: bignum.Int, p: bignum.Int) -> bignum.Int {
+    let (sum, _) = bignum.int_add(a, x, y)
+    if bignum.int_cmp(sum, p) >= 0i32 {
+        let (diff, _) = bignum.int_sub(a, sum, p)
+        ret diff
+    }
+    ret sum
+}
+
+fn p521_sub(a: *mem.Arena, x: bignum.Int, y: bignum.Int, p: bignum.Int) -> bignum.Int {
+    let (diff, _) = bignum.int_sub(a, x, y)
+    if bignum.int_cmp(diff, p521_zero_int(a)) < 0i32 {
+        let (sum, _) = bignum.int_add(a, diff, p)
+        ret sum
+    }
+    ret diff
+}
+
+fn p521_mul(a: *mem.Arena, x: bignum.Int, y: bignum.Int, p: bignum.Int) -> bignum.Int {
+    let (product, _) = bignum.int_mul(a, x, y)
+    let (_, remainder, _) = bignum.int_divmod(a, product, p)
+    ret remainder
+}
+
+fn p521_square(a: *mem.Arena, x: bignum.Int, p: bignum.Int) -> bignum.Int { ret p521_mul(a, x, x, p) }
+
+fn p521_small(a: *mem.Arena, x: bignum.Int, n: usize, p: bignum.Int) -> bignum.Int {
+    var acc = x
+    var i = 1usize
+    while i < n {
+        acc = p521_add(a, acc, x, p)
+        i += 1usize
+    }
+    ret acc
+}
+
+fn p521_double(a: *mem.Arena, point: P521Point, p: bignum.Int) -> P521Point {
+    if point.infinity { ret point }
+    if bignum.int_cmp(point.y, p521_zero_int(a)) == 0i32 { ret p521_infinity(a) }
+    let delta = p521_square(a, point.z, p)
+    let gamma = p521_square(a, point.y, p)
+    let beta = p521_mul(a, point.x, gamma, p)
+    let t1 = p521_sub(a, point.x, delta, p)
+    let t2 = p521_add(a, point.x, delta, p)
+    let alpha = p521_small(a, p521_mul(a, t1, t2, p), 3usize, p)
+    let x3 = p521_sub(a, p521_square(a, alpha, p), p521_small(a, beta, 8usize, p), p)
+    let z3 = p521_sub(a, p521_sub(a, p521_square(a, p521_add(a, point.y, point.z, p), p), gamma, p), delta, p)
+    let four_beta = p521_small(a, beta, 4usize, p)
+    let y3 = p521_sub(a, p521_mul(a, alpha, p521_sub(a, four_beta, x3, p), p), p521_small(a, p521_square(a, gamma, p), 8usize, p), p)
+    ret P521Point { x: x3, y: y3, z: z3, infinity: false }
+}
+
+fn p521_point_add(a: *mem.Arena, left: P521Point, right: P521Point, p: bignum.Int) -> P521Point {
+    if left.infinity { ret right }
+    if right.infinity { ret left }
+    let z1z1 = p521_square(a, left.z, p)
+    let z2z2 = p521_square(a, right.z, p)
+    let u1 = p521_mul(a, left.x, z2z2, p)
+    let u2 = p521_mul(a, right.x, z1z1, p)
+    let s1 = p521_mul(a, left.y, p521_mul(a, right.z, z2z2, p), p)
+    let s2 = p521_mul(a, right.y, p521_mul(a, left.z, z1z1, p), p)
+    if bignum.int_cmp(u1, u2) == 0i32 {
+        if bignum.int_cmp(s1, s2) == 0i32 { ret p521_double(a, left, p) }
+        ret p521_infinity(a)
+    }
+    let h = p521_sub(a, u2, u1, p)
+    let i = p521_square(a, p521_small(a, h, 2usize, p), p)
+    let j = p521_mul(a, h, i, p)
+    let r = p521_small(a, p521_sub(a, s2, s1, p), 2usize, p)
+    let v = p521_mul(a, u1, i, p)
+    let x3 = p521_sub(a, p521_sub(a, p521_square(a, r, p), j, p), p521_small(a, v, 2usize, p), p)
+    let y3 = p521_sub(a, p521_mul(a, r, p521_sub(a, v, x3, p), p), p521_small(a, p521_mul(a, s1, j, p), 2usize, p), p)
+    let z_sum = p521_square(a, p521_add(a, left.z, right.z, p), p)
+    let z3 = p521_mul(a, p521_sub(a, p521_sub(a, z_sum, z1z1, p), z2z2, p), h, p)
+    ret P521Point { x: x3, y: y3, z: z3, infinity: false }
+}
+
+fn p521_scalar_bit(scalar: []const u8, bit: usize) -> bool {
+    let byte_index = scalar.len - 1usize - bit / 8usize
+    ret ((scalar[byte_index] >> u32(bit % 8usize)) & 1u8) == 1u8
+}
+
+fn p521_scalar_mul(a: *mem.Arena, scalar: []const u8, point: P521Point, p: bignum.Int) -> P521Point {
+    var result = p521_infinity(a)
+    var base = point
+    var bit = scalar.len * 8usize
+    while bit > 0usize {
+        bit -= 1usize
+        result = p521_double(a, result, p)
+        if p521_scalar_bit(scalar, bit) { result = p521_point_add(a, result, base, p) }
+    }
+    ret result
+}
+
+fn p521_affine(a: *mem.Arena, point: P521Point, p: bignum.Int) -> (bignum.Int, bignum.Int, bool) {
+    if point.infinity { ret (p521_zero_int(a), p521_zero_int(a), false) }
+    let (two, _) = bignum.int_from_i64(a, 2i64)
+    let (p_minus_two, _) = bignum.int_sub(a, p, two)
+    let (z_inv, _) = bignum.int_mod_pow(a, point.z, p_minus_two, p)
+    let z_inv2 = p521_mul(a, z_inv, z_inv, p)
+    let x = p521_mul(a, point.x, z_inv2, p)
+    let y = p521_mul(a, point.y, p521_mul(a, z_inv2, z_inv, p), p)
+    ret (x, y, true)
+}
+
+fn p521_point_at(a: *mem.Arena, x: bignum.Int, y: bignum.Int, p: bignum.Int) -> P521Point {
+    let (one, _) = bignum.int_from_i64(a, 1i64)
+    ret P521Point { x: x, y: y, z: one, infinity: false }
+}
+
+// The uncompressed public point on the curve, refusing a point that is not on it.
+fn p521_public_point(a: *mem.Arena, public: P521PublicKey, p: bignum.Int) -> (P521Point, bool) {
+    let (x, x_error) = bignum.int_from_bytes_be(a, public.bytes[1usize..67usize])
+    let (y, y_error) = bignum.int_from_bytes_be(a, public.bytes[67usize..133usize])
+    if public.bytes[0] != 4u8 || x_error != ok || y_error != ok { ret (p521_infinity(a), false) }
+    if bignum.int_cmp(x, p) >= 0i32 || bignum.int_cmp(y, p) >= 0i32 { ret (p521_infinity(a), false) }
+    let (b_value, _) = bignum.int_parse(a, p521_b_hex(), 16u8)
+    let lhs = p521_square(a, y, p)
+    let x3 = p521_mul(a, p521_mul(a, x, x, p), x, p)
+    let three_x = p521_small(a, x, 3usize, p)
+    let rhs = p521_add(a, p521_sub(a, x3, three_x, p), b_value, p)
+    if bignum.int_cmp(lhs, rhs) != 0i32 { ret (p521_infinity(a), false) }
+    ret (p521_point_at(a, x, y, p), true)
+}
+
+fn p521_der_put(out: []u8, at: usize, value: bignum.Int) -> usize {
+    var bytes: [66]u8 = zero
+    let written = bignum.int_to_bytes_be(value, bytes[0..66])
+    if written != ok { ret 0usize }
+    var start = 0usize
+    while start < 65usize && bytes[start] == 0u8 { start += 1usize }
+    let length = 66usize - start
+    var pad = 0usize
+    if (bytes[start] & 128u8) != 0u8 { pad = 1usize }
+    out[at] = 2u8
+    out[at + 1usize] = u8(length + pad)
+    if pad == 1usize { out[at + 2usize] = 0u8 }
+    var i = 0usize
+    while i < length {
+        out[at + 2usize + pad + i] = bytes[start + i]
+        i += 1usize
+    }
+    ret 2usize + pad + length
+}
+
+fn p521_der_integer(a: *mem.Arena, encoded: []const u8, at: *usize) -> (bignum.Int, bool) {
+    let zero_value = p521_zero_int(a)
+    if *at + 2usize > encoded.len || encoded[*at] != 2u8 { ret (zero_value, false) }
+    let length = usize(encoded[*at + 1usize])
+    *at = *at + 2usize
+    if length == 0usize || *at + length > encoded.len { ret (zero_value, false) }
+    let (value, value_error) = bignum.int_from_bytes_be(a, encoded[*at..*at + length])
+    *at = *at + length
+    if value_error != ok { ret (zero_value, false) }
+    ret (value, true)
+}
+
+fn p521_public_from_secret(a: *mem.Arena, secret: P521SecretKey) -> (P521PublicKey, err) {
+    var public: P521PublicKey = zero
+    let p = p521_p(a)
+    let order = p521_n(a)
+    let (d, d_error) = bignum.int_from_bytes_be(a, secret.bytes[0..66])
+    if d_error != ok || bignum.int_cmp(d, order) >= 0i32 || bignum.int_cmp(d, p521_zero_int(a)) == 0i32 { ret (public, InvalidKey) }
+    let point = p521_scalar_mul(a, secret.bytes[0..66], p521_one_point(a, p), p)
+    let (x, y, on_curve) = p521_affine(a, point, p)
+    if !on_curve { ret (public, InvalidKey) }
+    public.bytes[0] = 4u8
+    if bignum.int_to_bytes_be(x, public.bytes[1usize..67usize]) != ok { ret (public, InvalidKey) }
+    if bignum.int_to_bytes_be(y, public.bytes[67usize..133usize]) != ok { ret (public, InvalidKey) }
+    ret (public, ok)
+}
+
+fn p521_sign(a: *mem.Arena, secret: P521SecretKey, message: []const u8, out: []u8) -> (usize, err) {
+    if out.len < 140usize { ret (0usize, TooSmall) }
+    let p = p521_p(a)
+    let order = p521_n(a)
+    let (d, d_error) = bignum.int_from_bytes_be(a, secret.bytes[0..66])
+    if d_error != ok || bignum.int_cmp(d, order) >= 0i32 || bignum.int_cmp(d, p521_zero_int(a)) == 0i32 { ret (0usize, InvalidKey) }
+    let digest = hash.sha512(message)
+    let (z, z_error) = bignum.int_from_bytes_be(a, digest[0..])
+    if z_error != ok { ret (0usize, Invalid) }
+    // RFC 6979 3.2 with HMAC-SHA-512: V and K start at 0x01 and 0x00.
+    var v: [64]u8 = zero
+    var k_key: [64]u8 = zero
+    var i = 0usize
+    while i < 64usize {
+        v[i] = 1u8
+        i += 1usize
+    }
+    var x_octets: [66]u8 = zero
+    var z_octets: [66]u8 = zero
+    if bignum.int_to_bytes_be(d, x_octets[0..66]) != ok { ret (0usize, Invalid) }
+    if bignum.int_to_bytes_be(z, z_octets[0..66]) != ok { ret (0usize, Invalid) }
+    var seed: [197]u8 = zero
+    i = 0usize
+    while i < 64usize {
+        seed[i] = v[i]
+        i += 1usize
+    }
+    seed[64] = 0u8
+    mem.copy[u8](seed[65usize..131usize], x_octets[0..66])
+    mem.copy[u8](seed[131usize..197usize], z_octets[0..66])
+    k_key = mac.hmac_sha512(k_key[0..], seed[0..197])
+    v = mac.hmac_sha512(k_key[0..], v[0..])
+    i = 0usize
+    while i < 64usize {
+        seed[i] = v[i]
+        i += 1usize
+    }
+    seed[64] = 1u8
+    k_key = mac.hmac_sha512(k_key[0..], seed[0..197])
+    v = mac.hmac_sha512(k_key[0..], v[0..])
+    var attempts = 0usize
+    while attempts < 64usize {
+        attempts += 1usize
+        v = mac.hmac_sha512(k_key[0..], v[0..])
+        let (nonce, nonce_error) = bignum.int_from_bytes_be(a, v[0..])
+        if nonce_error == ok && bignum.int_cmp(nonce, p521_zero_int(a)) != 0i32 && bignum.int_cmp(nonce, order) < 0i32 {
+            let point = p521_scalar_mul(a, v[0..], p521_one_point(a, p), p)
+            let (x, _, on_curve) = p521_affine(a, point, p)
+            if on_curve {
+                let (_, r, r_error) = bignum.int_divmod(a, x, order)
+                if r_error == ok && bignum.int_cmp(r, p521_zero_int(a)) != 0i32 {
+                    let (two, _) = bignum.int_from_i64(a, 2i64)
+                    let (order_minus_two, _) = bignum.int_sub(a, order, two)
+                    let (k_inverse, _) = bignum.int_mod_pow(a, nonce, order_minus_two, order)
+                    let rd = p521_mul(a, r, d, order)
+                    let sum = p521_add(a, z, rd, order)
+                    let (_, s, s_error) = bignum.int_divmod(a, p521_mul(a, k_inverse, sum, order), order)
+                    if s_error == ok && bignum.int_cmp(s, p521_zero_int(a)) != 0i32 {
+                        let r_len = p521_der_put(out, 3usize, r)
+                        let s_len = p521_der_put(out, 3usize + r_len, s)
+                        let total = r_len + s_len
+                        if total < 128usize {
+                            var j = 0usize
+                            while j < total {
+                                out[2usize + j] = out[3usize + j]
+                                j += 1usize
+                            }
+                            out[0] = 48u8
+                            out[1] = u8(total)
+                            ret (2usize + total, ok)
+                        }
+                        out[0] = 48u8
+                        out[1] = 129u8
+                        out[2] = u8(total)
+                        ret (3usize + total, ok)
+                    }
+                }
+            }
+        }
+        var step: [65]u8 = zero
+        i = 0usize
+        while i < 64usize {
+            step[i] = v[i]
+            i += 1usize
+        }
+        k_key = mac.hmac_sha512(k_key[0..], step[0..65])
+        v = mac.hmac_sha512(k_key[0..], v[0..])
+    }
+    ret (0usize, InvalidKey)
+}
+
+fn p521_verify_digest(a: *mem.Arena, public: P521PublicKey, digest: []const u8, signature_der: []const u8) -> bool {
+    let p = p521_p(a)
+    let order = p521_n(a)
+    let (point, on_curve) = p521_public_point(a, public, p)
+    if !on_curve { ret false }
+    // The outer SEQUENCE, short or one-byte long form (a P-521 signature is over 127 bytes).
+    if signature_der.len < 2usize || signature_der[0] != 48u8 { ret false }
+    var at = 1usize
+    var value_len = usize(signature_der[1])
+    if value_len >= 128usize {
+        let count = value_len - 128usize
+        if count != 1usize || signature_der.len < 3usize { ret false }
+        value_len = usize(signature_der[2])
+        at = 3usize
+    } else {
+        at = 2usize
+    }
+    if at + value_len != signature_der.len { ret false }
+    let (r, r_ok) = p521_der_integer(a, signature_der, &at)
+    if !r_ok { ret false }
+    let (s, s_ok) = p521_der_integer(a, signature_der, &at)
+    if !s_ok || at != signature_der.len { ret false }
+    if bignum.int_cmp(r, order) >= 0i32 || bignum.int_cmp(s, order) >= 0i32 { ret false }
+    if bignum.int_cmp(r, p521_zero_int(a)) == 0i32 || bignum.int_cmp(s, p521_zero_int(a)) == 0i32 { ret false }
+    let (z, z_error) = bignum.int_from_bytes_be(a, digest[0..])
+    if z_error != ok { ret false }
+    let (two, _) = bignum.int_from_i64(a, 2i64)
+    let (order_minus_two, _) = bignum.int_sub(a, order, two)
+    let (w, _) = bignum.int_mod_pow(a, s, order_minus_two, order)
+    let u1 = p521_mul(a, z, w, order)
+    let u2 = p521_mul(a, r, w, order)
+    var u1_bytes: [66]u8 = zero
+    var u2_bytes: [66]u8 = zero
+    if bignum.int_to_bytes_be(u1, u1_bytes[0..66]) != ok || bignum.int_to_bytes_be(u2, u2_bytes[0..66]) != ok { ret false }
+    let first = p521_scalar_mul(a, u1_bytes[0..], p521_one_point(a, p), p)
+    let second = p521_scalar_mul(a, u2_bytes[0..], point, p)
+    let combined = p521_point_add(a, first, second, p)
+    let (x, _, valid) = p521_affine(a, combined, p)
+    if !valid { ret false }
+    let (_, v, v_error) = bignum.int_divmod(a, x, order)
+    ret v_error == ok && bignum.int_cmp(v, r) == 0i32
+}
+
+fn p521_verify(a: *mem.Arena, public: P521PublicKey, message: []const u8, signature_der: []const u8) -> bool {
+    let digest = hash.sha512(message)
+    ret p521_verify_digest(a, public, digest[0..], signature_der)
+}
+
 // --- RSASSA-PSS and PKCS#1 v1.5 verification with SHA-256 over `e.algo.bignum`.
 // Keys are big-endian byte strings; the modulus may be up to 4096 bits. PSS uses
 // MGF1-SHA256 and a 32-byte salt, the shape `cryptography`'s default checks.
@@ -1659,11 +2130,31 @@ fn pss_hash(message: []const u8, salt: []const u8) -> [32]u8 {
     ret out
 }
 
-// PSS signing is still the remaining RSA piece (L551 gap 6): the private exponentiation
-// exists now (`rsa_private_op`), so the PSS encoder and a constant-time schedule are what is
-// missing. Public PSS and PKCS#1 v1.5 verification remain available.
+// RSASSA-PSS signing (RFC 8017 8.1) with SHA-256 and the caller's salt: EMSA-PSS-ENCODE then
+// the private exponentiation. The salt is the caller's so a signature is reproducible from it.
+// Variable-time, like the encryption paths; a constant-time schedule is L220's item.
 fn rsa_pss_sign(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err) {
-    ret (0usize, Unsupported)
+    let (modulus, modulus_error) = bignum.int_from_bytes_be(a, n)
+    if modulus_error != ok { ret (0usize, Invalid) }
+    let mod_bits = bignum.int_bits(modulus)
+    if mod_bits < 2usize { ret (0usize, Invalid) }
+    let em_bits = mod_bits - 1usize
+    let em_len = (em_bits + 7usize) / 8usize
+    let h_len = 32usize
+    if em_len > rsa_max_bytes() || salt.len != h_len || em_len < 2usize * h_len + 2usize { ret (0usize, Invalid) }
+    if out.len < em_len { ret (0usize, TooSmall) }
+    let (digest, _) = pss_hash_of(message, salt, 256u16)
+    let db_len = em_len - h_len - 1usize
+    var em: [512]u8 = zero
+    em[db_len - salt.len - 1usize] = 1u8
+    mem.copy[u8](em[db_len - salt.len..db_len], salt)
+    mem.copy[u8](em[db_len..db_len + h_len], digest[0..h_len])
+    em[em_len - 1usize] = 188u8
+    mgf1_xor_hash(em[db_len..db_len + h_len], em[0..db_len], 256u16)
+    let top_mask = 255u8 >> u8(8usize * em_len - em_bits)
+    em[0] = em[0] & top_mask
+    if !rsa_private_op(a, n, d, em[0..em_len], out[0..em_len]) { ret (0usize, Invalid) }
+    ret (em_len, ok)
 }
 
 fn rsa_pss(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err) {
@@ -1794,6 +2285,47 @@ fn mgf1_xor_long(seed: []const u8, mask: []u8, hash_id: u16) {
         }
         counter += 1u32
     }
+}
+
+// RSASSA-PKCS1-v1_5 signing (RFC 8017 8.2) for the SHA-2 hash `hash_id` names: the DigestInfo
+// block is built as in the verifier above, then signed with the private exponent. SHA-256 is
+// the default. Variable-time, like the encryption paths; L220 owns constant time.
+fn rsa_pkcs1v15_sign_hash(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, hash_id: u16, out: []u8) -> (usize, err) {
+    let (digest, digest_len) = digest_of(message, hash_id)
+    if digest_len == 0usize { ret (0usize, Invalid) }
+    let (modulus, modulus_error) = bignum.int_from_bytes_be(a, n)
+    if modulus_error != ok { ret (0usize, Invalid) }
+    let k = (bignum.int_bits(modulus) + 7usize) / 8usize
+    let info_len = 19usize + digest_len
+    if k < info_len + 11usize || k > rsa_max_bytes() || out.len < k { ret (0usize, Invalid) }
+    var em: [512]u8 = zero
+    em[1] = 1u8
+    var i = 2usize
+    while i < k - info_len - 1usize {
+        em[i] = 255u8
+        i += 1usize
+    }
+    var prefix: [19]u8 = [19]u8{ 48, 49, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 1, 5, 0, 4, 32 }
+    prefix[1] = u8(17usize + digest_len)
+    prefix[14] = u8(1usize + (digest_len - 32usize) / 16usize)
+    prefix[18] = u8(digest_len)
+    i = 0usize
+    while i < 19usize {
+        em[k - info_len + i] = prefix[i]
+        i += 1usize
+    }
+    i = 0usize
+    while i < digest_len {
+        em[k - digest_len + i] = digest[i]
+        i += 1usize
+    }
+    if !rsa_private_op(a, n, d, em[0..k], out[0..k]) { ret (0usize, Invalid) }
+    ret (k, ok)
+}
+
+fn rsa_pkcs1v15_sign(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, out: []u8) -> (usize, err) {
+    let (written, sign_error) = rsa_pkcs1v15_sign_hash(a, n, d, message, 256u16, out[0..])
+    ret (written, sign_error)
 }
 
 // --- RSAES-OAEP and RSAES-PKCS1-v1_5 (RFC 8017 7.1 and 7.2), and seeded RSA key generation.

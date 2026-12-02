@@ -4767,3 +4767,4 @@ D7866	1742	OAEP takes its hash and MGF1 hash (SHA-1 to SHA-512), gated on seven 
 D7867	1791	ML-DSA-65 and ML-DSA-87 are the same code at k = 6/8, l = 5/7
 D7868	2218	SLH-DSA implements all twelve FIPS 205 sets, with the vectors trimmed only for suite time
 D7869	1388	SHA-224, SHA-512/224 and SHA-512/256 join the hash module, closing the OAEP ceiling
+D7870	2873	the last signing gaps: Ed25519ctx/ph, ECDSA P-521, RSA v1.5 and PSS signing
