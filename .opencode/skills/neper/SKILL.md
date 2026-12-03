@@ -16,16 +16,16 @@ as names, a local reusing a module-scope name, a tuple call returned directly, t
    queue and the decision log, then `grep -n "^## D<n> " docs/decisions.md` for one entry.
    Never read `docs/decisions.md` or a large source file whole.
 2. Resolve symbols with the compiler, not by reading files:
-   `neper index --json`, `neper context-file --symbol module.name --budget 2000`,
-   `neper uses-file --symbol module.name`. A function's answer is 1-5 K tokens; its file
-   is 100 times that.
+   `scripts/neper context-file FILE --symbol module.name --budget 2000`,
+   `scripts/neper uses-file FILE --symbol module.name` (`scripts/neper.ps1` on Windows).
+   A function's answer is 1-5 K tokens; its file is 100 times that.
 3. Change with `build/windows/patch.exe` (a spec of `@@@ / <<< / === / >>>` sites with
    file preconditions) or the Edit tool. Use `plan-rename-file`, `plan-add-parameter-file`,
    `plan-change-signature-file` or `plan-replace-expression-file` and `apply-plan` for a
    rename, a parameter or a signature. Do not write a Python script that carries
    `old`/`new` strings; a script is for content it computes.
 4. Verify one fixture, not the suite: `scripts/check-fixture.sh <fixture>` (host
-   compiler and target), then `neper check-file` / `fmt --check` on what you touched.
+   compiler and target), then `scripts/neper check-file FILE` / `fmt --check` on what you touched.
    The full suites run once per batch, at merge.
 5. Repair from the diagnostic's identity: its code (`E-XXXX-nnnn`), span and
    expected/actual. A code repeating across consecutive failures means the message was

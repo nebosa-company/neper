@@ -212,6 +212,8 @@ lexical token. Prefer `usize` where the width is free; a fixed-width name costs 
 
 ## Tool-assisted navigation
 
+One entry point fills the arguments these commands need: `scripts/neper context-file FILE --symbol m.f` (on Windows, `scripts/neper.ps1`; for example `scripts/neper context-file lib/e/crypto/hash.e --symbol e.crypto.hash.sha256`). It resolves the host's current compiler, rebuilds it when a file under `src/` is newer, and supplies `ROOT`, `ARCH`, `OS` and `--json`; any other compiler command is passed through unchanged.
+
 Command standing is rendered from the compiler and both self-host suites. `verified`
 means the command is implemented and exercised there; `present` means implemented
 without that evidence; `planned` means this card names it before the compiler does:

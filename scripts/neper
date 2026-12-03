@@ -1,0 +1,60 @@
+#!/bin/sh
+# One entry point for the current compiler (T108): resolves the host's self-hosted compiler,
+# rebuilds it when a file under src/ is newer (the same rule scripts/check-fixture.sh uses),
+# and fills the ROOT, ARCH, OS and --json arguments the query commands want, so the line the
+# card shows works as written:
+#
+#   scripts/neper context-file lib/e/crypto/hash.e --symbol e.crypto.hash.sha256
+#   scripts/neper uses-file lib/e/crypto/hash.e --symbol e.crypto.hash.sha256
+#   scripts/neper check-file lib/e/crypto/hash.e
+#
+# Any other compiler command is passed through unchanged (e.g. `scripts/neper fmt --check FILE`).
+# NEPER_COMPILER names a compiler already built and skips the rebuild, as in check-fixture.sh.
+set -eu
+
+repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+arch=x64
+case "$(uname -s)" in
+  Linux)
+    os=linux
+    bootstrap="$repo/build/linux/neper"
+    compiler="$repo/build/linux/neper-try"
+    ;;
+  Darwin)
+    os=macos
+    bootstrap=/nonexistent
+    compiler=${NEPER_COMPILER:?set NEPER_COMPILER to a compiler built on this Mac}
+    [ "$(uname -m)" = arm64 ] && arch=aarch64
+    ;;
+  *)
+    os=windows
+    bootstrap="$repo/build/windows/neper.exe"
+    compiler="$repo/build/windows/neper-try.exe"
+    ;;
+esac
+
+if [ -n "${NEPER_COMPILER:-}" ]; then
+    compiler=$NEPER_COMPILER
+else
+    newest_source=$(find "$repo/src" -name '*.e' -newer "$compiler" 2>/dev/null | head -n 1 || true)
+    if [ ! -x "$compiler" ] || [ -n "$newest_source" ]; then
+        printf '%s\n' "building the self-hosted compiler ($os)..." >&2
+        [ -x "$bootstrap" ] || "$repo/scripts/build-bootstrap.sh"
+        "$bootstrap" build "$repo/src/main.e" --arena 1g --output "$compiler" > "$repo/build/neper-build.log" 2>&1 \
+            || { printf '%s\n' "the compiler did not build; see build/neper-build.log" >&2; exit 1; }
+    fi
+fi
+
+command=${1:?usage: scripts/neper <command> [arguments]}
+shift
+case "$command" in
+    context-file|uses-file|explain-file|check-file|test-impact-file|query-batch|\
+    plan-rename-file|plan-add-parameter-file|plan-change-signature-file|plan-replace-expression-file)
+        path=${1:?$command needs a file argument}
+        shift
+        exec "$compiler" "$command" "$path" "$repo" "$arch" "$os" --json "$@"
+        ;;
+    *)
+        exec "$compiler" "$command" "$@"
+        ;;
+esac

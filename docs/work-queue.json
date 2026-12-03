@@ -4,17 +4,6 @@
   "policy": "The first item is the only capability eligible for the next serial feature session. NeperOS stage 1 is complete (C103 closed in D2142); NeperOS stage 2 (C104, the AVF/crosvm guest, D2143) is queued first by the user's NeperOS priority (D2119/D2125) but is BLOCKED on a test environment -- crosvm or a Pixel, neither on this machine -- so it cannot advance here; until that is provisioned the next workable items are the NeperOS phone-shell milestone (C105-C114, D2148), which runs on QEMU, then the chart and visualization work (L069 on), to be finished before non-chart work, preserving relative order. The agent-tooling rows T108, T054, T078, T079, T109, T110, T080, T081, T089, T085, T114, T111, T115, T112 and T062 stand first (D7719, D7721), because every later row is built by agents that pay for the gaps they close. Every item declares its model and thinking level. Keep a partial item in place; move it to work-done.jsonl only when its score reaches 1.",
   "items": [
     {
-      "id": "T108",
-      "category": "tooling",
-      "group": "Tooling",
-      "order": 864,
-      "title": "One entry point for the current compiler: scripts/neper resolves the binary and fills root, arch and OS",
-      "score": 0,
-      "model": "sonnet",
-      "thinking": "medium",
-      "evidence": "Opened 2026-11-19 from the tooling and LLM-integration review (D7719). Acceptance: scripts/neper (shell and PowerShell) picks the host's current compiler, rebuilding it when a file under src/ is newer, with the logic scripts/check-fixture.sh already has; it supplies TOOLCHAIN_ROOT, ARCH, OS and --json so that `scripts/neper context-file FILE --symbol m.f` runs as written; the card and the skill show that exact line; scripts/check_agent_routes.py runs one query through it. Size S. Checked open: no wrapper under scripts/ and no neper on PATH; about 75 neper-*.exe files under build/windows; neper-self.exe dated 2026-11-06 with 14 files under src/ newer on 2026-11-19; the card names the query commands without their four positional arguments. T078 gives the compiler its own short forms; this is the bridge until then and the binary resolver after."
-    },
-    {
       "id": "T054",
       "category": "tooling",
       "group": "Tooling",

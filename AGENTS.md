@@ -30,14 +30,18 @@
 - OpenCode reads this file and the skill at `.opencode/skills/neper/SKILL.md`; both
   route to the same path: card first (`docs/llm-neper-card.md`), `context-file` before
   file reads, `patch.exe` or `plan-*` before scripts, `scripts/check-fixture.sh` to
-  verify one fixture. `python scripts/check_agent_routes.py` fails when a route breaks.
+  verify one fixture. `scripts/neper` (`scripts/neper.ps1` on Windows) is the entry
+  point: it fills the compiler's ROOT, ARCH, OS and `--json`, so
+  `scripts/neper context-file FILE --symbol m.f` runs as written.
+  `python scripts/check_agent_routes.py` fails when a route breaks.
 - Name the queue item (`L0xx`/`C0xx`/`T0xx`) plus its acceptance list in
   every build prompt. Bare delegates ("continue", "do it", "implement
   those", "/goal continue") correlate with repeat 59–72% and turns/ed
   6–7 — restate the item ID instead.
 - Read `docs/llm-neper-card.md` (traps section: `target`, `Vec`/`i8`,
   D66 no-shadow, string escapes, bootstrap-only rules) and resolve
-  symbols via context-file/`neper index` before opening files.
+  symbols via `scripts/neper context-file FILE --symbol m.f` or
+  `scripts/neper uses-file FILE --symbol m.f` before opening files.
   Full-turn context at 400–500 Ktk vs 1–5 K via context-file is the
   largest cost lever (T026).
 - Repair prompts carry the diagnostic identity: code (`E-XXXX-nnnn`),
