@@ -4769,3 +4769,4 @@ D7868	2218	SLH-DSA implements all twelve FIPS 205 sets, with the vectors trimmed
 D7869	1388	SHA-224, SHA-512/224 and SHA-512/256 join the hash module, closing the OAEP ceiling
 D7870	2873	the last signing gaps: Ed25519ctx/ph, ECDSA P-521, RSA v1.5 and PSS signing
 D7871	2039	`scripts/neper` is the one entry point for the current compiler
+D7872	2096	a cross-volume move on Windows is `Unsupported`, not `Denied`

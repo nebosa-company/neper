@@ -611,6 +611,9 @@ extern fn raw_remove_directory(name: *const u16) -> i32
 @import("kernel32.dll", "MoveFileExW")
 extern fn raw_move_file(source: *const u16, destination: *const u16, flags: u32) -> i32
 
+@import("kernel32.dll", "GetVolumePathNameW")
+extern fn raw_volume_path(name: *const u16, buffer: *u16, capacity: u32) -> i32
+
 @import("kernel32.dll", "GetFileAttributesW")
 extern fn raw_get_attributes(name: *const u16) -> u32
 
@@ -3347,6 +3350,28 @@ fn remove_dir(a: *mem.Arena, path: str) -> err {
     ret call_error
 }
 
+// The Win32 code `error_of_code` maps to `Denied` that a rename across volumes reports.
+const ERROR_ACCESS_DENIED: u32 = 5u32
+
+// Two names are on different volumes when `GetVolumePathNameW` names a different mount point
+// for each. Windows refuses a cross-volume `MoveFileExW` with ERROR_ACCESS_DENIED -- not
+// ERROR_NOT_SAME_DEVICE, which is what the documentation and the Linux answer suggest -- so
+// the code alone cannot tell "will not cross" from "may not rename". A call that cannot name
+// a volume is not evidence of a crossing, and leaves the classification alone.
+fn different_volume(from_name: []const u16, to_name: []const u16) -> bool {
+    var from_root: [261]u16 = zero
+    var to_root: [261]u16 = zero
+    if raw_volume_path(&from_name[0usize], &from_root[0usize], 261u32) == 0i32 { ret false }
+    if raw_volume_path(&to_name[0usize], &to_root[0usize], 261u32) == 0i32 { ret false }
+    var at = 0usize
+    while at < 261usize {
+        if from_root[at] != to_root[at] { ret true }
+        if from_root[at] == 0u16 { ret false }
+        at += 1usize
+    }
+    ret false
+}
+
 // `MOVEFILE_REPLACE_EXISTING` is not passed: `rename` is the primitive `e.fs.move`
 // uses, and Linux's `renameat` without a flag also refuses nothing -- it replaces a
 // file and refuses a non-empty directory. Windows refuses an existing destination
@@ -3370,7 +3395,14 @@ fn replace(a: *mem.Arena, src: str, dst: str, overwrite: bool, durable: bool) ->
     if overwrite { flags = flags | MOVEFILE_REPLACE_EXISTING }
     if durable { flags = flags | MOVEFILE_WRITE_THROUGH }
     var call_error = ok
-    if raw_move_file(&from_name[0usize], &to_name[0usize], flags) == 0i32 { call_error = from_last_error() }
+    if raw_move_file(&from_name[0usize], &to_name[0usize], flags) == 0i32 {
+        let code = raw_last_error()
+        call_error = error_of_code(code)
+        if code == ERROR_ACCESS_DENIED {
+            if different_volume(from_name[0..], to_name[0..]) { call_error = Unsupported }
+        }
+        record_error_detail(i32(code))
+    }
     mem.reset(a, checkpoint)
     ret call_error
 }
@@ -3389,7 +3421,14 @@ fn rename(a: *mem.Arena, src: str, dst: str) -> err {
     }
     let result = raw_move_file(&from_name[0usize], &to_name[0usize], 0u32)
     var call_error = ok
-    if result == 0i32 { call_error = from_last_error() }
+    if result == 0i32 {
+        let code = raw_last_error()
+        call_error = error_of_code(code)
+        if code == ERROR_ACCESS_DENIED {
+            if different_volume(from_name[0..], to_name[0..]) { call_error = Unsupported }
+        }
+        record_error_detail(i32(code))
+    }
     mem.reset(a, checkpoint)
     ret call_error
 }
