@@ -186,7 +186,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
 
 Bootstrap-only rules, until the C bootstrap is retired (C088): code under `src/` must
 also build with the C bootstrap, which refuses `-=` and `x > CONST {` shapes, truncates
-a function past 256 locals silently and has fixed pools (declarations, tokens). A clean
+a function past 400 locals silently and has fixed pools (declarations, tokens). A clean
 bootstrap build is therefore not proof, and a pool that is full blames the change that
 filled it; run the self-host build, not only `check-file`.
 

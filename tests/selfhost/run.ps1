@@ -8980,6 +8980,24 @@ $capabilitiesActual = Join-Path $testBuild 'conformance-tools-capabilities.jsonl
 cmd /c "`"$compiler`" info --json --capabilities > `"$capabilitiesActual`""
 if ($LASTEXITCODE -ne 0) { throw "info --json --capabilities exited $LASTEXITCODE" }
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $capabilitiesActual).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $conformanceRoot 'tools\capabilities.expected.jsonl')).Hash) { throw "info --json --capabilities differs from the conformance corpus" }
+# `context-file` takes its flags by name (T078): `--symbol` before or after `--json` is one
+# stream, `context` is the same command, and an unknown flag is exit 2 naming it.
+$contextLong = Join-Path $testBuild 'conformance-tools-context-long.jsonl'
+$contextSwapped = Join-Path $testBuild 'conformance-tools-context-swapped.jsonl'
+$contextShort = Join-Path $testBuild 'conformance-tools-context-short.jsonl'
+$contextSource = Join-Path $repo 'lib\e\crypto\hash.e'
+cmd /c "`"$compiler`" context-file `"$contextSource`" `"$repo`" x64 windows --json --symbol e.crypto.hash.sha256 > `"$contextLong`""
+if ($LASTEXITCODE -ne 0) { throw "context-file exited $LASTEXITCODE" }
+cmd /c "`"$compiler`" context-file `"$contextSource`" `"$repo`" x64 windows --symbol e.crypto.hash.sha256 --json > `"$contextSwapped`""
+if ($LASTEXITCODE -ne 0) { throw "context-file with --symbol before --json exited $LASTEXITCODE" }
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $contextLong).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $contextSwapped).Hash) { throw "context-file's --symbol before --json differs from after it" }
+cmd /c "`"$compiler`" context `"$contextSource`" `"$repo`" x64 windows --symbol e.crypto.hash.sha256 --json > `"$contextShort`""
+if ($LASTEXITCODE -ne 0) { throw "context exited $LASTEXITCODE" }
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $contextLong).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $contextShort).Hash) { throw "context differs from context-file" }
+$contextUnknownError = Join-Path $testBuild 'conformance-tools-context-unknown.txt'
+cmd /c "`"$compiler`" context-file `"$contextSource`" `"$repo`" x64 windows --json --not-a-flag 2> `"$contextUnknownError`" > NUL"
+if ($LASTEXITCODE -ne 2) { throw "an unknown context-file flag exited $LASTEXITCODE, not 2" }
+if (-not (Select-String -LiteralPath $contextUnknownError -SimpleMatch '--not-a-flag')) { throw 'an unknown context-file flag is not named in the diagnostic' }
 # `check-project --json` (D262): every module under a project's src in byte order, each
 # checked in its own process under its path relative to src, one stream; two of the
 # fixture's three modules carry an error.

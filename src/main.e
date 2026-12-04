@@ -1200,6 +1200,8 @@ fn own_directory(path: str) -> str {
 // The toolchain root is the binary's own directory, the target the host unless
 // `--target` says, and `build`'s output the operand's stem beside it, `.exe` on Windows.
 error NotShortForm
+// A query command's named flags were malformed (T078); the usage text answers it.
+error QueryUsage
 
 // `main` sits at the bootstrap's local cap, so the rewrite and the second dispatch
 // live here: `NotShortForm` means the arguments were already positional.
@@ -13489,6 +13491,70 @@ fn query_command_name(kind: usize) -> str {
     ret "explain"
 }
 
+fn is_context_spelling(spelling: str) -> bool {
+    if same(spelling, "context") { ret true }
+    ret same(spelling, "context-file")
+}
+
+// The named form of the `context-file` flags (T078): `PATH ROOT ARCH OS` first, then
+// `--json`, `--symbol NAME` or `--module NAME`, and the page flags `--budget N`,
+// `--bytes N`, `--cursor N`, `--unchecked`, in any order. The result is the order
+// `query_file` reads. A flag in none of those spellings is E-CLI-9999 exit 2, naming it.
+fn context_arguments(a: *mem.Arena, args: []str) -> ([]str, err) {
+    var empty: []str = zero
+    if args.len < 7usize { ret (empty, QueryUsage) }
+    var subject_flag = ""
+    var subject = ""
+    var at = 6usize
+    let (extras, extra_error) = mem.alloc[str](a, args.len)
+    if extra_error != ok { ret (empty, extra_error) }
+    var extra_count = 0usize
+    while at < args.len {
+        if same(args[at], "--json") {
+            at += 1usize
+        } else if same(args[at], "--symbol") || same(args[at], "--module") {
+            if at + 1usize >= args.len || subject_flag.len != 0usize { ret (empty, QueryUsage) }
+            if args[at + 1usize].len == 0usize { ret (empty, QueryUsage) }
+            subject_flag = args[at]
+            subject = args[at + 1usize]
+            at += 2usize
+        } else if same(args[at], "--budget") || same(args[at], "--bytes") || same(args[at], "--cursor") {
+            if at + 1usize >= args.len || !decimal_ok(args[at + 1usize]) { ret (empty, QueryUsage) }
+            extras[extra_count] = args[at]
+            extras[extra_count + 1usize] = args[at + 1usize]
+            extra_count += 2usize
+            at += 2usize
+        } else if same(args[at], "--unchecked") {
+            extras[extra_count] = args[at]
+            extra_count += 1usize
+            at += 1usize
+        } else {
+            let shown_start: err = stderr_text("error[E-CLI-9999]: unknown flag `")
+            let shown_flag: err = stderr_text(args[at])
+            let shown_end: err = stderr_text("`\n")
+            os.exit(2i32)
+            ret (empty, ok)
+        }
+    }
+    if subject_flag.len == 0usize { ret (empty, QueryUsage) }
+    let (normalized, normalized_error) = mem.alloc[str](a, 9usize + extra_count)
+    if normalized_error != ok { ret (empty, normalized_error) }
+    var copy = 0usize
+    while copy < 6usize {
+        normalized[copy] = args[copy]
+        copy += 1usize
+    }
+    normalized[6usize] = "--json"
+    normalized[7usize] = subject_flag
+    normalized[8usize] = subject
+    copy = 0usize
+    while copy < extra_count {
+        normalized[9usize + copy] = extras[copy]
+        copy += 1usize
+    }
+    ret (normalized[0usize..9usize + extra_count], ok)
+}
+
 fn query_file(a: *mem.Arena, report: *Sink, args: []str, kind: usize) -> err {
     var loaded: graph.Graph = zero
     try init_cli_graph(a, &loaded)
@@ -14582,8 +14648,16 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
     // one pipeline -- load, resolve, check with the explain table open -- in
     // `query_file`, which keeps `main`'s own locals few.
     if args.len >= 7usize && same(args[1usize], "explain-file") && same(args[6usize], "--json") && overlays_only_after(args, 7usize) { ret query_file(a, &report, args, 1usize) }
-    if args.len >= 9usize && same(args[1usize], "context-file") && same(args[6usize], "--json") && same(args[7usize], "--symbol") { ret query_file(a, &report, args, 2usize) }
-    if args.len >= 9usize && same(args[1usize], "context-file") && same(args[6usize], "--json") && same(args[7usize], "--module") { ret query_file(a, &report, args, 5usize) }
+    // T078: the query commands take their flags by name. `context` is `context-file`, and
+    // after the four positional arguments the flags may come in any order.
+    if args.len >= 7usize && is_context_spelling(args[1usize]) {
+        let (context_args, context_error) = context_arguments(a, args)
+        if context_error == QueryUsage { ret tool_usage() }
+        if context_error != ok { ret context_error }
+        var context_kind = 2usize
+        if same(context_args[7usize], "--module") { context_kind = 5usize }
+        ret query_file(a, &report, context_args, context_kind)
+    }
     if args.len >= 9usize && same(args[1usize], "uses-file") && same(args[6usize], "--json") && same(args[7usize], "--symbol") && overlays_only_after(args, 9usize) { ret query_file(a, &report, args, 3usize) }
     // `plan-rename-file PATH ROOT ARCH OS --json --symbol module.name --to NEW` (D376, H29).
     if args.len >= 11usize && same(args[1usize], "plan-rename-file") && same(args[6usize], "--json") && same(args[7usize], "--symbol") && same(args[9usize], "--to") && identifier_ok(args[10usize]) && overlays_only_after(args, 11usize) { ret query_file(a, &report, args, 4usize) }

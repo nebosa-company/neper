@@ -8727,6 +8727,18 @@ cmp -s "$info_actual" "$conformance_root/tools/info.x64-linux.expected.jsonl" ||
 capabilities_actual="$test_build/conformance-tools-capabilities.jsonl"
 $test_build/neper-self info --json --capabilities > "$capabilities_actual"
 cmp -s "$capabilities_actual" "$conformance_root/tools/capabilities.expected.jsonl" || { printf '%s\n' "info --json --capabilities differs from the conformance corpus" >&2; exit 1; }
+# `context-file` takes its flags by name (T078): `--symbol` before or after `--json` is one
+# stream, `context` is the same command, and an unknown flag is exit 2 naming it.
+context_source="$repo/lib/e/crypto/hash.e"
+$test_build/neper-self context-file "$context_source" "$repo" x64 linux --json --symbol e.crypto.hash.sha256 > "$test_build/conformance-tools-context-long.jsonl"
+$test_build/neper-self context-file "$context_source" "$repo" x64 linux --symbol e.crypto.hash.sha256 --json > "$test_build/conformance-tools-context-swapped.jsonl"
+cmp -s "$test_build/conformance-tools-context-long.jsonl" "$test_build/conformance-tools-context-swapped.jsonl" || { printf '%s\n' "context-file's --symbol before --json differs from after it" >&2; exit 1; }
+$test_build/neper-self context "$context_source" "$repo" x64 linux --symbol e.crypto.hash.sha256 --json > "$test_build/conformance-tools-context-short.jsonl"
+cmp -s "$test_build/conformance-tools-context-long.jsonl" "$test_build/conformance-tools-context-short.jsonl" || { printf '%s\n' "context differs from context-file" >&2; exit 1; }
+context_unknown_status=0
+$test_build/neper-self context-file "$context_source" "$repo" x64 linux --json --not-a-flag 2> "$test_build/conformance-tools-context-unknown.txt" > /dev/null || context_unknown_status=$?
+[ "$context_unknown_status" -eq 2 ]
+grep -q -- '--not-a-flag' "$test_build/conformance-tools-context-unknown.txt"
 # `check-project --json` (D262): every module under a project's src in byte order, each
 # checked in its own process under its path relative to src, one stream; two of the
 # fixture's three modules carry an error.
