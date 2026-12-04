@@ -225,6 +225,56 @@ fn result(out: *Out, succeeded: bool, exit_code: usize, tokens: usize, diagnosti
     ret flush(out)
 }
 
+// The one command catalogue (T054): `name:group` entries in byte order. `info.commands`, the
+// `--capabilities` stream and the usage text are all rendered from this string, so a command
+// cannot be listed in one and missing from another; `scripts/check_agent_routes.py` holds the
+// dispatcher to it.
+fn command_catalogue() -> str {
+    ret "apply-plan:edit|build:build|build-manifest:build|build-manifest-file:build|check:check|check-em-edge:check|check-em-errors:check|check-file:check|check-project:check|codegen-file:inspect|compare-manifests:inspect|context-file:query|dis:inspect|dis-file:inspect|emit-em:build|emit-em-all:build|emit-executable:build|emit-object:build|emit-shared-library:build|eval:run|explain-file:query|fmt:format|fmt-file:format|fmt-project:format|graph-file:query|help:tool|index:query|index-file:query|index-project:query|info:tool|link-em:build|manifest-em:inspect|nir-file:inspect|object-file:inspect|parse:parse|parse-file:parse|plan-add-parameter-file:edit|plan-change-signature-file:edit|plan-rename-file:edit|plan-replace-expression-file:edit|project-file:query|query-batch:query|resolve-file:query|run:run|scan:inspect|scan-file:inspect|select-file:query|self-test:tool|test:test|test-file:test|test-impact-file:test|test-project:test|tokens:parse|uses-file:query|validate-em:check"
+}
+
+// The catalogue's names, as `info`'s `commands` array.
+fn emit_command_names(out: *Out) -> err {
+    let table = command_catalogue()
+    var at = 0usize
+    var first = true
+    while at < table.len {
+        let start = at
+        while at < table.len && table[at] != 58u8 { at += 1usize }
+        if !first { try text(out, ",") }
+        try quoted(out, table[start..at])
+        first = false
+        while at < table.len && table[at] != 124u8 { at += 1usize }
+        if at < table.len { at += 1usize }
+    }
+    ret ok
+}
+
+// The catalogue as the `--capabilities` stream's name/group objects.
+fn emit_command_groups(out: *Out) -> err {
+    let table = command_catalogue()
+    var at = 0usize
+    var first = true
+    while at < table.len {
+        let name_start = at
+        while at < table.len && table[at] != 58u8 { at += 1usize }
+        let name = table[name_start..at]
+        if at < table.len { at += 1usize }
+        let group_start = at
+        while at < table.len && table[at] != 124u8 { at += 1usize }
+        let group = table[group_start..at]
+        if !first { try text(out, ",") }
+        try text(out, "{\"name\":")
+        try quoted(out, name)
+        try text(out, ",\"group\":")
+        try quoted(out, group)
+        try text(out, "}")
+        first = false
+        if at < table.len { at += 1usize }
+    }
+    ret ok
+}
+
 // `info --json` (D229): the header, one `info` record of what this build answers
 // to -- every collection sorted by bytes, as section 1 requires -- and a result.
 fn info_json(a: *mem.Arena, host: str) -> err {
@@ -233,7 +283,9 @@ fn info_json(a: *mem.Arena, host: str) -> err {
     var out: Out = zero
     out.bytes = storage
     try header(&out, "info")
-    try text(&out, "{\"record\":\"info\",\"tool_version\":\"0.1.0\",\"language_profiles\":[{\"language_version\":\"0.1\",\"grammar_revision\":3,\"stream_version\":1,\"experimental\":false}],\"commands\":[\"build\",\"check\",\"dis\",\"fmt\",\"index\",\"info\",\"parse\",\"run\",\"test\",\"tokens\"],\"host_target\":")
+    try text(&out, "{\"record\":\"info\",\"tool_version\":\"0.1.0\",\"language_profiles\":[{\"language_version\":\"0.1\",\"grammar_revision\":3,\"stream_version\":1,\"experimental\":false}],\"commands\":[")
+    try emit_command_names(&out)
+    try text(&out, "],\"host_target\":")
     try quoted(&out, host)
     // The levels `--cpu` takes (D765): x64-v3's AVX2 selects the thirty-two-byte
     // packed forms; x64-v2 selects nothing the baseline does not yet.
@@ -255,9 +307,8 @@ fn capabilities_json(a: *mem.Arena) -> err {
     out.bytes = storage
     try header(&out, "info")
     try text(&out, "{\"record\":\"capabilities\",\"schema_revision\":1,\"tool_version\":\"0.1.0\",\"stream_versions\":[1],\"commands\":[")
-    try text(&out, "{\"name\":\"apply-plan\",\"group\":\"edit\"},{\"name\":\"build-manifest-file\",\"group\":\"build\"},{\"name\":\"check-em-edge\",\"group\":\"check\"},{\"name\":\"check-em-errors\",\"group\":\"check\"},{\"name\":\"check-file\",\"group\":\"check\"},{\"name\":\"check-project\",\"group\":\"check\"},{\"name\":\"codegen-file\",\"group\":\"inspect\"},{\"name\":\"compare-manifests\",\"group\":\"inspect\"},{\"name\":\"context-file\",\"group\":\"query\"},{\"name\":\"dis-file\",\"group\":\"inspect\"},{\"name\":\"emit-em\",\"group\":\"build\"},{\"name\":\"emit-em-all\",\"group\":\"build\"},{\"name\":\"emit-executable\",\"group\":\"build\"},{\"name\":\"emit-object\",\"group\":\"build\"},")
-    try text(&out, "{\"name\":\"eval\",\"group\":\"run\"},{\"name\":\"explain-file\",\"group\":\"query\"},{\"name\":\"fmt\",\"group\":\"format\"},{\"name\":\"fmt-file\",\"group\":\"format\"},{\"name\":\"fmt-project\",\"group\":\"format\"},{\"name\":\"graph-file\",\"group\":\"query\"},{\"name\":\"index-file\",\"group\":\"query\"},{\"name\":\"index-project\",\"group\":\"query\"},{\"name\":\"info\",\"group\":\"tool\"},{\"name\":\"link-em\",\"group\":\"build\"},{\"name\":\"manifest-em\",\"group\":\"inspect\"},{\"name\":\"nir-file\",\"group\":\"inspect\"},{\"name\":\"object-file\",\"group\":\"inspect\"},{\"name\":\"parse\",\"group\":\"parse\"},{\"name\":\"parse-file\",\"group\":\"parse\"},")
-    try text(&out, "{\"name\":\"plan-add-parameter-file\",\"group\":\"edit\"},{\"name\":\"plan-change-signature-file\",\"group\":\"edit\"},{\"name\":\"plan-rename-file\",\"group\":\"edit\"},{\"name\":\"plan-replace-expression-file\",\"group\":\"edit\"},{\"name\":\"project-file\",\"group\":\"query\"},{\"name\":\"query-batch\",\"group\":\"query\"},{\"name\":\"resolve-file\",\"group\":\"query\"},{\"name\":\"run\",\"group\":\"run\"},{\"name\":\"scan\",\"group\":\"inspect\"},{\"name\":\"scan-file\",\"group\":\"inspect\"},{\"name\":\"select-file\",\"group\":\"query\"},{\"name\":\"self-test\",\"group\":\"tool\"},{\"name\":\"test-file\",\"group\":\"test\"},{\"name\":\"test-impact-file\",\"group\":\"test\"},{\"name\":\"test-project\",\"group\":\"test\"},{\"name\":\"tokens\",\"group\":\"parse\"},{\"name\":\"uses-file\",\"group\":\"query\"},{\"name\":\"validate-em\",\"group\":\"check\"}],")
+    try emit_command_groups(&out)
+    try text(&out, "],")
     try text(&out, "\"flags\":[\"--arena\",\"--budget\",\"--compact\",\"--cpu\",\"--deadline\",\"--incremental\",\"--json\",\"--perturb\",\"--release\",\"--retries\",\"--stats\",\"--stats-full\",\"--time\",\"--unchecked\",\"--why\",\"-j\"],\"environment\":[\"NEPER_JOBS\"],\"snapshot\":{\"field\":\"snapshot\",\"named_by\":[\"context-file\",\"plan-add-parameter-file\",\"plan-change-signature-file\",\"plan-rename-file\",\"plan-replace-expression-file\"]}}")
     try flush(&out)
     try text(&out, "{\"record\":\"result\",\"ok\":true,\"exit_code\":0,\"data\":{}}")

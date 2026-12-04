@@ -4,17 +4,6 @@
   "policy": "The first item is the only capability eligible for the next serial feature session. NeperOS stage 1 is complete (C103 closed in D2142); NeperOS stage 2 (C104, the AVF/crosvm guest, D2143) is queued first by the user's NeperOS priority (D2119/D2125) but is BLOCKED on a test environment -- crosvm or a Pixel, neither on this machine -- so it cannot advance here; until that is provisioned the next workable items are the NeperOS phone-shell milestone (C105-C114, D2148), which runs on QEMU, then the chart and visualization work (L069 on), to be finished before non-chart work, preserving relative order. The agent-tooling rows T108, T054, T078, T079, T109, T110, T080, T081, T089, T085, T114, T111, T115, T112 and T062 stand first (D7719, D7721), because every later row is built by agents that pay for the gaps they close. Every item declares its model and thinking level. Keep a partial item in place; move it to work-done.jsonl only when its score reaches 1.",
   "items": [
     {
-      "id": "T054",
-      "category": "tooling",
-      "group": "Tooling",
-      "order": 305,
-      "title": "One shared usage text for --help, -h, help and E-CLI-9999; info.commands lists every dispatched command",
-      "score": 0,
-      "model": "sonnet",
-      "thinking": "medium",
-      "evidence": "Opened 2026-11-03 from docs/roadmap.md:435 by the single-list audit; not previously a queue row. Acceptance: `neper --help`, `-h` and `help` print the same text the two E-CLI-9999 sites use, naming all dispatched commands, and `info.commands` matches. A conformance check fails if the three disagree with the dispatcher. Size S. Checked open: grep '\"--help\"' in src/main.e: none; src/main.e:1115 usage names only tokens|parse|fmt-file|info; no work-done record. The 2026-11-12 compiler review adds to the acceptance: `scripts/check_agent_routes.py` gains a check that every dispatched command is in `info`; a tools golden pins the capabilities stream. Notes: docs/compiler-hardening-plan.md. Measured 2026-11-19 (D7720): the usage error E-CLI-9999 is in 125 failing tool results in the Claude logs, 152 in the Codex logs (fork replay included) and 31 in the DeepSeek harness logs."
-    },
-    {
       "id": "T078",
       "category": "tooling",
       "group": "Tooling",

@@ -876,6 +876,7 @@ fn decimal_flag(args: []str, name: str) -> (usize, bool) {
             let shown_mid: err = stderr_text(" needs a decimal number, got `")
             let shown_value: err = stderr_text(args[at + 1usize])
             let shown_end: err = stderr_text("`\n")
+            let shown_usage: err = usage_to_stderr()
             os.exit(2i32)
         }
         if takes_value(args[at]) { at += 1usize }
@@ -1129,8 +1130,48 @@ fn basename(path: str) -> str {
     ret path[start..path.len]
 }
 
+// T054: one usage text, rendered from the same command catalogue `info.commands` and
+// `--capabilities` use, so help and the usage errors cannot disagree with them.
+fn usage_body(buffer: []u8) -> usize {
+    var at = tool.nptest_copy(buffer, 0usize, "usage: neper <command> [arguments]; commands: ")
+    let table = tool.command_catalogue()
+    var index = 0usize
+    var first = true
+    while index < table.len {
+        let start = index
+        while index < table.len && table[index] != 58u8 { index += 1usize }
+        if !first { at = tool.nptest_copy(buffer, at, ", ") }
+        at = tool.nptest_copy(buffer, at, table[start..index])
+        first = false
+        while index < table.len && table[index] != 124u8 { index += 1usize }
+        if index < table.len { index += 1usize }
+    }
+    ret at
+}
+
+fn usage_to_stderr() -> err {
+    var storage: [4096]u8 = zero
+    let length = usage_body(storage[..])
+    var text = ""
+    text = storage[0usize..length]
+    try stderr_text(text)
+    try stderr_text("\n")
+    ret ok
+}
+
+fn usage_to_stdout() -> err {
+    var storage: [4096]u8 = zero
+    let length = usage_body(storage[..])
+    var text = ""
+    text = storage[0usize..length]
+    try io.print(text)
+    try io.print("\n")
+    ret ok
+}
+
 fn tool_usage() -> err {
-    try stderr_text("error[E-CLI-9999]: usage: neper-self tokens|parse [--json] [--path VIRTUAL.e] FILE|-, fmt-file FILE|- [--check] [--json] [--path VIRTUAL.e], or info --json; - needs --path\n")
+    try stderr_text("error[E-CLI-9999]: ")
+    try usage_to_stderr()
     os.exit(1i32)
     ret ok
 }
@@ -14101,6 +14142,13 @@ fn hex16_is(text: str, value: usize) -> bool {
 // frame and not two: the C bootstrap's is 150 KB, and with the lowering crew beneath
 // it the stage-1 compiler's 1 MB stack overflowed.
 fn run_arguments(a: *mem.Arena, args: []str) -> err {
+    // `--help`, `-h` and `help` print the usage text on stdout; success (T054).
+    if args.len == 2usize {
+        if same(args[1usize], "help") || same(args[1usize], "--help") || same(args[1usize], "-h") {
+            try usage_to_stdout()
+            ret ok
+        }
+    }
     let short_result = dispatch_short_form(a, args)
     if short_result != NotShortForm { ret short_result }
     // (D5908) `emit-shared-library` is `emit-executable` with `--shared-library` after it: the same build, another image.
@@ -14269,8 +14317,8 @@ fn numeric_flag_usage(args: []str) -> err {
             if bad {
                 let shown: err = stderr_text("error[E-CLI-9999]: usage: ")
                 let shown_flag: err = stderr_text(flag)
-                let shown_mid: err = stderr_text(" needs a decimal number")
-                let shown_end: err = stderr_text("\n")
+                let shown_mid: err = stderr_text(" needs a decimal number\n")
+                try usage_to_stderr()
                 os.exit(2i32)
             }
             at += 1usize

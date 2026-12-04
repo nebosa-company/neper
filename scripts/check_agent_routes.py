@@ -15,6 +15,7 @@ Checks, each naming the file and the missing item on failure:
   * `scripts/neper` (or `scripts/neper.ps1` on Windows) answers a `context-file`
     query, so the command line the card and the skill show runs as written.
 """
+import json
 import os
 import re
 import shutil
@@ -31,26 +32,96 @@ def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def query_through_entry_point():
-    """Run the context-file line the card shows through the one entry point (T108)."""
-    args = ["context-file", "lib/e/crypto/hash.e", "--symbol", "e.crypto.hash.sha256"]
+def entry_point(args):
+    """The command line that runs the one compiler entry point with `args` (T108)."""
     if os.name == "nt":
         shell = shutil.which("pwsh") or shutil.which("powershell")
         if not shell:
-            return "no PowerShell to run scripts/neper.ps1"
-        command = [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                   str(ROOT / "scripts" / "neper.ps1")] + args
-    else:
-        command = ["bash", str(ROOT / "scripts" / "neper")] + args
+            return None, "no PowerShell to run scripts/neper.ps1"
+        return [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                str(ROOT / "scripts" / "neper.ps1")] + args, None
+    return ["bash", str(ROOT / "scripts" / "neper")] + args, None
+
+
+def run_entry_point(args, timeout=600):
+    command, problem = entry_point(args)
+    if problem:
+        return None, problem
     try:
-        result = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
-    except (OSError, subprocess.TimeoutExpired) as problem:
-        return "scripts/neper did not answer: %s" % problem
+        return subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True, timeout=timeout), None
+    except (OSError, subprocess.TimeoutExpired) as failure:
+        return None, "scripts/neper did not answer: %s" % failure
+
+
+def query_through_entry_point():
+    """Run the context-file line the card shows through the one entry point (T108)."""
+    args = ["context-file", "lib/e/crypto/hash.e", "--symbol", "e.crypto.hash.sha256"]
+    result, problem = run_entry_point(args)
+    if problem:
+        return problem
     if result.returncode != 0:
         return "scripts/neper exited %d: %s" % (result.returncode, (result.stderr or result.stdout).strip()[:300])
     if '"record":"subject"' not in result.stdout or "e.crypto.hash.sha256" not in result.stdout:
         return "scripts/neper context-file answered without the expected subject"
     return None
+
+
+def usage_and_dispatch():
+    """T054: help, -h, --help and the E-CLI-9999 usage text share one catalogue, and
+    `info.commands` names every command the dispatcher compares `args[1]` with."""
+    problems = []
+    texts = []
+    for spelling in ("help", "--help", "-h"):
+        result, problem = run_entry_point([spelling])
+        if problem:
+            problems.append(problem)
+            return problems
+        if result.returncode != 0:
+            problems.append("scripts/neper %s exited %d" % (spelling, result.returncode))
+            return problems
+        texts.append(result.stdout)
+    if not (texts[0] == texts[1] == texts[2]):
+        problems.append("help, --help and -h print different usage text")
+    usage = texts[0]
+    if not usage.startswith("usage: neper "):
+        problems.append("help does not print the shared usage text")
+
+    info, problem = run_entry_point(["info", "--json"])
+    if problem:
+        problems.append(problem)
+        return problems
+    commands = []
+    for line in info.stdout.splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if record.get("record") == "info":
+            commands = record.get("commands", [])
+    if not commands:
+        problems.append("info --json carries no commands list")
+    source = read("src/main.e")
+    dispatched = set()
+    for pattern in (r'same\(args\[1usize\], "([a-z0-9-]+)"\)', r'same\(command, "([a-z0-9-]+)"\)'):
+        dispatched.update(re.findall(pattern, source))
+    dispatched = {name for name in dispatched if not name.startswith("-")}
+    missing = sorted(dispatched - set(commands))
+    if missing:
+        problems.append("info.commands is missing dispatched commands: %s" % ", ".join(missing))
+    unnamed = [command for command in commands if command not in usage]
+    if unnamed:
+        problems.append("the usage text does not name: %s" % ", ".join(unnamed))
+
+    bad, problem = run_entry_point(["info", "--deadline"])
+    if problem:
+        problems.append(problem)
+        return problems
+    if bad.returncode == 0:
+        problems.append("a bad decimal flag was accepted")
+    usage_lines = [line for line in bad.stderr.splitlines() if line.startswith("usage: neper ")]
+    if not usage_lines or usage_lines[0] != usage.strip():
+        problems.append("the E-CLI-9999 usage text differs from help")
+    return problems
 
 
 def main():
@@ -92,6 +163,7 @@ def main():
     entry = query_through_entry_point()
     if entry:
         problems.append(entry)
+    problems.extend(usage_and_dispatch())
 
     if problems:
         for p in problems:
