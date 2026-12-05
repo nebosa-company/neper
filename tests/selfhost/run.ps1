@@ -9241,8 +9241,12 @@ if ((Get-FileHash -Algorithm SHA256 -LiteralPath $indexProjectActual).Hash -ne (
 $indexAllActual = Join-Path $testBuild 'conformance-tools-index-all.jsonl'
 cmd /c "cd /d `"$(Join-Path $conformanceRoot 'tools\index_project')`" && `"$shortCompiler`" index --all > `"$indexAllActual`""
 if ($LASTEXITCODE -ne 0) { throw "index --all exited $LASTEXITCODE" }
-$indexAllText = [IO.File]::ReadAllText($indexAllActual)
-if ($indexAllText -notmatch '"root":"toolchain-lib","path":"e/mem\.e"' -or $indexAllText -notmatch '"modules":(\d+)\}\}' -or [int]$Matches[1] -le 3) { throw 'index --all did not index the toolchain lib' }
+# The stream is the whole toolchain lib -- about a gigabyte once the library passes a
+# thousand modules -- so it is read a line at a time: `-Tail 1` for the result record and
+# a streaming `Select-String` for the e/mem.e entry, never ReadAllText.
+if (-not (Select-String -LiteralPath $indexAllActual -SimpleMatch '"root":"toolchain-lib","path":"e/mem.e"' -Quiet)) { throw 'index --all did not index the toolchain lib' }
+$indexAllResult = Get-Content -LiteralPath $indexAllActual -Tail 1
+if ($indexAllResult -notmatch '"modules":(\d+)\}\}' -or [int]$Matches[1] -le 3) { throw 'index --all did not index the toolchain lib' }
 # `run --json` (D231): the build stream plus one `run` record of the program's whole
 # stdout, stderr and exit status, byte for byte.
 $runActual = Join-Path $testBuild 'conformance-tools-run.jsonl'
