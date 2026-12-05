@@ -13512,28 +13512,34 @@ fn context_arguments(a: *mem.Arena, args: []str) -> ([]str, err) {
     while at < args.len {
         if same(args[at], "--json") {
             at += 1usize
-        } else if same(args[at], "--symbol") || same(args[at], "--module") {
-            if at + 1usize >= args.len || subject_flag.len != 0usize { ret (empty, QueryUsage) }
-            if args[at + 1usize].len == 0usize { ret (empty, QueryUsage) }
-            subject_flag = args[at]
-            subject = args[at + 1usize]
-            at += 2usize
-        } else if same(args[at], "--budget") || same(args[at], "--bytes") || same(args[at], "--cursor") {
-            if at + 1usize >= args.len || !decimal_ok(args[at + 1usize]) { ret (empty, QueryUsage) }
-            extras[extra_count] = args[at]
-            extras[extra_count + 1usize] = args[at + 1usize]
-            extra_count += 2usize
-            at += 2usize
-        } else if same(args[at], "--unchecked") {
-            extras[extra_count] = args[at]
-            extra_count += 1usize
-            at += 1usize
         } else {
-            let shown_start: err = stderr_text("error[E-CLI-9999]: unknown flag `")
-            let shown_flag: err = stderr_text(args[at])
-            let shown_end: err = stderr_text("`\n")
-            os.exit(2i32)
-            ret (empty, ok)
+            if same(args[at], "--symbol") || same(args[at], "--module") {
+                if at + 1usize >= args.len || subject_flag.len != 0usize { ret (empty, QueryUsage) }
+                if args[at + 1usize].len == 0usize { ret (empty, QueryUsage) }
+                subject_flag = args[at]
+                subject = args[at + 1usize]
+                at += 2usize
+            } else {
+                if same(args[at], "--budget") || same(args[at], "--bytes") || same(args[at], "--cursor") {
+                    if at + 1usize >= args.len || !decimal_ok(args[at + 1usize]) { ret (empty, QueryUsage) }
+                    extras[extra_count] = args[at]
+                    extras[extra_count + 1usize] = args[at + 1usize]
+                    extra_count += 2usize
+                    at += 2usize
+                } else {
+                    if same(args[at], "--unchecked") {
+                        extras[extra_count] = args[at]
+                        extra_count += 1usize
+                        at += 1usize
+                    } else {
+                        let shown_start: err = stderr_text("error[E-CLI-9999]: unknown flag `")
+                        let shown_flag: err = stderr_text(args[at])
+                        let shown_end: err = stderr_text("`\n")
+                        os.exit(2i32)
+                        ret (empty, ok)
+                    }
+                }
+            }
         }
     }
     if subject_flag.len == 0usize { ret (empty, QueryUsage) }
