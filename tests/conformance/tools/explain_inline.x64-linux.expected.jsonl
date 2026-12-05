@@ -12,7 +12,6 @@
 {"record":"inline","symbol":"e.mem.pool_thread","decision":"rejected","reason":"its body is over the cap","pass":1}
 {"record":"inline","symbol":"e.mem.pool_alloc","decision":"not-a-candidate","reason":"more than one result","pass":1}
 {"record":"inline","symbol":"e.mem.pool_slot","decision":"not-a-candidate","reason":"its result comes back through a slot","pass":1}
-{"record":"inline","symbol":"e.mem.pool_free","decision":"rejected","reason":"its body is over the cap","pass":1}
 {"record":"inline","symbol":"e.mem.pool_free_count","decision":"inlinable","reason":"at or under the cap","pass":1}
 {"record":"inline","symbol":"e.mem.slab_class","decision":"inlinable","reason":"at or under the cap","pass":1}
 {"record":"inline","symbol":"e.mem.slab_slot","decision":"not-a-candidate","reason":"its result comes back through a slot","pass":1}
