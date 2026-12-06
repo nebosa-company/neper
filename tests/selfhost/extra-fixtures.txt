@@ -143,7 +143,6 @@ oracle_colour
 oracle_matrixstats
 oracle_datatable
 oracle_readr
-oracle_colorspace
 oracle_ansiwrap
 oracle_zoo
 oracle_isoband
