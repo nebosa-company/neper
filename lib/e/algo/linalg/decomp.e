@@ -288,9 +288,22 @@ fn jacobi_svd(a: *mem.Arena, x: []const f64, m: usize, n: usize) -> (Svd, err) {
     let (v, ve) = mem.alloc[f64](a, n * n + 1usize)
     if we != ok { ret (empty, we) }
     if ve != ok { ret (empty, ve) }
+    // The rotation test below compares |gamma| with eps * sqrt(alpha * beta), and the columns'
+    // magnitudes are the matrix's: as it stands, a tiny matrix makes that product underflow to
+    // zero (so a rotation is asked for on every sweep and the fit never settles) and a huge one
+    // makes it overflow (so needed rotations are skipped). One scale factor for the whole matrix
+    // keeps the test in range; the singular values are scaled back and U and V are unchanged.
+    var scale = 0.0f64
     var i = 0usize
     while i < m * n {
-        w[i] = x[i]
+        let magnitude = abs_of(x[i])
+        if magnitude > scale { scale = magnitude }
+        i += 1usize
+    }
+    if scale == 0.0f64 { scale = 1.0f64 }
+    i = 0usize
+    while i < m * n {
+        w[i] = x[i] / scale
         i += 1usize
     }
     i = 0usize
@@ -380,7 +393,7 @@ fn jacobi_svd(a: *mem.Arena, x: []const f64, m: usize, n: usize) -> (Svd, err) {
     j = 0usize
     while j < n {
         let src = order[j]
-        ds[j] = d[src]
+        ds[j] = d[src] * scale
         var r = 0usize
         while r < m {
             if d[src] > 0.0f64 { us[j * m + r] = w[src * m + r] / d[src] } else { us[j * m + r] = 0.0f64 }

@@ -4778,3 +4778,4 @@ D7877	1980	L306's fitdistr tolerances are re-timed and tightened, and the row cl
 D7878	2350	L407's ghyp re-run: the split is in the runner, and the old verification no longer holds
 D7879	2025	fetch's empty roots mean the host store, and the stalled e.net work lands
 D7880	1622	a p-value's tolerance is the log's own error, not a flat 1e-13
+D7881	1370	the SVD scales the matrix before its Jacobi sweeps
