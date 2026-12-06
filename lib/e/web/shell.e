@@ -25,7 +25,9 @@ error BadProfile
 
 const MAX_TABS: usize = 16usize
 // A page's scripts (the DOM runtime is parsed into the tab arena) need more than 128 MB: below it they silently never run.
-const TAB_ARENA_BYTES: usize = 268435456usize
+// The TLS chain check allocates from the same arena; neper.dev needs 158 MB used before its certificate can be verified,
+// so 256 MB left no room for the check and every https page failed as "not enough memory to check the certificate".
+const TAB_ARENA_BYTES: usize = 536870912usize
 const VIEW_BYTES: usize = 33554432usize
 fn search_url() -> str { ret "https://duckduckgo.com/?q=" }
 

@@ -1,5 +1,7 @@
-// `e.net.fetch` over a loopback TLS server whose certificate is for example.com: a client that does not trust the issuer, and a
-// client that does but reached the server as 127.0.0.1, fail with CertificateError (no trusted roots) and CertificateName (a trusted issuer, another host), not the generic network error.
+// `e.net.fetch` over a loopback TLS server whose certificate is for example.com. An empty `default_config`
+// trusts the host store (or the bundled Mozilla set when the store yields nothing), and the server is reached
+// as 127.0.0.1, so the name check rejects it; a client that trusts the issuer and also dials 127.0.0.1 fails the
+// same way. The localhost cases then pin expired, self-signed, untrusted and valid chains.
 use e.io
 use e.mem
 use e.net
@@ -83,12 +85,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if worker_error != ok { os.exit(4i32) }
     let (port_text, pe) = str.concat(a, "https://127.0.0.1:", portn(a, bound.port))
     let (address, ae) = str.concat(a, port_text, "/secure")
-    // The issuer is not trusted.
+    // The default configuration trusts the host store, and the certificate names example.com rather than
+    // the 127.0.0.1 dialed, so the name is what fails.
     let (c0, ce0) = fetch.client(a, fetch.default_config(""), 4usize)
     if ce0 != ok { os.exit(5i32) }
     var untrusted = c0
     let (r1, e1) = fetch.fetch(&untrusted, request(address))
-    if e1 != fetch.CertificateError { os.exit(6i32) }
+    if e1 != fetch.CertificateName { os.exit(6i32) }
     // The issuer is trusted but the certificate names another host.
     let (c1, ce1) = fetch.client(a, fetch.default_config(mid_der), 4usize)
     if ce1 != ok { os.exit(7i32) }

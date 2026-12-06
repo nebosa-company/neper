@@ -4,6 +4,7 @@
 // knows its path uses `from_paths`. Windows has its own variant (`hoststore.windows.e`) over the system ROOT store;
 // this module's contents on a host are whatever it holds and are never asserted by fixtures, only structure.
 use e.mem
+use e.net.tls.mozilla as mozilla
 use e.net.tls.roots as roots
 use e.os
 use e.str
@@ -37,6 +38,12 @@ fn from_paths(a: *mem.Arena, paths: []const str, limit: usize) -> (roots.Bundle,
         i += 1usize
     }
     ret (none, NotFound)
+}
+
+// The Mozilla set the build bundles (`e.net.tls.mozilla`), for a host whose bundle files yield nothing.
+fn bundled_roots(a: *mem.Arena) -> (roots.Bundle, err) {
+    let (bundle, bundle_error) = mozilla.bundle(a)
+    ret (bundle, bundle_error)
 }
 
 fn system_roots(a: *mem.Arena, limit: usize) -> (roots.Bundle, err) {

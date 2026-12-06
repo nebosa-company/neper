@@ -4772,3 +4772,8 @@ D7871	2039	`scripts/neper` is the one entry point for the current compiler
 D7872	2096	a cross-volume move on Windows is `Unsupported`, not `Denied`
 D7873	2714	one command catalogue for usage, `info.commands` and `--capabilities`
 D7874	2665	`context-file` takes its flags by name, and `context` is the short form
+D7875	2010	Two 0.95 CRAN rows close on two-host verification plus declared limits; L306 does not
+D7876	2087	L306's two failing fixtures were tolerance, not the isomds start or arithmetic
+D7877	1980	L306's fitdistr tolerances are re-timed and tightened, and the row closes
+D7878	2350	L407's ghyp re-run: the split is in the runner, and the old verification no longer holds
+D7879	2025	fetch's empty roots mean the host store, and the stalled e.net work lands

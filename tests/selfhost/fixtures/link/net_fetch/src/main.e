@@ -23,5 +23,10 @@ fn main(a: *mem.Arena) -> err {
     if fetch.drop_redirect_header("Cookie", false) { ret Failed }
     if fetch.drop_redirect_header("Proxy-Authorization", false) { ret Failed }
     if fetch.drop_redirect_header("X-Preserve", true) { ret Failed }
+    // 864: after POST becomes GET the body headers are dropped with the body.
+    if !fetch.drop_body_header("Content-Length") || !fetch.drop_body_header("content-type") { ret Failed }
+    if !fetch.drop_body_header("TRANSFER-ENCODING") || !fetch.drop_body_header("Content-Encoding") { ret Failed }
+    if fetch.drop_body_header("X-Preserve") { ret Failed }
     ret ok
 }
+

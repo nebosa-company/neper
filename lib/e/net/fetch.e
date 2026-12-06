@@ -29,6 +29,7 @@ use e.net.h2client as h2client
 use e.net.http as http
 use e.net.policy as policy
 use e.net.tls
+use e.net.tls.hoststore
 use e.os
 use e.str
 use e.time
@@ -68,7 +69,7 @@ type Config = struct {
     body_limit: usize, max_redirects: usize, allow_file: bool, file_root: str, block_hosts: []const str, allow_hosts: []const str, third_hosts: []const str, typed_hosts: []const str, typed_types: []const str
 }
 
-type Client = struct { a: *mem.Arena, cfg: Config, jar: cookie.Jar, h1_hosts: [16]str, h1_count: usize, blocked: usize }
+type Client = struct { a: *mem.Arena, cfg: Config, jar: cookie.Jar, h1_hosts: [16]str, h1_count: usize, blocked: usize, roots: []const u8, roots_read: bool }
 
 fn default_config(roots: []const u8) -> Config {
     ret Config { roots: roots, user_agent: "Mozilla/5.0 (compatible; Neper/1.0)", accept_language: "en-US,en;q=0.9", body_limit: 67108864usize, max_redirects: 20usize, allow_file: false, file_root: "", block_hosts: zero, allow_hosts: zero, third_hosts: zero, typed_hosts: zero, typed_types: zero }
@@ -80,7 +81,7 @@ fn client(a: *mem.Arena, cfg: Config, max_cookies: usize) -> (Client, err) {
     if ce != ok { ret (zero, ce) }
     let (text, te) = mem.alloc[u8](a, max_cookies * 256usize)
     if te != ok { ret (zero, te) }
-    ret (Client { a: a, cfg: cfg, jar: cookie.jar_new(cookies, text), h1_hosts: zero, h1_count: 0usize, blocked: 0usize }, ok)
+    ret (Client { a: a, cfg: cfg, jar: cookie.jar_new(cookies, text), h1_hosts: zero, h1_count: 0usize, blocked: 0usize, roots: zero, roots_read: false }, ok)
 }
 
 fn unix_seconds() -> i64 {
@@ -408,6 +409,11 @@ fn decode_content(a: *mem.Arena, encodings: str, body_in: []const u8, limit: usi
 
 fn is_redirect_status(s: u16) -> bool { ret s == 301u16 || s == 302u16 || s == 303u16 || s == 307u16 || s == 308u16 }
 
+// A header that describes the request body and must not survive a rewrite to GET/HEAD.
+fn drop_body_header(name: str) -> bool {
+    ret eq_fold(name, "content-length") || eq_fold(name, "content-type") || eq_fold(name, "transfer-encoding") || eq_fold(name, "content-encoding")
+}
+
 fn host_header(a: *mem.Arena, u: *const url.Url) -> str {
     ret url.host_port(a, u)
 }
@@ -481,7 +487,7 @@ fn exchange(c: *Client, u: *const url.Url, method: http.Method, headers: []const
                 if pre != ok { ret (zero, pre) }
                 protos[0usize] = "h2"
                 protos[1usize] = "http/1.1"
-                let cfg2 = tls.ClientConfig { server_name: bare, trust_roots: c.cfg.roots, alpn: protos[0usize..2usize], entropy: entropy, now: now }
+                let cfg2 = tls.ClientConfig { server_name: bare, trust_roots: c.roots, alpn: protos[0usize..2usize], entropy: entropy, now: now }
                 let (resp2, re2) = h2client.request(c.a, eps[i], cfg2, http.method_text(method), host_header(c.a, u), path_and_query(c.a, u), headers, body, c.cfg.body_limit)
                 if re2 == ok { ret (resp2, ok) }
                 if re2 == tls.InvalidCertificate { ret (zero, CertificateError) }
@@ -492,7 +498,7 @@ fn exchange(c: *Client, u: *const url.Url, method: http.Method, headers: []const
                 if re2 == h2client.NotH2 { remember_h1(c, bare) }
                 try_h2 = false
             }
-            let cfg = tls.ClientConfig { server_name: bare, trust_roots: c.cfg.roots, alpn: none[0usize..0usize], entropy: entropy, now: now }
+            let cfg = tls.ClientConfig { server_name: bare, trust_roots: c.roots, alpn: none[0usize..0usize], entropy: entropy, now: now }
             let (resp, re) = http.request_tls(c.a, eps[i], cfg, &req, limits)
             if re == ok { ret (resp, ok) }
             if re == tls.InvalidCertificate { ret (zero, CertificateError) }
@@ -520,6 +526,7 @@ fn fetch(c: *Client, req: Request) -> (Response, err) {
     var current_text = req.url
     var method = req.method
     var body = req.body
+    var body_headers_dropped = false
     var redirects = 0usize
     let empty_body: []const u8 = zero
     let (cur0, ce0) = url.parse(c.a, current_text, zero, false)
@@ -586,7 +593,7 @@ fn fetch(c: *Client, req: Request) -> (Response, err) {
             if eq_fold(req.headers[hi].name, "accept-language") { has_lang = true }
             if eq_fold(req.headers[hi].name, "accept-encoding") { has_enc = true }
             // Host is regenerated per hop; raw credentials never follow a cross-origin redirect.
-            let drop = drop_redirect_header(req.headers[hi].name, cross_origin)
+            let drop = drop_redirect_header(req.headers[hi].name, cross_origin) || (body_headers_dropped && drop_body_header(req.headers[hi].name))
             if !drop { push_header(&hs, req.headers[hi].name, req.headers[hi].value) }
             hi += 1usize
         }
@@ -603,6 +610,40 @@ fn fetch(c: *Client, req: Request) -> (Response, err) {
         }
         if body.len > 0usize || method == http.Method.Post || method == http.Method.Put {
             push_header(&hs, "Content-Length", decimal(c.a, body.len))
+        }
+        // The roots the exchange verifies against, kept in the client's arena. The page path rewinds the tab's arena on
+        // every navigation, so roots loaded at program start would be gone by the first load. An empty `roots` asks for
+        // the host store (this Windows ROOT store refuses CertOpenSystemStoreW with access denied), and a host store
+        // that yields nothing falls back to the bundled Mozilla set. The store's parse trees stay on the client's arena:
+        // they are built once per client, and copying the DER before the arena is reset is what makes that safe.
+        if str.eq(cur.scheme, "https") && !c.roots_read {
+            c.roots_read = true
+            if c.cfg.roots.len != 0usize {
+                let (kept, kept_error) = mem.alloc[u8](c.a, c.cfg.roots.len)
+                if kept_error == ok {
+                    mem.copy[u8](kept, c.cfg.roots)
+                    c.roots = kept
+                }
+            } else {
+                let (host_roots, host_roots_error) = hoststore.system_roots(c.a, 16777216usize)
+                if host_roots_error == ok && host_roots.der.len > 0usize {
+                    let (kept, kept_error) = mem.alloc[u8](c.a, host_roots.der.len)
+                    if kept_error == ok {
+                        mem.copy[u8](kept, host_roots.der)
+                        c.roots = kept
+                    }
+                }
+                if c.roots.len == 0usize {
+                    let (bundled, bundled_error) = hoststore.bundled_roots(c.a)
+                    if bundled_error == ok {
+                        let (kept, kept_error) = mem.alloc[u8](c.a, bundled.der.len)
+                        if kept_error == ok {
+                            mem.copy[u8](kept, bundled.der)
+                            c.roots = kept
+                        }
+                    }
+                }
+            }
         }
         let (resp, ee) = exchange(c, &cur, method, hs.items[0usize..hs.len], body)
         if ee != ok { ret (zero, ee) }
@@ -629,6 +670,8 @@ fn fetch(c: *Client, req: Request) -> (Response, err) {
             method = method_after_redirect(resp.status, method)
             if method == http.Method.Get || method == http.Method.Head {
                 if resp.status == 303u16 || resp.status == 301u16 || resp.status == 302u16 { body = empty_body }
+                // The body is gone: its headers must not describe the new empty request.
+                body_headers_dropped = true
             }
             cur = next
             redirects += 1usize
@@ -734,3 +777,4 @@ fn charset_param(r: *const Response) -> str {
     }
     ret ""
 }
+

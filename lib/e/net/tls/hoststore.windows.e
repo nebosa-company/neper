@@ -3,6 +3,7 @@
 // `e.crypto.x509` can parse, deduplicated, as a `roots.Bundle`. `SSL_CERT_FILE` is honoured first, as on the other
 // hosts, and `from_paths` is the same file reader. A fixture asserts structure only, never which roots a host holds.
 use e.mem
+use e.net.tls.mozilla as mozilla
 use e.net.tls.roots as roots
 use e.os
 use e.str
@@ -73,6 +74,12 @@ fn store_der(a: *mem.Arena, limit: usize) -> ([]const u8, err) {
     }
     let closed_store = raw_close_store(store, 0u32)
     ret (buffer[0usize..used], ok)
+}
+
+// The Mozilla set the build bundles (`e.net.tls.mozilla`), for a host store that yields nothing.
+fn bundled_roots(a: *mem.Arena) -> (roots.Bundle, err) {
+    let (bundle, bundle_error) = mozilla.bundle(a)
+    ret (bundle, bundle_error)
 }
 
 fn system_roots(a: *mem.Arena, limit: usize) -> (roots.Bundle, err) {
