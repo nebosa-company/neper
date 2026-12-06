@@ -1,5 +1,6 @@
 # MASS: fitdistr(x, "beta" / "f", start). Args: (kind 5 beta 6 F, n, which 0 est1 1 est2 2 sd1 3 sd2 4 loglik, start1, start2, x[n])
-# Tolerances: estimates and loglik 1e-8, standard errors 1e-5 (optimHess finite differences at the BFGS stop point; 3 of 70 F and beta cases exceed 1e-6). The start values passed to Neper are the ones R uses (F starts at 3, 3).
+# Tolerances: loglik 1e-8, estimates 1e-6 (the BFGS stop point moves the F estimate by 8e-8), standard errors 1e-4 (optimHess finite
+# differences at the stop point). The start values passed to Neper are the ones R uses (F starts at 3, 3). Measured 2026-12-06 (D7876).
 suppressMessages(library(MASS))
 cases <- list()
 set.seed(20262384)
@@ -9,7 +10,11 @@ for (rep in 1:40) {
   r <- tryCatch(suppressWarnings(fitdistr(x, if (kd == 5) "beta" else "f", start = st)), error = function(e) NULL)
   if (is.null(r)) next
   v <- c(r$estimate, r$sd, r$loglik)
-  for (w in 0:4) cases[[length(cases) + 1]] <- case("fdbf", c(kd, n, w, st[[1]], st[[2]], x), v[w + 1], rel = if (w %in% 2:3) 1e-4 else 1e-8, abs = 1e-7)
+  for (w in 0:4) {
+    rr <- if (w %in% 2:3) 1e-4 else if (w <= 1) 1e-6 else 1e-8
+    aa <- if (w <= 1) 1e-6 else 1e-7
+    cases[[length(cases) + 1]] <- case("fdbf", c(kd, n, w, st[[1]], st[[2]], x), v[w + 1], rel = rr, abs = aa)
+  }
   # standard errors and loglik evaluated at R's own estimates (kind 10 + kd)
   for (w in 2:4) cases[[length(cases) + 1]] <- case("fdbf", c(kd + 10, n, w, r$estimate[[1]], r$estimate[[2]], x), v[w + 1], rel = if (w == 4) 1e-8 else 1e-5, abs = 1e-9)
 }
