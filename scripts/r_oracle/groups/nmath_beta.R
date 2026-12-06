@@ -3,7 +3,17 @@
 cases <- list()
 # densities go through exp of a sum of large terms, so they agree to about 1e-11; a log value near 0 only to an absolute 1e-15
 # qbeta and qf stop at Newton's own tolerance (acu about 1e-13 to 1e-9 in the extreme tails), so a last-digit difference in pbeta moves them by that much
-add <- function(args, want) cases[[length(cases) + 1]] <<- case("nmath_beta", args, want, rel = if (args[1] >= 11) 1e-9 else if (args[2] == 0) 1e-11 else 1e-13, abs = if (args[7] == 1) 1e-15 else 1e-300)
+# A p-value computed as exp(log) carries the log's own 1-ulp error, eps * |log|, and a few
+# operations leave 4 * eps * |log| as the bound. Above 1e-13 (|log| over about 113) that bound is
+# the tolerance, not the flat 1e-13 -- at |log| = 577 (the 1e-251 tails) it is 5e-13. Densities,
+# log.p values and quantiles keep their own rules below.
+add <- function(args, want) {
+  rel <- if (args[1] >= 11) 1e-9 else if (args[2] == 0) 1e-11 else 1e-13
+  if (args[1] < 11 && args[2] == 1 && args[7] == 0 && is.finite(want) && want != 0) {
+    rel <- max(rel, 4 * .Machine$double.eps * abs(log(abs(want))))
+  }
+  cases[[length(cases) + 1]] <<- case("nmath_beta", args, want, rel = rel, abs = if (args[7] == 1) 1e-15 else 1e-300)
+}
 shapes <- c(0.001, 0.05, 0.3, 0.9, 1, 1.5, 2, 3.7, 8, 15, 40, 100, 400, 1e4, 1e6)
 xs <- c(0, 1e-300, 1e-12, 1e-5, 0.01, 0.1, 0.29, 0.3, 0.5, 0.7, 0.9, 0.999, 1 - 1e-9, 1)
 for (a in shapes) for (b in c(0.01, 0.5, 1, 2.5, 9, 30, 120, 1e3, 1e5)) {
