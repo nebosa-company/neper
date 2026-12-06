@@ -54,3 +54,26 @@ Run `scripts/check-sliced-coverage.py` to recompute this table from the chunk lo
 The verified counts come from the chunk logs: every `sweep*.tsv` line whose fourth field is `0` covers
 `count` cases from `start`. `ordinal3`'s run predates `--log`, so its number is from the run's own log
 line ("passed 183 cases in 1102s").
+
+## Re-run 2026-12-06 (x64-windows, release stage-2 from the current tree)
+
+The 2026-11-22 numbers above no longer describe the current tree. The runner now sizes its chunks per
+fixture (`CHUNK`) and per block (`SPANS`) instead of one `--chunk` for every golden, and a re-run of the
+ghyp goldens found that both the cost and the results changed:
+
+- **`ghyp2` is not a 165 s golden any more.** Cases 0-1200 and 1800-2570 run in seconds (the 600-case
+  chunks took 24 s, 1.2 s, 0.6 s and 0.2 s), but the 50 `qghypF` cases at 1313-1457 take about **93 s
+  each** (measured on case 1313), so the whole golden is roughly 1.5 h and the old 600-case chunk
+  `[1200..1800)` hit the 1200 s timeout. `SPANS` therefore runs 1313-1458 one case at a time, which is
+  also what a 3-minute command budget needs. The qghypF block was not re-verified whole in this run.
+- **`ghypfit` now fails two chunks**: `[0..600)` (the L-BFGS-B fit at seed 88433, n 143: the maximised
+  log-likelihood is -195.12595747945213 against R's -195.12595773828616, rel 1.32e-9 over a 1e-9
+  budget, and its iteration count is 51 against 42 with a ±3 tolerance) and `[1800..2289)` (a `gigfit`
+  case: -0.31937492233330356 against -0.31937565011, rel 2.3e-6 over a 1e-7 budget). The middle two
+  chunks pass. This is optimiser-path movement of the class the row already documents, but the
+  tolerances were calibrated before the arithmetic changes and now need re-timing.
+- `ghyphess`, `ghyphess2`, `ghypnfit` and `ghypnfit2` were not completed in this run (the sweep was
+  stopped once the two findings above made a green result impossible).
+
+So the earlier "all twelve exit 0" line is a 2026-11-22 fact about a different build; L407 stays open
+with the fit-tolerance re-timing and the qghypF cost as its next two items.

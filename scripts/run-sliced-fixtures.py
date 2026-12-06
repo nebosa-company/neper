@@ -47,6 +47,31 @@ SLICED = (
     "emmeanscontr",
 )
 
+# Cases per chunk for the fixtures whose whole golden takes a few minutes: the default of 4 is
+# sized for the 90-170 s-per-case goldens, and spawning thousands of processes for these would
+# cost more than the run itself. Measured 2026-12-06 with the release stage-2 compiler built from
+# the current tree (D7878): ghyp2 2570 cases in 165 s, ghypfit 2289 in 169 s, ghyphess 420 in
+# 112 s, ghyphess2 448 in 119 s, ghypnfit 30 in 184 s, ghypnfit2 30 in 155 s. The chunk sizes
+# below keep each process at roughly 30-90 s, comfortably inside the 3-minute command budget.
+CHUNK = {
+    "ghyp2": 600,
+    "ghypfit": 600,
+    "ghyphess": 200,
+    "ghyphess2": 200,
+    "ghypnfit": 15,
+    "ghypnfit2": 15,
+}
+
+# (first, last, cases-per-chunk) for a fixture whose cost is concentrated in one block. Measured
+# 2026-12-06 (D7878): ghyp2's 1200-1800 block exceeds the 1200 s chunk timeout at 600 cases while
+# its 1800-2570 tail takes under a second, and the cost is concentrated in the 50 `qghypF` cases
+# (1313..1457 at about 93 s each, so even four of them exceed a 3-minute budget): one case per
+# chunk there, 600 elsewhere. A start inside a span uses the span's size and stops the chunk at
+# the span's end.
+SPANS = {
+    "ghyp2": ((1200, 1313, 600), (1313, 1458, 1), (1458, 1800, 600)),
+}
+
 
 def compiler_and_target():
     if os.name == "nt":
@@ -62,7 +87,7 @@ def case_count(golden_path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("fixtures", nargs="*", help="golden names to run (default: every sliced fixture)")
-    parser.add_argument("--chunk", type=int, default=4, help="cases per chunk (default 4: the worst goldens cost about 120 s a case, so ten cases exceed a 20 minute budget - measured on ghypnfit2, D7825)")
+    parser.add_argument("--chunk", type=int, default=None, help="cases per chunk (default: CHUNK for the fixtures the map sizes, else 4, which is what the 90-170 s-per-case goldens need)")
     parser.add_argument("--timeout", type=int, default=1200, help="seconds per chunk (default 1200)")
     parser.add_argument("--from", dest="first", type=int, default=0, help="first case index (default 0)")
     parser.add_argument("--to", dest="last", type=int, default=0, help="stop before this case index (default: the end of the golden)")
@@ -131,7 +156,15 @@ def main():
         chunk_failures = 0
         began = time.time()
         while start < total:
-            count = min(args.chunk, total - start)
+            size = args.chunk if args.chunk else CHUNK.get(name, 4)
+            limit = total
+            if not args.chunk:
+                for span_first, span_last, span_size in SPANS.get(name, ()):
+                    if span_first <= start < span_last:
+                        size = span_size
+                        limit = span_last
+                        break
+            count = min(size, limit - start)
             # a chunk is only skippable when every case in it was covered by a passed chunk, so a
             # resume after a chunk-size change cannot silently skip unverified cases
             if log_handle is not None and all((name, at) in passed for at in range(start, start + count)):
