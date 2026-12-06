@@ -53131,3 +53131,24 @@ L306's verification found `oracle_mass_fdbf` and `oracle_mass_mds` failing on x6
 - **fdbf**: the failures are the first-loop parameter estimates (`which` 0 = est1, 1 = est2). The F estimate differs by 8.0e-8 relative (5.3e-7 abs) and the beta estimate by 2.4e-8, just past the 1e-8/1e-7 the estimates were held to, while the same header already accepts 1e-4 for the standard errors and the row's other fit tolerances are looser still. The BFGS stop point plus `fitdistr`'s numerical Hessian is the reason. Recalibrated the estimates to 1e-6/1e-6 in `mass_fdbf.R` (78 golden cases), leaving loglik at 1e-8/1e-7 and sd at 1e-4/1e-7.
 
 No golden value changed, and the new tolerances are a stated margin over the measured movement rather than a blanket loosening. The goldens were not regenerated - the local R is 4.6.2 with MASS 7.3.66 against the goldens' 4.6.1/7.3.65 - so `rel`/`abs` were edited in step with the generators and the values and `meta` are untouched. Measurement: both fixtures exit 0 in debug and release, all 24 `oracle_mass*` fixtures pass, and `check_oracle_goldens.py` is clean (877 goldens, 0 errors). L306 stays open at 0.96 because its remaining item is still the fitdistr tolerance re-timing, but it no longer has a failing fixture.
+## D7877 — L306's fitdistr tolerances are re-timed and tightened, and the row closes
+
+The remaining L306 item was measurement, not code: with exp, log and pow correctly rounded (D7778/D7859), whether the tolerances the row had loosened for the old last-bit primitive differences could be tightened. Measured by copying each fixture into a scratch tree and replacing the pass/fail loop with one that prints, per case, `|got - want| / |want|` and `|got - want|`; the case order matches the golden, so each deviation is attributed to its class.
+
+Worst relative deviations and the new tolerance:
+
+| class | measured max rel | was | now |
+|---|---|---|---|
+| `fdt` estimates (m/s/df) | 2.5e-6 (df) | 1e-5 | **5e-6** |
+| `fdt` standard errors | 6.3e-5 (sd df) | 1e-3 | **2e-4** |
+| `fdt` at-estimate sd s | 5.7e-5 | 1e-3 | **2e-4** |
+| `fdt` at-estimate sd df | 2.4e-4 | 1e-3 | **5e-4** |
+| `fdt` at-estimate sd m | 3.0e-7 | 1e-6 | 1e-6 |
+| `fdt` loglik (both loops) | 8.4e-10 / 7e-16 | 1e-8 | 1e-8 |
+| `fdx` F fits | 1.0e-6 | 1e-5 | **2e-6** |
+| `fdx` t fits | 7.1e-6 (bounded sd df) | 1e-5 | 1e-5 |
+| `fdx` negative binomial / rest | 1.3e-7 / 1.8e-7 | 1e-6 / 1e-8 | unchanged |
+
+The bounded fits need no separate number: the worst bounded case is that same `t` sd-df at 7.1e-6, already covered by the 1e-5. The tolerances are ~2-3x the measured worst, not the smallest value that passes, so a later host or compiler change has headroom.
+
+Edited in step: `mass_fdt.R` and `mass_fdx.R` (numbers and their header reasoning) and the two goldens' `rel`/`abs` (396 and 533 cases). As in D7876 the goldens were not regenerated - local R 4.6.2/MASS 7.3.66 against the goldens' 4.6.1/7.3.65 - so values and `meta` are untouched. Measurement: `oracle_mass_fdt` and `oracle_mass_fdx` exit 0 in a debug and a release build, all 24 `oracle_mass*` fixtures pass, `check_oracle_goldens.py` is clean (877 goldens, 0 errors), and L306 is closed at 1 with item (3) still outside the Acceptance list.
