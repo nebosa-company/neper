@@ -11,14 +11,13 @@ T111	tooling	0	1029	Claude Code integration: a project skill and hooks that enfo
 T115	tooling	0	801	lang-stats reads compressed Codex sessions and counts forked history once	Opened 2026-11-19 from the harness log analysis (D7720).
 T112	tooling	0	900	Agent-route adoption is scored on the measured numbers, not on what the docs mention	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 T062	tooling	0	875	Native `neper mcp` stdio server exposing symbol, diagnostics, references and AST-subtree tools	Opened 2026-11-03 from docs/llm-mcp-server.md:57 by the single-list audit;
-L407	library	0.97	5878	stabledist and GeneralizedHyperbolic: heavy-tailed distribution families	WINDOWS COVERAGE 2026-11-23 (D7843): oracle_ghyp2 is now verified for ALL 2570 cases - the chunk logs together cover 2570 of 2570 with no gap (checked case by case, not by summing per-run counts) - af
+L407	library	0.9	7380	stabledist and GeneralizedHyperbolic: heavy-tailed distribution families	WINDOWS COVERAGE 2026-11-23 (D7843): oracle_ghyp2 is now verified for ALL 2570 cases - the chunk logs together cover 2570 of 2570 with no gap (checked case by case, not by summing per-run counts) - af
 L409	library	0.82	3840	arm: applied regression helpers	Partial (2026-11-21, merged 9e1b3e122;
 L452	library	0.65	2330	TSA: time-series analysis toolkit	Partial (2026-11-21, merged 0de9a3a3a;
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
 L454	library	0.9	5153	VIM: missing-value imputation	Partial.
 L481	library	0.55	2309	klaR: classification helpers	Partial.
 L501	library	0.4	1980	randtoolbox and qrng: quasi-random generators	Partial.
-L306	library	0.96	1760	MASS remainder: robust fits, fitdistr, boxcox, density and scaling	Partial (2026-11-21, merged 9e1b3e122;
 L307	library	0.6	1747	quantreg: quantile regression inference and algorithms	Partial (2026-11-22, merged 686357d41;
 L314	library	0.15	1107	lubridate and timeDate: date-time parsing, periods, business calendars	Partly done (D6059): e.time.lubridate has Easter, month arithmetic with the month-end rules, quarter, semester, decimal_date, epiweek, isoweek, floor_date and ceiling_date for dates, equal to lubridat
 L275	library	0.08	982	Unicode collation, transliteration and encoding detection (stringi)	Partial (D7592): NFC, NFD, NFKC and NFKD equal stringi on 60 mixed-script strings (oracle_stringi, 480 cases;
@@ -42,14 +41,12 @@ L488	library	0.5	1685	drc: dose-response models	Partial (2026-11-22, merged 6863
 L489	library	0.8	1601	osqp and clarabel: quadratic and conic solvers	Partial (2026-11-22, merged 731d89a22;
 L513	library	0.7	1001	Epi: epidemiology tools	Partial (2026-11-22, merged 731d89a22;
 L308	library	0.1	759	minqa and nloptr: derivative-free optimizers	Partly done (D6053): e.algo.stat.dfree.minimize_box (restarted Nelder-Mead in a box) reaches the nloptr BOBYQA optimum on 39 values and coordinates on Windows (oracle_dfree);
-L304	library	0.95	1653	haven: SAS, SPSS and Stata file formats	Partial (2026-11-21, merged 0de9a3a3a;
 L315	library	0.1	744	Matrix remainder: expm, condition numbers, sparse LU and QR, ordering	Partly done (D6060): e.algo.linalg.mexp has expm (Ward Pade 8) and the 1, I, F, M norms, equal to Matrix on 210 values on Windows (oracle_matrix);
 L316	library	0.1	1096	igraph: deterministic structure and community detection	Partly done (D6061, D7266: triad_census, which_mutual, bridges, edge_connectivity, vertex_connectivity, similarity invlogweighted, motifs of size 3 and dominator_tree equal igraph, 1612 values): e.alg
 L347	library	0.85	1739	locfit: local regression and likelihood	Partial (2026-11-22, merged 41f86e864;
 L366	library	0.6	1686	kernlab: kernel methods	Partial (2026-11-22, merged 41f86e864;
 L368	library	0.5	1627	fixest: high-dimensional fixed-effects estimation	Partial (2026-11-22, merged 41f86e864;
 L369	library	0.5	1774	plm and AER: panel data and applied econometrics	Partial (2026-11-22, merged 41f86e864;
-L417	library	0.95	1640	gsl: special functions of the GNU Scientific Library	Partial (2026-11-21, merged 9e1b3e122;
 L438	library	0.85	1557	gss: smoothing spline ANOVA	Partial (2026-11-21, merged 6ddc62d0b;
 L439	library	0.75	2067	MCMCpack: Bayesian MCMC for common models	Partial (2026-11-21, merged 6ddc62d0b;
 L463	library	0.5	1615	actuar: actuarial science	Partial (2026-11-22, merged 41f86e864;
@@ -430,4 +427,4 @@ T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites sin
 T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
 G013	library	0	758	Grid parity leftovers: Data Bar style window, popups, Print Preview, report Designer and never-seen states	Opened 2026-11-19 from the handover fold.
 L547	library	0	1901	Looks residual defects: Windows Light, stale committed assets, harness bugs and open rows	Opened 2026-11-19 from the handover fold;
-L548	library	0.5	4690	Fit speed: profile the rugarch GARCH fits and the mirt graded-model EM	mirt's graded fits are still about 75 s against the 30 s target, and oracle_rugarch/oracle_mirt were not re-run because no code they use changed. RESULT 2026-11-26 (D7852): the ghyp.e substitution was
+L552	library	0.5	1182	Fit speed: profile the rugarch GARCH fits and the mirt graded-model EM	Found by the full suite on 2026-12-07;
