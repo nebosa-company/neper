@@ -4779,3 +4779,4 @@ D7878	2350	L407's ghyp re-run: the split is in the runner, and the old verificat
 D7879	2025	fetch's empty roots mean the host store, and the stalled e.net work lands
 D7880	1622	a p-value's tolerance is the log's own error, not a flat 1e-13
 D7881	1370	the SVD scales the matrix before its Jacobi sweeps
+D7882	670	cppls' power search keeps 2e-8, not the flat 1e-8
