@@ -427,4 +427,4 @@ T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites sin
 T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
 G013	library	0	758	Grid parity leftovers: Data Bar style window, popups, Print Preview, report Designer and never-seen states	Opened 2026-11-19 from the handover fold.
 L547	library	0	1901	Looks residual defects: Windows Light, stale committed assets, harness bugs and open rows	Opened 2026-11-19 from the handover fold;
-L552	library	0.5	1268	Fit speed: profile the rugarch GARCH fits and the mirt graded-model EM	Found by the full suite on 2026-12-07;
+L552	library	0.5	791	Fit speed: profile the rugarch GARCH fits and the mirt graded-model EM	Found by the full suite on 2026-12-07.
