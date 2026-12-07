@@ -11589,7 +11589,7 @@ if ($wasmNode) {
     $wasmBuild = Join-Path $testBuild 'wasm'
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $wasmBuild
     New-Item -ItemType Directory -Force -Path $wasmBuild | Out-Null
-    $wasmRunner = Join-Path $repo 'toolswasm\run-wasm.mjs'
+    $wasmRunner = Join-Path $repo 'tools\wasm\run-wasm.mjs'
     # A trap writes to standard error, which -ErrorAction Stop would turn into a terminating error.
     function Invoke-Wasm([string]$module, [string[]]$arguments, [string]$runner = $wasmRunner) {
         Push-Location $repo
