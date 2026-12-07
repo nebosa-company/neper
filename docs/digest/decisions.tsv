@@ -4781,3 +4781,4 @@ D7880	1622	a p-value's tolerance is the log's own error, not a flat 1e-13
 D7881	1370	the SVD scales the matrix before its Jacobi sweeps
 D7882	670	cppls' power search keeps 2e-8, not the flat 1e-8
 D7883	1132	libxml2's number parser scales with the correctly rounded power of ten
+D7884	1233	a skew-t fit that ends with nu past 30 is retried from nu = 2.5

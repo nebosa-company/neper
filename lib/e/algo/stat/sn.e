@@ -822,7 +822,11 @@ fn fit_newton[Ctx: type](a: *mem.Arena, c: *Ctx, f: fn(*Ctx, []const f64) -> f64
                         k += 1usize
                     }
                     let f1 = f(c, tr)
-                    if f1 == f1 && f1 < f0 + 1.0e-4f64 * lam * dec {
+                    // A degenerate corner (omega -> 0 with nu large) can make the likelihood
+                    // infinite, and an infinite "improvement" passes Armijo: one SELM case
+                    // walked there and reported logLik = 1.15e10 where R has 2.55. Only a
+                    // finite decrease is a step.
+                    if f1 == f1 && f1 - f1 == 0.0f64 && f1 < f0 + 1.0e-4f64 * lam * dec {
                         k = 0usize
                         while k < m {
                             th[k] = tr[k]
@@ -862,6 +866,31 @@ fn selm_fit(a: *mem.Arena, y: []const f64, x: []const f64, w: []const f64, p: us
 
 // the same with the family options: symm fixes alpha at 0, fnu > 0 fixes nu; out is the full dp (beta, omega, alpha, nu), se the standard errors of the free parameters in dp order
 fn selm_fit2(a: *mem.Arena, y: []const f64, x: []const f64, w: []const f64, p: usize, st: bool, pen: bool, symm: bool, fnu: f64, out: []f64, se: []f64) -> f64 {
+    let best = selm_fit_once(a, y, x, w, p, st, pen, symm, fnu, 8.0f64, out, se)
+    // A skew-t fit started at nu = 8 can walk nu into its boundary (one fixed.param case
+    // reported nu = 1.15e10 and logLik -405.97 on data whose maximum is -381.30 at nu 2.56):
+    // the step passes through better points and ends worse. R's st.mle also starts near 2.5,
+    // so a run that ends with nu > 30 is retried from there and the better likelihood wins.
+    if st && fnu <= 0.0f64 && best == best && best - best == 0.0f64 && out[p + 2usize] > 30.0f64 {
+        let (out2, e1) = mem.alloc[f64](a, p + 4usize)
+        let (se2, e2) = mem.alloc[f64](a, p + 4usize)
+        if e1 == ok && e2 == ok {
+            let second = selm_fit_once(a, y, x, w, p, st, pen, symm, fnu, 2.5f64, out2, se2)
+            if second == second && second - second == 0.0f64 && second > best {
+                var j = 0usize
+                while j < p + 3usize {
+                    out[j] = out2[j]
+                    se[j] = se2[j]
+                    j += 1usize
+                }
+                ret second
+            }
+        }
+    }
+    ret best
+}
+
+fn selm_fit_once(a: *mem.Arena, y: []const f64, x: []const f64, w: []const f64, p: usize, st: bool, pen: bool, symm: bool, fnu: f64, nu_start: f64, out: []f64, se: []f64) -> f64 {
     let n = y.len
     var c = FitCtx { y: y, x: x, w: w, n: n, p: p, st: false, pen: pen && !symm, symm: false, fnu: 0.0f64 - 1.0f64 }
     var m = p + 2usize
@@ -933,7 +962,7 @@ fn selm_fit2(a: *mem.Arena, y: []const f64, x: []const f64, w: []const f64, p: u
         if st {
             c.st = true
             m = p + 3usize
-            th[p + 2usize] = math.log[f64](8.0f64)
+            th[p + 2usize] = math.log[f64](nu_start)
             ths = th[0usize..m]
             let e5 = fit_newton(a, &c, fit_obj, ths)
             if e5 != ok { ret 0.0f64 / 0.0f64 }
@@ -954,7 +983,7 @@ fn selm_fit2(a: *mem.Arena, y: []const f64, x: []const f64, w: []const f64, p: u
     }
     var nuat = 0usize
     if st && fnu <= 0.0f64 {
-        if symm { r[nr] = math.log[f64](8.0f64) } else { r[nr] = th[p + 2usize] }
+        if symm { r[nr] = math.log[f64](nu_start) } else { r[nr] = th[p + 2usize] }
         nuat = nr
         nr += 1usize
     }
