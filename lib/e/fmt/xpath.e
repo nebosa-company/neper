@@ -1472,8 +1472,35 @@ fn number_of_text(a: *mem.Arena, text: str, lx: bool) -> f64 {
 }
 
 // 10^e the way a correctly rounded pow gives it: exact up to 1e22, its reciprocal below.
+// The platform power is one ulp high at 10^23 and 10^126 (measured against the exact
+// decimal), and the libxml2 these goldens came from answers the correctly rounded power,
+// so the exponents above the exact-double range ask the decimal parser for it instead.
 fn pow10(e: i64) -> f64 {
-    if e > 22i64 || e < -22i64 { ret math.pow[f64](10.0f64, f64(e)) }
+    if e > 22i64 {
+        if e > 308i64 { ret math.pow[f64](10.0f64, f64(e)) }
+        var text: [6]u8 = zero
+        text[0usize] = 49u8
+        text[1usize] = 101u8
+        var digits: [3]u8 = zero
+        var count = 0usize
+        var v = e
+        while v > 0i64 {
+            digits[count] = u8(v % 10i64) + 48u8
+            v = v / 10i64
+            count += 1usize
+        }
+        var place = 2usize
+        var k = count
+        while k > 0usize {
+            text[place] = digits[k - 1usize]
+            place += 1usize
+            k -= 1usize
+        }
+        let (value, value_error) = str.parse_f64(text[0usize..place])
+        if value_error != ok { ret math.pow[f64](10.0f64, f64(e)) }
+        ret value
+    }
+    if e < -22i64 { ret math.pow[f64](10.0f64, f64(e)) }
     var n = e
     if n < 0i64 { n = 0i64 - n }
     var r = 1.0f64
