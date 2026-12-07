@@ -959,7 +959,6 @@ fmt_macho
 fmt_mp4
 gfx_hclpal_tables
 js_depth_guards
-math_nmath
 oracle_ashr
 oracle_bayesm
 oracle_envstats
