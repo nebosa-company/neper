@@ -373,6 +373,7 @@ oracle_coin
 oracle_survey
 oracle_vegan
 math_libm
+math_nmath build-only
 oracle_ape
 oracle_ape_dna
 oracle_ape_tree

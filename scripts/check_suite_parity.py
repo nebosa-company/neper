@@ -14,6 +14,14 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 selfhost = root / "tests" / "selfhost"
+# A fixture directory that is not committed (an in-progress fixture in a shared worktree) is not
+# part of the suite: only tracked fixtures can be required to be registered.
+try:
+    tracked = subprocess.run(["git", "-C", str(root), "ls-files", "tests/selfhost/fixtures/link"],
+                             capture_output=True, text=True, check=True).stdout.split("\n")
+except Exception:
+    tracked = []
+tracked_fixtures = {line.split("/")[4] for line in tracked if line.startswith("tests/selfhost/fixtures/link/")}
 sh_text = (selfhost / "run.sh").read_text(encoding="utf-8")
 ps_text = (selfhost / "run.ps1").read_text(encoding="utf-8")
 
@@ -90,6 +98,7 @@ for main in sorted((selfhost / "fixtures" / "link").glob("*/src/main.e")):
     name = main.parent.parent.name
     # `macos_*` fixtures are the Mac corpus's (tests/macos): they need AppKit, so neither suite names them.
     if name.startswith("macos_"): continue
+    if tracked_fixtures and name not in tracked_fixtures: continue
     if name not in named:
         failures.append(f"fixture {name} is run by no suite: add it to tests/selfhost/extra-fixtures.txt")
 for name in sorted(extra):
