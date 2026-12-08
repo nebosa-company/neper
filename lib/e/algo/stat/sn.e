@@ -856,6 +856,159 @@ fn fit_newton[Ctx: type](a: *mem.Arena, c: *Ctx, f: fn(*Ctx, []const f64) -> f64
     ret ok
 }
 
+// BFGS with an Armijo line search, for a surface a damped Newton can leave on the wrong
+// stationary point: the penalised matrix-response likelihood is one (mv_obj). The inverse
+// Hessian starts at the identity, so the first steps are steepest descent.
+fn fit_bfgs[Ctx: type](a: *mem.Arena, c: *Ctx, f: fn(*Ctx, []const f64) -> f64, th: []f64) -> err {
+    let m = th.len
+    let (g, e1) = mem.alloc[f64](a, m)
+    let (gt, e2) = mem.alloc[f64](a, m)
+    let (p, e3) = mem.alloc[f64](a, m)
+    let (s, e4) = mem.alloc[f64](a, m)
+    let (y, e5) = mem.alloc[f64](a, m)
+    let (h, e6) = mem.alloc[f64](a, m * m)
+    let (hy, e7) = mem.alloc[f64](a, m)
+    let (xs, e8) = mem.alloc[f64](a, m)
+    if e1 != ok { ret e1 }
+    if e2 != ok { ret e2 }
+    if e3 != ok { ret e3 }
+    if e4 != ok { ret e4 }
+    if e5 != ok { ret e5 }
+    if e6 != ok { ret e6 }
+    if e7 != ok { ret e7 }
+    if e8 != ok { ret e8 }
+    var i = 0usize
+    while i < m * m {
+        h[i] = 0.0f64
+        i += 1usize
+    }
+    i = 0usize
+    while i < m {
+        h[i * m + i] = 1.0f64
+        i += 1usize
+    }
+    var f0 = f(c, th)
+    var it = 0i32
+    var steepest = false
+    while it < 200i32 {
+        fit_grad(c, f, th, g)
+        var gn = 0.0f64
+        i = 0usize
+        while i < m {
+            gn += g[i] * g[i]
+            i += 1usize
+        }
+        if math.sqrt[f64](gn) < 1.0e-9f64 { ret ok }
+        i = 0usize
+        while i < m {
+            var acc = 0.0f64
+            var j = 0usize
+            while j < m {
+                acc += h[i * m + j] * g[j]
+                j += 1usize
+            }
+            p[i] = 0.0f64 - acc
+            i += 1usize
+        }
+        var slope = 0.0f64
+        i = 0usize
+        while i < m {
+            slope += g[i] * p[i]
+            i += 1usize
+        }
+        if slope >= 0.0f64 {
+            steepest = true
+            slope = 0.0f64 - gn
+            i = 0usize
+            while i < m {
+                p[i] = 0.0f64 - g[i]
+                i += 1usize
+            }
+        }
+        var lam = 1.0f64
+        var moved = false
+        var ls = 0i32
+        while ls < 40i32 && !moved {
+            i = 0usize
+            while i < m {
+                xs[i] = th[i] + lam * p[i]
+                i += 1usize
+            }
+            let f1 = f(c, xs)
+            if f1 == f1 && f1 - f1 == 0.0f64 && f1 < f0 + 1.0e-4f64 * lam * slope {
+                moved = true
+            } else {
+                lam = lam * 0.5f64
+            }
+            ls += 1i32
+        }
+        if !moved {
+            if steepest { ret ok }
+            steepest = true
+            it += 1i32
+            continue
+        }
+        fit_grad(c, f, xs, gt)
+        i = 0usize
+        while i < m {
+            s[i] = xs[i] - th[i]
+            y[i] = gt[i] - g[i]
+            th[i] = xs[i]
+            i += 1usize
+        }
+        f0 = f(c, th)
+        var sy = 0.0f64
+        i = 0usize
+        while i < m {
+            sy += s[i] * y[i]
+            i += 1usize
+        }
+        if sy > 1.0e-12f64 && !steepest {
+            i = 0usize
+            while i < m {
+                var acc = 0.0f64
+                var j = 0usize
+                while j < m {
+                    acc += h[i * m + j] * y[j]
+                    j += 1usize
+                }
+                hy[i] = acc
+                i += 1usize
+            }
+            var yhy = 0.0f64
+            i = 0usize
+            while i < m {
+                yhy += y[i] * hy[i]
+                i += 1usize
+            }
+            let c1 = (sy + yhy) / (sy * sy)
+            i = 0usize
+            while i < m {
+                var j = 0usize
+                while j < m {
+                    h[i * m + j] = h[i * m + j] + c1 * s[i] * s[j] - (hy[i] * s[j] + s[i] * hy[j]) / sy
+                    j += 1usize
+                }
+                i += 1usize
+            }
+        } else {
+            i = 0usize
+            while i < m * m {
+                h[i] = 0.0f64
+                i += 1usize
+            }
+            i = 0usize
+            while i < m {
+                h[i * m + i] = 1.0f64
+                i += 1usize
+            }
+        }
+        steepest = false
+        it += 1i32
+    }
+    ret ok
+}
+
 // selm(y ~ x, family SN or ST) by method MLE or MPLE (the Qpenalty penalty), one response; x is n x p row-major with a leading column of ones.
 // out receives (beta (p), omega, alpha [, nu]); the return value is the (penalised) log-likelihood at the maximum
 fn selm_fit(a: *mem.Arena, y: []const f64, x: []const f64, w: []const f64, p: usize, st: bool, pen: bool, out: []f64) -> f64 {
@@ -1371,6 +1524,25 @@ fn selm_mv(a: *mem.Arena, y: []const f64, x: []const f64, w: []const f64, d: usi
     at += d
     var c = MvCtx { y: y, x: x, w: w, n: n, d: d, p: p, st: false, pen: pen, l: l, r: r, u: u }
     var nm0 = p * d + d * (d + 1usize) / 2usize + d
+    // A damped Newton from the moment start can settle on the wrong stationary point of the
+    // penalised surface (one MPLE golden case ended at logLik -768.7 where R finds -759.7).
+    // BFGS from the same start descends more cautiously; keep the better point, then Newton.
+    let (thb, eb0) = mem.alloc[f64](a, nm0)
+    if eb0 != ok { ret nan }
+    var q0 = 0usize
+    while q0 < nm0 {
+        thb[q0] = th[q0]
+        q0 += 1usize
+    }
+    let ebf = fit_bfgs(a, &c, mv_obj, thb)
+    if ebf != ok { ret nan }
+    if mv_obj(&c, thb) < mv_obj(&c, th[0usize..nm0]) {
+        q0 = 0usize
+        while q0 < nm0 {
+            th[q0] = thb[q0]
+            q0 += 1usize
+        }
+    }
     var ths = th[0usize..nm0]
     let e = fit_newton(a, &c, mv_obj, ths)
     if e != ok { ret nan }
