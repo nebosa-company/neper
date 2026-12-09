@@ -1,6 +1,7 @@
 // e.algo.stat.ismev rlarg.fit against ismev. tests/oracle/ismev_rlarg.json comes from
 // `R_ORACLE_LIB=<dir> Rscript scripts/r_oracle/generate.R ismev_rlarg`; the layout is at the top of scripts/r_oracle/groups/ismev_rlarg.R.
-// Heavy: 185 cases at about 6.1 min each (~19 h); a sharded run takes `extra-oracle_ismev_rlarg <first> <count>` (oracle.slice, D7823/D7891).
+// Heavy: 185 cases at about 6.1 min each (~19 h). The suite builds it and a sharded run certifies the
+// cases: `extra-oracle_ismev_rlarg <first> <count>` (oracle.slice, D7823/D7892/D7894).
 
 use e.algo.stat.ismev as im
 use e.io

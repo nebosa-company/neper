@@ -1,8 +1,9 @@
 // e.algo.stat.betareg against betareg. tests/oracle/betareg.json comes from
 // `R_ORACLE_LIB=<dir> Rscript scripts/r_oracle/generate.R betareg`; the layout is at the top of scripts/r_oracle/groups/betareg.R.
 // Consecutive cases of one dataset share their fit.
-// Heavy: 865 cases, about 20 s each (~5 h; the full serial run has taken 10 h CPU). A sharded run
-// takes `extra-oracle_betareg <first> <count>` from the repo root (oracle.slice, D7823/D7891).
+// Heavy: 865 cases, about 20 s each (~5 h; the full serial run has taken 10 h CPU). The suite builds
+// it and a sharded run certifies the cases: `extra-oracle_betareg <first> <count>` from the repo root
+// (oracle.slice, D7823/D7892/D7894).
 
 use e.algo.stat.betareg as br
 use e.io

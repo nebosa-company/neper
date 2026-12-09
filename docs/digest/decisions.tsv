@@ -4791,3 +4791,4 @@ D7890	1634	fpc_mixpred: the predictive model universe excludes VVV, on both side
 D7891	916	ghyphess/ghyphess2: the finite-difference derivative classes get measured bounds
 D7892	1026	the heavy oracle fixtures get oracle.slice and a measured time budget
 D7893	654	the parity check skips the tracked-fixture completeness test where git is absent
+D7894	689	the suites build the heavy four; a sharded run certifies their cases

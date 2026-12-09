@@ -269,10 +269,10 @@ oracle_dicedesign
 oracle_imputets
 oracle_pracma
 oracle_perfanalytics
-oracle_ismev
+oracle_ismev build-only
 oracle_learnbayes
 oracle_logistf
-oracle_betareg
+oracle_betareg build-only
 oracle_dagitty
 oracle_randtoolbox
 oracle_randtoolbox_knuth
@@ -483,7 +483,7 @@ oracle_metaformv2
 oracle_compositions_prin
 oracle_mass_mvrnorm
 oracle_desctools_outlier
-oracle_ismev_cov
+oracle_ismev_cov build-only
 oracle_vcd_woolf
 oracle_vcd_oddsratio
 oracle_vcd_interpret
@@ -509,7 +509,7 @@ oracle_desctools_agree
 oracle_survdiff
 oracle_survfit
 oracle_survreg
-oracle_ismev_rlarg
+oracle_ismev_rlarg build-only
 oracle_wrs2_boot
 oracle_wrs2_mcp2atm
 oracle_wrs2_ancova

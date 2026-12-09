@@ -1,7 +1,8 @@
 // e.algo.stat.ismev against ismev. tests/oracle/ismev.json comes from
 // `R_ORACLE_LIB=<dir> Rscript scripts/r_oracle/generate.R ismev`; the layout is at the top of scripts/r_oracle/groups/ismev.R.
-// Heavy: 493 cases at about 9 min each (~75 h), well past the suite's 2 h cap; a sharded run takes
-// `extra-oracle_ismev <first> <count>` from the repo root (oracle.slice, D7823/D7891).
+// Heavy: 493 cases at about 9 min each (~75 h), well past the suite's 2 h cap. The suite builds it and
+// a sharded run certifies the cases: `extra-oracle_ismev <first> <count>` from the repo root
+// (oracle.slice, D7823/D7892/D7894).
 
 use e.algo.stat.ismev as im
 use e.io
