@@ -427,4 +427,3 @@ T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites sin
 T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
 G013	library	0	758	Grid parity leftovers: Data Bar style window, popups, Print Preview, report Designer and never-seen states	Opened 2026-11-19 from the handover fold.
 L547	library	0	1901	Looks residual defects: Windows Light, stale committed assets, harness bugs and open rows	Opened 2026-11-19 from the handover fold;
-L553	library	0	2204	The never-exercised oracle fixtures: 12 numeric failures and 4 timeouts	Found on 2026-12-09 by a six-way parallel run of the 517 extra fixtures no earlier suite pass had reached (the serial suite had always stopped by extra-fixtures.txt line 256).

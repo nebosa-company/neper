@@ -4788,3 +4788,5 @@ D7887	964	the fanny values carry 5e-8 and the fuzzy iteration count 5 percent
 D7888	1248	ghyp: the log-likelihood was pinned at 1e-9 by a wrong index, and gradient function counts are not compared
 D7889	1007	ash's SQP needs eps 1e-9, not 1e-6, on a flat mixture ridge
 D7890	1634	fpc_mixpred: the predictive model universe excludes VVV, on both sides of the oracle
+D7891	916	ghyphess/ghyphess2: the finite-difference derivative classes get measured bounds
+D7892	1026	the heavy oracle fixtures get oracle.slice and a measured time budget

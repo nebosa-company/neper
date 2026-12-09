@@ -1,6 +1,8 @@
 // e.algo.stat.betareg against betareg. tests/oracle/betareg.json comes from
 // `R_ORACLE_LIB=<dir> Rscript scripts/r_oracle/generate.R betareg`; the layout is at the top of scripts/r_oracle/groups/betareg.R.
 // Consecutive cases of one dataset share their fit.
+// Heavy: 865 cases, about 20 s each (~5 h; the full serial run has taken 10 h CPU). A sharded run
+// takes `extra-oracle_betareg <first> <count>` from the repo root (oracle.slice, D7823/D7891).
 
 use e.algo.stat.betareg as br
 use e.io
@@ -118,8 +120,9 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (golden, load_error) = oracle.load(a, "tests/oracle/betareg.json")
     if load_error != ok { os.exit(2) }
     if golden.cases.len == 0usize { os.exit(3) }
+    let (first, last) = oracle.slice(args, golden.cases.len)
     var failures = 0usize
-    var at = 0usize
+    var at = first
     var have = false
     var bcache: BCache = zero
     var cur: br.Fit = zero
@@ -127,7 +130,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var vhave = false
     var vprev: []const f64 = golden.cases[0usize].args
     var prev: []const f64 = golden.cases[0usize].args
-    while at < golden.cases.len {
+    while at < last {
         let c = &golden.cases[at]
         let x = c.args
         if str.eq(c.name, "bres") {

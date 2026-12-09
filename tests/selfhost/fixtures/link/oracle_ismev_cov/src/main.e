@@ -1,5 +1,6 @@
 // e.algo.stat.ismev's gev.fit with a location covariate against ismev::gev.fit(x, ydat = z, mul = 1). tests/oracle/ismev_cov.json comes from
 // `R_ORACLE_LIB=<dir> Rscript scripts/r_oracle/generate.R ismev_cov`; the layout of every case is at the top of scripts/r_oracle/groups/ismev_cov.R.
+// Heavy: 81 cases at about 8.3 min each (~11 h); a sharded run takes `extra-oracle_ismev_cov <first> <count>` (oracle.slice, D7823/D7891).
 
 use e.algo.stat.ismev as im
 use e.io
@@ -33,9 +34,10 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (golden, load_error) = oracle.load(a, "tests/oracle/ismev_cov.json")
     if load_error != ok { os.exit(2) }
     if golden.cases.len == 0usize { os.exit(3) }
+    let (first, last) = oracle.slice(args, golden.cases.len)
     var failures = 0usize
-    var at = 0usize
-    while at < golden.cases.len {
+    var at = first
+    while at < last {
         let start = mem.mark(a)
         let c = &golden.cases[at]
         let got = answer(a, c)
