@@ -15,7 +15,9 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 selfhost = root / "tests" / "selfhost"
 # A fixture directory that is not committed (an in-progress fixture in a shared worktree) is not
-# part of the suite: only tracked fixtures can be required to be registered.
+# part of the suite: only tracked fixtures can be required to be registered. A suite copied without
+# `.git` (the Linux runner rsyncs the tree to WSL) cannot tell tracked from untracked, so it skips
+# the completeness check rather than failing on a worktree fixture; the Windows runner runs it.
 try:
     tracked = subprocess.run(["git", "-C", str(root), "ls-files", "tests/selfhost/fixtures/link"],
                              capture_output=True, text=True, check=True).stdout.split("\n")
@@ -94,13 +96,16 @@ for name in ONE_HOST:
 extra = {line.split()[0] for line in (selfhost / "extra-fixtures.txt").read_text(encoding="utf-8").split("\n") if line.strip()}
 NOT_SUITE = {"differential"}
 named = in_sh | in_ps | extra | NOT_SUITE
-for main in sorted((selfhost / "fixtures" / "link").glob("*/src/main.e")):
-    name = main.parent.parent.name
-    # `macos_*` fixtures are the Mac corpus's (tests/macos): they need AppKit, so neither suite names them.
-    if name.startswith("macos_"): continue
-    if tracked_fixtures and name not in tracked_fixtures: continue
-    if name not in named:
-        failures.append(f"fixture {name} is run by no suite: add it to tests/selfhost/extra-fixtures.txt")
+if tracked_fixtures:
+    for main in sorted((selfhost / "fixtures" / "link").glob("*/src/main.e")):
+        name = main.parent.parent.name
+        # `macos_*` fixtures are the Mac corpus's (tests/macos): they need AppKit, so neither suite names them.
+        if name.startswith("macos_"): continue
+        if name not in tracked_fixtures: continue
+        if name not in named:
+            failures.append(f"fixture {name} is run by no suite: add it to tests/selfhost/extra-fixtures.txt")
+else:
+    print("skipped: no git worktree here, the tracked fixture set is unknown")
 for name in sorted(extra):
     if not (selfhost / "fixtures" / "link" / name / "src" / "main.e").exists():
         failures.append(f"extra-fixtures.txt names {name}, which has no src/main.e")
