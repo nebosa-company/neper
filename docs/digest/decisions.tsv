@@ -4785,3 +4785,4 @@ D7884	1233	a skew-t fit that ends with nu past 30 is retried from nu = 2.5
 D7885	1188	the matrix-response MPLE starts with BFGS, not a damped Newton
 D7886	1476	four oracle goldens re-timed from measured optimiser drift
 D7887	964	the fanny values carry 5e-8 and the fuzzy iteration count 5 percent
+D7888	1248	ghyp: the log-likelihood was pinned at 1e-9 by a wrong index, and gradient function counts are not compared

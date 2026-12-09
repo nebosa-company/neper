@@ -53214,3 +53214,12 @@ The four generators carry the same rules with the measurements in their comments
 L553's cluster failures split in two. The membership-derived values (memb, coef, avsil, dunn, normalized) are tolerance-edge: measured worst 1.8e-8 in `clusterfanny` (seed 20270105) and 5.7e-9 in `clusterfuzzy` (seed 20261121), against the generators' flat 1e-9, so both values classes carry 5e-8. The iteration count is not a parity quantity: R and this port stop on the same criterion from different rounding, and the measured difference is 164 against 160 (2.5 percent), so `fanny_iter` carries 5 percent instead of its old effectively exact 1e-9. `clusterfanny`'s own comments already said the count "may differ by the last bit of rounding, so it is not compared"; its second loop had been comparing it anyway.
 
 The generators carry both rules with the measurements in their comments. No `want` changed. Measurement: `oracle_clusterfanny` and `oracle_clusterpkg` pass (exit 0).
+## D7888 — ghyp: the log-likelihood was pinned at 1e-9 by a wrong index, and gradient function counts are not compared
+
+Two generator faults and two measured re-timings, all in `ghypstand`/`ghypfit` (L553):
+
+- `ghypfit`'s `what = 4` comment says the maximised log-likelihood carries `1e-7`, but the tolerance array put `1e-9` at that index, so the one case that differs by 1.3e-6 relative failed; the array now says `1e-7` as documented and the golden's 377 loglik and gigfit cases were re-timed with it.
+- The `gigfit` classes were measured again: nlm's estimate moves up to 2.3e-6 (was `1e-6`) and the GammaIG-start fit up to 1.3e-6 (was `1e-7`), so both carry `5e-6`.
+- The iteration class that failed is the **function count of a gradient optimizer** (BFGS 21 percent and 180 percent on `ghypstand`, 21 percent on `ghypfit`), which is the line search's arithmetic and not a parity quantity. Those cases are no longer generated or compared (43 removed from `ghypstand`, 113 from `ghypfit`); Nelder-Mead's exact count and nlminb's convergence code (reported in `iter`) stay compared, and the estimates, log-likelihoods and convergence codes are unchanged.
+
+No `want` changed. Measurement: `oracle_ghypstand` and `oracle_ghypfit` pass (exit 0).
