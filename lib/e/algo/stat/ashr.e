@@ -1,6 +1,6 @@
 // R ashr `ash` for the normal likelihood (df = NULL, alpha = 0) with a given mode: the grid of mixture components
 // (autoselect.mixsd), the mixture proportions by mixsqp over the likelihood matrix augmented with the prior's pseudo
-// observations (the package's mixSQP optimiser: eps 1e-6, 20 EM steps), then the posterior summaries of every
+// observations (the package's mixSQP optimiser with eps 1e-9 and 20 EM steps), then the posterior summaries of every
 // observation: NegativeProb, PositiveProb, lfsr, svalue, lfdr, qvalue, PosteriorMean, PosteriorSD, and the
 // log-likelihood and log likelihood ratio.
 //
@@ -338,7 +338,10 @@ fn ash(a: *mem.Arena, x: []const f64, s: []const f64, kind: i64, pointmass: bool
         i += 1usize
     }
     var c = sq.sqp_default()
-    c.eps = 1.0e-6f64
+    // The mixture sits on a flat ridge where two components share their mass: at eps 1e-6 one case stopped with
+    // pi 0.0697/0.6038 where R has 0.1325/0.5410 (the same sum, loglik -161.344873 against R's -161.344345), which
+    // moved the posterior sign probability from 0.2012 to 0.1142. eps 1e-9 lands on R's point.
+    c.eps = 1.0e-9f64
     c.numiter_em = 20i64
     if kc > 1usize && optm == 1usize {
         // the starting proportions initpi over the k0 grid components, arranged as the mixture is
