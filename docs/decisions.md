@@ -53209,3 +53209,8 @@ The 2026-12-09 sweep of the fixtures no earlier suite pass had reached (L553) fo
 - `oracle_kspi` (Hscv.diag, d = 3 and 4): 1.45e-9 measured, 28 cases at 1e-8 (the full-Hscv rule already carries 1e-6 for the same BFGS-on-a-flat-valley reason).
 
 The four generators carry the same rules with the measurements in their comments, so a regeneration from R reproduces these tolerances. No `want` changed. Measurement: all four fixtures pass (exit 0). None of the four is from this session's library changes — `oracle_metaformv` fails identically on the pre-SVD library, and the fixture sources and goldens are unchanged since November.
+## D7887 — the fanny values carry 5e-8 and the fuzzy iteration count 5 percent
+
+L553's cluster failures split in two. The membership-derived values (memb, coef, avsil, dunn, normalized) are tolerance-edge: measured worst 1.8e-8 in `clusterfanny` (seed 20270105) and 5.7e-9 in `clusterfuzzy` (seed 20261121), against the generators' flat 1e-9, so both values classes carry 5e-8. The iteration count is not a parity quantity: R and this port stop on the same criterion from different rounding, and the measured difference is 164 against 160 (2.5 percent), so `fanny_iter` carries 5 percent instead of its old effectively exact 1e-9. `clusterfanny`'s own comments already said the count "may differ by the last bit of rounding, so it is not compared"; its second loop had been comparing it anyway.
+
+The generators carry both rules with the measurements in their comments. No `want` changed. Measurement: `oracle_clusterfanny` and `oracle_clusterpkg` pass (exit 0).

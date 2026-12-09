@@ -7,7 +7,10 @@
 #     widths columns and observation numbers, position-weighted), avsil, ttsil
 suppressMessages(library(cluster))
 cases <- list()
-add <- function(fn, args, want, rel = 1e-9, abs = 1e-12) cases[[length(cases) + 1]] <<- case(fn, args, want, rel = rel, abs = abs)
+# The membership-derived values differ from R at the last few digits after the library's later
+# math changes: measured worst 1.8e-8 (coef2 and avsil, seed 20270105), so the values carry 5e-8;
+# the exact cases (kcrisp, clu, iter, conv, sil positions) pass their own rel = 0.
+add <- function(fn, args, want, rel = 5e-8, abs = 1e-12) cases[[length(cases) + 1]] <<- case(fn, args, want, rel = rel, abs = abs)
 wsum <- function(v) sum(as.numeric(v) * seq_along(v))
 set.seed(20270105)
 
