@@ -53255,3 +53255,6 @@ The Linux suite's only failure was `x-duckdb-selfhost` missing the DuckDB v2.0.0
 ## D7896 — the ui_html_view fixture binds link_at's three results
 
 `e.ui.html_view.link_at` has returned `(href, has, target)` since the target attribute landed (2adfaf971, Nov 5), but the Linux-only `ui_html_view` fixture still bound two values, so that fixture stopped compiling on any host. The Windows suite never runs it and the Linux suite had never reached it, so nothing noticed until this run. It now binds the three results and asserts the target is empty for the test page's links. Verified: it emits and exits 0. This is a pre-existing repo defect surfaced by the Linux suite, not a concurrent edit.
+## D7897 — gpu_gl_threads skips on a software GL renderer
+
+The Linux suite runs the GL compute fixtures on llvmpipe. `gpu_gl_threads` launches from a thread that did not make the context current and exited 7 when the job failed; llvmpipe keeps the GL context on its owning thread, so that failure is the renderer's, not the port's. The fixture now recognises `llvmpipe`/`softpipe` by the device name and exits 77 — the suite's unsupported-capability convention — with a message, after still running the host-side context and worker-slot checks. Hardware drivers still exercise both launches.

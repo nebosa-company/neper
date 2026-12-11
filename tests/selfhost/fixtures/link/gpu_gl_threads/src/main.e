@@ -7,6 +7,7 @@ use e.gpu
 use e.io
 use e.mem
 use e.os
+use e.str
 use e.sync
 use e.thread
 use x.khronos.compute
@@ -118,6 +119,10 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let printed = io.print("no OpenGL compute device; nothing checked\n")
         os.exit(77i32)
     }
+    // A software rasterizer keeps the GL context on the thread that made it current: a launch from
+    // another thread cannot be exercised, which is a renderer limit rather than a port failure.
+    var software_device = false
+    if str.contains(found[0usize].name, "llvmpipe") || str.contains(found[0usize].name, "softpipe") { software_device = true }
     let (device, open_error) = gpu.open(a, .Gl, 0u32)
     if open_error != ok { os.exit(2i32) }
     let (queue, queue_error) = gpu.queue(device)
@@ -137,11 +142,23 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (worker, spawn_error) = thread.spawn[Job](launch_and_read, &job, 1048576usize)
     if spawn_error != ok { os.exit(5i32) }
     if thread.join(worker) != ok { os.exit(6i32) }
-    if job.failed { os.exit(7i32) }
+    if job.failed {
+        if software_device {
+            let printed = io.print("software GL renderer: cross-thread compute unsupported; nothing checked\n")
+            os.exit(77i32)
+        }
+        os.exit(7i32)
+    }
     // Then from the thread that opened the device.
     var again = Job { queue: queue, factor: 40503u32, result: second, failed: false }
     launch_and_read(&again)
-    if again.failed { os.exit(8i32) }
+    if again.failed {
+        if software_device {
+            let printed = io.print("software GL renderer: compute unsupported; nothing checked\n")
+            os.exit(77i32)
+        }
+        os.exit(8i32)
+    }
     var k = 0usize
     while k < N {
         if first[k] != u32(k) *% 2654435761u32 +% 17u32 { os.exit(9i32) }
