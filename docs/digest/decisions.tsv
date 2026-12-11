@@ -4793,3 +4793,4 @@ D7892	1026	the heavy oracle fixtures get oracle.slice and a measured time budget
 D7893	654	the parity check skips the tracked-fixture completeness test where git is absent
 D7894	689	the suites build the heavy four; a sharded run certifies their cases
 D7895	1034	the Windows suite's only failure was a wasm runner path typo; the Linux suite's was a missing DuckDB library
+D7896	614	the ui_html_view fixture binds link_at's three results

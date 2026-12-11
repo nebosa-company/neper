@@ -37,11 +37,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (v, open_error) = view.open(&view_arena, page, no_sheets, &fonts_value, view.no_images(), 128.0, 128.0)
     if open_error != ok { os.exit(4i32) }
     if view.document_height(v) < 29.0 || view.document_height(v) > 129.0 { os.exit(5i32) }
-    // Links.
-    let (href, has) = view.link_at(v, 10.0, 10.0)
-    if !has || !str.eq(href, "/x") { os.exit(6i32) }
-    let (nothing, has_far) = view.link_at(v, 100.0, 100.0)
-    if has_far { os.exit(7i32) }
+    // Links: link_at also reports the target ("") the link names.
+    let (href, has, link_target) = view.link_at(v, 10.0, 10.0)
+    if !has || !str.eq(href, "/x") || !str.eq(link_target, "") { os.exit(6i32) }
+    let (nothing, has_far, far_target) = view.link_at(v, 100.0, 100.0)
+    if has_far || !str.eq(far_target, "") { os.exit(7i32) }
     // Rendering.
     let (device, open_device_error) = gpu.open(a, gpu.Backend.Cpu, 0u32)
     if open_device_error != ok { os.exit(8i32) }
