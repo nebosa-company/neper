@@ -5,20 +5,20 @@
  "host": "linux",
  "jobs": 8,
  "compiler": "build/linux/tests/selfhost/neper-own",
- "revision": "0d6d8098caa50a8e8720f2d49c78d9d1454c3fea",
+ "revision": "a54d780a31de5103c6a464d60f05dd5444ffef3b",
  "cells": [
   {
    "workload": "sc500k",
    "mode": "debug",
    "command": "/mnt/d/repos/neper/build/linux/tests/selfhost/neper-own emit-executable /mnt/d/repos/neper/build/linux/tests/selfhost/baseline-fixtures/sc500k/src/main.e /mnt/d/repos/neper x64 linux /mnt/d/repos/neper/build/linux/tests/selfhost/baseline-fixtures/sc500k/static-debug -j 8 --stats --json",
-   "arena_mb": 2137,
+   "arena_mb": 2138,
    "image_bytes": 1874888
   },
   {
    "workload": "sc500k",
    "mode": "release",
    "command": "/mnt/d/repos/neper/build/linux/tests/selfhost/neper-own emit-executable /mnt/d/repos/neper/build/linux/tests/selfhost/baseline-fixtures/sc500k/src/main.e /mnt/d/repos/neper x64 linux /mnt/d/repos/neper/build/linux/tests/selfhost/baseline-fixtures/sc500k/static-release --release -j 8 --stats --json",
-   "arena_mb": 2842,
+   "arena_mb": 2843,
    "image_bytes": 1373944
   }
  ]
