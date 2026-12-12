@@ -193,6 +193,30 @@ fn ensure_renderer(b: *Browser, r: *scene.Renderer) {
     page.attach_renderer(t.pg, r)
 }
 
+// Scroll state for a host-drawn scrollbar.
+fn scroll_y(b: *const Browser) -> f32 {
+    if !b.tab.loaded { ret 0.0 }
+    ret b.tab.pg.view.scroll_y
+}
+fn view_height(b: *const Browser) -> f32 {
+    if !b.tab.loaded { ret 0.0 }
+    ret b.tab.pg.view.height
+}
+fn scroll_extent(b: *const Browser) -> f32 {
+    if !b.tab.loaded { ret 0.0 }
+    ret f32(b.tab.pg.view.lay.doc_height) - b.tab.pg.view.height
+}
+fn scroll_to(b: *Browser, y: f32) {
+    if !b.tab.loaded { ret }
+    view.scroll_page_to(b.tab.pg.view, y)
+}
+
+// Whether the page's pointer is over a link, for the host's hand cursor.
+fn link_hovered(b: *const Browser) -> bool {
+    if !b.tab.loaded { ret false }
+    ret b.tab.pg.view.has_hover
+}
+
 // One frame of the tab's work: timers and promise jobs, a navigation its scripts asked for, a tap that reaches the
 // page's click handlers, and a link tap those handlers did not cancel. True when the page changed and must be painted.
 fn pump(b: *Browser, now_ms: f64) -> bool {
@@ -211,6 +235,28 @@ fn pump(b: *Browser, now_ms: f64) -> bool {
         }
     }
     ret changed
+}
+
+// One frame like `pump`, but returns an activated link instead of navigating the tab. The
+// host opens it in the OS browser. Internal host choices still set `changed`.
+fn pump_external(b: *Browser, now_ms: f64) -> (bool, str, bool) {
+    let t = b.tab
+    if !t.loaded { ret (false, "", false) }
+    var changed = page.tick(t.pg, now_ms)
+    if shell.follow_pending(b.sh, t) { changed = true }
+    let (tx, ty, tapped) = view.take_tap(t.pg.view)
+    var allowed = true
+    if tapped { allowed = page.click(t.pg, tx, ty) }
+    let (link, hit) = view.take_activated(t.pg.view)
+    if hit && allowed {
+        let (abs, good) = page.resolve_against(b.sh.a, &t.pg.base, link)
+        if good {
+            let dest = t.pg.view.activated_target
+            if str.eq(dest, "_blank") { ret (changed, abs, true) }
+            if shell.navigate(b.sh, t, abs) == ok { changed = true }
+        }
+    }
+    ret (changed, "", false)
 }
 
 // Whether a timer is due by `now_ms`, the same clock `pump` is given: an idle window asks for no frame, so a timer
@@ -232,6 +278,18 @@ fn canvas(b: *Browser) -> widget.Custom {
 fn region(b: *Browser) -> widget.Region {
     if !b.tab.loaded { ret zero }
     ret view.region(b.tab.pg.view)
+}
+
+// The page's vertical scrollbar, to stand beside the region: `widget.region(key, scrollbar_region(b), ..)` over a
+// custom of `scrollbar(b)`.
+fn scrollbar(b: *Browser) -> widget.Custom {
+    if !b.tab.loaded { ret zero }
+    ret view.scrollbar(b.tab.pg.view)
+}
+
+fn scrollbar_region(b: *Browser) -> widget.Region {
+    if !b.tab.loaded { ret zero }
+    ret view.scrollbar_region(b.tab.pg.view)
 }
 
 // The page's scroll keys, for a `widget.scope` around the region: a tap inside the region focuses it, so arrows,

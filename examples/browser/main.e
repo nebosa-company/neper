@@ -39,7 +39,7 @@ type Slot = struct { model: *Model, index: usize }
 type Model = struct {
     a: *mem.Arena, frame: mem.Arena, frame_mark: usize, sh: *shell.Shell, shapes: []shape.Font, tokens: style.ThemeTokens,
     omni: []u8, omni_len: usize, shown_url: str, omni_real: str, omni_clipped: bool, slots: [16]Slot, labels: [16]str, picks: [16]widget.Submit,
-    start_ms: f64, profile_path: str
+    start_ms: f64, profile_path: str, pending: u32
 }
 
 fn url_text(m: *Model) -> str { ret m.omni[0usize..m.omni_len] }
@@ -143,6 +143,33 @@ fn on_pick(ctx: *void) -> err {
     ret ok
 }
 
+// A load or a closed tab rewinds a page's arena, and mouse events still queued in this step target the widget tree that
+// points into it. So the buttons only record what was asked, and build() runs it just before it replaces the tree.
+fn ask(ctx: *void, what: u32) -> err {
+    let m = mem.cast[*Model](ctx)
+    m.pending = what
+    ret ok
+}
+fn ask_go(ctx: *void) -> err { ret ask(ctx, 1u32) }
+fn ask_back(ctx: *void) -> err { ret ask(ctx, 2u32) }
+fn ask_forward(ctx: *void) -> err { ret ask(ctx, 3u32) }
+fn ask_reload(ctx: *void) -> err { ret ask(ctx, 4u32) }
+fn ask_new_tab(ctx: *void) -> err { ret ask(ctx, 5u32) }
+fn ask_close_tab(ctx: *void) -> err { ret ask(ctx, 6u32) }
+
+fn run_pending(m: *Model) -> err {
+    let what = m.pending
+    m.pending = 0u32
+    let ctx = mem.cast[*void](m)
+    if what == 1u32 { ret on_omni_submit(ctx) }
+    if what == 2u32 { ret on_back(ctx) }
+    if what == 3u32 { ret on_forward(ctx) }
+    if what == 4u32 { ret on_reload(ctx) }
+    if what == 5u32 { ret on_new_tab(ctx) }
+    if what == 6u32 { ret on_close_tab(ctx) }
+    ret ok
+}
+
 fn submit_of(m: *Model, f: fn(*void) -> err) -> widget.Submit { ret widget.Submit { ctx: mem.cast[*void](m), invoke: f } }
 
 fn now_ms() -> f64 {
@@ -200,6 +227,7 @@ fn build(m: *Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
     mem.reset(&m.frame, m.frame_mark)
     let f = &m.frame
     let sh = m.sh
+    let ran = run_pending(m)
     // The tab's frame of work runs before the chrome is laid out, so a navigation it starts is what this frame shows.
     var b = browser.attach(sh, shell.active_tab(sh))
     let pumped = browser.pump(&b, now_ms() - m.start_ms)
@@ -220,25 +248,28 @@ fn build(m: *Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
     if strip_error != ok { ret (zero, strip_error) }
     let tab = shell.active_tab(m.sh)
     // Toolbar.
-    let back = submit_of(m, on_back)
-    let forward = submit_of(m, on_forward)
-    let reload_a = submit_of(m, on_reload)
-    let newtab = submit_of(m, on_new_tab)
-    let closetab = submit_of(m, on_close_tab)
-    let mark = submit_of(m, on_bookmark)
+    // A button keeps a pointer to its action until the click, after build() has returned: the actions live in the frame.
+    let (acts, acts_error) = mem.alloc[widget.Submit](f, 6usize)
+    if acts_error != ok { ret (zero, acts_error) }
+    acts[0usize] = submit_of(m, ask_back)
+    acts[1usize] = submit_of(m, ask_forward)
+    acts[2usize] = submit_of(m, ask_reload)
+    acts[3usize] = submit_of(m, ask_new_tab)
+    acts[4usize] = submit_of(m, ask_close_tab)
+    acts[5usize] = submit_of(m, on_bookmark)
     let (bn, be) = mem.alloc[widget.Node](f, 10usize)
     if be != ok { ret (zero, be) }
     var opts = control.button_options()
     opts.enabled = shell.can_go_back(tab)
-    let (b1, e1) = control.button(f, 11u64, &theme, "<", &back, opts)
+    let (b1, e1) = control.button(f, 11u64, &theme, "<", &acts[0usize], opts)
     if e1 != ok { ret (zero, e1) }
     bn[0usize] = b1
     opts.enabled = shell.can_go_forward(tab)
-    let (b2, e2) = control.button(f, 12u64, &theme, ">", &forward, opts)
+    let (b2, e2) = control.button(f, 12u64, &theme, ">", &acts[1usize], opts)
     if e2 != ok { ret (zero, e2) }
     bn[1usize] = b2
     opts.enabled = true
-    let (b3, e3) = control.button(f, 13u64, &theme, "Reload", &reload_a, opts)
+    let (b3, e3) = control.button(f, 13u64, &theme, "Reload", &acts[2usize], opts)
     if e3 != ok { ret (zero, e3) }
     bn[2usize] = b3
     var fo = control.field_options()
@@ -247,7 +278,7 @@ fn build(m: *Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
     var field_style = style.defaults()
     field_style.width = style.Length { Flex: 1.0 }
     field_style.min_width = style.Length { Px: 0.0 }
-    let (omni_field, oe) = control.text_field(f, 14u64, &theme, "Address", m.omni, m.omni_len, widget.Change[str] { ctx: mem.cast[*void](m), invoke: on_omni_change }, submit_of(m, on_omni_submit), fo)
+    let (omni_field, oe) = control.text_field(f, 14u64, &theme, "Address", m.omni, m.omni_len, widget.Change[str] { ctx: mem.cast[*void](m), invoke: on_omni_change }, submit_of(m, ask_go), fo)
     if oe != ok { ret (zero, oe) }
     let (wrap_nodes, we) = mem.alloc[widget.Node](f, 1usize)
     if we != ok { ret (zero, we) }
@@ -255,14 +286,14 @@ fn build(m: *Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
     bn[3usize] = widget.box(15u64, field_style, wrap_nodes[0usize..1usize])
     var star = "Star"
     if shell.is_bookmarked(m.sh, tab) { star = "Starred" }
-    let (b4, e4) = control.button(f, 16u64, &theme, star, &mark, opts)
+    let (b4, e4) = control.button(f, 16u64, &theme, star, &acts[5usize], opts)
     if e4 != ok { ret (zero, e4) }
     bn[4usize] = b4
-    let (b5, e5) = control.button(f, 17u64, &theme, "+", &newtab, opts)
+    let (b5, e5) = control.button(f, 17u64, &theme, "+", &acts[3usize], opts)
     if e5 != ok { ret (zero, e5) }
     bn[5usize] = b5
     opts.enabled = shell.tab_count(m.sh) > 1usize
-    let (b6, e6) = control.button(f, 18u64, &theme, "x", &closetab, opts)
+    let (b6, e6) = control.button(f, 18u64, &theme, "x", &acts[4usize], opts)
     if e6 != ok { ret (zero, e6) }
     bn[6usize] = b6
     var toolbar_style = style.defaults()
@@ -285,7 +316,20 @@ fn build(m: *Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
         let (scrolling, sre) = mem.alloc[widget.Node](f, 1usize)
         if sre != ok { ret (zero, sre) }
         scrolling[0usize] = widget.region(20u64, browser.region(&b), content_style, inner[0usize..1usize])
-        content = widget.scope(23u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: zero, cancel_action: zero, keys: browser.keys(&b) }, content_style, scrolling[0usize..1usize])
+        let (side, se) = mem.alloc[widget.Node](f, 2usize)
+        if se != ok { ret (zero, se) }
+        var page_style = content_style
+        page_style.width = style.Length { Flex: 1.0 }
+        page_style.height = style.Length { Percent: 100.0 }
+        side[0usize] = widget.scope(23u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: zero, cancel_action: zero, keys: browser.keys(&b) }, page_style, scrolling[0usize..1usize])
+        var bar_style = style.defaults()
+        bar_style.width = style.Length { Px: 10.0 }
+        bar_style.height = style.Length { Percent: 100.0 }
+        let (bar, bar_error) = mem.alloc[widget.Node](f, 1usize)
+        if bar_error != ok { ret (zero, bar_error) }
+        bar[0usize] = widget.Node { key: 24u64, kind: widget.Kind { Custom: browser.scrollbar(&b) }, style: bar_style, children: zero }
+        side[1usize] = widget.region(25u64, browser.scrollbar_region(&b), bar_style, bar[0usize..1usize])
+        content = widget.flex(26u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Stretch, gap: 0.0 }, content_style, side[0usize..2usize])
     } else {
         content = widget.box(20u64, content_style, zero)
     }
@@ -375,6 +419,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     model.omni_clipped = false
     model.start_ms = now_ms()
     model.profile_path = profile_path
+    model.pending = 0u32
     let options = app.Options {
         window: window.Options { title: "Neper", width: 1100u32, height: 700u32, min_width: 400u32, min_height: 300u32, resizable: true, transparent: false, mode: .Windowed },
         widget_limits: widget.Limits { max_elements: 4096usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 16u16, max_depth: 48u16, max_commands: 65536usize },

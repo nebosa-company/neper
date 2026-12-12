@@ -20,6 +20,7 @@ use e.fmt.dom as dom
 use e.fmt.html as html
 use e.fmt.html.accessible as accessible
 use e.gfx.geometry as geometry
+use e.gfx.paint
 use e.gfx.scene as scene
 use e.mem
 use e.str
@@ -42,11 +43,19 @@ type View = struct {
     complete_sheets: bool, tree: dom.Dom, styles: []style.Style, lay: layout.Layout, host: measure.Host,
     width: f32, height: f32, scroll_x: f32, scroll_y: f32, origin_x: f32, origin_y: f32,
     revision: u64, layout_mark: usize, frame_mark: usize,
-    activated: str, has_activated: bool, hover_link: str, has_hover: bool, opened: bool,
-    tap_x: f32, tap_y: f32, has_tap: bool, dark: bool, reduced_motion: bool
+    activated: str, activated_target: str, has_activated: bool, hover_link: str, has_hover: bool, opened: bool,
+    tap_x: f32, tap_y: f32, has_tap: bool, dark: bool, reduced_motion: bool, track_y: f32, track_h: f32
 }
 
 error EmptyFontSet
+
+// The canvas state handed to `custom`: a view's own revision is not enough across page loads,
+// because a fresh view starts its revision at the same small number every time (open_tree sets
+// 1, do_layout bumps to 2). Two different pages then hash as the same widget, and e.ui.widget
+// replays the previous page's scene instead of repainting -- which renders freed layout data.
+// A process-wide counter keeps every view's canvas state distinct, so a page transition always
+// repaints.
+var next_revision: u64 = 1u64
 
 fn none_intrinsic(ctx: *void, node: html.NodeId, s: *const style.Style) -> layout.Intrinsic { ret zero }
 
@@ -131,10 +140,15 @@ fn open_tree(a: *mem.Arena, tree: dom.Dom, source: str, sheets: []const str, com
     v.host = measure.Host { fonts: fonts, arena: a, ctx: images.ctx, intrinsic: images.intrinsic, image: images.image, url_image: images.url_image }
     v.scroll_x = 0.0
     v.scroll_y = 0.0
-    v.revision = 1u64
+    v.revision = next_revision
+    // A view bumps its own revision on every layout, resize and scroll, so each gets a range no other view reaches.
+    next_revision += 4294967296u64
     v.has_activated = false
+    v.activated_target = ""
     v.has_tap = false
     v.has_hover = false
+    v.track_y = 0.0
+    v.track_h = 0.0
     v.layout_mark = mem.mark(a)
     v.frame_mark = mem.mark(a)
     v.dark = false
@@ -176,20 +190,91 @@ fn scroll_by(v: *View, dx: f32, dy: f32) {
 // --- Links.
 
 // The `href` of the link under a viewport point, if any.
-fn link_at(v: *View, x: f32, y: f32) -> (str, bool) {
+fn link_at(v: *View, x: f32, y: f32) -> (str, bool, str) {
     let hit = geom.hit_test(v.arena, &v.lay, v.lay.root, f64(x + v.scroll_x), f64(y + v.scroll_y))
-    if hit == layout.NONE { ret ("", false) }
+    if hit == layout.NONE { ret ("", false, "") }
     var node = v.lay.boxes.items[usize(hit)].node
     while node != html.NONE {
         let n = &v.tree.nodes[usize(node)]
         if n.kind == .Element && str.eq(n.name, "a") {
             let (href, has) = dom.get_attribute(&v.tree, node, "href")
-            if has { ret (href, true) }
+            if has {
+                let (dest, has_dest) = dom.get_attribute(&v.tree, node, "target")
+                if has_dest { ret (href, true, dest) }
+                ret (href, true, "")
+            }
         }
         node = n.parent
     }
-    ret ("", false)
+    ret ("", false, "")
 }
+
+// Scroll state exposed to hosts that draw their own scrollbar.
+fn scroll_y(v: *const View) -> f32 { ret v.scroll_y }
+fn view_height(v: *const View) -> f32 { ret v.height }
+fn scroll_extent(v: *const View) -> f32 { ret document_height(v) - v.height }
+fn scroll_page_to(v: *View, y: f32) { scroll_to(v, v.scroll_x, y) }
+
+// --- The vertical scrollbar: `widget.region(key, scrollbar_region(v), style, canvas of scrollbar(v))` beside the page.
+
+// The thumb's top and length in a track `v.track_h` tall; a length of 0 when the page fits.
+fn thumb(v: *const View) -> (f32, f32) {
+    let extent = scroll_extent(v)
+    if extent <= 0.0 || v.track_h <= 0.0 { ret (0.0, 0.0) }
+    var len = v.track_h * v.height / (v.height + extent)
+    if len < 24.0 { len = 24.0 }
+    if len > v.track_h { len = v.track_h }
+    ret ((v.track_h - len) * v.scroll_y / extent, len)
+}
+
+fn measure_scrollbar(ctx: *void, limits: ui_layout.Constraints) -> geometry.Size {
+    var h = limits.max_height
+    if !(h < 100000000.0) { h = 0.0 }
+    ret geometry.Size { width: 10.0, height: h }
+}
+
+fn paint_scrollbar(ctx: *void, builder: *scene.Builder, area: geometry.Rect) -> err {
+    let v = mem.cast[*View](ctx)
+    v.track_y = area.y
+    v.track_h = area.height
+    let (top, len) = thumb(v)
+    if len <= 0.0 { ret ok }
+    let rect = geometry.rect(area.x + 1.0, area.y + top, area.width - 2.0, len)
+    ret scene.push(builder, scene.Command { FillRect: scene.FillRect { rect: rect, brush: paint.Brush { Solid: paint.rgba(0.35, 0.35, 0.40, 0.55) } } })
+}
+
+// Puts the thumb's middle under the pointer, `y` in window coordinates.
+fn drag_to(v: *View, y: f32) {
+    let (top, len) = thumb(v)
+    if len <= 0.0 || v.track_h <= len { ret }
+    scroll_page_to(v, scroll_extent(v) * (y - v.track_y - len * 0.5) / (v.track_h - len))
+}
+
+fn gesture_scrollbar(ctx: *void, g: widget.Gesture) -> err {
+    let v = mem.cast[*View](ctx)
+    switch g {
+    case .Tap as p:
+        drag_to(v, p.y)
+    case .DragStart as p:
+        drag_to(v, p.y)
+    case .DragMove as d:
+        drag_to(v, d.position.y)
+    default:
+        ret ok
+    }
+    ret ok
+}
+
+fn scrollbar(v: *View) -> widget.Custom {
+    ret widget.Custom { ctx: mem.cast[*void](v), measure: measure_scrollbar, paint: paint_scrollbar, state: widget.bytes_of[u64](&v.revision) }
+}
+
+fn scrollbar_region(v: *View) -> widget.Region {
+    ret widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](v), invoke: gesture_scrollbar }, gestures: widget.GESTURE_TAP | widget.GESTURE_DRAG, enabled: true, focusable: false }
+}
+
+// Whether the pointer is currently over a link; the host uses it to request the hand cursor.
+fn link_hovered(v: *const View) -> bool { ret v.has_hover }
 
 // The node under a viewport point, or html.NONE.
 fn node_at(v: *View, x: f32, y: f32) -> html.NodeId {
@@ -271,13 +356,14 @@ fn gesture_view(ctx: *void, g: widget.Gesture) -> err {
         v.tap_x = p.x - v.origin_x
         v.tap_y = p.y - v.origin_y
         v.has_tap = true
-        let (href, has) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
+        let (href, has, dest) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
         if has {
             v.activated = href
+            v.activated_target = dest
             v.has_activated = true
         }
     case .Hover as p:
-        let (href, has) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
+        let (href, has, ignored_target) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
         v.hover_link = href
         v.has_hover = has
     case .HoverEnd:
@@ -337,6 +423,7 @@ fn take_tap(v: *View) -> (f32, f32, bool) {
 fn take_activated(v: *View) -> (str, bool) {
     if !v.has_activated { ret ("", false) }
     v.has_activated = false
+    v.activated_target = ""
     ret (v.activated, true)
 }
 

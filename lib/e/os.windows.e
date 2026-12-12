@@ -3742,6 +3742,8 @@ fn window_procedure(handle: usize, message: u32, wparam: usize, lparam: isize) -
         if message == 516u32 { button = 1u8 }
         if message == 519u32 { button = 2u8 }
         if message == 523u32 { button = 2u8 + u8((wparam >> 16usize) & 3usize) }
+        // Captured while a button is held, so a drag keeps reporting moves and its release outside the window.
+        let previous = raw_set_capture(handle)
         window_push(window_pointer(.PointerDown, handle, lparam, button))
         ret 0isize
     }
@@ -3751,6 +3753,10 @@ fn window_procedure(handle: usize, message: u32, wparam: usize, lparam: isize) -
         if message == 520u32 { button = 2u8 }
         if message == 524u32 { button = 2u8 + u8((wparam >> 16usize) & 3usize) }
         window_push(window_pointer(.PointerUp, handle, lparam, button))
+        // wparam's MK_ bits (1, 2, 16, 32, 64) are the buttons still down.
+        if (wparam & 115usize) == 0usize {
+            let released = raw_release_capture()
+        }
         ret 0isize
     }
     if message == 522u32 {
