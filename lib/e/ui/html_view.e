@@ -43,7 +43,7 @@ type View = struct {
     complete_sheets: bool, tree: dom.Dom, styles: []style.Style, lay: layout.Layout, host: measure.Host,
     width: f32, height: f32, scroll_x: f32, scroll_y: f32, origin_x: f32, origin_y: f32,
     revision: u64, layout_mark: usize, frame_mark: usize,
-    activated: str, activated_target: str, has_activated: bool, hover_link: str, has_hover: bool, opened: bool,
+    activated: str, has_activated: bool, hover_link: str, has_hover: bool, opened: bool,
     tap_x: f32, tap_y: f32, has_tap: bool, dark: bool, reduced_motion: bool, track_y: f32, track_h: f32
 }
 
@@ -144,7 +144,6 @@ fn open_tree(a: *mem.Arena, tree: dom.Dom, source: str, sheets: []const str, com
     // A view bumps its own revision on every layout, resize and scroll, so each gets a range no other view reaches.
     next_revision += 4294967296u64
     v.has_activated = false
-    v.activated_target = ""
     v.has_tap = false
     v.has_hover = false
     v.track_y = 0.0
@@ -356,10 +355,9 @@ fn gesture_view(ctx: *void, g: widget.Gesture) -> err {
         v.tap_x = p.x - v.origin_x
         v.tap_y = p.y - v.origin_y
         v.has_tap = true
-        let (href, has, dest) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
+        let (href, has, ignored_dest) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
         if has {
             v.activated = href
-            v.activated_target = dest
             v.has_activated = true
         }
     case .Hover as p:
@@ -423,7 +421,6 @@ fn take_tap(v: *View) -> (f32, f32, bool) {
 fn take_activated(v: *View) -> (str, bool) {
     if !v.has_activated { ret ("", false) }
     v.has_activated = false
-    v.activated_target = ""
     ret (v.activated, true)
 }
 

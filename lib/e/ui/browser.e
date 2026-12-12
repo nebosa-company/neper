@@ -237,26 +237,27 @@ fn pump(b: *Browser, now_ms: f64) -> bool {
     ret changed
 }
 
-// One frame like `pump`, but returns an activated link instead of navigating the tab. The
-// host opens it in the OS browser. Internal host choices still set `changed`.
+// One frame like `pump`, but the page never navigates itself: every link the user activates, and every navigation its
+// scripts ask for, is returned for the host to decide what `card:`, `mailto:` or a web address means.
 fn pump_external(b: *Browser, now_ms: f64) -> (bool, str, bool) {
     let t = b.tab
     if !t.loaded { ret (false, "", false) }
-    var changed = page.tick(t.pg, now_ms)
-    if shell.follow_pending(b.sh, t) { changed = true }
+    let changed = page.tick(t.pg, now_ms)
     let (tx, ty, tapped) = view.take_tap(t.pg.view)
     var allowed = true
     if tapped { allowed = page.click(t.pg, tx, ty) }
-    let (link, hit) = view.take_activated(t.pg.view)
-    if hit && allowed {
-        let (abs, good) = page.resolve_against(b.sh.a, &t.pg.base, link)
-        if good {
-            let dest = t.pg.view.activated_target
-            if str.eq(dest, "_blank") { ret (changed, abs, true) }
-            if shell.navigate(b.sh, t, abs) == ok { changed = true }
-        }
+    var (link, hit) = view.take_activated(t.pg.view)
+    if !allowed { hit = false }
+    // Taken even when a link was: an anchor's default action asks for the same address again.
+    let (dest, asked) = page.take_navigation(t.pg)
+    if !hit {
+        link = dest
+        hit = asked
     }
-    ret (changed, "", false)
+    if !hit { ret (changed, "", false) }
+    let (abs, good) = page.resolve_against(b.sh.a, &t.pg.base, link)
+    if good { ret (changed, abs, true) }
+    ret (changed, link, true)
 }
 
 // Whether a timer is due by `now_ms`, the same clock `pump` is given: an idle window asks for no frame, so a timer

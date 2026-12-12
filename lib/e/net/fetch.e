@@ -66,13 +66,14 @@ type Response = struct {
 // `allow_file` lets `file:` URLs be read from the local disk (for tests and local pages; off by default).
 type Config = struct {
     roots: []const u8, user_agent: str, accept_language: str,
-    body_limit: usize, max_redirects: usize, allow_file: bool, file_root: str, block_hosts: []const str, allow_hosts: []const str, third_hosts: []const str, typed_hosts: []const str, typed_types: []const str
+    body_limit: usize, max_redirects: usize, allow_file: bool, file_root: str, block_hosts: []const str, allow_hosts: []const str, third_hosts: []const str, typed_hosts: []const str, typed_types: []const str,
+    res_root: str
 }
 
 type Client = struct { a: *mem.Arena, cfg: Config, jar: cookie.Jar, h1_hosts: [16]str, h1_count: usize, blocked: usize, roots: []const u8, roots_read: bool }
 
 fn default_config(roots: []const u8) -> Config {
-    ret Config { roots: roots, user_agent: "Mozilla/5.0 (compatible; Neper/1.0)", accept_language: "en-US,en;q=0.9", body_limit: 67108864usize, max_redirects: 20usize, allow_file: false, file_root: "", block_hosts: zero, allow_hosts: zero, third_hosts: zero, typed_hosts: zero, typed_types: zero }
+    ret Config { roots: roots, user_agent: "Mozilla/5.0 (compatible; Neper/1.0)", accept_language: "en-US,en;q=0.9", body_limit: 67108864usize, max_redirects: 20usize, allow_file: false, file_root: "", block_hosts: zero, allow_hosts: zero, third_hosts: zero, typed_hosts: zero, typed_types: zero, res_root: "" }
 }
 
 // A client with a jar of up to `max_cookies` cookies.
@@ -292,6 +293,39 @@ fn file_response(c: *Client, u: *const url.Url) -> (Response, err) {
     if hse != ok { ret (zero, hse) }
     hs[0usize] = http.Header { name: "Content-Type", value: mime_of_extension(path) }
     ret (Response { url: url.href(c.a, u, true), status: 200u16, status_text: "OK", headers: hs[0usize..1usize], body: bytes, redirected: false, redirects: 0usize }, ok)
+}
+
+// `res://HOST/NAME` is the file `res_root/HOST/NAME`: a host application's embedded resources. A name that could leave
+// that folder is not found.
+fn res_response(c: *Client, u: *const url.Url) -> (Response, err) {
+    if c.cfg.res_root.len == 0usize { ret (zero, UnsupportedScheme) }
+    let (folder, fe) = str.concat(c.a, c.cfg.res_root, "/")
+    if fe != ok { ret (zero, fe) }
+    let (host, he) = str.concat(c.a, folder, u.host)
+    if he != ok { ret (zero, he) }
+    let tail = pct_decode(c.a, u.path)
+    let (path, pe) = str.concat(c.a, host, tail)
+    if pe != ok { ret (zero, pe) }
+    var inside = true
+    var i = 0usize
+    while i < path.len - folder.len {
+        let ch = path[folder.len + i]
+        if ch == 92u8 || ch == 58u8 || (ch == 46u8 && folder.len + i + 1usize < path.len && path[folder.len + i + 1usize] == 46u8) { inside = false }
+        i += 1usize
+    }
+    var status = 404u16
+    var body: []const u8 = ""
+    if inside {
+        let (bytes, re) = fs.read_file(c.a, path, c.cfg.body_limit)
+        if re == ok {
+            status = 200u16
+            body = bytes
+        }
+    }
+    let (hs, hse) = mem.alloc[http.Header](c.a, 1usize)
+    if hse != ok { ret (zero, hse) }
+    hs[0usize] = http.Header { name: "Content-Type", value: mime_of_extension(path) }
+    ret (Response { url: url.href(c.a, u, true), status: status, status_text: "", headers: hs[0usize..1usize], body: body, redirected: false, redirects: 0usize }, ok)
 }
 
 // --- Content decoding.
@@ -541,6 +575,10 @@ fn fetch(c: *Client, req: Request) -> (Response, err) {
         if str.eq(cur.scheme, "file") {
             let (fr, fe) = file_response(c, &cur)
             ret (fr, fe)
+        }
+        if str.eq(cur.scheme, "res") {
+            let (rr, re) = res_response(c, &cur)
+            ret (rr, re)
         }
         if !str.eq(cur.scheme, "http") && !str.eq(cur.scheme, "https") { ret (zero, UnsupportedScheme) }
         if bad_port(cur.port) { ret (zero, BlockedPort) }

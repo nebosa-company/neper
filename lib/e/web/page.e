@@ -1112,7 +1112,8 @@ fn refresh(p: *Page) {
     p.title = find_title(p)
     p.sheets = collect_sheets(p)
     v.sheets = p.sheets
-    let re = view.resize(v, p.view_width, p.view_height)
+    // At the size the view is shown at, which a canvas may have made different from the size the page was loaded at.
+    let re = view.resize(v, v.width, v.height)
 }
 
 // Page scripts run unless a tool turns them off (a page whose scripts exhaust the arena still renders as static markup).

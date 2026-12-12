@@ -17,6 +17,7 @@ use e.ui.input
 use e.ui.layout as ui_layout
 use e.ui.style
 use e.ui.widget
+use e.web.page as page
 use e.web.shell as shell
 
 const RED: u32 = 4294901760u32
@@ -70,7 +71,9 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if fe != ok { os.exit(2i32) }
     if fontset.add(&fonts, "Ahem", 400u32, false, data, 0u32) != ok { os.exit(3i32) }
     fontset.set_generic(&fonts, "sans-serif", "Ahem")
-    let (cl, ce) = fetch.client(a, fetch.default_config(""), 16usize)
+    var net = fetch.default_config("")
+    net.res_root = "tests/browser/assets/res"
+    let (cl, ce) = fetch.client(a, net, 16usize)
     if ce != ok { os.exit(4i32) }
     var client = cl
     let (sh, se) = shell.new(a, &client, &fonts, 400.0f32, 200.0f32)
@@ -226,6 +229,73 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if widget.dispatch(&kruntime, input.Event { KeyDown: key(34u32) }) != ok { os.exit(84i32) }
     if b.tab.pg.view.scroll_y <= 0.0 { os.exit(85i32) }
     if widget.close(&kruntime) != ok { os.exit(86i32) }
+    // `res://HOST/NAME` reads NAME under the host's resource folder, and nothing outside it.
+    let (inside, ie) = fetch.fetch(&client, page.get_request("res://PNG/DOT", "", fetch.Credentials.Include))
+    if ie != ok || inside.status != 200u16 { os.exit(89i32) }
+    let (outside, oe) = fetch.fetch(&client, page.get_request("res://PNG/..%5C..%5Cahem.ttf", "", fetch.Credentials.Include))
+    if oe != ok || outside.status != 404u16 { os.exit(92i32) }
+    if browser.navigate(&b, "data:text/html,<img id=i src=res://PNG/DOT>") != ok { os.exit(90i32) }
+    let (width, has_width) = browser.eval_number(&b, "document.getElementById('i').offsetWidth")
+    if !has_width || width != 7.0f64 { os.exit(91i32) }
+    // `pump_external` hands a tapped link to the host, whatever its scheme, and the tab stays where it is.
+    let linked_page = "data:text/html,<title>links</title><body style=margin:0><a href=\"card:Cathars' Crusade\" style=display:block;width:40px;height:20px>c</a>"
+    if browser.navigate(&b, linked_page) != ok { os.exit(93i32) }
+    let (lt, lte) = widget.runtime(a, &renderer, widget.Limits { max_elements: 32usize, max_states: 8usize, state_bytes: 256usize, state_classes: 2u16, max_depth: 8u16, max_commands: 64usize })
+    if lte != ok { os.exit(94i32) }
+    var lruntime = lt
+    let (link_kids, lke) = mem.alloc[widget.Node](a, 1usize)
+    if lke != ok { os.exit(94i32) }
+    link_kids[0] = widget.Node { key: 2u64, kind: widget.Kind { Custom: browser.canvas(&b) }, style: sized(64.0, 64.0), children: zero }
+    let lroot = widget.region(1u64, browser.region(&b), sized(64.0, 64.0), link_kids[0usize..1usize])
+    let (lframe_storage, lfe) = mem.alloc[u8](a, 262144usize)
+    if lfe != ok { os.exit(94i32) }
+    var lframe = mem.arena_from(lframe_storage)
+    let (lcompiled, lre) = widget.reconcile(&lruntime, &lframe, lroot, ui_layout.Constraints { min_width: 0.0, max_width: 64.0, min_height: 0.0, max_height: 64.0 })
+    if lre != ok { os.exit(95i32) }
+    if widget.dispatch(&lruntime, input.Event { PointerDown: pointer(10.0, 10.0) }) != ok { os.exit(96i32) }
+    if widget.dispatch(&lruntime, input.Event { PointerUp: pointer(10.0, 10.0) }) != ok { os.exit(96i32) }
+    let (painted, asked, was_asked) = browser.pump_external(&b, 0.0f64)
+    if !was_asked || !str.eq(asked, "card:Cathars' Crusade") { os.exit(97i32) }
+    // Nor does the next frame follow it: the click's default action is the host's too, and is not reported twice.
+    let (again, second, asked_again) = browser.pump_external(&b, 1.0f64)
+    if asked_again || !str.eq(browser.state(&b).title, "links") { os.exit(98i32) }
+    if widget.close(&lruntime) != ok { os.exit(99i32) }
+    if !browser.back(&b) || !browser.back(&b) { os.exit(100i32) }
+    // A click that changes the document lays it out again at the canvas's size, not the size the shell was made with, so
+    // a scrolled page stays where it is.
+    let clicked_page = "data:text/html,<body style=margin:0><p>w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w</p><div style=height:64px onclick=\"this.textContent='opened'\">closed</div>"
+    if browser.navigate(&b, clicked_page) != ok { os.exit(101i32) }
+    let (st_rt, st_rte) = widget.runtime(a, &renderer, widget.Limits { max_elements: 32usize, max_states: 8usize, state_bytes: 256usize, state_classes: 2u16, max_depth: 8u16, max_commands: 64usize })
+    if st_rte != ok { os.exit(102i32) }
+    var sruntime = st_rt
+    let (s_kids, ske2) = mem.alloc[widget.Node](a, 1usize)
+    if ske2 != ok { os.exit(102i32) }
+    s_kids[0] = widget.Node { key: 2u64, kind: widget.Kind { Custom: browser.canvas(&b) }, style: sized(64.0, 64.0), children: zero }
+    let sroot = widget.region(1u64, browser.region(&b), sized(64.0, 64.0), s_kids[0usize..1usize])
+    let (sframe_storage, sfe) = mem.alloc[u8](a, 262144usize)
+    if sfe != ok { os.exit(102i32) }
+    var sframe = mem.arena_from(sframe_storage)
+    let (scompiled, sre2) = widget.reconcile(&sruntime, &sframe, sroot, ui_layout.Constraints { min_width: 0.0, max_width: 64.0, min_height: 0.0, max_height: 64.0 })
+    if sre2 != ok { os.exit(103i32) }
+    browser.scroll_to(&b, 100000.0)
+    let before = browser.scroll_y(&b)
+    if before <= 0.0 { os.exit(104i32) }
+    if widget.dispatch(&sruntime, input.Event { PointerDown: pointer(10.0, 10.0) }) != ok { os.exit(105i32) }
+    if widget.dispatch(&sruntime, input.Event { PointerUp: pointer(10.0, 10.0) }) != ok { os.exit(105i32) }
+    let stepped = browser.pump(&b, 0.0f64)
+    let (said, has_said) = browser.query(&b, "div")
+    if !has_said || !str.eq(said, "opened") { os.exit(106i32) }
+    if b.tab.pg.view.width != 64.0 { os.exit(107i32) }
+    if browser.scroll_y(&b) != before { os.exit(108i32) }
+    if widget.close(&sruntime) != ok { os.exit(109i32) }
+    if !browser.back(&b) { os.exit(110i32) }
+    // A handler written `javascript:...` (a label to the parser) runs, implicit globals and all.
+    let labelled = "data:text/html,<div id=m onclick=\"javascript:show()\">more</div><script>function show(){ el = document.getElementById('m'); el.textContent = 'shown'; }</script>"
+    if browser.navigate(&b, labelled) != ok { os.exit(111i32) }
+    if !browser.eval_js(&b, "document.getElementById('m').click()") { os.exit(112i32) }
+    let (label_said, has_label) = browser.query(&b, "div")
+    if !has_label || !str.eq(label_said, "shown") { os.exit(113i32) }
+    if !browser.back(&b) { os.exit(114i32) }
     // A load the engine cannot do leaves the error page, and the history keeps the attempt.
     if browser.navigate(&b, "ftp://nowhere.test/file") != ok { os.exit(43i32) }
     st = browser.state(&b)

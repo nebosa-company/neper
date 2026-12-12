@@ -53288,3 +53288,7 @@ No score or evidence changed; the checkers (suite parity, CRAN backlog) and the 
 Committing it surfaced a generator bug in `render_tasks.py`: every non-compiler row was appended to the `tool` list (`(comp if item["category"] == "compiler" else tool).append(row)`), so library rows were counted as tooling and the README reported `tooling/ 334` while the disk held 96 tooling files and 238 library files, with no `library/` row in the table at all. The three categories are now split, the README lists all six inventories (compiler 118, library 238, tooling 96, modules 34, ui 27, milestones 37) and the "Adding a queue row" hint includes `library`.
 
 Measurement: the regenerated tree is 551 `.md` files (550 task files + README), the same total as before the fix; `git diff --check` is clean and `python scripts/render_tasks.py` is idempotent. Do not hand-edit `docs/tasks/`; regenerate it and commit the result when the inventory changes.
+
+## D7902 — the browser is embedded in a Delphi host as a separate process, not a DLL
+
+MTG Studio is Win32 only; Neper has no 32-bit x86 and writes no Windows DLL, and a Neper trap ends the process. So the viewer is its own x64 executable, its window parented into the host's panel and driven over a named pipe, wrapped by a Delphi component. The user chose this on 2026-12-12. Plan: `docs/browser-embedding-plan.md`.
