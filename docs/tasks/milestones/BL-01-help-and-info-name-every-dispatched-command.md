@@ -25,7 +25,8 @@
 
 ## Code anchors
 
-- `E-CLI-9999`: `src/main.e`×35‡, `src/tool.e`×10‡, `tests/conformance/tools/batch.x64-linux.expected.jsonl`×2, `tests/conformance/tools/batch.x64-windows.expected.jsonl`×2, `tests/conformance/tools/catalog_unavailable.expected.jsonl`×1, `tests/conformance/tools/info_version.expected.jsonl`×1, `tests/conformance/tools/plan_parameter_refused.expected.jsonl`×1, `tests/conformance/tools/plan_rename_protocol_refused.expected.jsonl`×1
+- `E-CLI-9999`: `src/main.e`×38‡, `src/tool.e`×10‡, `scripts/check_agent_routes.py`×2, `tests/conformance/tools/batch.x64-linux.expected.jsonl`×2, `tests/conformance/tools/batch.x64-windows.expected.jsonl`×2, `tests/conformance/tools/catalog_unavailable.expected.jsonl`×1, `tests/conformance/tools/info_version.expected.jsonl`×1, `tests/conformance/tools/plan_parameter_refused.expected.jsonl`×1
+- `info.commands`: `scripts/check_agent_routes.py`×2, `src/main.e`×1‡, `src/tool.e`×1‡
 - nearest existing implementation: `src/main.e`‡, `tests/conformance/tools/info_version` († over 40 KB, ‡ over 120 KB — read by region)
 
 ## First session

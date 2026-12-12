@@ -4,7 +4,7 @@
 |---|---|
 | category | compiler / Hardening |
 | score | 0.00 of 1 |
-| queue position | 226 of 226 (only position 1 is eligible for the next session; see README) |
+| queue position | 312 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done
@@ -15,7 +15,7 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Open, after C304. Baseline 2026-11-11 (C303, docs/coverage-floor.txt = 65.0): check.e 87.2% (13,248/15,197), lower.e 91.5%, codegen_x64.e 91.1%, em.e 67.2%, parse.e 75%, lex.e 69.6%, resolve.e 71.3%, nir.e 75.8%, graph.e 82.7%. Close gaps by phase (front end, check, lower/nir/graph/regalloc, em and codegen and linkers), one negative and one positive fixture per diagnostic code from the error table, golden-byte checks for emit_*.e encoders, @test unit tests where fixtures are awkward (first verify src modules are importable from a test). Then the suite fails when coverage drops below the committed floor, the floor rising per merged item until it is 100% with only docs/coverage-exempt.tsv entries uncovered. Keep run.sh and run.ps1 in parity.
+> Open, after C304. Baseline 2026-11-11 (C303, docs/coverage-floor.txt = 65.0): check.e 87.2% (13,248/15,197), lower.e 91.5%, codegen_x64.e 91.1%, em.e 67.2%, parse.e 75%, lex.e 69.6%, resolve.e 71.3%, nir.e 75.8%, graph.e 82.7%. Close gaps by phase (front end, check, lower/nir/graph/regalloc, em and codegen and linkers), one negative and one positive fixture per diagnostic code from the error table, golden-byte checks for emit_*.e encoders, @test unit tests where fixtures are awkward (first verify src modules are importable from a test). Then the suite fails when coverage drops below the committed floor, the floor rising per merged item until it is 100% with only docs/coverage-exempt.tsv entries uncovered. Keep run.sh and run.ps1 in parity. Wire the floor as: tests/selfhost/run.sh and run.ps1 run coverage_report.py --floor $(cat docs/coverage-floor.txt); add docs/coverage-exempt.tsv (file, line, reason); keep scripts/check_suite_parity.py green.
 
 ## Remaining work
 

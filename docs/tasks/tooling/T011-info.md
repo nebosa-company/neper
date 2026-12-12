@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / Tooling |
 | score | 0.95 of 1 |
-| queue position | 23 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 114 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | low — rated for a small model; a whole checklist line per session is realistic |
 
 ## Definition of done
@@ -36,10 +36,10 @@ Read each row in full (`sed -n 'START,+60p' docs/decisions.md`). They record why
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `language-version`: `src/main.e`×2‡, `scripts/render_card.py`×1
+- `language-version`: `scripts/coverage-run.sh`×2, `src/main.e`×2‡, `scripts/render_card.py`×1
 - `cpu_levels`: `src/tool.e`×1‡, `tests/conformance/tools/info.x64-linux.expected.jsonl`×1, `tests/conformance/tools/info.x64-windows.expected.jsonl`×1
-- `x64-v1`: `src/main.e`×2‡, `src/tool.e`×2‡, `src/codegen_x64.e`×1‡, `src/nir.e`×1†, `tests/conformance/tools/info.x64-linux.expected.jsonl`×1, `tests/conformance/tools/info.x64-windows.expected.jsonl`×1, `tests/conformance/tools/manifest.x64-linux.expected.jsonl`×1, `tests/conformance/tools/manifest.x64-windows.expected.jsonl`×1
-- `x64-v3`: `benchmarks/gp/results/linux-wsl.json`×3, `src/lower.e`×2‡, `src/main.e`×2‡, `src/tool.e`×2‡, `benchmarks/gp/run.py`×1, `scripts/build-docs-pdf.py`×1†, `src/codegen_x64.e`×1‡, `src/emit_x64.e`×1†
+- `x64-v1`: `src/main.e`×2‡, `src/tool.e`×2‡, `scripts/coverage-run.sh`×1, `src/codegen_x64.e`×1‡, `src/nir.e`×1†, `tests/conformance/tools/info.x64-linux.expected.jsonl`×1, `tests/conformance/tools/info.x64-windows.expected.jsonl`×1, `tests/conformance/tools/manifest.x64-linux.expected.jsonl`×1
+- `x64-v3`: `benchmarks/gp/results/linux-wsl.json`×3, `scripts/coverage-run.sh`×2, `src/lower.e`×2‡, `src/main.e`×2‡, `src/tool.e`×2‡, `benchmarks/gp/run.py`×1, `scripts/build-docs-pdf.py`×1†, `src/codegen_x64.e`×1‡
 
 ## Verification
 

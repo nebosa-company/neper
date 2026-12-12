@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / OpenGL |
 | score | 0.00 of 1 |
-| queue position | 105 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 197 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | medium — rated for a mid-size model; one or two checklist lines per session |
 
 ## Definition of done
@@ -15,7 +15,7 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Verify-only turn, no edits. Needs T047. Run the full suites on both hosts for the glsl target change and report the tails.
+> Verify-only turn, no edits. Needs T047. Run the full suites on both hosts for the glsl target change and report the tails. Handover fold 2026-11-19: may be superseded by later green suite runs; check the latest results before running.
 
 ## Remaining work
 

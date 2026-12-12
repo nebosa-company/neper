@@ -4,7 +4,7 @@
 |---|---|
 | category | compiler / Back end |
 | score | 0.95 of 1 |
-| queue position | 16 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 107 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | very high — the queue rates this for a frontier model at maximum reasoning; a 27B model should take the smallest checklist line per session and expect several sessions per line |
 
 ## Definition of done
@@ -36,7 +36,7 @@ Files that mention each identifier from the evidence, with hit counts (`git grep
 - `.Cpu`: `lib/e/gpu.e`×15‡, `benchmarks/gfx_gpu_raster.e`×2, `lib/e/proc/sys/host.linux.e`×2, `lib/e/proc/sys/host.macos.e`×2, `lib/e/proc/sys/host.neperos.e`×2, `lib/e/proc/sys/host.wasi.e`×2, `lib/e/proc/sys/host.windows.e`×2, `scripts/gen_gpu_gl_narrow.py`×2
 - `NoDevice`: `lib/e/gpu.e`×22‡, `lib/e/gpu/cuda.e`×5, `lib/e/gpu/metal.macos.e`×4, `lib/e/gpu/vulkan.e`×2†, `benchmarks/gp/neper/gp10.e`×1, `lib/e/gpu/metal.e`×1
 - `Unsupported`: `lib/x/khronos/gl.e`×671‡, `src/codegen_x64.e`×121‡, `lib/e/os.neperos.e`×85, `src/codegen_a64.e`×85‡, `src/check.e`×74‡, `src/lower.e`×56‡, `lib/e/gpu.e`×55‡, `lib/e/os/shell.neperos.e`×51
-- `open_id`: `lib/e/gpu.e`×1‡
+- `open_id`: `scripts/check_cran_backlog.py`×3, `lib/e/gpu.e`×1‡
 - `AmbiguousDevice`: `lib/e/gpu.e`×3‡
 
 ## Verification

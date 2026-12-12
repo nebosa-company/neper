@@ -3,8 +3,8 @@
 | field | value |
 |---|---|
 | category | library / Algorithms |
-| score | 0.00 of 1 |
-| queue position | 161 of 224 (only position 1 is eligible for the next session; see README) |
+| score | 0.80 of 1 |
+| queue position | 251 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | medium — rated for a mid-size model; one or two checklist lines per session |
 
 ## Definition of done
@@ -15,7 +15,7 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Opened 2026-11-03 from docs/algos-2.md:86 by the single-list audit; not previously a queue row. Acceptance: Each routine returns a solution plus its proven ratio bound and is checked against a brute-force optimum on small instances (cost <= ratio * OPT). Set-cover and bin-pack wrappers reuse e.algo.combopt (set_cover_greedy, bin_pack_ffd, Christofides) instead of reimplementing. Size M. Checked open: grep lib for vertex_cover, fptas, lpt, makespan, longest processing: no hits; combopt only has set_cover_greedy/bin_pack_ffd/tsp_*; not in queue.tsv or work-done.jsonl
+> Partial (D6650). e.algo.approx has vertex_cover (maximal matching, ratio 2), list_schedule (2 - 1/m) and lpt (4/3 - 1/(3m)) for makespan, knapsack_fptas ((1 - eps) of the optimum) and max_cut (local search, half), each with a ratio function and checked against brute-force optima on 40 seeded small instances; set_cover and bin_pack wrap e.algo.combopt with their ratio bounds (fixture algo_approx passes on Windows; Linux pending). Open: a brute-force optimum check for the set-cover wrapper, bin packing against the true optimum instead of the size lower bound, and a Christofides wrapper. Was: Opened 2026-11-03 from docs/algos-2.md:86 by the single-list audit; not previously a queue row. Acceptance: Each routine returns a solution plus its proven ratio bound and is checked against a brute-force optimum on small instances (cost <= ratio * OPT). Set-cover and bin-pack wrappers reuse e.algo.combopt (set_cover_greedy, bin_pack_ffd, Christofides) instead of reimplementing. Size M. Checked open: grep lib for vertex_cover, fptas, lpt, makespan, longest processing: no hits; combopt only has set_cover_greedy/bin_pack_ffd/tsp_*; not in queue.tsv or work-done.jsonl
 
 ## Remaining work
 

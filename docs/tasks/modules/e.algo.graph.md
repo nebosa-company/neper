@@ -107,13 +107,13 @@ as `InvalidWeight`; unreachable distance is positive infinity and its predecesso
 Delivered modules beside this one — copy their idioms (arena parameter first, `(value, err)` returns, no hidden allocation, `error` names as declared):
 
 - `lib/e/algo/align.e`
+- `lib/e/algo/approx.e`
 - `lib/e/algo/batch.e`
 - `lib/e/algo/bdd.e`
 - `lib/e/algo/bignum.e`
 - `lib/e/algo/bitset.e`
 - `lib/e/algo/chain.e`
 - `lib/e/algo/check.e`
-- `lib/e/algo/checksum.e`†
 
 ## Verification
 

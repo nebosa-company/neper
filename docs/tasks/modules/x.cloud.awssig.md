@@ -62,7 +62,7 @@ fn canonical_headers_text(a: *mem.Arena, p: []const Pair) -> str
 fn hmac(a: *mem.Arena, key: []const u8, message: str) -> [32]u8
 fn signature(a: *mem.Arena, secret: str, date: str, region: str, service: str, to_sign: str) -> str
 fn http_date(a: *mem.Arena, timestamp: str) -> str
-type Request = struct  { method: str, url: str, headers: []const Header, params: []const Pair, have_params: bool, body: str, region: str, service: str, access_key: str, secret_key: str, token: str, timestamp: str, s3: bool, payload_signing: bool, streaming_input: bool }
+type Request = struct { method: str, url: str, headers: []const Header, params: []const Pair, have_params: bool, body: str, region: str, service: str, access_key: str, secret_key: str, token: str, timestamp: str, s3: bool, payload_signing: bool, streaming_input: bool }
 fn sign_request(a: *mem.Arena, r: Request) -> Signed
 fn text_of(v: json.Value, key: str) -> str
 fn flag_of(v: json.Value, key: str, default_value: bool) -> bool

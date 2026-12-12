@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / Tooling |
 | score | 0.00 of 1 |
-| queue position | 238 of 315 (only position 1 is eligible for the next session; see README) |
+| queue position | 86 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | medium — rated for a mid-size model; one or two checklist lines per session |
 
 ## Definition of done
@@ -15,7 +15,7 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Opened from the 2026-11-12 compiler review. Acceptance: one reject fixture per new code; the script passes; the card's per-family counts re-render. Notes: docs/compiler-hardening-plan.md.
+> Opened from the 2026-11-12 compiler review. Acceptance: one reject fixture per new code; the script passes; the card's per-family counts re-render. Notes: docs/compiler-hardening-plan.md. Measured 2026-11-19 (D7720): among the sixteen most frequent codes in failing tool results, the -9999 catch-alls are 76% of occurrences in the Claude logs, 67% in the Codex logs and 70% in the DeepSeek harness logs; E-TYPE-9999 and E-NAME-9999 lead in all three.
 
 ## Remaining work
 

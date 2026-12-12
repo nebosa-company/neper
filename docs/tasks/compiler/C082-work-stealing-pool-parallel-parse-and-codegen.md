@@ -4,7 +4,7 @@
 |---|---|
 | category | compiler / Back end |
 | score | 0.75 of 1 |
-| queue position | 32 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 123 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | very high — the queue rates this for a frontier model at maximum reasoning; a 27B model should take the smallest checklist line per session and expect several sessions per line |
 
 ## Definition of done
@@ -58,7 +58,7 @@ Read each row in full (`sed -n 'START,+60p' docs/decisions.md`). They record why
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `check.e`: `src/lower.e`×15‡, `src/main.e`×5‡, `benchmarks/baseline/results/context-linux-d948.json`×2†, `benchmarks/baseline/results/context-windows-d948.json`×2†, `scripts/lint_bootstrap.py`×1, `tests/conformance/tools/fmt_check.expected.jsonl`×1
+- `check.e`: `src/lower.e`×15‡, `src/main.e`×5‡, `benchmarks/baseline/results/context-linux-d948.json`×2†, `benchmarks/baseline/results/context-windows-d948.json`×2†, `scripts/coverage-run.sh`×1, `scripts/coverage_report.py`×1, `scripts/lint_bootstrap.py`×1, `tests/conformance/tools/fmt_check.expected.jsonl`×1
 
 ## Verification
 

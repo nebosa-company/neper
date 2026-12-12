@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / macOS |
 | score | 0.75 of 1 |
-| queue position | 9 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 100 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done
@@ -15,7 +15,7 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Built 2026-10-25 (D5224) and extended 2026-10-26 (D5855): scripts/macos-bundle.sh, run on a Mac, makes NAME.app from a program built for macOS: Contents/Info.plist (bundle id, name, version, NSHighResolutionCapable, LSUIElement with --agent, camera, microphone and location usage descriptions, URL schemes and document extensions on request), Contents/MacOS/NAME, Contents/Resources/NAME.icns from a png (sips and iconutil), an ad-hoc signature verified with codesign --verify --deep --strict (or --sign IDENTITY with the hardened runtime), NAME.zip (ditto) with --zip and NAME.dmg (hdiutil, verified) with --dmg. The macos-corpus job runs it on os_poller with an icon and checks plutil, the bundle id, the URL scheme and extension keys, the zip, the dmg and that the program inside the bundle runs, on aarch64 and x64 (BUNDLE PASS). D5876: --entitlements and --notarize PROFILE (notarytool submit --wait, staple, spctl) are written and unrun. Not done: running a Developer ID signature and notarization, which need an Apple developer identity this repository does not have; a neper command that calls the script; Info.plist entitlements. Done when a notarized bundle has been built and opened on a clean Mac.
+> Built 2026-10-25 (D5224) and extended 2026-10-26 (D5855): scripts/macos-bundle.sh, run on a Mac, makes NAME.app from a program built for macOS: Contents/Info.plist (bundle id, name, version, NSHighResolutionCapable, LSUIElement with --agent, camera, microphone and location usage descriptions, URL schemes and document extensions on request), Contents/MacOS/NAME, Contents/Resources/NAME.icns from a png (sips and iconutil), an ad-hoc signature verified with codesign --verify --deep --strict (or --sign IDENTITY with the hardened runtime), NAME.zip (ditto) with --zip and NAME.dmg (hdiutil, verified) with --dmg. The macos-corpus job runs it on os_poller with an icon and checks plutil, the bundle id, the URL scheme and extension keys, the zip, the dmg and that the program inside the bundle runs, on aarch64 and x64 (BUNDLE PASS). D5876: --entitlements and --notarize PROFILE (notarytool submit --wait, staple, spctl) are written and unrun. Not done: running a Developer ID signature and notarization, which need an Apple developer identity this repository does not have; a neper command that calls the script; Info.plist entitlements. Done when a notarized bundle has been built and opened on a clean Mac. Not done besides signing: dSYM handling in scripts/macos-bundle.sh.
 
 ## Remaining work
 

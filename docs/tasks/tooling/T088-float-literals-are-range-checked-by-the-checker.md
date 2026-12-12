@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / Tooling |
 | score | 0.00 of 1 |
-| queue position | 239 of 315 (only position 1 is eligible for the next session; see README) |
+| queue position | 322 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | medium — rated for a mid-size model; one or two checklist lines per session |
 
 ## Definition of done
@@ -25,7 +25,7 @@ Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.m
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `check-file`: `src/main.e`×13‡, `scripts/coverage-run.sh`×8, `src/tool.e`×7‡, `benchmarks/fuzz/fuzz.py`×3, `benchmarks/scale/profile_check.sh`×3, `benchmarks/baseline/context.py`×2, `benchmarks/llm_gen/report.py`×2, `scripts/algos/agent_brief.md`×2
+- `check-file`: `src/main.e`×12‡, `scripts/coverage-run.sh`×8, `src/tool.e`×7‡, `benchmarks/fuzz/fuzz.py`×3, `benchmarks/scale/profile_check.sh`×3, `benchmarks/baseline/context.py`×2, `benchmarks/llm_gen/report.py`×2, `scripts/algos/agent_brief.md`×2
 
 ## Verification
 

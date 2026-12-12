@@ -4,7 +4,7 @@
 |---|---|
 | category | library / Library |
 | score | 0.00 of 1 |
-| queue position | 253 of 315 (only position 1 is eligible for the next session; see README) |
+| queue position | 334 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | medium — rated for a mid-size model; one or two checklist lines per session |
 
 ## Definition of done
@@ -15,7 +15,7 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Opened from the 2026-11-13 library review. Acceptance: a replay whose delete fails returns the error and the applied count excludes it. Notes: docs/library-hardening-plan.md.
+> Opened from the 2026-11-13 library review. Acceptance: a replay whose delete fails returns the error and the applied count excludes it. Notes: docs/library-hardening-plan.md. Checked 2026-11-16: table_delete answers only found or not, and the db_storage fixture (check 14) replays a log whose random deletes name keys the table never held, so making a missing key an error breaks its goldens (applied 20, sum 362); decide first whether redo of a delete is idempotent, then change the fixture log or the contract together.
 
 ## Remaining work
 

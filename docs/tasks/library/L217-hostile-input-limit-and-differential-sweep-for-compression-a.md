@@ -4,7 +4,7 @@
 |---|---|
 | category | library / Algorithms |
 | score | 0.00 of 1 |
-| queue position | 169 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 256 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done

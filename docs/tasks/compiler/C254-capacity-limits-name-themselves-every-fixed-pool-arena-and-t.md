@@ -4,7 +4,7 @@
 |---|---|
 | category | compiler / Hardening |
 | score | 0.00 of 1 |
-| queue position | 206 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 292 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done
@@ -15,11 +15,17 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Opened from the weakness review: arena, bootstrap tokens and resolver tokens each filled up and the diagnostic blamed the change, and MAX_LOCALS 256 truncated silently. Acceptance: an inventory of every fixed capacity in src/ and the C bootstrap (constant, file, what fills it); each exhaustion raises one code E-CAP-nnnn naming the limit, its value and the current use; no capacity truncates silently; one generated fixture per capacity that fills it exactly and one past it, the first compiles, the second reports its code; the inventory is the fixture list, not a second document.
+> Opened from the weakness review: arena, bootstrap tokens and resolver tokens each filled up and the diagnostic blamed the change, and MAX_LOCALS 256 truncated silently. Acceptance: an inventory of every fixed capacity in src/ and the C bootstrap (constant, file, what fills it); each exhaustion raises one code E-CAP-nnnn naming the limit, its value and the current use; no capacity truncates silently; one generated fixture per capacity that fills it exactly and one past it, the first compiles, the second reports its code; the inventory is the fixture list, not a second document. The 2026-11-12 compiler review adds to the acceptance: the 12,000-const file checks clean; a fixture per remaining fixed limit asserts the pool's name in the message. `resolve.e:230` and `fill_indexes` (`check.e:5344`) stop falling back to linear scans silently: they report. Notes: docs/compiler-hardening-plan.md.
 
 ## Remaining work
 
 - [ ] (no gap clause in the queue — see the notes below)
+
+## Code anchors
+
+Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
+
+- `fill_indexes`: `src/check.e`×6‡, `src/main.e`×1‡
 
 ## Verification
 

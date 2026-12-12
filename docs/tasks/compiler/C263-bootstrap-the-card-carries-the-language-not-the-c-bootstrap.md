@@ -4,7 +4,7 @@
 |---|---|
 | category | compiler / Language design |
 | score | 0.00 of 1 |
-| queue position | 219 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 305 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done
@@ -25,7 +25,7 @@ Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.m
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `src/`: `scripts/drivers_reference.rs`×12†, `scripts/query_reference.mjs`×9, `benchmarks/baseline/results/baseline-linux.json`×8, `benchmarks/baseline/results/h25-linux-d936.json`×8, `benchmarks/llm_edit/hard_context.py`×8, `scripts/page_reference.mjs`×7, `scripts/syncjob_reference.mjs`×7, `scripts/offline_reference.mjs`×6
+- `src/`: `scripts/coverage-run.sh`×43, `scripts/drivers_reference.rs`×12†, `scripts/query_reference.mjs`×9, `benchmarks/baseline/results/baseline-linux.json`×8, `benchmarks/baseline/results/h25-linux-d936.json`×8, `benchmarks/llm_edit/hard_context.py`×8, `scripts/page_reference.mjs`×7, `scripts/syncjob_reference.mjs`×7
 
 ## Verification
 

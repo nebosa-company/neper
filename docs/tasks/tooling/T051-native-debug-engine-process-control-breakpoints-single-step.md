@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / Tooling |
 | score | 0.00 of 1 |
-| queue position | 113 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 205 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | very high — the queue rates this for a frontier model at maximum reasoning; a 27B model should take the smallest checklist line per session and expect several sessions per line |
 
 ## Definition of done
@@ -25,7 +25,7 @@ Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.m
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `lldb`: `src/link_pe.e`×1
+- `lldb`: `lib/e/algo/stat/polcapkg.e`×1, `src/link_pe.e`×1
 
 ## Verification
 

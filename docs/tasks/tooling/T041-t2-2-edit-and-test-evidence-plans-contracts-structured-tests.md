@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / Tooling |
 | score | 0.15 of 1 |
-| queue position | 56 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 148 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done
@@ -25,7 +25,7 @@ Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.m
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `test-file`: `src/main.e`×13‡, `scripts/render_card.py`×1, `src/tool.e`×1‡, `tests/conformance/tools/capabilities.expected.jsonl`×1
+- `test-file`: `src/main.e`×13‡, `scripts/coverage-run.sh`×1, `scripts/render_card.py`×1, `src/tool.e`×1‡, `tests/conformance/tools/capabilities.expected.jsonl`×1, `tests/conformance/tools/info.x64-linux.expected.jsonl`×1, `tests/conformance/tools/info.x64-windows.expected.jsonl`×1
 - `test_retry`: `src/main.e`×1‡, `src/tool.e`×1‡
 
 ## Verification

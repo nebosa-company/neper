@@ -4,7 +4,7 @@
 |---|---|
 | category | library / Library |
 | score | 0.00 of 1 |
-| queue position | 257 of 315 (only position 1 is eligible for the next session; see README) |
+| queue position | 335 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done
@@ -25,7 +25,7 @@ Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.m
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `docs/progress.html`: `scripts/render_progress.py`×2, `scripts/algos/decisions-pending.md`×1†, `scripts/algos/reapply.sh`×1
+- `docs/progress.html`: `scripts/render_progress.py`×2, `scripts/algos/decisions-pending.md`×1†, `scripts/algos/reapply.sh`×1, `scripts/ceilings.py`×1
 
 ## Verification
 

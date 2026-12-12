@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / Tooling |
 | score | 0.80 of 1 |
-| queue position | 54 of 224 (only position 1 is eligible for the next session; see README) |
+| queue position | 146 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | high — rated for a frontier model; one checklist line per session, thinking budget unlimited |
 
 ## Definition of done
@@ -56,7 +56,7 @@ Read each row in full (`sed -n 'START,+60p' docs/decisions.md`). They record why
 
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
-- `query-batch`: `src/main.e`×7‡, `benchmarks/baseline/session.py`×3, `scripts/check_batch_snapshots.py`×2, `benchmarks/metamorphic/reorder_parameters.py`×1, `scripts/render_card.py`×1, `src/tool.e`×1‡, `tests/conformance/tools/batch_broken.expected.jsonl`×1, `tests/conformance/tools/capabilities.expected.jsonl`×1
+- `query-batch`: `src/main.e`×7‡, `scripts/coverage-run.sh`×4, `benchmarks/baseline/session.py`×3, `scripts/check_batch_snapshots.py`×2, `benchmarks/metamorphic/reorder_parameters.py`×1, `scripts/neper`×1, `scripts/neper.ps1`×1, `scripts/render_card.py`×1
 
 ## Existing fixtures
 

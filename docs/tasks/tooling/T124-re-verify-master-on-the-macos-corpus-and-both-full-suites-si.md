@@ -4,7 +4,7 @@
 |---|---|
 | category | tooling / Tooling |
 | score | 0.00 of 1 |
-| queue position | 474 of 475 (only position 1 is eligible for the next session; see README) |
+| queue position | 427 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | medium — rated for a mid-size model; one or two checklist lines per session |
 
 ## Definition of done
@@ -15,11 +15,15 @@ See `docs/roadmap.md` and the evidence below.
 
 Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
 
-> Opened 2026-11-19 from the handover fold. Acceptance: macos-corpus.yml on master shows 0 FAIL on both archs and BUNDLE PASS; the Windows and Linux suites end 'selfhost tests passed'. Verify-only turn, no edits. Last all-green 2026-10-27; os.macos.e and shell.macos.e changed since.
+> Opened 2026-11-19 from the handover fold. Acceptance: macos-corpus.yml on master shows 0 FAIL on both archs and BUNDLE PASS; the Windows and Linux suites end 'selfhost tests passed'. Verify-only turn, no edits. Last all-green 2026-10-27; os.macos.e and shell.macos.e changed since. Handover (HANDOVER.md): tests/conformance/tools/plan_rename.x64-windows.expected.jsonl (snapshot hash) was stale after the grid commits to lib/e/os.windows.e; refreshed by 90a33f12f on 2026-11-08, os.windows.e changed since (comments only, fa8e80b9f), so confirm the suite leaves it unchanged.
 
 ## Remaining work
 
 - [ ] (no gap clause in the queue — see the notes below)
+
+## Existing fixtures
+
+- `tests/conformance/tools/plan_rename.x64-windows.expected.jsonl`
 
 ## Verification
 

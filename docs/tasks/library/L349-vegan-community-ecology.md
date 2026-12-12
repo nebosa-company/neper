@@ -1,0 +1,42 @@
+# L349 — vegan: community ecology
+
+| field | value |
+|---|---|
+| category | library / CRAN parity |
+| score | 0.85 of 1 |
+| queue position | 13 of 452 (only position 1 is eligible for the next session; see README) |
+| difficulty | very high — the queue rates this for a frontier model at maximum reasoning; a 27B model should take the smallest checklist line per session and expect several sessions per line |
+
+## Definition of done
+
+See `docs/roadmap.md` and the evidence below.
+
+## Already delivered
+
+Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.md`. This is the ground truth of what exists — do not re-implement any of it.
+
+> Partial. e.algo.stat.veganpkg equals vegan on x64-windows and, from 2026-11-22, on x64-linux: diversity (Shannon, Simpson, inverse Simpson), Pielou evenness, richness, rarefy, Chao1, and vegdist euclidean, manhattan, bray, kulczynski, canberra, gower, horn, morisita, jaccard (quantitative and binary) (oracle_vegan, closing the Linux-pending note). Eight more vegdist methods are ported (2026-11-22, D7764 to D7767): altGower (|a - b| averaged over the sites where not both are zero), cao (Cao's entropy term with values under 0.1 floored and the natural log, clamped at 0), clark (((a - b)/(a + b))^2 averaged over the same sites and square rooted), chao (the Chao-Jaccard correction 1 - UV/(U + V - UV), with vegan's within-0.01 test for a singleton or doubleton), raup (1 - phyper(sim - 1, min richness, sites - min, max richness), the hypergeometric CDF summed through lgamma), mountford (a Newton iteration on its exponential equation, answered as ln(2) minus the root, with no shared species answering ln(2) and one richness contained in the other answering 0), binomial (Millar's deviance sum) and mahalanobis (the data centred and whitened by the inverse square root of their covariance, then Euclidean distance), so the first seventeen entries of vegan's METHODS table (through clark) are all ported, together with jaccard's binary variant; vegdist's five later entries (chisq, chord, hellinger, aitchison, robust.aitchison) are not. Doubling cao's entropy term, counting the both-zero sites in altGower, skipping chao's abundance correction, dropping raup's 1 -, swapping mountford's two degenerate branches, dropping binomial's ln(2) term or dropping mahalanobis's eigenvalue scaling each fails the fixture. specaccum's three deterministic methods are ported too (2026-11-22, D7768): collector (species seen after the first i sites in the given order), exact (the expected count over all random orders, 1 - C(n - freq, i)/C(n, i) per species) and coleman (1 - (1 - i/n)^freq per species), and flipping the 1 - in exact or in coleman each fails 12 cases. Its random, rarefaction and area methods are not ported: the first needs R's RNG for its permutation matrix, the other two their own individual-based formulae. estimateR's abundance rows are ported too (2026-11-22, D7769): S.obs, S.chao1 with its bias correction, se.chao1 from vegan's closed form and S.ACE with the rare-species coverage and the gamma clamp at 0; se.ACE (the delta-method gradient over the ten abundance classes) is not ported, so estimateR is covered for four of its five rows, with dropping ACE's rare-species term or inflating se.chao1's leading class count each failing 12 cases. fisher.alpha is ported (2026-11-22, D7770): the alpha of the log-series is the root of alpha * ln(1 + N/alpha) = S, found by bisection with the bracket grown upward from 50, and every draw where the equation has a root passes on both hosts; the oracle solves the same equation at a 1e-13 tolerance rather than calling fisher.alpha, because R's fisherfit stops at uniroot's default tolerance of about 1e-4, and the draws where some row is all singletons are skipped because that equation has no root there (R warns that alpha is arbitrarily high); changing ln(1 + N/alpha) to ln(N/alpha) fails 12 cases. procrustes is ported (2026-11-22, D7771) for its default asymmetric, scale = TRUE form: both matrices centred by column, the SVD of X'Y gives the singular values, the isotropic scale is sum(d)/trace(Y) with trace(M) = sum(M^2), and the residual sum of squares is trace(X) + c^2 trace(Y) - 2 c sum(d) clamped at 0; scale and ss are compared on ten random pairs of 6 to 12 by 2 to 4 matrices at 1e-10 relative (oracle_vegan), passing on both hosts, and dropping the -2 c sum(d) term or skipping the centring each fails 10 cases. The rotation matrix and the rotated scores follow from the same SVD but are not returned yet. mantel's statistic is ported (2026-11-22, D7772): the correlation between the two distance matrices' lower triangles taken column by column, as.vector(dist) order, for the Pearson default and for Spearman (Pearson on average ranks with ties); ten random distance pairs match vegan at 1e-12 relative (oracle_vegan) on both hosts, and skipping the centring in the correlation fails 12 cases. The permutation p-value and mantel's partial form need R's RNG and are not ported. anosim's R statistic is ported (2026-11-22, D7773): every pairwise Bray-Curtis dissimilarity is ranked with average ranks for ties and R = (mean rank between groups - mean rank within groups)/(n(n-1)/4); ten random community matrices with a two-class grouping match vegan at 1e-12 relative (oracle_vegan) on both hosts, and reversing the numerator or using n(n-1)/2 as the divisor each fails 10 cases. anosim's permutation p-value is not ported, for the same RNG reason as the others. adonis2's R^2 for a single grouping factor is ported (2026-11-22, D7774): the Bray-Curtis distances are Gower-centred by G_ij = -0.5 (D^2_ij - rowmean - colmean + grandmean), SS_total is the trace of G, SS_model is the sum over groups of its within-block sum divided by the group size, and R^2 = SS_model/SS_total; ten random community matrices match vegan at 1e-10 relative (oracle_vegan) on both hosts, and dividing a group's block by its size squared or taking SS_total from the uncentred D^2 each fails 10 cases. adonis2's permutation test and its multi-term and residual models are not ported. oracle_vegan now holds 714 cases over 39 metrics: 18 vegdist metrics and the diversity, richness, rarefy and Chao1 rows at 20 draws each, the three specaccum curves at 20, 14 fisher.alpha draws (the six all-singleton draws are skipped), and 10 each for procrustes, mantel, anosim and adonis2; all of them are generated by scripts/r_oracle/groups/vegan.R and pass on x64-windows and x64-linux. Remaining: ordination (metaMDS, rda, cca, decorana, capscale), estimateR's se.ACE, procrustes's rotation and rotated scores, mantel's permutation p-value and partial form, anosim's permutation p-value, adonis2's permutation test and multi-term models, envfit, betadisper and permutest, specaccum's random, rarefaction and area methods, and vegdist's chisq, chord, hellinger, aitchison and robust.aitchison. Acceptance, equal to vegan: vegdist for every method, diversity, rarefy, estimateR, specaccum, cca, rda, capscale, decorana, metaMDS with its random starts under set.seed, procrustes, adonis2, anosim, mantel, envfit, betadisper, permutest.
+
+## Remaining work
+
+- [ ] (no gap clause in the queue — see the notes below)
+
+## Verification
+
+- Every named fixture above must keep passing; add one fixture per checklist line (README §Fixture template).
+- Both suites: `tests/selfhost/run.ps1` on Windows, `tests/selfhost/run.sh` on Linux through WSL (README §Build and verify).
+- `python scripts/render_progress.py` must run clean after the queue edit.
+
+## Session procedure
+
+1. Read `docs/tasks/README.md` once: model limits, repository traps, the build and
+   verification commands, the fixture template.
+2. Pick **one** line of the remaining checklist above. Do not attempt the whole item.
+3. Read the anchors listed here by line range (`git grep -n IDENT FILE`, then
+   `sed -n 'A,Bp' FILE`), never a whole file over 120 KB.
+4. Write the change, the fixture, and both runner entries (`tests/selfhost/run.ps1`
+   and `run.sh`) in the same increment.
+5. Build and run both suites (README). A green C-bootstrap build proves nothing on its
+   own; the self-hosted stage must build and stage 2 must equal stage 3.
+6. Append `## D<n> — <title>` to `docs/decisions.md` for any design choice.
+7. Update this item's `score` and `evidence` in `docs/work-queue.json`: append the new sentence to the evidence and keep the `Not yet:` clause truthful. Run `python scripts/render_progress.py` and commit only the touched paths.

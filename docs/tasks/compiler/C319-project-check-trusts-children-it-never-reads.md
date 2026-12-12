@@ -4,7 +4,7 @@
 |---|---|
 | category | compiler / Hardening |
 | score | 0.00 of 1 |
-| queue position | 275 of 315 (only position 1 is eligible for the next session; see README) |
+| queue position | 348 of 452 (only position 1 is eligible for the next session; see README) |
 | difficulty | medium — rated for a mid-size model; one or two checklist lines per session |
 
 ## Definition of done
@@ -26,7 +26,7 @@ Verbatim from `docs/work-queue.json`; every `D<n>` is a row in `docs/decisions.m
 Files that mention each identifier from the evidence, with hit counts (`git grep -n -F IDENT FILE` to jump). † = over 40 KB, read by region; ‡ = over 120 KB, never read whole.
 
 - `ok:false`: `lib/e/algo/journal.e`×2
-- `lib/e`: `src/assets.e`×6, `scripts/algos/agent_brief.md`×4, `scripts/build-bootstrap.sh`×4, `lib/e/fmt/css/ua.e`×3, `scripts/build-docs-pdf.py`×3†, `scripts/check_module_surfaces.py`×3, `scripts/gen_linux_card_l4.py`×3, `scripts/gen_winmark.py`×3
+- `lib/e`: `src/assets.e`×6, `scripts/algos/agent_brief.md`×4, `scripts/build-bootstrap.sh`×4, `scripts/check_algos_names.py`×4, `scripts/render_progress.py`×4, `lib/e/fmt/css/ua.e`×3, `scripts/build-docs-pdf.py`×3†, `scripts/check_module_surfaces.py`×3
 
 ## Verification
 

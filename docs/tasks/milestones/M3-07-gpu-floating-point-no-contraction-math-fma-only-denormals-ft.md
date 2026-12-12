@@ -44,7 +44,7 @@ M2.5 froze the contracts this bullet implements: `docs/m25-gpu-contracts.md` and
 
 ## Code anchors
 
-- `math.fma`: `src/glsl.e`×6†, `src/spirv.e`×5‡, `tests/conformance/spirv/float64.e`×2, `tests/conformance/spirv/narrow.e`×2, `lib/e/simd.e`×1, `scripts/gen_gpu_gl_narrow.py`×1, `scripts/narrow_float_vectors.py`×1, `src/check.e`×1‡
+- `math.fma`: `src/glsl.e`×6†, `lib/e/math/ode.e`×5‡, `src/spirv.e`×5‡, `lib/e/algo/stat/clueultra.e`×3, `lib/e/algo/stat/geosphere_geod.e`×3†, `tests/conformance/spirv/float64.e`×2, `tests/conformance/spirv/narrow.e`×2, `lib/e/simd.e`×1
 - nearest existing implementation: `src/nir.e`†, `src/lower.e`‡, `src/codegen_x64.e`‡, `lib/e/simd.e`, `lib/e/thread.e`, `docs/m25-gpu-contracts.md`, `scripts/check_gpu_contracts.py` († over 40 KB, ‡ over 120 KB — read by region)
 
 ## First session
