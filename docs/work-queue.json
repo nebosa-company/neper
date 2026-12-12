@@ -4710,6 +4710,248 @@
    "model": "opus",
    "thinking": "medium",
    "evidence": "Opened 2026-11-19 from the handover fold; L165 holds the headline score. Acceptance: each lead is fixed with a re-render that matches the reference, or struck. Windows Light: group rows 1 px high; round 38/40 footer constants may be wrong against the crisp 1:1 refs; check tiles, expander bitmaps and v3 artwork not re-derived; a one-pixel column at x 498 in data_grid_main; stale data_grid_dialogs_sort PNG. Stale assets: neper-dark/menu_bar-open.png (+1.5x) need regenerating; gen_winmenuicon.py needs a guard before rerun; radio_dialog Options crop and native_dark4 compare to old captures; combo_box_flat greyscale vs committed ClearType; Neper disabled selected rows draw no fill. Open rows: Windows dialog 12 of 14 bodies composed (windows-complete-x.md round 88), 32 of 119 cells pass strict compare, no captured states for caption pressed, resize or disabled, message-box bitmaps and task dialog not drawn; deviations Deck Legality memo Tahoma 13 vs Verdana 11, About skull posterised, older bodies not re-fitted; Shortcuts icon residue 4 px. Cupertino idiom rows (22 at review: autocomplete, banner, breadcrumbs, carousel, color_picker, dial, dock_panel, font_picker, grid_view, image, key_caps, list, navigation_rail, navigation_split, pagination, range_slider, scroll_area, shortcut_recorder, terminal_view, wizard, reorderable_list, pull_to_refresh), never-viewed rows (notification_list, page_view, schedule, flow_editor, stepper, sheet; schedule, flow_editor, sheet and hint are also open Material rows), Cupertino date_edit limit. Material: markdown_view two-word link hover gap; table deviations (16 dp margin vs 24, Type column left aligned). Harness bugs: cells sharing keys make the runtime resolve the pointer to the first element with that key; a pointer aimed at a cell centre lands 30 px off small controls; for stale committed PNGs restore the committed bytes unless explained."
+  },
+  {
+   "id": "L554",
+   "category": "library",
+   "group": "Library",
+   "order": 885,
+   "title": "Crypto: HPKE (RFC 9180) base mode over X25519, HKDF-SHA256 and AES-GCM/ChaCha20-Poly1305",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no hpke function in lib/e/crypto (X25519, HKDF, AES-GCM and ChaCha20-Poly1305 all exist). Acceptance: seal/open for base mode (KEM X25519, DHKEM, HKDF-SHA256/512, AES-128/256-GCM and ChaCha20-Poly1305 AEADs), single-shot and exporter secret, key schedule reusing the RFC vectors A.1, A.2 and A.3 byte for byte; fail-closed on wrong info/aad/recipient key; fixtures under tests/selfhost/fixtures/link/crypto_hpke. Size S-M."
+  },
+  {
+   "id": "L555",
+   "category": "library",
+   "group": "Library",
+   "order": 886,
+   "title": "Crypto: AES-CCM (NIST SP 800-38C) AEAD with 13-byte nonces and 4..16-byte tags",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no ccm function in lib/e/crypto/aead.e. Acceptance: CCM with AES-128/192/256, nonce 7..13 bytes (TLS 1.2 uses 12/8 with explicit nonce in the record), tag 4..16; NIST SP 800-38C and CAVS vectors pass; malformed lengths and bad tags refuse; a TLS-style record test. Size S."
+  },
+  {
+   "id": "L556",
+   "category": "library",
+   "group": "Library",
+   "order": 887,
+   "title": "Crypto: AES-GCM-SIV (RFC 8452) nonce-misuse-resistant AEAD",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no gcm_siv function in lib/e/crypto. Acceptance: AEAD_AES_128_GCM_SIV and AEAD_AES_256_GCM_SIV seal/open over the RFC 8452 test vectors; the POLYVAL key derivation from the nonce; repeated-nonce safety test (same nonce twice still authenticates); size checks. Size M."
+  },
+  {
+   "id": "L557",
+   "category": "library",
+   "group": "Library",
+   "order": 888,
+   "title": "Crypto: XChaCha20-Poly1305 with 24-byte random nonces",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no xchacha function in lib/e/crypto (ChaCha20-Poly1305 has the 12-byte nonce only). Acceptance: HChaCha20 subkey derivation and the 24-byte nonce construction over draft-irtf-cfrg-xchacha test vectors; seal/open and the same AAD/tag layout as the 12-byte format; a fixture that both sides interop. Size S."
+  },
+  {
+   "id": "L558",
+   "category": "library",
+   "group": "Library",
+   "order": 889,
+   "title": "Crypto: AES key wrap (RFC 3394) and padded key wrap (RFC 5649)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no key_wrap function in lib/e/crypto. Acceptance: wrap/unwrap for 128/192/256-bit KEKs, integrity check on tampered input, AES-KWP padding for arbitrary-length plaintext, RFC 3394/5649 vectors byte for byte. Size S."
+  },
+  {
+   "id": "L559",
+   "category": "library",
+   "group": "Library",
+   "order": 890,
+   "title": "Crypto: Ed448 signatures and X448 key exchange (RFC 8032/7748)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no ed448 or x448 function in lib/e/crypto/sign.e and kx.e (Ed25519 and X25519 only). Acceptance: Edwards448 keygen/sign/verify with and without context, X448 exchange over the RFC 7748 vectors, public-key validation; TLS 1.3 code point 0x0508 usable. Size M."
+  },
+  {
+   "id": "L560",
+   "category": "library",
+   "group": "Library",
+   "order": 891,
+   "title": "Crypto: KMAC128/256 (SP 800-185), CMAC and GMAC (SP 800-38B)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no kmac, cmac or gmac function in lib/e/crypto (SHAKE exists, so KMAC is a small cSHAKE composition). Acceptance: KMAC128/256 with customisation over NIST CAVP vectors, AES-CMAC over RFC 4493 vectors, GMAC over the GCM vectors; fixtures beside the other MAC tests. Size S."
+  },
+  {
+   "id": "L561",
+   "category": "library",
+   "group": "Library",
+   "order": 892,
+   "title": "Crypto: Ascon-AEAD128 and Ascon-Hash/XOF (NIST lightweight cryptography standard)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no ascon function in lib/e/crypto. Acceptance: Ascon-AEAD128 seal/open, Ascon-Hash256 and Ascon-XOF128 over the official NIST LWC KATs, the 8/12-round initialisation, tag and length checks; a constrained-size note in the header. Size M."
+  },
+  {
+   "id": "L562",
+   "category": "library",
+   "group": "Library",
+   "order": 893,
+   "title": "Crypto: FN-DSA (Falcon) keygen, sign and verify (FIPS 206 draft)",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Checked open: no falcon or fndsa function in lib/e/crypto/sign.e (ML-DSA and SLH-DSA are present). Acceptance: Falcon-512/1024 over the NIST submission KATs and the FIPS 206 draft parameter sets, keygen sign/verify round trips, malformed and padded signatures refused; fixture time kept under the suite budget by trimming to the published vectors. Size L."
+  },
+  {
+   "id": "L563",
+   "category": "library",
+   "group": "Library",
+   "order": 894,
+   "title": "Crypto: HQC KEM (NIST 2025 selection)",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Checked open: no hqc function in lib/e/crypto/kx.e (ML-KEM only). Acceptance: HQC-128/192/256 keygen/encaps/decaps over the round-4 reference KATs, decapsulation-failure handling, key and ciphertext length checks; interop with a reference implementation vector. Size L."
+  },
+  {
+   "id": "L564",
+   "category": "library",
+   "group": "Library",
+   "order": 895,
+   "title": "Crypto: XMSS and LMS stateful hash-based signatures (RFC 8391, NIST SP 800-208)",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Checked open: XMSS only exists internally in SLH-DSA (sign.e slh_xmss_*), not as a standalone stateful signature. Acceptance: XMSS-SHA2_10_256 and LMS_SHA256_M32_H5 keygen/sign/verify over the RFC 8391 and SP 800-208 vectors, one-time-signature index enforcement (a reused leaf refuses), serialized key/state; interop with a reference implementation. Size M-L."
+  },
+  {
+   "id": "L565",
+   "category": "library",
+   "group": "Library",
+   "order": 896,
+   "title": "Crypto: BLS12-381 pairings and BLS signatures (IETF BLS draft)",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Checked open: no pairing or bls function anywhere in lib/e/crypto; no pairing-friendly curve. Acceptance: Fp/Fp2/Fp6/Fp12 arithmetic, Miller loop and final exponentiation over the BLS12-381 test vectors, G1/G2 subgroup checks, BLS signatures (minimal-pubkey and minimal-signature) over the IETF draft vectors, aggregate verify and a bad-signature refusal. Size L."
+  },
+  {
+   "id": "L566",
+   "category": "library",
+   "group": "Library",
+   "order": 897,
+   "title": "Crypto: FROST threshold Schnorr signatures over Ed25519 and P-256",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Checked open: no frost or threshold function in lib/e/crypto (single-party Schnorr and Ed25519 exist). Acceptance: DKG and signing with t-of-n over the CFRG FROST test vectors, one honest signer refusing a wrong commitment, replay and duplicate-signer refusals, and a fixture that reconstructs the same signature as the single-party scheme. Size L."
+  },
+  {
+   "id": "L567",
+   "category": "library",
+   "group": "Library",
+   "order": 898,
+   "title": "Crypto: SPAKE2 and OPAQUE password-authenticated key exchange (CFRG drafts)",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Checked open: no spake2, opaque or srp function in lib/e/crypto. Acceptance: SPAKE2 over P-256 and SPAKE2+ over the CFRG draft vectors, client/server share a key with the right password and fail with the wrong one, OPAQUE registration/login over the draft vectors; fixtures with recorded transcripts. Size L."
+  },
+  {
+   "id": "L568",
+   "category": "library",
+   "group": "Library",
+   "order": 899,
+   "title": "Crypto: SM2 signatures and key exchange, SM3 hash and SM4 block cipher (GB/T standards)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no sm2, sm3 or sm4 function in lib/e/crypto (the SHA family is FIPS-only). Acceptance: SM3 over the GB/T 32905 test vectors, SM4 in ECB/CBC/CTR/GCM modes over the GB/T 32907 vectors, SM2 sign/verify and key exchange over the GB/T 32918 vectors, a TLS-SM style record test. Size M."
+  },
+  {
+   "id": "L569",
+   "category": "library",
+   "group": "Library",
+   "order": 900,
+   "title": "Crypto: secp256k1 arithmetic with ECDSA and BIP340 Schnorr",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no secp256k1 curve in lib/e/crypto/sign.e (P-256/384/521 only; the Schnorr there is P-256). Acceptance: secp256k1 field/group arithmetic, ECDSA sign/verify over the Bitcoin test vectors, BIP340 x-only Schnorr over the BIP340 vectors (including the invalid cases), public-key recovery and a DER parser. Size M."
+  },
+  {
+   "id": "L570",
+   "category": "library",
+   "group": "Library",
+   "order": 901,
+   "title": "Crypto: Brainpool P256r1/P384r1/P512r1 curves (RFC 5639)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no brainpool functions in lib/e/crypto/sign.e or kx.e. Acceptance: point validation and ECDSA/ECDH over the RFC 5639 vectors, a cross-check against OpenSSL, malformed-point refusals; the curves listed in the signature surface. Size S-M."
+  },
+  {
+   "id": "L571",
+   "category": "library",
+   "group": "Library",
+   "order": 902,
+   "title": "Crypto: KangarooTwelve/TurboSHAKE, RIPEMD-160, Whirlpool and Streebog hashes",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no k12, turboshake, ripemd, whirlpool or streebog function in lib/e/crypto/hash.e. Acceptance: TurboSHAKE128/256 and KangarooTwelve over the Keccak team vectors, RIPEMD-160 over the ISO/Bitcoin vectors, Whirlpool over the NESSIE vectors, Streebog-256/512 over GOST R 34.11-2012 vectors. Size M."
+  },
+  {
+   "id": "L572",
+   "category": "library",
+   "group": "Library",
+   "order": 903,
+   "title": "Crypto: Camellia and ARIA block ciphers (RFC 3713, RFC 5794)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no camellia or aria function in lib/e/crypto/cipher.e (AES only). Acceptance: both ciphers over the RFC 3713/5794 vectors, CTR/GCM composition for TLS-style suites, the key schedule for 128/192/256; fixtures beside the AES ones. Size M."
+  },
+  {
+   "id": "L573",
+   "category": "library",
+   "group": "Library",
+   "order": 904,
+   "title": "Crypto: AEGIS-128L/256 and Deoxys-II AEADs (CAESAR winners)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no aegis or deoxys function in lib/e/crypto/aead.e. Acceptance: AEGIS-128L/256 seal/open over the CAESAR/reference KATs and Deoxys-II-128/256 over its KATs, both authentication failures refused, a length/overflow check; throughput fixture kept small. Size M."
+  },
+  {
+   "id": "L574",
+   "category": "library",
+   "group": "Library",
+   "order": 905,
+   "title": "Crypto: X25519+ML-KEM hybrid KEM (TLS X25519MLKEM768)",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: X25519 and ML-KEM exist separately, but no combined KEM function or TLS group code point. Acceptance: the concatenation/key-schedule of draft-ietf-tls-hybrid-design (X25519MLKEM768) over its test vectors, a fixture that both halves fail closed if one contribution is tampered, and the group usable from the TLS path. Size M."
+  },
+  {
+   "id": "L575",
+   "category": "library",
+   "group": "Library",
+   "order": 906,
+   "title": "Crypto: Paillier additively homomorphic encryption",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: no paillier function in lib/e/crypto. Acceptance: 1024/2048-bit keygen, encrypt/decrypt, homomorphic add and scalar-multiply over the Paillier test vectors, probabilistic-encryption freshness, malformed-ciphertext refusal; noted as optional/advanced in the header. Size M."
   }
  ]
 }

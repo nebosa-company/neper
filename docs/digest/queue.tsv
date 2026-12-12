@@ -427,3 +427,25 @@ T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites sin
 T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
 G013	library	0	758	Grid parity leftovers: Data Bar style window, popups, Print Preview, report Designer and never-seen states	Opened 2026-11-19 from the handover fold.
 L547	library	0	1901	Looks residual defects: Windows Light, stale committed assets, harness bugs and open rows	Opened 2026-11-19 from the handover fold;
+L554	library	0	436	Crypto: HPKE (RFC 9180) base mode over X25519, HKDF-SHA256 and AES-GCM/ChaCha20-Poly1305	Checked open: no hpke function in lib/e/crypto (X25519, HKDF, AES-GCM and ChaCha20-Poly1305 all exist).
+L555	library	0	286	Crypto: AES-CCM (NIST SP 800-38C) AEAD with 13-byte nonces and 4..16-byte tags	Checked open: no ccm function in lib/e/crypto/aead.e.
+L556	library	0	281	Crypto: AES-GCM-SIV (RFC 8452) nonce-misuse-resistant AEAD	Checked open: no gcm_siv function in lib/e/crypto.
+L557	library	0	319	Crypto: XChaCha20-Poly1305 with 24-byte random nonces	Checked open: no xchacha function in lib/e/crypto (ChaCha20-Poly1305 has the 12-byte nonce only).
+L558	library	0	229	Crypto: AES key wrap (RFC 3394) and padded key wrap (RFC 5649)	Checked open: no key_wrap function in lib/e/crypto.
+L559	library	0	272	Crypto: Ed448 signatures and X448 key exchange (RFC 8032/7748)	Checked open: no ed448 or x448 function in lib/e/crypto/sign.e and kx.e (Ed25519 and X25519 only).
+L560	library	0	286	Crypto: KMAC128/256 (SP 800-185), CMAC and GMAC (SP 800-38B)	Checked open: no kmac, cmac or gmac function in lib/e/crypto (SHAKE exists, so KMAC is a small cSHAKE composition).
+L561	library	0	250	Crypto: Ascon-AEAD128 and Ascon-Hash/XOF (NIST lightweight cryptography standard)	Checked open: no ascon function in lib/e/crypto.
+L562	library	0	355	Crypto: FN-DSA (Falcon) keygen, sign and verify (FIPS 206 draft)	Checked open: no falcon or fndsa function in lib/e/crypto/sign.e (ML-DSA and SLH-DSA are present).
+L563	library	0	269	Crypto: HQC KEM (NIST 2025 selection)	Checked open: no hqc function in lib/e/crypto/kx.e (ML-KEM only).
+L564	library	0	360	Crypto: XMSS and LMS stateful hash-based signatures (RFC 8391, NIST SP 800-208)	Checked open: XMSS only exists internally in SLH-DSA (sign.e slh_xmss_*), not as a standalone stateful signature.
+L565	library	0	363	Crypto: BLS12-381 pairings and BLS signatures (IETF BLS draft)	Checked open: no pairing or bls function anywhere in lib/e/crypto;
+L566	library	0	348	Crypto: FROST threshold Schnorr signatures over Ed25519 and P-256	Checked open: no frost or threshold function in lib/e/crypto (single-party Schnorr and Ed25519 exist).
+L567	library	0	308	Crypto: SPAKE2 and OPAQUE password-authenticated key exchange (CFRG drafts)	Checked open: no spake2, opaque or srp function in lib/e/crypto.
+L568	library	0	294	Crypto: SM2 signatures and key exchange, SM3 hash and SM4 block cipher (GB/T standards)	Checked open: no sm2, sm3 or sm4 function in lib/e/crypto (the SHA family is FIPS-only).
+L569	library	0	323	Crypto: secp256k1 arithmetic with ECDSA and BIP340 Schnorr	Checked open: no secp256k1 curve in lib/e/crypto/sign.e (P-256/384/521 only;
+L570	library	0	250	Crypto: Brainpool P256r1/P384r1/P512r1 curves (RFC 5639)	Checked open: no brainpool functions in lib/e/crypto/sign.e or kx.e.
+L571	library	0	308	Crypto: KangarooTwelve/TurboSHAKE, RIPEMD-160, Whirlpool and Streebog hashes	Checked open: no k12, turboshake, ripemd, whirlpool or streebog function in lib/e/crypto/hash.e.
+L572	library	0	250	Crypto: Camellia and ARIA block ciphers (RFC 3713, RFC 5794)	Checked open: no camellia or aria function in lib/e/crypto/cipher.e (AES only).
+L573	library	0	272	Crypto: AEGIS-128L/256 and Deoxys-II AEADs (CAESAR winners)	Checked open: no aegis or deoxys function in lib/e/crypto/aead.e.
+L574	library	0	338	Crypto: X25519+ML-KEM hybrid KEM (TLS X25519MLKEM768)	Checked open: X25519 and ML-KEM exist separately, but no combined KEM function or TLS group code point.
+L575	library	0	286	Crypto: Paillier additively homomorphic encryption	Checked open: no paillier function in lib/e/crypto.
