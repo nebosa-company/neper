@@ -4952,6 +4952,28 @@
    "model": "sonnet",
    "thinking": "medium",
    "evidence": "Checked open: no paillier function in lib/e/crypto. Acceptance: 1024/2048-bit keygen, encrypt/decrypt, homomorphic add and scalar-multiply over the Paillier test vectors, probabilistic-encryption freshness, malformed-ciphertext refusal; noted as optional/advanced in the header. Size M."
+  },
+  {
+   "id": "L576",
+   "category": "library",
+   "group": "CRAN parity",
+   "order": 907,
+   "title": "sass: the SCSS subset that sass::sass and sass_layer compile",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: lib/e/fmt/css parses and serialises CSS but there is no SCSS parser or compiler anywhere in lib/e. Acceptance, equal to R's sass on a corpus of the stylesheets R packages ship: variables and defaults (!default, !global), nesting and parent selectors, mixins and include with arguments, functions, @import and @use partials, arithmetic, colour functions (lighten, darken, rgba, mix) and the sass::sass_layer output; undefined variables and malformed nesting are refused with R's diagnostic. Size L: libsass is a full C++ compiler and the target is the subset R themes use, not libsass parity."
+  },
+  {
+   "id": "L577",
+   "category": "library",
+   "group": "CRAN parity",
+   "order": 908,
+   "title": "vroom: parallel indexed delimited reader",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: lib/e/fmt/csv parses delimited text sequentially; nothing under lib/e exposes a lazy indexed reader or decodes chunks in parallel. Acceptance, equal to R's vroom on a corpus of its test files: the same parse result as the readr path for types, quoting, escapes, locale numbers/dates/times, NA strings and comments; lazy indexing that reads only the requested columns and case ranges; parallel chunk decoding with deterministic output independent of thread count; and the index metadata (spec) round trip. Size L."
   }
  ]
 }

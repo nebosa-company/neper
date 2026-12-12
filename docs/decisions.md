@@ -53261,3 +53261,16 @@ The Linux suite runs the GL compute fixtures on llvmpipe. `gpu_gl_threads` launc
 ## D7898 — the static arena gate is re-pinned: one more MB on the 500k-line static build
 
 The Linux suite's static gate compared the current compiler (revision a54d780a3) with the baseline recorded at 0d6d8098caa5: the arena high-water is 2138 MB in debug and 2843 MB in release, one above the recorded 2137/2842 (0.05%, budget +0%), while the images are byte-identical (1874888 and 1373944 bytes). The growth comes from compiler changes since the baseline revision, not from the fixture and golden work; the gate's contract is that a breach is named in a decision row rather than drifted past, so the baseline is re-pinned to the measured numbers at this revision, as D5971 re-pinned 2130/2833. Any further arena growth has to justify itself against these numbers.
+## D7899 — the CRAN inventory and the work queue are one backlog, via a `queue` column
+
+`docs/cran-gaps.tsv` is the only record of every CRAN-package unit, but it had drifted from the queue: 279 packages read as open while only 77 open CRAN rows existed, and package-name text matching against rows and `work-done` could not reconcile them (it mapped digest to T081's `check --digest` and vroom to the NeperOS shell row). The queue is the backlog, so the inventory now names the row for every unit instead of being a second, parallel list.
+
+**Schema.** A new last column, `queue`, holds one of: a row id (open or done), `covered` for a unit that predates the queue and has no row of its own, or `out-of-scope: <reason>` for a unit deliberately not done. Matching is by package name in a row *title*, then by the unit's `e_home` module token in row text, and every match was audited rather than taken on trust.
+
+**Reconciliation.** 192 gap/partial units now resolve to a completed row and were refreshed to `covered` (haven L304, MASS L306, the palettes L267, linear algebra L273, and the digest hashes L266 - `lib/e/algo/hash/xxh.e` and `spooky.e` already implement them, so the inventory was stale). 112 open units remain, across **95 of 1000 packages** (905 covered; the old 721/279 split was the drift), and every one names an open row. Four units needed a judgement the text could not supply:
+- **sass** -> new row **L576**, opened with the SCSS subset that R themes compile as its acceptance;
+- **vroom** -> new row **L577**, the parallel indexed reader (the sequential `e.fmt.csv` path does not cover it);
+- **spatstat.geom** -> **L384** as `partial`, because that row's narrowed acceptance keeps ppp/owin and K/L/G and defers tessellations, distances and F/J;
+- **RcppArmadillo** -> **L273** as `covered-by-other-item`: its dense/sparse algorithms are L273's, and the Armadillo C++ template API is not part of the e surface.
+
+**Enforcement.** `scripts/check_cran_backlog.py` requires: a queue value on every unit; a gap/partial unit names an *open* row (a closed row means the inventory should have been refreshed); out-of-scope/skip units carry a reason; and every open CRAN row is referenced by at least one unit. It runs in both shells next to `check_oracle_goldens.py`, so the two files cannot drift again without the suite saying so. No implementation changed: this makes the backlog single-source, and the readiness numbers follow from it.

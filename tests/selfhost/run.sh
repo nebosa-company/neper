@@ -43,6 +43,9 @@ python3 "$repo/scripts/check_suite_parity.py"
 # this machine (D7833), so their shape and provenance are checked here rather than on the day someone
 # needs one: a golden whose tolerance accepts any answer is a case that cannot fail (D7832).
 python3 "$repo/scripts/check_oracle_goldens.py"
+# The CRAN inventory and the queue are one backlog (D7879): every unit names a queue row (or says
+# why it is out of scope), every open unit names an open row, and every open CRAN row is referenced.
+python3 "$repo/scripts/check_cran_backlog.py"
 
 # A rejection test asserts only that the compiler failed, and a path that does not
 # exist fails too -- so a fixture whose path is wrong passes for the wrong reason.

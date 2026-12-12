@@ -19,6 +19,10 @@ if ($LASTEXITCODE -ne 0) { throw 'run.sh and run.ps1 are out of step' }
 # needs one: a golden whose tolerance accepts any answer is a case that cannot fail (D7832).
 & python (Join-Path $repo 'scripts\check_oracle_goldens.py')
 if ($LASTEXITCODE -ne 0) { throw 'an R-oracle golden is malformed' }
+# The CRAN inventory and the queue are one backlog (D7879): every unit names a queue row (or says
+# why it is out of scope), every open unit names an open row, and every open CRAN row is referenced.
+& python (Join-Path $repo 'scripts\check_cran_backlog.py')
+if ($LASTEXITCODE -ne 0) { throw 'the CRAN inventory and the work queue are out of step' }
 & (Join-Path $repo 'scripts\build-bootstrap.ps1') | Out-Null
 New-Item -ItemType Directory -Force -Path $testBuild | Out-Null
 

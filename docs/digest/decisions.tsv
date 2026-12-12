@@ -4796,3 +4796,4 @@ D7895	1034	the Windows suite's only failure was a wasm runner path typo; the Lin
 D7896	614	the ui_html_view fixture binds link_at's three results
 D7897	598	gpu_gl_threads skips on a software GL renderer
 D7898	768	the static arena gate is re-pinned: one more MB on the 500k-line static build
+D7899	2455	the CRAN inventory and the work queue are one backlog, via a `queue` column
