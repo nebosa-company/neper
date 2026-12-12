@@ -1,5 +1,7 @@
 # Neper
 
+- The Windows self-host suite needs PATH, TEMP and LOCALAPPDATA setup beyond a plain
+  shell (`docs/selfhost-environment.md`); read it before the first `run.ps1`.
 - The working tree is shared. Commit only touched paths; never use `git add -A` or
   `git add .`. Check status before staging and committing; do not overwrite another
   session's changes.
