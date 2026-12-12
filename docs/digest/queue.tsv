@@ -1,4 +1,83 @@
 id	category	score	evidence_bytes	title	status
+L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
+L370	library	0.93	3032	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
+L376	library	0.93	2483	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;
+L407	library	0.9	7380	stabledist and GeneralizedHyperbolic: heavy-tailed distribution families	WINDOWS COVERAGE 2026-11-23 (D7843): oracle_ghyp2 is now verified for ALL 2570 cases - the chunk logs together cover 2570 of 2570 with no gap (checked case by case, not by summing per-run counts) - af
+L454	library	0.9	5153	VIM: missing-value imputation	Partial.
+L434	library	0.9	898	qgraph: network estimation	Partial (2026-11-22, merged 731d89a22;
+L283	library	0.9	1494	CommonMark and GFM conformance with xml, latex and man renderers (commonmark)	Nearly complete (2026-11-23, D7811).
+L319	library	0.88	2179	nlme: gls, correlation structures and variance functions	Partial (2026-11-21, merged 6ddc62d0b;
+L517	library	0.88	1402	grf: generalized random forests	Partial (2026-11-21, merged 6ddc62d0b;
+L338	library	0.85	1951	robustbase: robust regression and scale	Partial (2026-11-22, merged 686357d41;
+L347	library	0.85	1739	locfit: local regression and likelihood	Partial (2026-11-22, merged 41f86e864;
+L438	library	0.85	1557	gss: smoothing spline ANOVA	Partial (2026-11-21, merged 6ddc62d0b;
+L349	library	0.85	6488	vegan: community ecology	Partial.
+L409	library	0.82	3840	arm: applied regression helpers	Partial (2026-11-21, merged 9e1b3e122;
+L367	library	0.8	2224	lpSolve, lpSolveAPI and clue: linear programming and cluster ensembles	Partial (2026-11-21, merged 9e1b3e122;
+L489	library	0.8	1601	osqp and clarabel: quadratic and conic solvers	Partial (2026-11-22, merged 731d89a22;
+L439	library	0.75	2067	MCMCpack: Bayesian MCMC for common models	Partial (2026-11-21, merged 6ddc62d0b;
+L393	library	0.7	1655	ordinal: cumulative link models	Partial (2026-11-21, merged 0de9a3a3a;
+L513	library	0.7	1001	Epi: epidemiology tools	Partial (2026-11-22, merged 731d89a22;
+L452	library	0.65	2330	TSA: time-series analysis toolkit	Partial (2026-11-21, merged 0de9a3a3a;
+L307	library	0.6	1747	quantreg: quantile regression inference and algorithms	Partial (2026-11-22, merged 686357d41;
+L343	library	0.6	1680	deSolve: solver parity	Partial (2026-11-22, merged 25645e1ce;
+L360	library	0.6	1757	nleqslv, rootSolve, maxLik, bbmle: equation systems and likelihood maximisation	Partial (2026-11-22, merged 686357d41;
+L365	library	0.6	2044	ks: multivariate kernel density estimation	Partial (2026-11-22, merged 41f86e864;
+L415	library	0.6	1372	marginaleffects: predictions, slopes and comparisons	Partial (2026-11-21, merged b1d65869c;
+L436	library	0.6	1840	MatchIt: matching for causal inference	Partial (2026-11-22, merged 731d89a22;
+L366	library	0.6	1686	kernlab: kernel methods	Partial (2026-11-22, merged 41f86e864;
+L467	library	0.6	1595	hetGP: heteroskedastic Gaussian processes	Partial (2026-11-22, merged 25645e1ce;
+L490	library	0.6	1615	timereg: Aalen additive and Cox-Aalen hazard models	Partial (2026-11-22, merged 731d89a22;
+L375	library	0.6	1992	partykit: conditional inference trees and MOB	Partial (2026-11-21, merged 6ddc62d0b;
+L381	library	0.6	2324	ade4: multivariate analysis of ecological data	Partial (D7148 to D7152, D7158, D7160, D7161: as.dudi, dudi.pca, dudi.coa, dudi.acm with its correlation ratios, bca, wca, coinertia (main branch), procuste with rotations, dudi.fca, rlq and dudi.mix 
+L287	library	0.6	2165	YAML 1.1 scalar rules and libxml2 recovery conformance (yaml, xml2)	Partial (2026-11-21, merged 080899ea1).
+L481	library	0.55	2309	klaR: classification helpers	Partial.
+L350	library	0.55	3571	ape: phylogenetic trees	Partial.
+L488	library	0.5	1685	drc: dose-response models	Partial (2026-11-22, merged 686357d41;
+L368	library	0.5	1627	fixest: high-dimensional fixed-effects estimation	Partial (2026-11-22, merged 41f86e864;
+L369	library	0.5	1774	plm and AER: panel data and applied econometrics	Partial (2026-11-22, merged 41f86e864;
+L463	library	0.5	1615	actuar: actuarial science	Partial (2026-11-22, merged 41f86e864;
+L514	library	0.5	1657	copula: dependence models	Partial (2026-11-22, merged 41f86e864;
+L501	library	0.4	1980	randtoolbox and qrng: quasi-random generators	Partial.
+L416	library	0.4	1836	polspline: polynomial spline models	Partial (2026-11-22, merged 25645e1ce;
+L312	library	0.4	2208	psych: reliability, factor analysis and correlation tools	D7342: fa.parallel (principal components, resampled and simulated eigenvalues under set.seed) equal to psych.
+L318	library	0.4	1706	forecast: exact ARIMA, ETS, auto.arima, Box-Cox	Partial (2026-11-21, merged 080899ea1;
+L441	library	0.35	1116	msm and mstate: multi-state models	Partial (D7352).
+L353	library	0.34	2441	mgcv: generalized additive models	WINDOWS COVERAGE 2026-11-23 (D7841): oracle_mgcv_reml2 completed entire on x64-windows - all 106 cases, every chunk exit 0, 934 s - through scripts/run-sliced-fixtures.py with two-case chunks, so this
+L466	library	0.3	2928	EnvStats: environmental statistics	D6723: e.algo.stat.envstats has rosnerTest, tolIntNormK (one-sided content, Wald-Wolfowitz, expectation) and predIntNormK (one future mean, Bonferroni), equal to EnvStats on 1852 values on Windows (or
+L313	library	0.25	3056	emmeans: estimated marginal means and contrasts	WINDOWS COVERAGE 2026-11-23 (D7835): oracle_emmeanscontr completed entire on x64-windows - all 16365 cases, every chunk exit 0, 3241 s - through scripts/run-sliced-fixtures.py, after being a >700 s ti
+L339	library	0.24	1899	bayestestR, performance and parameters: model summary indices	D7705: performance check_outliers by the iqr method (the row flags) equal to performance.
+L361	library	0.2	1406	segmented and strucchange: breakpoints and structural change	Partial (D6613).
+L374	library	0.2	759	rms: regression modelling strategies	Partial (D6629).
+L398	library	0.2	2241	rugarch: the GARCH family	FAST RE-VERIFICATION 2026-11-23 (D7850): after rugarchpkg moved its 23 exp and 31 log sites to the fast 1-ulp variants, oracle_rugarch passes ALL 493 cases in 1337 s - about 2.7 s a case, against roug
+L442	library	0.2	1281	phangorn: phylogenetic inference	FULL GOLDEN VERIFIED ON WINDOWS 2026-11-23 (D7829): oracle_phangorn ran to completion in chunks - all 1791 cases, every chunk exit 0, 1358 s total - through scripts/run-sliced-fixtures.py, so the phan
+L518	library	0.2	552	tweedie: powers above 2 and the series beyond statmod	Partial (D7368): dtweedie_series for power above 2 (the Wright-type series with its reliability check) equal to tweedie on 59 values on Windows (oracle_gaussq;
+L382	library	0.18	958	VGAM: vector generalized linear and additive models	Started (D7625 to D7644: cumulative logit, probit and cloglog links with parallel slopes, the multinomial logit, the adjacent categories model (acat, parallel), the continuation-ratio models (sratio a
+L314	library	0.15	1107	lubridate and timeDate: date-time parsing, periods, business calendars	Partly done (D6059): e.time.lubridate has Easter, month arithmetic with the month-end rules, quarter, semester, decimal_date, epiweek, isoweek, floor_date and ceiling_date for dates, equal to lubridat
+L491	library	0.15	673	riskRegression: risk prediction scoring	Partial (D6642).
+L440	library	0.15	855	flexsurv and rstpm2: flexible parametric survival models	Partial (D6640).
+L341	library	0.15	785	multcomp: general linear hypotheses	Partial (D6631).
+L351	library	0.15	680	survey: design-based inference	Partial (D6626).
+L352	library	0.15	714	ncdf4: NetCDF and HDF5 files	Partial (D7701): e.fmt.netcdf reads netCDF classic CDF-1 and CDF-2 files (dimensions, variables, record variables) and gives every variable as doubles;
+L371	library	0.15	866	coin: conditional and permutation tests	Partial (D6625).
+L373	library	0.15	662	bnlearn: Bayesian network learning	Partial (D6630).
+L377	library	0.15	912	xgboost: gradient-boosted trees	Partial (D6632).
+L354	library	0.15	1868	lavaan: structural equation models	WINDOWS COVERAGE 2026-11-23 (D7840): oracle_lavaan_cfa completed entire on x64-windows - all 974 cases, every chunk exit 0, 2678 s - through scripts/run-sliced-fixtures.py with four-case chunks, so th
+L311	library	0.14	3155	survival remainder: coxph, survfit, survreg, survdiff, cox.zph	D7366: tmerge event() equal to survival.
+L515	library	0.14	741	unmarked: occupancy and abundance models	Started (D7651 to D7702: occu, the single-season occupancy model (with visit-level detection covariates and missing visits), pcount, the Poisson N-mixture model, and occuRN, the Royle-Nichols model, w
+L274	library	0.1	688	General linear mixed models (lme4)	Partial (D6878: e.algo.stat.lmerpkg has lmer with one random intercept, REML and ML, equal to lme4 on deviance, sigma, sigma_b, fixed effects and conditional modes at optimiser tolerance;
+L308	library	0.1	759	minqa and nloptr: derivative-free optimizers	Partly done (D6053): e.algo.stat.dfree.minimize_box (restarted Nelder-Mead in a box) reaches the nloptr BOBYQA optimum on 39 values and coordinates on Windows (oracle_dfree);
+L315	library	0.1	744	Matrix remainder: expm, condition numbers, sparse LU and QR, ordering	Partly done (D6060): e.algo.linalg.mexp has expm (Ward Pade 8) and the 1, I, F, M norms, equal to Matrix on 210 values on Windows (oracle_matrix);
+L316	library	0.1	1096	igraph: deterministic structure and community detection	Partly done (D6061, D7266: triad_census, which_mutual, bridges, edge_connectivity, vertex_connectivity, similarity invlogweighted, motifs of size 3 and dominator_tree equal igraph, 1612 values): e.alg
+L495	library	0.1	1653	mirt: item response theory	RESOLVED 2026-11-23 (D7849): oracle_mirt now passes ALL 112 cases - every chunk exit 0, 1990 s - after mirtpkg moved its hot-loop exp and log to the fast 1-ulp variants (math.exp64/math.log64);
+L275	library	0.08	982	Unicode collation, transliteration and encoding detection (stringi)	Partial (D7592): NFC, NFD, NFKC and NFKD equal stringi on 60 mixed-script strings (oracle_stringi, 480 cases;
+L320	library	0.05	917	sf: simple-features geometry, predicates and spherical geometry	Partly done (D6065): the planar convex hull, polygon area, point in polygon and Delaunay triangle count in e.algo.geom equal sf on 150 cases on Windows (oracle_sf);
+L284	library	0	777	Reverse-mode autodiff, NUTS adaptation and ADVI (rstan, StanHeaders)	Open.
+L285	library	0	614	Raster core and CRS reprojection (terra)	Open;
+L383	library	0	440	glmmTMB: generalized linear mixed models by Laplace approximation	DEFERRED 2026-11-23 by user decision until L274 (lme4, 0.1) and L284 (autodiff/NUTS, 0) land: this row needs both, so it is not schedulable before them and the dependency is recorded rather than left 
+L384	library	0	653	spatstat: point pattern analysis	DEFERRED 2026-11-23 by user decision with a NARROWED acceptance: ppp and owin objects plus the K, L and G functions are in scope;
+L576	library	0	605	sass: the SCSS subset that sass::sass and sass_layer compile	Checked open: lib/e/fmt/css parses and serialises CSS but there is no SCSS parser or compiler anywhere in lib/e.
+L577	library	0	526	vroom: parallel indexed delimited reader	Checked open: lib/e/fmt/csv parses delimited text sequentially;
 T079	tooling	0	235	Short forms forward every flag	Opened from the 2026-11-12 compiler review.
 T109	tooling	0	612	The context budget says what it counts: --budget is records, --bytes is bytes, and the skill asks for bytes	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 T110	tooling	0	579	A query subject resolves as the source spells it, and an unknown subject names its nearest matches	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
@@ -11,80 +90,6 @@ T111	tooling	0	1029	Claude Code integration: a project skill and hooks that enfo
 T115	tooling	0	801	lang-stats reads compressed Codex sessions and counts forked history once	Opened 2026-11-19 from the harness log analysis (D7720).
 T112	tooling	0	900	Agent-route adoption is scored on the measured numbers, not on what the docs mention	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 T062	tooling	0	875	Native `neper mcp` stdio server exposing symbol, diagnostics, references and AST-subtree tools	Opened 2026-11-03 from docs/llm-mcp-server.md:57 by the single-list audit;
-L407	library	0.9	7380	stabledist and GeneralizedHyperbolic: heavy-tailed distribution families	WINDOWS COVERAGE 2026-11-23 (D7843): oracle_ghyp2 is now verified for ALL 2570 cases - the chunk logs together cover 2570 of 2570 with no gap (checked case by case, not by summing per-run counts) - af
-L409	library	0.82	3840	arm: applied regression helpers	Partial (2026-11-21, merged 9e1b3e122;
-L452	library	0.65	2330	TSA: time-series analysis toolkit	Partial (2026-11-21, merged 0de9a3a3a;
-L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
-L454	library	0.9	5153	VIM: missing-value imputation	Partial.
-L481	library	0.55	2309	klaR: classification helpers	Partial.
-L501	library	0.4	1980	randtoolbox and qrng: quasi-random generators	Partial.
-L307	library	0.6	1747	quantreg: quantile regression inference and algorithms	Partial (2026-11-22, merged 686357d41;
-L314	library	0.15	1107	lubridate and timeDate: date-time parsing, periods, business calendars	Partly done (D6059): e.time.lubridate has Easter, month arithmetic with the month-end rules, quarter, semester, decimal_date, epiweek, isoweek, floor_date and ceiling_date for dates, equal to lubridat
-L275	library	0.08	982	Unicode collation, transliteration and encoding detection (stringi)	Partial (D7592): NFC, NFD, NFKC and NFKD equal stringi on 60 mixed-script strings (oracle_stringi, 480 cases;
-L274	library	0.1	688	General linear mixed models (lme4)	Partial (D6878: e.algo.stat.lmerpkg has lmer with one random intercept, REML and ML, equal to lme4 on deviance, sigma, sigma_b, fixed effects and conditional modes at optimiser tolerance;
-L284	library	0	777	Reverse-mode autodiff, NUTS adaptation and ADVI (rstan, StanHeaders)	Open.
-L338	library	0.85	1951	robustbase: robust regression and scale	Partial (2026-11-22, merged 686357d41;
-L339	library	0.24	1899	bayestestR, performance and parameters: model summary indices	D7705: performance check_outliers by the iqr method (the row flags) equal to performance.
-L343	library	0.6	1680	deSolve: solver parity	Partial (2026-11-22, merged 25645e1ce;
-L360	library	0.6	1757	nleqslv, rootSolve, maxLik, bbmle: equation systems and likelihood maximisation	Partial (2026-11-22, merged 686357d41;
-L361	library	0.2	1406	segmented and strucchange: breakpoints and structural change	Partial (D6613).
-L365	library	0.6	2044	ks: multivariate kernel density estimation	Partial (2026-11-22, merged 41f86e864;
-L367	library	0.8	2224	lpSolve, lpSolveAPI and clue: linear programming and cluster ensembles	Partial (2026-11-21, merged 9e1b3e122;
-L370	library	0.93	3032	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
-L376	library	0.93	2483	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;
-L393	library	0.7	1655	ordinal: cumulative link models	Partial (2026-11-21, merged 0de9a3a3a;
-L415	library	0.6	1372	marginaleffects: predictions, slopes and comparisons	Partial (2026-11-21, merged b1d65869c;
-L416	library	0.4	1836	polspline: polynomial spline models	Partial (2026-11-22, merged 25645e1ce;
-L434	library	0.9	898	qgraph: network estimation	Partial (2026-11-22, merged 731d89a22;
-L436	library	0.6	1840	MatchIt: matching for causal inference	Partial (2026-11-22, merged 731d89a22;
-L488	library	0.5	1685	drc: dose-response models	Partial (2026-11-22, merged 686357d41;
-L489	library	0.8	1601	osqp and clarabel: quadratic and conic solvers	Partial (2026-11-22, merged 731d89a22;
-L513	library	0.7	1001	Epi: epidemiology tools	Partial (2026-11-22, merged 731d89a22;
-L308	library	0.1	759	minqa and nloptr: derivative-free optimizers	Partly done (D6053): e.algo.stat.dfree.minimize_box (restarted Nelder-Mead in a box) reaches the nloptr BOBYQA optimum on 39 values and coordinates on Windows (oracle_dfree);
-L315	library	0.1	744	Matrix remainder: expm, condition numbers, sparse LU and QR, ordering	Partly done (D6060): e.algo.linalg.mexp has expm (Ward Pade 8) and the 1, I, F, M norms, equal to Matrix on 210 values on Windows (oracle_matrix);
-L316	library	0.1	1096	igraph: deterministic structure and community detection	Partly done (D6061, D7266: triad_census, which_mutual, bridges, edge_connectivity, vertex_connectivity, similarity invlogweighted, motifs of size 3 and dominator_tree equal igraph, 1612 values): e.alg
-L347	library	0.85	1739	locfit: local regression and likelihood	Partial (2026-11-22, merged 41f86e864;
-L366	library	0.6	1686	kernlab: kernel methods	Partial (2026-11-22, merged 41f86e864;
-L368	library	0.5	1627	fixest: high-dimensional fixed-effects estimation	Partial (2026-11-22, merged 41f86e864;
-L369	library	0.5	1774	plm and AER: panel data and applied econometrics	Partial (2026-11-22, merged 41f86e864;
-L438	library	0.85	1557	gss: smoothing spline ANOVA	Partial (2026-11-21, merged 6ddc62d0b;
-L439	library	0.75	2067	MCMCpack: Bayesian MCMC for common models	Partial (2026-11-21, merged 6ddc62d0b;
-L463	library	0.5	1615	actuar: actuarial science	Partial (2026-11-22, merged 41f86e864;
-L467	library	0.6	1595	hetGP: heteroskedastic Gaussian processes	Partial (2026-11-22, merged 25645e1ce;
-L514	library	0.5	1657	copula: dependence models	Partial (2026-11-22, merged 41f86e864;
-L311	library	0.14	3155	survival remainder: coxph, survfit, survreg, survdiff, cox.zph	D7366: tmerge event() equal to survival.
-L490	library	0.6	1615	timereg: Aalen additive and Cox-Aalen hazard models	Partial (2026-11-22, merged 731d89a22;
-L491	library	0.15	673	riskRegression: risk prediction scoring	Partial (D6642).
-L440	library	0.15	855	flexsurv and rstpm2: flexible parametric survival models	Partial (D6640).
-L312	library	0.4	2208	psych: reliability, factor analysis and correlation tools	D7342: fa.parallel (principal components, resampled and simulated eigenvalues under set.seed) equal to psych.
-L313	library	0.25	3056	emmeans: estimated marginal means and contrasts	WINDOWS COVERAGE 2026-11-23 (D7835): oracle_emmeanscontr completed entire on x64-windows - all 16365 cases, every chunk exit 0, 3241 s - through scripts/run-sliced-fixtures.py, after being a >700 s ti
-L341	library	0.15	785	multcomp: general linear hypotheses	Partial (D6631).
-L318	library	0.4	1706	forecast: exact ARIMA, ETS, auto.arima, Box-Cox	Partial (2026-11-21, merged 080899ea1;
-L319	library	0.88	2179	nlme: gls, correlation structures and variance functions	Partial (2026-11-21, merged 6ddc62d0b;
-L320	library	0.05	917	sf: simple-features geometry, predicates and spherical geometry	Partly done (D6065): the planar convex hull, polygon area, point in polygon and Delaunay triangle count in e.algo.geom equal sf on 150 cases on Windows (oracle_sf);
-L285	library	0	614	Raster core and CRS reprojection (terra)	Open;
-L349	library	0.85	6488	vegan: community ecology	Partial.
-L350	library	0.55	3571	ape: phylogenetic trees	Partial.
-L351	library	0.15	680	survey: design-based inference	Partial (D6626).
-L352	library	0.15	714	ncdf4: NetCDF and HDF5 files	Partial (D7701): e.fmt.netcdf reads netCDF classic CDF-1 and CDF-2 files (dimensions, variables, record variables) and gives every variable as doubles;
-L371	library	0.15	866	coin: conditional and permutation tests	Partial (D6625).
-L373	library	0.15	662	bnlearn: Bayesian network learning	Partial (D6630).
-L374	library	0.2	759	rms: regression modelling strategies	Partial (D6629).
-L375	library	0.6	1992	partykit: conditional inference trees and MOB	Partial (2026-11-21, merged 6ddc62d0b;
-L377	library	0.15	912	xgboost: gradient-boosted trees	Partial (D6632).
-L398	library	0.2	2241	rugarch: the GARCH family	FAST RE-VERIFICATION 2026-11-23 (D7850): after rugarchpkg moved its 23 exp and 31 log sites to the fast 1-ulp variants, oracle_rugarch passes ALL 493 cases in 1337 s - about 2.7 s a case, against roug
-L441	library	0.35	1116	msm and mstate: multi-state models	Partial (D7352).
-L442	library	0.2	1281	phangorn: phylogenetic inference	FULL GOLDEN VERIFIED ON WINDOWS 2026-11-23 (D7829): oracle_phangorn ran to completion in chunks - all 1791 cases, every chunk exit 0, 1358 s total - through scripts/run-sliced-fixtures.py, so the phan
-L466	library	0.3	2928	EnvStats: environmental statistics	D6723: e.algo.stat.envstats has rosnerTest, tolIntNormK (one-sided content, Wald-Wolfowitz, expectation) and predIntNormK (one future mean, Bonferroni), equal to EnvStats on 1852 values on Windows (or
-L495	library	0.1	1653	mirt: item response theory	RESOLVED 2026-11-23 (D7849): oracle_mirt now passes ALL 112 cases - every chunk exit 0, 1990 s - after mirtpkg moved its hot-loop exp and log to the fast 1-ulp variants (math.exp64/math.log64);
-L515	library	0.14	741	unmarked: occupancy and abundance models	Started (D7651 to D7702: occu, the single-season occupancy model (with visit-level detection covariates and missing visits), pcount, the Poisson N-mixture model, and occuRN, the Royle-Nichols model, w
-L353	library	0.34	2441	mgcv: generalized additive models	WINDOWS COVERAGE 2026-11-23 (D7841): oracle_mgcv_reml2 completed entire on x64-windows - all 106 cases, every chunk exit 0, 934 s - through scripts/run-sliced-fixtures.py with two-case chunks, so this
-L354	library	0.15	1868	lavaan: structural equation models	WINDOWS COVERAGE 2026-11-23 (D7840): oracle_lavaan_cfa completed entire on x64-windows - all 974 cases, every chunk exit 0, 2678 s - through scripts/run-sliced-fixtures.py with four-case chunks, so th
-L381	library	0.6	2324	ade4: multivariate analysis of ecological data	Partial (D7148 to D7152, D7158, D7160, D7161: as.dudi, dudi.pca, dudi.coa, dudi.acm with its correlation ratios, bca, wca, coinertia (main branch), procuste with rotations, dudi.fca, rlq and dudi.mix 
-L382	library	0.18	958	VGAM: vector generalized linear and additive models	Started (D7625 to D7644: cumulative logit, probit and cloglog links with parallel slopes, the multinomial logit, the adjacent categories model (acat, parallel), the continuation-ratio models (sratio a
-L383	library	0	440	glmmTMB: generalized linear mixed models by Laplace approximation	DEFERRED 2026-11-23 by user decision until L274 (lme4, 0.1) and L284 (autodiff/NUTS, 0) land: this row needs both, so it is not schedulable before them and the dependency is recorded rather than left 
-L384	library	0	653	spatstat: point pattern analysis	DEFERRED 2026-11-23 by user decision with a NARROWED acceptance: ppp and owin objects plus the K, L and G functions are in scope;
-L517	library	0.88	1402	grf: generalized random forests	Partial (2026-11-21, merged 6ddc62d0b;
 C287	library	0	933	e.gfx.cssvalue has no viewport-dynamic length unit, so min() over dvh does not resolve	Open.
 C104	compiler	0.75	4573	NeperOS stage 2: the kernel as an AVF guest on a Pixel (crosvm bring-up)	Opened by D2143 when C103 closed D2119 stage 1.
 C185	library	0.9	1111	macOS file and protocol associations, Finder-opened files and URLs (small bundles, application delegate)	Built and verified 2026-10-25 (D5217): shell.associate_file/associate_protocol write a bundle under ~/Library/Application Support/Neper/Associations (Info.plist with CFBundleDocumentTypes or CFBundleU
@@ -378,9 +383,6 @@ L257	library	0	251	Sheet support code leaves the library	Opened from the 2026-11
 L258	library	0	234	Split `ui/control.e` by platform look	Opened from the 2026-11-13 library review.
 L259	library	0	165	Split the other large UI files	Opened from the 2026-11-13 library review.
 C330	compiler	0	246	Width axis for 32-bit targets	Opened from the 2026-11-12 compiler review.
-L287	library	0.6	2165	YAML 1.1 scalar rules and libxml2 recovery conformance (yaml, xml2)	Partial (2026-11-21, merged 080899ea1).
-L283	library	0.9	1494	CommonMark and GFM conformance with xml, latex and man renderers (commonmark)	Nearly complete (2026-11-23, D7811).
-L518	library	0.2	552	tweedie: powers above 2 and the series beyond statmod	Partial (D7368): dtweedie_series for power above 2 (the Wright-type series with its reliability check) equal to tweedie on 59 values on Windows (oracle_gaussq;
 L521	library	0	560	N-d arrays: broadcasting, slicing, einsum and elementwise families over e.algo.linalg.tensor	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L522	library	0	827	Computer algebra depth in e.math.sym: simplify, expand, factor, limits, series, systems and ODEs	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L523	library	0	535	Boundary-value problems in e.math.ode: collocation and shooting	Opened 2026-11-19 from the STEM gap sweep (D7717).
@@ -449,5 +451,3 @@ L572	library	0	250	Crypto: Camellia and ARIA block ciphers (RFC 3713, RFC 5794)	
 L573	library	0	272	Crypto: AEGIS-128L/256 and Deoxys-II AEADs (CAESAR winners)	Checked open: no aegis or deoxys function in lib/e/crypto/aead.e.
 L574	library	0	338	Crypto: X25519+ML-KEM hybrid KEM (TLS X25519MLKEM768)	Checked open: X25519 and ML-KEM exist separately, but no combined KEM function or TLS group code point.
 L575	library	0	286	Crypto: Paillier additively homomorphic encryption	Checked open: no paillier function in lib/e/crypto.
-L576	library	0	605	sass: the SCSS subset that sass::sass and sass_layer compile	Checked open: lib/e/fmt/css parses and serialises CSS but there is no SCSS parser or compiler anywhere in lib/e.
-L577	library	0	526	vroom: parallel indexed delimited reader	Checked open: lib/e/fmt/csv parses delimited text sequentially;

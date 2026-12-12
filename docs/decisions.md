@@ -53274,3 +53274,10 @@ The Linux suite's static gate compared the current compiler (revision a54d780a3)
 - **RcppArmadillo** -> **L273** as `covered-by-other-item`: its dense/sparse algorithms are L273's, and the Armadillo C++ template API is not part of the e surface.
 
 **Enforcement.** `scripts/check_cran_backlog.py` requires: a queue value on every unit; a gap/partial unit names an *open* row (a closed row means the inventory should have been refreshed); out-of-scope/skip units carry a reason; and every open CRAN row is referenced by at least one unit. It runs in both shells next to `check_oracle_goldens.py`, so the two files cannot drift again without the suite saying so. No implementation changed: this makes the backlog single-source, and the readiness numbers follow from it.
+## D7900 — the open CRAN rows are the queue head, ordered by score
+
+The queue's own policy put the agent-tooling rows first (D7719/D7721) because tooling pays for itself across later rows. The user has chosen the opposite priority: finish the remaining CRAN work before new tooling, so the open CRAN-parity rows now stand at the head of `docs/work-queue.json`, ordered by score with the nearest-complete first. The head is **L453** (cubature, 0.95), then L370 and L376 (0.93), then L407 (ghyp/stabledist, 0.90), L454, L434 and L283 (commonmark, 0.90), and so on; the tooling rows keep their relative order immediately behind the CRAN block, and every other row keeps its order.
+
+The sort key is the **array position**, which is what "the first item" has always meant (the `order` fields are a display key, not the pickup rule - the old head was T079 at array position 0 with order 436). The `order` fields were renumbered 0..451 to match the new positions so `render_progress.py`'s pickup list and the file agree. The policy string records the change and keeps the NeperOS stage-2 blocked note and the chart-before-non-chart rule intact.
+
+No score or evidence changed; the checkers (suite parity, CRAN backlog) and the rendered progress/evidence pages were regenerated and pass. A later session that wants the old tooling-first order can move the CRAN block back down without touching any row.
