@@ -1,7 +1,7 @@
 // A window that shows one page and nothing else, for a host application: `neperview PAGE [--res DIR] [--width N]
 // [--height N]`. PAGE is an absolute path or a `file:`/`data:` URL, `res://HOST/NAME` reads DIR/HOST/NAME, and a tapped
-// link is printed as `navigate URL`, or `open URL` when it has `target=_blank`, and never followed. Build with
-// `--arena 4g`.
+// link is printed as `navigate URL`, or `open URL` when it has `target=_blank`, and never followed. When the host
+// rewrites the PAGE file the page is loaded again. Build with `--arena 4g`.
 use e.fs
 use e.gfx.paint
 use e.io
@@ -81,6 +81,15 @@ fn build(m: *Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
     ret (widget.flex(1u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Stretch, gap: 0.0 }, fill, nodes[2usize..4usize]), ok)
 }
 
+// When the page file was last written; 0 for a URL, or a file that cannot be asked.
+fn written(a: *mem.Arena, page: str) -> i64 {
+    let mark = mem.mark(a)
+    let (info, e) = fs.metadata(a, page, true)
+    mem.reset(a, mark)
+    if e != ok { ret 0i64 }
+    ret info.modified_ns
+}
+
 fn number(text: str, fallback: u32) -> u32 {
     let (n, e) = str.parse_i64(text)
     if e != ok || n < 100i64 || n > 8192i64 { ret fallback }
@@ -146,6 +155,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var client = made_client
     let (sh, shell_error) = shell.new(a, &client, &fonts, f32(width), f32(height))
     if shell_error != ok { os.exit(6i32) }
+    var seen = written(a, page)
     let (tab, open_error) = shell.open_tab(sh, file_url(a, page))
     if open_error != ok { os.exit(7i32) }
     let (frame_storage, frame_error) = mem.alloc[u8](a, 4194304usize)
@@ -179,6 +189,12 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         if go {
             var b = browser.attach(sh, shell.active_tab(sh))
+            let now_written = written(a, page)
+            if now_written != 0i64 && now_written != seen {
+                seen = now_written
+                browser.reload(&b)
+                let asked = app.request_frame(&running)
+            }
             if browser.timer_due(&b, now_ms() - model.start_ms) { let asked = app.request_frame(&running) }
         }
     }
