@@ -1,6 +1,7 @@
 // A window that shows one page and nothing else, for a host application: `neperview PAGE [--res DIR] [--width N]
 // [--height N]`. PAGE is an absolute path or a `file:`/`data:` URL, `res://HOST/NAME` reads DIR/HOST/NAME, and a tapped
-// link is printed as `navigate URL` and never followed. Build with `--arena 4g`.
+// link is printed as `navigate URL`, or `open URL` when it has `target=_blank`, and never followed. Build with
+// `--arena 4g`.
 use e.fs
 use e.gfx.paint
 use e.io
@@ -50,11 +51,16 @@ fn build(m: *Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
     mem.reset(&m.frame, m.frame_mark)
     let f = &m.frame
     var b = browser.attach(m.sh, shell.active_tab(m.sh))
-    let (changed, link, asked) = browser.pump_external(&b, now_ms() - m.start_ms)
+    let (changed, link, asked, blank) = browser.pump_external(&b, now_ms() - m.start_ms)
     if asked {
-        let printed = io.printf["navigate {}\n"](link)
+        if blank {
+            let printed = io.printf["open {}\n"](link)
+        } else {
+            let printed = io.printf["navigate {}\n"](link)
+        }
     }
     browser.ensure_renderer(&b, widget.renderer_of(ctx.runtime))
+    widget.request_cursor(ctx.runtime, browser.cursor_shape(&b))
     var fill = style.defaults()
     fill.width = style.Length { Percent: 100.0 }
     fill.height = style.Length { Percent: 100.0 }

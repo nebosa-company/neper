@@ -49,6 +49,16 @@ fn parent_element(m: *const Matcher, id: html.NodeId) -> html.NodeId {
     ret p
 }
 
+// Whether `el` is the hovered element or one of its ancestors, which `:hover` covers too.
+fn hovers(m: *const Matcher, el: html.NodeId) -> bool {
+    var at = m.state.hover
+    while at != html.NONE {
+        if at == el { ret true }
+        at = parent_element(m, at)
+    }
+    ret false
+}
+
 fn next_element(m: *const Matcher, from: html.NodeId) -> html.NodeId {
     var n = from
     while n != html.NONE {
@@ -926,7 +936,7 @@ fn matches_pseudo_class(m: *const Matcher, pseudo: str, el: html.NodeId) -> bool
     if str.eq(pseudo, "indeterminate") { ret (flags & F_INDETERMINATE) != 0u32 || (str.eq(name, "progress") && !has_attr(m, el, "value")) }
     if str.eq(pseudo, "open") { ret (str.eq(name, "details") || str.eq(name, "dialog")) && has_attr(m, el, "open") }
     if str.eq(pseudo, "scope") { ret m.state.has_scope && m.state.scope == el }
-    if str.eq(pseudo, "hover") { ret m.state.has_hover && m.state.hover == el }
+    if str.eq(pseudo, "hover") { ret m.state.has_hover && hovers(m, el) }
     if str.eq(pseudo, "focus") || str.eq(pseudo, "focus-visible") { ret (flags & F_FOCUS) != 0u32 || (m.state.has_focus && m.state.focus == el) }
     if str.eq(pseudo, "focus-within") { ret (flags & F_FOCUS_WITHIN) != 0u32 || in_ids(m.state.focus_within, el) }
     if str.eq(pseudo, "active") { ret m.state.has_active && m.state.active == el }

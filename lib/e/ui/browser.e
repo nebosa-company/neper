@@ -223,6 +223,7 @@ fn pump(b: *Browser, now_ms: f64) -> bool {
     let t = b.tab
     if !t.loaded { ret false }
     var changed = page.tick(t.pg, now_ms)
+    if view.apply_hover(t.pg.view) { changed = true }
     if shell.follow_pending(b.sh, t) { changed = true }
     let (tx, ty, tapped) = view.take_tap(t.pg.view)
     var allowed = true
@@ -238,26 +239,41 @@ fn pump(b: *Browser, now_ms: f64) -> bool {
 }
 
 // One frame like `pump`, but the page never navigates itself: every link the user activates, and every navigation its
-// scripts ask for, is returned for the host to decide what `card:`, `mailto:` or a web address means.
-fn pump_external(b: *Browser, now_ms: f64) -> (bool, str, bool) {
+// scripts ask for, is returned for the host to decide what `card:`, `mailto:` or a web address means. The last result
+// is true for a `target=_blank` link, which asks to be opened outside the application.
+fn pump_external(b: *Browser, now_ms: f64) -> (bool, str, bool, bool) {
     let t = b.tab
-    if !t.loaded { ret (false, "", false) }
-    let changed = page.tick(t.pg, now_ms)
+    if !t.loaded { ret (false, "", false, false) }
+    var changed = page.tick(t.pg, now_ms)
+    if view.apply_hover(t.pg.view) { changed = true }
     let (tx, ty, tapped) = view.take_tap(t.pg.view)
     var allowed = true
     if tapped { allowed = page.click(t.pg, tx, ty) }
     var (link, hit) = view.take_activated(t.pg.view)
     if !allowed { hit = false }
+    let blank = hit && str.eq(view.activated_target(t.pg.view), "_blank")
     // Taken even when a link was: an anchor's default action asks for the same address again.
     let (dest, asked) = page.take_navigation(t.pg)
     if !hit {
         link = dest
         hit = asked
     }
-    if !hit { ret (changed, "", false) }
+    if !hit { ret (changed, "", false, false) }
     let (abs, good) = page.resolve_against(b.sh.a, &t.pg.base, link)
-    if good { ret (changed, abs, true) }
-    ret (changed, link, true)
+    if good { ret (changed, abs, true, blank) }
+    ret (changed, link, true, blank)
+}
+
+// The cursor over the page, for `widget.request_cursor`.
+fn cursor_shape(b: *const Browser) -> u8 {
+    if !b.tab.loaded { ret 0u8 }
+    ret view.cursor_shape(b.tab.pg.view)
+}
+
+// The `title` tooltip the page is showing, empty when there is none.
+fn tooltip(b: *const Browser) -> str {
+    if !b.tab.loaded { ret "" }
+    ret view.tooltip(b.tab.pg.view)
 }
 
 // Whether a timer is due by `now_ms`, the same clock `pump` is given: an idle window asks for no frame, so a timer

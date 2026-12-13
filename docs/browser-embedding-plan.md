@@ -59,9 +59,9 @@ The pages in `examples/browser/pages` are stand-ins and prove nothing about thes
 | F2 | Scroller, wheel, keys (all) | Done on Windows | Windowed drag, wheel, PgUp/PgDn | done |
 | F3 | `res://` images (rules, abilities, editions) | Done from a folder (`res_root`); asking the host for the bytes is phase 3 | `ui_browser` fixture | done |
 | F4 | `data:` SVG and inline `<svg>` icons | `data:` supported; inline unverified | Render and pixel check | S |
-| F5 | `title` tooltips, multi-line, on any element | Missing | Hover a point, assert tooltip text and lines | M |
-| F6 | `a:hover` colour | Missing: hover state is never set | Move over a link, assert its colour | S–M |
-| F7 | `cursor: pointer / help / hand` | Parsed, not applied | Move, assert cursor shape | S |
+| F5 | `title` tooltips, multi-line, on any element | Done, shown at once; a newline in the text is unverified | `ui_browser`; assert the lines of a two-line title | S |
+| F6 | `a:hover` colour | Done; the whole page is restyled on each new hovered element, unmeasured on the large pages | `ui_browser`; time it on the rules page | S |
+| F7 | `cursor: pointer / help / hand` | `pointer`, `text`, `crosshair` done; `help` and the legacy `hand` show the arrow | `ui_browser` | S |
 | F8 | Combo expand/collapse (`combo.js`) | Works on the real rules page in `neperview`: one combo both ways, "Show 6 more" | Add "collapse all"; a fixture for the toggle | S |
 | F9 | `onload` script: no context menu, no selection | Unverified | Script runs without error | S |
 | F10 | Links handed to the host | Done: `pump_external` returns links and script navigations and never follows them; card, website, Facebook and mail links seen on the real page | `ui_browser` fixture; add the other schemes of §2 | S |
@@ -95,7 +95,7 @@ Not needed, from the survey: flex, grid, tables, web fonts, zoom, printing, Java
 
 Phase 3 so far: `TNeperBrowser` (MTG Studio, `version-3/src/shared/neper.browser.pas`) needs no pipe protocol for a
 page that is loaded once: it writes the HTML to a file, starts `neperview`, moves its window into the control and reads
-the `navigate` lines; `tests/neperbrowser` checks this. The License and About screens use it when `neperview.exe` is there. The
+the `navigate` and `open` lines (D7903); `tests/neperbrowser` checks this. The License and About screens use it when `neperview.exe` is there. The
 page file goes to `AppData\LocalLow`, because a low-integrity application cannot write to `%TEMP%`.
 
 Risks, to settle early: keyboard focus across two processes (the app already works around the browser stealing

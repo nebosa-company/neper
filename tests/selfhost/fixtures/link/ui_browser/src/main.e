@@ -238,7 +238,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (width, has_width) = browser.eval_number(&b, "document.getElementById('i').offsetWidth")
     if !has_width || width != 7.0f64 { os.exit(91i32) }
     // `pump_external` hands a tapped link to the host, whatever its scheme, and the tab stays where it is.
-    let linked_page = "data:text/html,<title>links</title><body style=margin:0><a href=\"card:Cathars' Crusade\" style=display:block;width:40px;height:20px>c</a>"
+    let linked_page = "data:text/html,<title>links</title><body style=margin:0><a href=\"card:Cathars' Crusade\" style=display:block;width:40px;height:20px>c</a><a href=https://art.test/x target=_blank style=display:block;width:40px;height:20px>w</a>"
     if browser.navigate(&b, linked_page) != ok { os.exit(93i32) }
     let (lt, lte) = widget.runtime(a, &renderer, widget.Limits { max_elements: 32usize, max_states: 8usize, state_bytes: 256usize, state_classes: 2u16, max_depth: 8u16, max_commands: 64usize })
     if lte != ok { os.exit(94i32) }
@@ -254,11 +254,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if lre != ok { os.exit(95i32) }
     if widget.dispatch(&lruntime, input.Event { PointerDown: pointer(10.0, 10.0) }) != ok { os.exit(96i32) }
     if widget.dispatch(&lruntime, input.Event { PointerUp: pointer(10.0, 10.0) }) != ok { os.exit(96i32) }
-    let (painted, asked, was_asked) = browser.pump_external(&b, 0.0f64)
-    if !was_asked || !str.eq(asked, "card:Cathars' Crusade") { os.exit(97i32) }
+    let (painted, asked, was_asked, was_blank) = browser.pump_external(&b, 0.0f64)
+    if !was_asked || was_blank || !str.eq(asked, "card:Cathars' Crusade") { os.exit(97i32) }
     // Nor does the next frame follow it: the click's default action is the host's too, and is not reported twice.
-    let (again, second, asked_again) = browser.pump_external(&b, 1.0f64)
+    let (again, second, asked_again, again_blank) = browser.pump_external(&b, 1.0f64)
     if asked_again || !str.eq(browser.state(&b).title, "links") { os.exit(98i32) }
+    // A `target=_blank` link says so, for the host to open outside the application.
+    if widget.dispatch(&lruntime, input.Event { PointerDown: pointer(10.0, 30.0) }) != ok { os.exit(115i32) }
+    if widget.dispatch(&lruntime, input.Event { PointerUp: pointer(10.0, 30.0) }) != ok { os.exit(115i32) }
+    let (outer, address, was_opened, opens_outside) = browser.pump_external(&b, 2.0f64)
+    if !was_opened || !opens_outside || !str.eq(address, "https://art.test/x") { os.exit(116i32) }
     if widget.close(&lruntime) != ok { os.exit(99i32) }
     if !browser.back(&b) || !browser.back(&b) { os.exit(100i32) }
     // A click that changes the document lays it out again at the canvas's size, not the size the shell was made with, so
@@ -296,6 +301,50 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (label_said, has_label) = browser.query(&b, "div")
     if !has_label || !str.eq(label_said, "shown") { os.exit(113i32) }
     if !browser.back(&b) { os.exit(114i32) }
+    // A pointer over a link styles it by `:hover`, asks for the hand, and shows its `title`; moving off undoes all three.
+    let hover_page = "data:text/html,<style>body{background:red}a{color:blue}a:hover{color:maroon}</style><body style=margin:0><a id=a href=x:y title=tip style=display:block;width:40px;height:20px><b>t</b></a>"
+    if browser.navigate(&b, hover_page) != ok { os.exit(117i32) }
+    let (hr, hre) = widget.runtime(a, &renderer, widget.Limits { max_elements: 32usize, max_states: 8usize, state_bytes: 256usize, state_classes: 2u16, max_depth: 8u16, max_commands: 64usize })
+    if hre != ok { os.exit(118i32) }
+    var hruntime = hr
+    let (h_kids, hke) = mem.alloc[widget.Node](a, 1usize)
+    if hke != ok { os.exit(118i32) }
+    h_kids[0] = widget.Node { key: 2u64, kind: widget.Kind { Custom: browser.canvas(&b) }, style: sized(64.0, 64.0), children: zero }
+    let hroot = widget.region(1u64, browser.region(&b), sized(64.0, 64.0), h_kids[0usize..1usize])
+    let (hframe_storage, hfe) = mem.alloc[u8](a, 262144usize)
+    if hfe != ok { os.exit(118i32) }
+    var hframe = mem.arena_from(hframe_storage)
+    let (hcompiled, hre2) = widget.reconcile(&hruntime, &hframe, hroot, ui_layout.Constraints { min_width: 0.0, max_width: 64.0, min_height: 0.0, max_height: 64.0 })
+    if hre2 != ok { os.exit(119i32) }
+    let blue = "getComputedStyle(document.getElementById('a')).color === 'rgb(0, 0, 255)' ? 1 : 0"
+    let maroon = "getComputedStyle(document.getElementById('a')).color === 'rgb(128, 0, 0)' ? 1 : 0"
+    let (cold, has_cold) = browser.eval_number(&b, blue)
+    if !has_cold || cold != 1.0f64 || browser.cursor_shape(&b) != 0u8 || browser.tooltip(&b).len != 0usize { os.exit(120i32) }
+    if widget.dispatch(&hruntime, input.Event { PointerMove: pointer(3.0, 8.0) }) != ok { os.exit(121i32) }
+    let (h1, h2, h3, h4) = browser.pump_external(&b, 0.0f64)
+    let (hot, has_hot) = browser.eval_number(&b, maroon)
+    if !has_hot || hot != 1.0f64 { os.exit(122i32) }
+    if browser.cursor_shape(&b) != 2u8 { os.exit(123i32) }
+    if !str.eq(browser.tooltip(&b), "tip") { os.exit(124i32) }
+    // It is painted over the page, below the pointer, and covers nothing but its own box.
+    let (tip_builder, tbe) = scene.builder(a, 4096usize)
+    if tbe != ok { os.exit(129i32) }
+    var tips = tip_builder
+    let tip_canvas = browser.canvas(&b)
+    if tip_canvas.paint(tip_canvas.ctx, &tips, geo.rect(0.0, 0.0, 64.0, 64.0)) != ok { os.exit(129i32) }
+    let (tip_id, tce) = scene.compile(&renderer, scene.finish(&tips))
+    if tce != ok { os.exit(129i32) }
+    if scene.render(&renderer, tip_id, canvas, geo.Size { width: 64.0, height: 64.0 }) != ok { os.exit(129i32) }
+    let (tip_image, tie) = gpu.presented(frames)
+    if tie != ok || gpu.read_image(q, tip_image, pixels) != ok { os.exit(129i32) }
+    if pixels[32usize * side + 6usize] == RED { os.exit(130i32) }
+    if pixels[36usize * side + 60usize] != RED { os.exit(131i32) }
+    if widget.dispatch(&hruntime, input.Event { PointerMove: pointer(3.0, 50.0) }) != ok { os.exit(125i32) }
+    let (l1, l2, l3, l4) = browser.pump_external(&b, 1.0f64)
+    let (back_again, has_back) = browser.eval_number(&b, blue)
+    if !has_back || back_again != 1.0f64 || browser.cursor_shape(&b) != 0u8 || browser.tooltip(&b).len != 0usize { os.exit(126i32) }
+    if widget.close(&hruntime) != ok { os.exit(127i32) }
+    if !browser.back(&b) { os.exit(128i32) }
     // A load the engine cannot do leaves the error page, and the history keeps the attempt.
     if browser.navigate(&b, "ftp://nowhere.test/file") != ok { os.exit(43i32) }
     st = browser.state(&b)

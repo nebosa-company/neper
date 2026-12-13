@@ -43,8 +43,10 @@ type View = struct {
     complete_sheets: bool, tree: dom.Dom, styles: []style.Style, lay: layout.Layout, host: measure.Host,
     width: f32, height: f32, scroll_x: f32, scroll_y: f32, origin_x: f32, origin_y: f32,
     revision: u64, layout_mark: usize, frame_mark: usize,
-    activated: str, has_activated: bool, hover_link: str, has_hover: bool, opened: bool,
-    tap_x: f32, tap_y: f32, has_tap: bool, dark: bool, reduced_motion: bool, track_y: f32, track_h: f32
+    activated: str, activated_target: str, has_activated: bool, hover_link: str, has_hover: bool, opened: bool,
+    tap_x: f32, tap_y: f32, has_tap: bool, dark: bool, reduced_motion: bool, track_y: f32, track_h: f32,
+    // The element under the pointer, its `title` and where the pointer was when it got there, in viewport pixels.
+    hover_node: html.NodeId, restyle: bool, tip: str, tip_x: f32, tip_y: f32
 }
 
 error EmptyFontSet
@@ -77,6 +79,8 @@ fn do_layout(v: *View, width: f32, height: f32) -> err {
     var ctx = style.new_context(v.arena, f64(width), f64(height))
     ctx.dark = v.dark
     ctx.reduced_motion = v.reduced_motion
+    ctx.has_hover = v.hover_node != html.NONE
+    ctx.hover = v.hover_node
     // `ch` and `ex` follow the default font: the advance of its `0` and its x-height.
     let m0 = measure.measure_of(&v.host)
     var probe = style.initial_style()
@@ -146,6 +150,9 @@ fn open_tree(a: *mem.Arena, tree: dom.Dom, source: str, sheets: []const str, com
     v.has_activated = false
     v.has_tap = false
     v.has_hover = false
+    v.hover_node = html.NONE
+    v.restyle = false
+    v.tip = ""
     v.track_y = 0.0
     v.track_h = 0.0
     v.layout_mark = mem.mark(a)
@@ -179,7 +186,10 @@ fn scroll_to(v: *View, x: f32, y: f32) {
     v.scroll_x = x
     v.scroll_y = y
     clamp_scroll(v)
-    if v.scroll_x != ox || v.scroll_y != oy { v.revision += 1u64 }
+    if v.scroll_x != ox || v.scroll_y != oy {
+        v.tip = ""
+        v.revision += 1u64
+    }
 }
 
 fn scroll_by(v: *View, dx: f32, dy: f32) {
@@ -272,8 +282,138 @@ fn scrollbar_region(v: *View) -> widget.Region {
     ret widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](v), invoke: gesture_scrollbar }, gestures: widget.GESTURE_TAP | widget.GESTURE_DRAG, enabled: true, focusable: false }
 }
 
-// Whether the pointer is currently over a link; the host uses it to request the hand cursor.
+// Whether the pointer is currently over a link.
 fn link_hovered(v: *const View) -> bool { ret v.has_hover }
+
+// --- Hover: `:hover` styles, the cursor and `title` tooltips.
+
+// The element under a viewport point, or html.NONE.
+fn element_at(v: *View, x: f32, y: f32) -> html.NodeId {
+    var node = node_at(v, x, y)
+    while node != html.NONE && v.tree.nodes[usize(node)].kind != .Element {
+        node = v.tree.nodes[usize(node)].parent
+    }
+    ret node
+}
+
+// The `title` of the nearest element that has one; an empty one hides an ancestor's.
+fn title_of(v: *const View, from: html.NodeId) -> str {
+    var node = from
+    while node != html.NONE {
+        if v.tree.nodes[usize(node)].kind == .Element {
+            let (title, has) = dom.get_attribute(&v.tree, node, "title")
+            if has { ret title }
+        }
+        node = v.tree.nodes[usize(node)].parent
+    }
+    ret ""
+}
+
+fn hover_at(v: *View, x: f32, y: f32) {
+    let node = element_at(v, x, y)
+    if node == v.hover_node { ret }
+    v.hover_node = node
+    v.restyle = true
+    v.tip = title_of(v, node)
+    v.tip_x = x
+    v.tip_y = y
+    v.revision += 1u64
+}
+
+fn styles_hover(v: *const View) -> bool {
+    let (in_source, found) = str.find(v.source, ":hover")
+    if found { ret true }
+    var i = 0usize
+    while i < v.sheets.len {
+        let (in_sheet, in_one) = str.find(v.sheets[i], ":hover")
+        if in_one { ret true }
+        i += 1usize
+    }
+    ret false
+}
+
+// Restyles the document for a new hovered element; the host calls it between events, never while one is delivered.
+// Answers whether it laid the page out again.
+// ponytail: the whole document is restyled; restyle only the hovered chains when a large page makes that slow.
+fn apply_hover(v: *View) -> bool {
+    if !v.restyle { ret false }
+    v.restyle = false
+    if !styles_hover(v) { ret false }
+    if do_layout(v, v.width, v.height) != ok { ret false }
+    clamp_scroll(v)
+    ret true
+}
+
+// The cursor the hovered element's style asks for, as `widget.request_cursor` numbers it.
+fn cursor_shape(v: *const View) -> u8 {
+    if v.hover_node == html.NONE || usize(v.hover_node) >= v.styles.len { ret 0u8 }
+    let wanted = v.styles[usize(v.hover_node)].cursor
+    if str.eq(wanted, "pointer") { ret 2u8 }
+    if str.eq(wanted, "text") { ret 1u8 }
+    if str.eq(wanted, "crosshair") { ret 3u8 }
+    ret 0u8
+}
+
+// The tooltip to show now, empty when there is none.
+fn tooltip(v: *const View) -> str { ret v.tip }
+
+// The tooltip is a page of its own, so it wraps and breaks lines the way the document does. It is drawn over the page,
+// below the pointer, or above it when there is no room below.
+fn paint_tooltip(v: *View, builder: *scene.Builder) -> err {
+    let (b0, be) = str.builder(v.arena, v.tip.len * 6usize + 256usize)
+    if be != ok { ret be }
+    var b = b0
+    try str.push(&b, "<body style=margin:0><div style='display:inline-block;background:#ffffe1;border:1px solid #767676;padding:2px 6px;font:12px sans-serif;color:black;white-space:pre-wrap'>")
+    var i = 0usize
+    while i < v.tip.len {
+        let ch = v.tip[i]
+        if ch == 60u8 {
+            try str.push(&b, "&lt;")
+        } else if ch == 38u8 {
+            try str.push(&b, "&amp;")
+        } else {
+            try str.push_byte(&b, ch)
+        }
+        i += 1usize
+    }
+    try str.push(&b, "</div>")
+    let (tree, pe) = dom.parse(v.arena, str.done(&b), parse_options(), 16usize)
+    if pe != ok { ret pe }
+    var ctx = style.new_context(v.arena, 320.0f64, f64(v.height))
+    let (styles, se) = mem.alloc[style.Style](v.arena, tree.used)
+    if se != ok { ret se }
+    var none = [1]str { "" }
+    try style.compute_document(&ctx, &tree, none[0usize..1usize], styles)
+    let (lay, le) = layout.layout_document(v.arena, &tree, styles, measure.measure_of(&v.host), 320.0f64, f64(v.height))
+    if le != ok { ret le }
+    var w = 0.0f32
+    var h = 0.0f32
+    var n = 0usize
+    while n < lay.boxes.len {
+        let item = &lay.boxes.items[n]
+        if item.node != html.NONE && dom.is_html_named(&tree, item.node, "div") {
+            w = f32(item.w)
+            h = f32(item.h)
+        }
+        n += 1usize
+    }
+    var x = v.tip_x
+    var y = v.tip_y + 20.0
+    if x + w > v.width { x = v.width - w }
+    if x < 0.0 { x = 0.0 }
+    if y + h > v.height { y = v.tip_y - h - 4.0 }
+    if y < 0.0 { y = 0.0 }
+    let save: scene.Command = .Save
+    let restore: scene.Command = .Restore
+    try scene.push(builder, save)
+    try scene.push(builder, scene.Command { Transform: geometry.transform_translate(x, y) })
+    // Without the clip its own white canvas would cover the page around it.
+    try scene.push(builder, scene.Command { Clip: scene.Clip { Rect: geometry.rect(0.0, 0.0, w, h) } })
+    let env = measure.paint_env_of(&v.host)
+    try css_paint.paint(v.arena, &lay, env, builder, geometry.rect(0.0, 0.0, 320.0, v.height), 0.0f64, 0.0f64)
+    try scene.push(builder, restore)
+    ret ok
+}
 
 // The node under a viewport point, or html.NONE.
 fn node_at(v: *View, x: f32, y: f32) -> html.NodeId {
@@ -307,6 +447,7 @@ fn paint_view(ctx: *void, builder: *scene.Builder, area: geometry.Rect) -> err {
     try scene.push(builder, scene.Command { Clip: scene.Clip { Rect: geometry.rect(0.0, 0.0, area.width, area.height) } })
     let env = measure.paint_env_of(&v.host)
     try css_paint.paint(v.arena, &v.lay, env, builder, geometry.rect(v.scroll_x, v.scroll_y, area.width, area.height), f64(v.scroll_x), f64(v.scroll_y))
+    if v.tip.len > 0usize { try paint_tooltip(v, builder) }
     try scene.push(builder, restore)
     ret ok
 }
@@ -352,20 +493,30 @@ fn gesture_view(ctx: *void, g: widget.Gesture) -> err {
     case .Wheel as w:
         scroll_by(v, 0.0, 0.0 - w.notches * wheel_step())
     case .Tap as p:
+        v.tip = ""
+        v.revision += 1u64
         v.tap_x = p.x - v.origin_x
         v.tap_y = p.y - v.origin_y
         v.has_tap = true
-        let (href, has, ignored_dest) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
+        let (href, has, dest) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
         if has {
             v.activated = href
+            v.activated_target = dest
             v.has_activated = true
         }
     case .Hover as p:
         let (href, has, ignored_target) = link_at(v, p.x - v.origin_x, p.y - v.origin_y)
         v.hover_link = href
         v.has_hover = has
+        hover_at(v, p.x - v.origin_x, p.y - v.origin_y)
     case .HoverEnd:
         v.has_hover = false
+        if v.hover_node != html.NONE {
+            v.hover_node = html.NONE
+            v.restyle = true
+            v.tip = ""
+            v.revision += 1u64
+        }
     default:
         ret ok
     }
@@ -416,6 +567,9 @@ fn take_tap(v: *View) -> (f32, f32, bool) {
     v.has_tap = false
     ret (v.tap_x, v.tap_y, true)
 }
+
+// The `target` of the link `take_activated` last returned, empty when it has none.
+fn activated_target(v: *const View) -> str { ret v.activated_target }
 
 // The link the last tap activated (cleared by reading it).
 fn take_activated(v: *View) -> (str, bool) {
