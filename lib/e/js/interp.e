@@ -4706,8 +4706,9 @@ fn tick(it: *Interp) -> err {
 }
 
 // How deeply the evaluator may recurse into one expression (a left-associative chain of a hundred thousand `+` is that deep in the
-// tree): past it a RangeError is thrown, not a stack overflow.
-const MAX_EVAL_DEPTH: u32 = 1200u32
+// tree): past it a RangeError is thrown, not a stack overflow. Measured on the 8 MB Linux debug stack, where each level costs
+// about 7.6 KB: 1200 overflowed at about 1100 before the guard fired, so 500 leaves a 2x margin (D7901).
+const MAX_EVAL_DEPTH: u32 = 500u32
 
 fn eval(it: *Interp, f: *Frame, id: u32) -> (Value, err) {
     if it.eval_depth >= MAX_EVAL_DEPTH { ret (undefv(), throw_range(it, "Maximum call stack size exceeded")) }
