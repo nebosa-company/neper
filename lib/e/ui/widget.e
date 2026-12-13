@@ -224,6 +224,8 @@ const GESTURE_WHEEL: u8 = 32u8
 // (looks) A hover-scroll strip: while the pointer rests on it (with GESTURE_HOVER) the viewport its semantic parent `controls` scrolls
 // toward the strip's side, at 360 px a second, a frame at a time (a menu's chevron).
 const GESTURE_HOLD: u8 = 64u8
+// Taps and drags with the main button only: a right press on such a region is not a click on it.
+const GESTURE_PRIMARY: u8 = 128u8
 
 type Cell = struct { live: bool, generation: u32, offset: usize, size: usize, align: usize, owner: u32 }
 type Element = struct {
@@ -5357,6 +5359,7 @@ fn dispatch(widget_runtime: *Runtime, event: input.Event) -> err {
         // The arena takes the pointer for the deepest region that taps or drags; an
         // action element under it is the old contract and still answers.
         let (region_index, has_region) = hit_region(s, from, p.position, GESTURE_TAP | GESTURE_DRAG)
+        if has_region && p.changed == .Secondary && (s.elements[region_index].gestures & GESTURE_PRIMARY) != 0u8 { ret ok }
         if has_region {
             s.arena_state.pressed = true
             s.arena_state.candidate = u32(region_index)

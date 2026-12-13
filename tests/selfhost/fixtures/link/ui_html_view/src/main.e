@@ -14,11 +14,50 @@ use e.str
 use e.text.fontset as fontset
 use e.text.shape as shape
 use e.ui.html_view as view
+use e.ui.widget
 
 const SIDE: usize = 128usize
 const BLACK: u32 = 4278190080u32
 const WHITE: u32 = 4294967295u32
 const BLUE: u32 = 4278190335u32
+
+fn drag(v: *view.View, x0: f32, y0: f32, x1: f32, y1: f32) -> err {
+    let area = view.region(v)
+    let from = geo.Point { x: x0, y: y0 }
+    let to = geo.Point { x: x1, y: y1 }
+    ret area.gesture.invoke(area.gesture.ctx, widget.Gesture { DragMove: widget.Drag { start: from, position: to, delta: zero } })
+}
+
+// Selecting, copying and finding text: a match may run across elements, a soft wrap is a space, a break and a new
+// block are line ends, and a find scrolls to what it found.
+fn selection(a: *mem.Arena, fonts_value: *fontset.Set) -> err {
+    let (backing, backing_error) = mem.alloc[u8](a, 67108864usize)
+    if backing_error != ok { os.exit(50i32) }
+    var view_arena = mem.arena_from(backing)
+    let no_sheets: []const str = zero
+    let page = "<html><body style=\"margin:0;font:10px Ahem\"><div>Alpha <b>be</b>ta<br>gamma</div><div style=\"width:60px\">one two</div><div style=\"margin-top:400px\">omega</div></body></html>"
+    let (v, open_error) = view.open(&view_arena, page, no_sheets, fonts_value, view.no_images(), 128.0, 128.0)
+    if open_error != ok { os.exit(51i32) }
+    if view.selected_text(v).len != 0usize { os.exit(52i32) }
+    view.select_all(v)
+    if !str.eq(view.selected_text(v), "Alpha beta\ngamma\none two\nomega") { os.exit(53i32) }
+    if !view.find(v, "BETA") || !str.eq(view.selected_text(v), "beta") { os.exit(54i32) }
+    if view.find(v, "zzz") || view.selected_text(v).len != 0usize { os.exit(55i32) }
+    // The next find goes on from the last one and comes round to the top.
+    if !view.find(v, "a") || !view.find(v, "a") || !str.eq(view.selected_text(v), "a") { os.exit(56i32) }
+    if view.scroll_y(v) != 0.0 { os.exit(57i32) }
+    if !view.find(v, "omega") || !(view.scroll_y(v) > 0.0) { os.exit(58i32) }
+    if !view.find(v, "alpha") || view.scroll_y(v) != 0.0 { os.exit(59i32) }
+    // A drag selects from the letter it started at to the one it is over, either way round.
+    try drag(v, 1.0, 5.0, 49.0, 5.0)
+    if !str.eq(view.selected_text(v), "Alpha") { os.exit(60i32) }
+    try drag(v, 49.0, 15.0, 1.0, 5.0)
+    if !str.eq(view.selected_text(v), "Alpha beta\ngamma") { os.exit(61i32) }
+    let area = view.region(v)
+    try area.gesture.invoke(area.gesture.ctx, widget.Gesture { Tap: geo.Point { x: 5.0, y: 5.0 } })
+    if view.selected_text(v).len != 0usize { os.exit(62i32) }
+    ret ok
+}
 
 fn main(a: *mem.Arena, args: []str) -> err {
     let (font_bytes, font_error) = fs.read_file(a, "tests/browser/assets/ahem.ttf", 1048576usize)
@@ -100,5 +139,6 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let right = pixels2[10usize * SIDE + 125usize]
     if ((left >> 16u32) & 255u32) < 200u32 || (left & 255u32) > 60u32 { os.exit(40i32) }
     if (right & 255u32) < 200u32 || ((right >> 16u32) & 255u32) > 60u32 { os.exit(41i32) }
+    try selection(a, &fonts_value)
     ret ok
 }

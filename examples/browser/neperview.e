@@ -1,7 +1,9 @@
 // A window that shows one page and nothing else, for a host application: `neperview PAGE [--res DIR] [--width N]
 // [--height N]`. PAGE is an absolute path or a `file:`/`data:` URL, `res://HOST/NAME` reads DIR/HOST/NAME, and a tapped
 // link is printed as `navigate URL`, or `open URL` when it has `target=_blank`, and never followed. When the host
-// rewrites the PAGE file the page is loaded again. Build with `--arena 4g`.
+// rewrites the PAGE file the page is loaded again. A host asks for the selection through a file beside it, PAGE.cmd,
+// holding `selectall`, `copy` or `find TEXT`; the viewer deletes it, and prints `notfound` for a find that found nothing.
+// Build with `--arena 4g`.
 use e.fs
 use e.gfx.paint
 use e.io
@@ -14,6 +16,7 @@ use e.text.shape
 use e.time
 use e.ui.app
 use e.ui.browser as browser
+use e.ui.html_view
 use e.ui.layout as ui_layout
 use e.ui.style
 use e.ui.widget
@@ -90,6 +93,29 @@ fn written(a: *mem.Arena, page: str) -> i64 {
     ret info.modified_ns
 }
 
+fn copy(v: *html_view.View) {
+    let text = html_view.selected_text(v)
+    if text.len > 0usize { let copied = os.set_clipboard_text(text) }
+}
+
+// Carries out what the host left in the command file, if anything is there.
+fn command(a: *mem.Arena, path: str, v: *html_view.View) -> bool {
+    let mark = mem.mark(a)
+    defer mem.reset(a, mark)
+    let (bytes, e) = fs.read_file(a, path, 4096usize)
+    if e != ok { ret false }
+    let removed = fs.remove_file(a, path)
+    let text: str = bytes
+    if str.eq(text, "selectall") {
+        html_view.select_all(v)
+    } else if str.eq(text, "copy") {
+        copy(v)
+    } else if str.starts_with(text, "find ") {
+        if !html_view.find(v, text[5usize..text.len]) { let printed = io.print("notfound\n") }
+    }
+    ret true
+}
+
 fn number(text: str, fallback: u32) -> u32 {
     let (n, e) = str.parse_i64(text)
     if e != ok || n < 100i64 || n > 8192i64 { ret fallback }
@@ -156,6 +182,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (sh, shell_error) = shell.new(a, &client, &fonts, f32(width), f32(height))
     if shell_error != ok { os.exit(6i32) }
     var seen = written(a, page)
+    let (command_path, path_error) = str.concat(a, page, ".cmd")
+    if path_error != ok { os.exit(11i32) }
     let (tab, open_error) = shell.open_tab(sh, file_url(a, page))
     if open_error != ok { os.exit(7i32) }
     let (frame_storage, frame_error) = mem.alloc[u8](a, 4194304usize)
@@ -196,6 +224,12 @@ fn main(a: *mem.Arena, args: []str) -> err {
                 let asked = app.request_frame(&running)
             }
             if browser.timer_due(&b, now_ms() - model.start_ms) { let asked = app.request_frame(&running) }
+            let open_now = shell.active_tab(sh)
+            if open_now.loaded {
+                let v = open_now.pg.view
+                if command(a, command_path, v) { let asked = app.request_frame(&running) }
+                if html_view.take_copy(v) { copy(v) }
+            }
         }
     }
     let closed = app.close(&running)

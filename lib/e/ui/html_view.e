@@ -46,8 +46,14 @@ type View = struct {
     activated: str, activated_target: str, has_activated: bool, hover_link: str, has_hover: bool, opened: bool,
     tap_x: f32, tap_y: f32, has_tap: bool, dark: bool, reduced_motion: bool, track_y: f32, track_h: f32,
     // The element under the pointer, its `title` and where the pointer was when it got there, in viewport pixels.
-    hover_node: html.NodeId, restyle: bool, tip: str, tip_x: f32, tip_y: f32
+    hover_node: html.NodeId, restyle: bool, tip: str, tip_x: f32, tip_y: f32,
+    // The selection, as byte offsets into the page's text: where it was started and where it goes to.
+    sel_from: usize, sel_to: usize, copy_asked: bool
 }
+
+// A laid-out piece of text: where it starts in the page's text and where on the page.
+type Run = struct { frag: u32, start: usize, x: f64, y: f64 }
+type PageText = struct { text: str, runs: []const Run }
 
 error EmptyFontSet
 
@@ -149,6 +155,11 @@ fn open_tree(a: *mem.Arena, tree: dom.Dom, source: str, sheets: []const str, com
     next_revision += 4294967296u64
     v.has_activated = false
     v.has_tap = false
+    v.sel_from = 0usize
+    v.sel_to = 0usize
+    v.copy_asked = false
+    v.origin_x = 0.0
+    v.origin_y = 0.0
     v.has_hover = false
     v.hover_node = html.NONE
     v.restyle = false
@@ -447,8 +458,251 @@ fn paint_view(ctx: *void, builder: *scene.Builder, area: geometry.Rect) -> err {
     try scene.push(builder, scene.Command { Clip: scene.Clip { Rect: geometry.rect(0.0, 0.0, area.width, area.height) } })
     let env = measure.paint_env_of(&v.host)
     try css_paint.paint(v.arena, &v.lay, env, builder, geometry.rect(v.scroll_x, v.scroll_y, area.width, area.height), f64(v.scroll_x), f64(v.scroll_y))
+    try paint_selection(v, builder)
     if v.tip.len > 0usize { try paint_tooltip(v, builder) }
     try scene.push(builder, restore)
+    ret ok
+}
+
+// --- Selecting and finding text.
+//
+// The page's text is read off the layout, so it is what is on screen: hidden content has none. A wrapped line is a
+// space, a `<br>` and a new block are line ends. ponytail: transforms and scrolled boxes are not followed, and only
+// ASCII letters are matched without regard to case.
+
+fn breaks_between(v: *const View, first: u32, last: u32) -> bool {
+    var node = first
+    while node != html.NONE && node < last {
+        if dom.is_html_named(&v.tree, node, "br") { ret true }
+        node += 1u32
+    }
+    ret false
+}
+
+fn page_text(v: *View) -> (PageText, err) {
+    var none: PageText = zero
+    var need = 1usize
+    var i = 0usize
+    while i < v.lay.frags.len {
+        need += v.lay.frags.items[i].text.len + 1usize
+        i += 1usize
+    }
+    let (runs, runs_error) = mem.alloc[Run](v.arena, v.lay.frags.len + 1usize)
+    if runs_error != ok { ret (none, runs_error) }
+    // the builder grows, so it is the last thing taken from the arena
+    let (out, out_error) = str.builder(v.arena, need)
+    if out_error != ok { ret (none, out_error) }
+    var b = out
+    var count = 0usize
+    var length = 0usize
+    var spaced = true
+    var right = 0.0f64
+    var box_of_line = layout.NONE
+    var line_of_run = 0usize
+    var node_of_run = html.NONE
+    var box = v.lay.root
+    while box != layout.NONE {
+        let held = v.lay.boxes.items[usize(box)]
+        if held.line_count > 0u32 {
+            let (ox, oy) = layout.abs_origin(&v.lay, box)
+            var at_line = usize(held.line_first)
+            let end = at_line + usize(held.line_count)
+            while at_line < end {
+                let line = v.lay.lines.items[at_line]
+                var f = usize(line.frag_first)
+                while f < usize(line.frag_first) + usize(line.frag_count) {
+                    let frag = v.lay.frags.items[f]
+                    if frag.kind == .Text && frag.text.len > 0usize {
+                        let node = v.lay.boxes.items[usize(frag.box)].node
+                        var between: u8 = 0u8
+                        if count > 0usize {
+                            if box == box_of_line && at_line == line_of_run {
+                                if !spaced && ox + frag.x - right > 1.0 { between = 32u8 }
+                            } else if box != box_of_line || breaks_between(v, node_of_run, node) {
+                                between = 10u8
+                            } else if !spaced {
+                                between = 32u8
+                            }
+                        }
+                        if between != 0u8 {
+                            let pushed = str.push_byte(&b, between)
+                            if pushed != ok { ret (none, pushed) }
+                            length += 1usize
+                        }
+                        runs[count] = Run { frag: u32(f), start: length, x: ox + frag.x, y: oy + frag.y }
+                        count += 1usize
+                        let pushed_text = str.push(&b, frag.text)
+                        if pushed_text != ok { ret (none, pushed_text) }
+                        length += frag.text.len
+                        spaced = frag.text[frag.text.len - 1usize] == 32u8
+                        right = ox + frag.x + frag.w
+                        box_of_line = box
+                        line_of_run = at_line
+                        node_of_run = node
+                    }
+                    f += 1usize
+                }
+                at_line += 1usize
+            }
+        }
+        // Depth first, which is the order of the document.
+        if held.first != layout.NONE {
+            box = held.first
+        } else {
+            while box != layout.NONE && v.lay.boxes.items[usize(box)].next == layout.NONE { box = v.lay.boxes.items[usize(box)].parent }
+            if box != layout.NONE { box = v.lay.boxes.items[usize(box)].next }
+        }
+    }
+    ret (PageText { text: str.done(&b), runs: runs[0usize..count] }, ok)
+}
+
+// How far into a piece of text its first `n` bytes reach.
+fn prefix_width(v: *View, frag: layout.Frag, n: usize) -> f64 {
+    if n == 0usize { ret 0.0 }
+    if n >= frag.text.len { ret frag.w }
+    let env = measure.paint_env_of(&v.host)
+    let shaped = env.text(env.ctx, layout.st(&v.lay, v.lay.boxes.items[usize(frag.box)].style), frag.text[0usize..n])
+    if mem.address_of(shaped) == 0usize { ret 0.0 }
+    ret f64(shaped.bounds.width)
+}
+
+// The offset into the page's text of the place nearest to a point of the page.
+fn offset_at(v: *View, page: PageText, x: f64, y: f64) -> usize {
+    if page.runs.len == 0usize { ret 0usize }
+    var best = 0usize
+    var score = 1.0e30f64
+    var i = 0usize
+    while i < page.runs.len {
+        let run = page.runs[i]
+        let frag = v.lay.frags.items[usize(run.frag)]
+        var dx = 0.0f64
+        var dy = 0.0f64
+        if x < run.x { dx = run.x - x }
+        if x > run.x + frag.w { dx = x - run.x - frag.w }
+        if y < run.y { dy = run.y - y }
+        if y >= run.y + frag.h { dy = y - run.y - frag.h + 1.0 }
+        // A line above or below counts for more than any distance along the line.
+        if dy * 100000.0 + dx < score {
+            score = dy * 100000.0 + dx
+            best = i
+        }
+        i += 1usize
+    }
+    let run = page.runs[best]
+    let frag = v.lay.frags.items[usize(run.frag)]
+    var k = 0usize
+    var reached = 0.0f64
+    while k < frag.text.len {
+        var next = k + 1usize
+        while next < frag.text.len && (frag.text[next] & 192u8) == 128u8 { next += 1usize }
+        let width = prefix_width(v, frag, next)
+        if x - run.x < (reached + width) / 2.0 { ret run.start + k }
+        reached = width
+        k = next
+    }
+    ret run.start + frag.text.len
+}
+
+fn selected(v: *const View) -> (usize, usize) {
+    if v.sel_from <= v.sel_to { ret (v.sel_from, v.sel_to) }
+    ret (v.sel_to, v.sel_from)
+}
+
+fn select_range(v: *View, from: usize, to: usize) {
+    v.sel_from = from
+    v.sel_to = to
+    v.revision += 1u64
+}
+
+fn select_all(v: *View) {
+    let (page, e) = page_text(v)
+    if e == ok { select_range(v, 0usize, page.text.len) }
+}
+
+// The selected text, empty when there is none; it lasts until the next paint.
+fn selected_text(v: *View) -> str {
+    let (lo, hi) = selected(v)
+    if lo == hi { ret "" }
+    let (page, e) = page_text(v)
+    if e != ok || lo >= page.text.len { ret "" }
+    if hi > page.text.len { ret page.text[lo..page.text.len] }
+    ret page.text[lo..hi]
+}
+
+fn lower(c: u8) -> u8 {
+    if c >= 65u8 && c <= 90u8 { ret c + 32u8 }
+    ret c
+}
+
+fn matches_at(text: str, at: usize, query: str) -> bool {
+    var i = 0usize
+    while i < query.len {
+        if lower(text[at + i]) != lower(query[i]) { ret false }
+        i += 1usize
+    }
+    ret true
+}
+
+// Selects the next place the page says `query`, coming round to the top, and scrolls it into view.
+fn find(v: *View, query: str) -> bool {
+    let (page, e) = page_text(v)
+    let (lo, hi) = selected(v)
+    if e != ok || query.len == 0usize || query.len > page.text.len {
+        select_range(v, 0usize, 0usize)
+        ret false
+    }
+    var from = lo
+    if hi - lo == query.len && hi <= page.text.len && matches_at(page.text, lo, query) { from = lo + 1usize }
+    let places = page.text.len - query.len + 1usize
+    if from >= places { from = 0usize }
+    var tried = 0usize
+    while tried < places {
+        var at = from + tried
+        if at >= places { at -= places }
+        if matches_at(page.text, at, query) {
+            select_range(v, at, at + query.len)
+            var i = 0usize
+            while i + 1usize < page.runs.len && page.runs[i + 1usize].start <= at { i += 1usize }
+            let y = f32(page.runs[i].y)
+            let h = f32(v.lay.frags.items[usize(page.runs[i].frag)].h)
+            if y < v.scroll_y || y + h > v.scroll_y + v.height { scroll_to(v, v.scroll_x, y - v.height / 3.0) }
+            ret true
+        }
+        tried += 1usize
+    }
+    select_range(v, 0usize, 0usize)
+    ret false
+}
+
+// Whether Ctrl+C asked for the selection to be copied (cleared by reading it); the clipboard is the host's.
+fn take_copy(v: *View) -> bool {
+    let asked = v.copy_asked
+    v.copy_asked = false
+    ret asked
+}
+
+fn paint_selection(v: *View, builder: *scene.Builder) -> err {
+    let (lo, hi) = selected(v)
+    if lo == hi { ret ok }
+    let (page, e) = page_text(v)
+    if e != ok { ret e }
+    var i = 0usize
+    while i < page.runs.len {
+        let run = page.runs[i]
+        let frag = v.lay.frags.items[usize(run.frag)]
+        let end = run.start + frag.text.len
+        if run.start < hi && end > lo {
+            var a = 0usize
+            var b = frag.text.len
+            if lo > run.start { a = lo - run.start }
+            if hi < end { b = hi - run.start }
+            let left = prefix_width(v, frag, a)
+            let right = prefix_width(v, frag, b)
+            let box = geometry.rect(f32(run.x + left) - v.scroll_x, f32(run.y) - v.scroll_y, f32(right - left), f32(frag.h))
+            try scene.push(builder, scene.Command { FillRect: scene.FillRect { rect: box, brush: paint.Brush { Solid: paint.rgba(0.2, 0.45, 0.95, 0.35) } } })
+        }
+        i += 1usize
+    }
     ret ok
 }
 
@@ -492,7 +746,19 @@ fn gesture_view(ctx: *void, g: widget.Gesture) -> err {
     switch g {
     case .Wheel as w:
         scroll_by(v, 0.0, 0.0 - w.notches * wheel_step())
+    case .DragMove as d:
+        let (page, e) = page_text(v)
+        if e != ok { ret e }
+        // Dragged past an edge, the page follows.
+        if d.position.y < v.origin_y { scroll_by(v, 0.0, 0.0 - 20.0) }
+        if d.position.y > v.origin_y + v.height { scroll_by(v, 0.0, 20.0) }
+        v.tip = ""
+        let from = offset_at(v, page, f64(d.start.x - v.origin_x + v.scroll_x), f64(d.start.y - v.origin_y + v.scroll_y))
+        let to = offset_at(v, page, f64(d.position.x - v.origin_x + v.scroll_x), f64(d.position.y - v.origin_y + v.scroll_y))
+        select_range(v, from, to)
     case .Tap as p:
+        v.sel_from = 0usize
+        v.sel_to = 0usize
         v.tip = ""
         v.revision += 1u64
         v.tap_x = p.x - v.origin_x
@@ -527,7 +793,7 @@ fn gesture_view(ctx: *void, g: widget.Gesture) -> err {
 // The region is focusable, so a tap gives the document the keyboard: an ancestor `widget.scope` with `keys(v)` then
 // receives the keys and scrolls it.
 fn region(v: *View) -> widget.Region {
-    ret widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](v), invoke: gesture_view }, gestures: widget.GESTURE_TAP | widget.GESTURE_HOVER | widget.GESTURE_WHEEL, enabled: true, focusable: true }
+    ret widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](v), invoke: gesture_view }, gestures: widget.GESTURE_TAP | widget.GESTURE_DRAG | widget.GESTURE_HOVER | widget.GESTURE_WHEEL | widget.GESTURE_PRIMARY, enabled: true, focusable: true }
 }
 
 // Arrows scroll 40 px; PageDown/PageUp a viewport less a line; Home/End the top and bottom; Space pages down,
@@ -535,7 +801,11 @@ fn region(v: *View) -> widget.Region {
 fn key_scroll(ctx: *void, k: input.KeyEvent) -> err {
     let v = mem.cast[*View](ctx)
     let code = k.key.physical
-    if code == 38u32 {
+    if k.modifiers.control && code == 65u32 {
+        select_all(v)
+    } else if k.modifiers.control && code == 67u32 {
+        v.copy_asked = true
+    } else if code == 38u32 {
         scroll_by(v, 0.0, 0.0 - 40.0)
     } else if code == 40u32 {
         scroll_by(v, 0.0, 40.0)
