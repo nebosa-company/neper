@@ -53292,3 +53292,6 @@ Measurement: the regenerated tree is 551 `.md` files (550 task files + README), 
 ## D7902 — the browser is embedded in a Delphi host as a separate process, not a DLL
 
 MTG Studio is Win32 only; Neper has no 32-bit x86 and writes no Windows DLL, and a Neper trap ends the process. So the viewer is its own x64 executable, its window parented into the host's panel and driven over a named pipe, wrapped by a Delphi component. The user chose this on 2026-12-12. Plan: `docs/browser-embedding-plan.md`.
+## D7899 — armnum's libm class carries a one-ulp bound so both hosts can pass
+
+The `armnum` golden required `rel = 0` (exact) for its 13,654 `libm` cases because the port reproduces R's Windows x87 rounding of `exp` and `log`; on Linux glibc's libm rounds those in the last bit differently, so the fixture failed by one unit in the last place. The class now carries `rel = 5e-16` (about two ulps; `ldsum` stays exact), the generator comment says why, and the goldens were re-timed (13,654 cases). Measured: the only differences are one ulp; `oracle_armnum` exits 0 on Linux.

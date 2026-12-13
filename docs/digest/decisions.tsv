@@ -4798,3 +4798,6 @@ D7897	598	gpu_gl_threads skips on a software GL renderer
 D7898	768	the static arena gate is re-pinned: one more MB on the 500k-line static build
 D7899	2455	the CRAN inventory and the work queue are one backlog, via a `queue` column
 D7900	1396	the open CRAN rows are the queue head, ordered by score
+D7901	1442	docs/tasks is committed again, and its README counts every category
+D7902	419	the browser is embedded in a Delphi host as a separate process, not a DLL
+D7899	577	armnum's libm class carries a one-ulp bound so both hosts can pass
