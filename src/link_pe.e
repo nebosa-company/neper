@@ -283,7 +283,7 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
     let (main_index, main_error) = find_main(builder)
     if main_error != ok { ret main_error }
     // Seven section entries do not fit before 512 with the two the image always has.
-    let debug = lines.len != 0usize
+    let debug = lines.len != 0usize && !builder.strip
     var headers_size = 512usize
     if debug { headers_size = 1024usize }
     let text_address = 4096usize

@@ -4233,8 +4233,8 @@ There is no separate build system and no package manager.
 
 ```
 neper build [<file.e>|DIR] [--target ARCH-OS|spv|ptx] [--gpu spv,ptx,glsl|none] [--cpu LEVEL]...
-                     [--release] [--unchecked] [--g] [--linker=own|system] [--arena SIZE]
-                     [--libpath DIR] [--link LIB] [-j N] [-o PATH]
+                     [--release] [--unchecked] [--strip] [--g] [--linker=own|system]
+                     [--arena SIZE] [--libpath DIR] [--link LIB] [-j N] [-o PATH]
 neper run [<file.e>|DIR] [the build options] [-- ARGS...]
 neper fmt [--check] [FILE.e|-]
 neper test [--filter PAT] [-j N] [--timeout SECS] [--release] [--test-arena SIZE] [FILE.e]
@@ -4706,7 +4706,10 @@ default path — because the readers already exist and neper's own would not for
 milestones. Neper's own compact form is an optimisation layered on top at M4, not
 the route to a working debugger.
 
-**Emitted always, in standard formats, in every build mode:**
+**Emitted always, in standard formats, in every build mode.** The one opt-out is `--strip`,
+for a binary that ships: it leaves out of a PE or ELF image what only a debugger reads (the
+DWARF sections, and the symbols that go with them). The table a trap's backtrace reads stays,
+so a stripped program still names its place. Mach-O images are not changed by it.
 
 | What | Format | Why it is not optional |
 |---|---|---|

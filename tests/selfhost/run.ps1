@@ -317,6 +317,16 @@ if ([BitConverter]::ToUInt16($executableBytes, 134) -ne 7 -or [BitConverter]::To
 if ([Text.Encoding]::ASCII.GetString($executableBytes[472..478]) -ne '.nepsym' -or [Text.Encoding]::ASCII.GetString($executableBytes[512..513]) -ne '/4' -or [BitConverter]::ToUInt32($executableBytes, 140) -eq 0 -or [BitConverter]::ToUInt32($executableBytes, 144) -eq 0) { throw 'PE executable omitted its debug sections or symbols' }
 if ($executableText -notmatch '\.debug_info' -or $executableText -notmatch '\.debug_line' -or $executableText -notmatch 'main\.main') { throw 'PE executable string table omitted a debug section or function name' }
 if ($executableText -notmatch 'KERNEL32\.dll' -or $executableText -notmatch 'ExitProcess') { throw 'PE executable omitted its fixed kernel32 import' }
+# (D7904) --strip leaves out what only a debugger reads: the DWARF sections and the COFF
+# symbols go, .nepsym stays for a trap's backtrace, and the program still runs.
+$strippedPath = Join-Path $testBuild 'basic-stripped.exe'
+$strippedWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\basic\src\main.e') $repo 'x64' 'windows' $strippedPath --release --strip
+if ($LASTEXITCODE -ne 0 -or $strippedWritten -ne 'executable written') { throw 'a stripped PE executable was not written' }
+& $strippedPath
+if ($LASTEXITCODE -ne 0) { throw 'a stripped PE executable did not run' }
+$strippedBytes = [IO.File]::ReadAllBytes($strippedPath)
+$strippedText = [Text.Encoding]::ASCII.GetString($strippedBytes)
+if ([BitConverter]::ToUInt16($strippedBytes, 134) -ne 3 -or [BitConverter]::ToUInt32($strippedBytes, 140) -ne 0 -or $strippedText -notmatch '\.nepsym' -or $strippedText -match '\.debug_info') { throw 'a stripped PE executable kept debug sections or symbols, or lost .nepsym' }
 $scalarExecutablePath = Join-Path $testBuild 'scalar-selfhost.exe'
 $scalarExecutableWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\scalar\src\main.e') $repo 'x64' 'windows' $scalarExecutablePath
 if ($LASTEXITCODE -ne 0 -or $scalarExecutableWritten -ne 'executable written') { throw 'scalar PE executable emission failed' }

@@ -642,6 +642,8 @@ type Builder = struct {
     cpu_level: usize,
     // (C219, D5896) `x64 android`: the ELF image is typed ET_DYN for /system/bin/linker64, with Bionic's library names.
     android: bool,
+    // (D7904) `--strip`: no DWARF and no debugger's symbols after a PE or ELF image.
+    strip: bool,
     exports: Exports,
     explain: bool,
     // Where the explanations go (D408, H20): appended here by the oracle's worker,

@@ -946,7 +946,7 @@ fn flags_known(args: []str) -> bool {
                     if !same(args[at], "-j") && !decimal_ok(args[at + 1usize]) { ret false }
                     at += 1usize
                 } else {
-                    if !same(args[at], "--release") && !same(args[at], "--unchecked") && !same(args[at], "--incremental") && !same(args[at], "--json") && !same(args[at], "--time") && !same(args[at], "--stats") && !same(args[at], "--stats-full") && !same(args[at], "--summary") && !same(args[at], "--perturb") && !same(args[at], "--explain") && !same(args[at], "--fault-collision") && !same(args[at], "--chunked") && !same(args[at], "--att") && !same(args[at], "--shared-library") && !same(args[at], "--whole") { ret false }
+                    if !same(args[at], "--release") && !same(args[at], "--unchecked") && !same(args[at], "--incremental") && !same(args[at], "--json") && !same(args[at], "--time") && !same(args[at], "--stats") && !same(args[at], "--stats-full") && !same(args[at], "--summary") && !same(args[at], "--perturb") && !same(args[at], "--explain") && !same(args[at], "--fault-collision") && !same(args[at], "--chunked") && !same(args[at], "--att") && !same(args[at], "--shared-library") && !same(args[at], "--whole") && !same(args[at], "--strip") { ret false }
                 }
             }
         }
@@ -1305,6 +1305,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
     var threads = false
     var source_map = false
     var unchecked = false
+    var strip = false
     var json = false
     var check_only = false
     var project_dir = ""
@@ -1344,6 +1345,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
                             if same(args[at], "--threads") { threads = true }
                             if same(args[at], "--source-map") { source_map = true }
                             if same(args[at], "--unchecked") { unchecked = true }
+                            if same(args[at], "--strip") { strip = true }
                             if same(args[at], "--json") { json = true }
                             if same(args[at], "--check") { check_only = true }
                             if same(args[at], "--perturb") { perturb = true }
@@ -1405,6 +1407,10 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
         }
         if unchecked {
             long_form[count] = "--unchecked"
+            count += 1usize
+        }
+        if strip {
+            long_form[count] = "--strip"
             count += 1usize
         }
         if json || is_run {
@@ -15533,6 +15539,7 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
                 // A truncated import order must fail the link rather than drop imports silently.
                 if !nir.import_order_ok(&builder) { ret nir.Capacity }
                 if has_flag(args, "--shared-library") { try collect_exports(&loaded, &checker, &builder, args) }
+                builder.strip = has_flag(args, "--strip")
                 if machine_abi_of(args) == .Windows {
                     try link_pe.write(&builder, &code.machine, code.function_offsets, code.relocations, code.relocation_count, code.lines[..code.line_count], table_at, &executable)
                 } else {

@@ -1321,6 +1321,7 @@ fn function_name(output: *emit_x64.Buffer, placed: nir.Function) -> err {
 // `text_end` is where the code and the runtime end, and the `.nepersym` table starts
 // (D1586).
 fn append_debug(builder: *nir.Builder, output: *emit_x64.Buffer, machine: *emit_x64.Buffer, machine_start: usize, function_offsets: []usize, lines: []codegen_x64.LineEntry, table_at: usize, text_start: usize, text_end: usize, a64: bool) -> err {
+    if builder.strip { ret ok }
     let base = 4194304usize
     let code_address = base + machine_start
     let (found_main, main_error) = find_main(builder)

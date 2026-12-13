@@ -53306,3 +53306,13 @@ On Linux two `armpolr` classes failed while the Windows run passed. (1) The `bpo
 ## D7901 — the JS evaluator's depth guard fires before the Linux stack runs out
 
 `MAX_EVAL_DEPTH` was 1200, but on the 8 MB Linux debug stack each evaluation level costs about 7.6 KB, so the native stack overflowed at roughly 1100 levels: the guard that promises a RangeError instead of a stack overflow never fired, and `js_depth_guards` segfaulted on Linux while passing on Windows. The limit is now 500 (a 2x margin); measured: a 400-operator chain runs, a 500-operator chain refuses, the 1100 and 1400 cases that segfaulted now throw, and `js_depth_guards` exits 0 ("js depth guards ok"). The parser's 1500 nesting limit and the 160 call depth are unchanged.
+
+## D7904 — `--strip` leaves the debugger's data out of a shipped binary
+
+Every PE and ELF image carried its DWARF and symbols, release builds included (D1581, D1583), with no way to leave them out. That stays the default. `--strip` is the opt-out, for a binary that goes to people who will not debug it: the Windows browser shipped with MTG Studio was about 1.7 MB larger for data nobody there reads.
+
+- **What goes.** PE: the five `.debug_*` sections, the COFF symbol table and its string table. ELF: everything `append_debug` writes, section headers included.
+- **What stays.** The D206 table (`.nepsym`), which a trap reads for its backtrace.
+- **Not covered.** Mach-O builds its `__DWARF` segment into the layout and is unchanged; `link-em` takes no flags.
+
+**Evidence.** `run.ps1` builds `link/basic` with `--release --strip` and checks three sections, no symbols, no `.debug_info`, `.nepsym` present, and that it runs. Checked by hand: a bounds trap in a stripped Windows and Linux image prints the same file, line and frame as in a full one, and the compiler reproduces itself. The full suite was not run.
