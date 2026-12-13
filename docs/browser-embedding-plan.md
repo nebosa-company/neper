@@ -55,7 +55,7 @@ The pages in `examples/browser/pages` are stand-ins and prove nothing about thes
 
 | # | Feature (screens) | Neper today | Test that proves it | Size |
 |---|---|---|---|---|
-| F1 | Layout, fonts, colours, quirks mode, legacy tags (all) | All nine dumps render offscreen. Open: deck legality (340 KB) does not show in `neperview` (the 32 MB view buffer is too small to load it, and with 128 MB drawing still runs out of memory; the error page wrongly blames a certificate); no horizontal scroll, so `width:100%` pages lose a few letters at the right; it takes 2.2 s against 0.6 s for a small page | Pin the Neper image of each dump; time the large one | M |
+| F1 | Layout, fonts, colours, quirks mode, legacy tags (all) | All nine dumps render offscreen. Deck legality (340 KB) shows since the view buffer is 256 MB (192 MB is the least that draws it). Open: a page too large for the buffer is blamed on a certificate; no horizontal scroll, so `width:100%` pages lose a few letters at the right; it takes 2.2 s against 0.6 s for a small page | Pin the Neper image of each dump; time the large one | M |
 | F2 | Scroller, wheel, keys (all) | Done on Windows | Windowed drag, wheel, PgUp/PgDn | done |
 | F3 | `res://` images (rules, abilities, editions) | Done from a folder (`res_root`); asking the host for the bytes is phase 3 | `ui_browser` fixture | done |
 | F4 | `data:` SVG and inline `<svg>` icons | `data:` supported; inline unverified | Render and pixel check | S |
