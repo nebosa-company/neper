@@ -93,6 +93,11 @@ Not needed, from the survey: flex, grid, tables, web fonts, zoom, printing, Java
 | 4 | Selection and clipboard, find, save (F12, F13); Rules, Abilities, Deck legality | No `TWebBrowser` left |
 | 5 | Packaging, restart after a crash, DPI, focus, several views at once; in-process DLL only if still wanted | Release build ships |
 
+Phase 3 so far: `TNeperBrowser` (MTG Studio, `version-3/src/shared/neper.browser.pas`) needs no pipe protocol for a
+page that is loaded once: it writes the HTML to a file, starts `neperview`, moves its window into the control and reads
+the `navigate` lines; `tests/neperbrowser` checks this. The License and About screens use it when `neperview.exe` is there. The
+page file goes to `AppData\LocalLow`, because a low-integrity application cannot write to `%TEMP%`.
+
 Risks, to settle early: keyboard focus across two processes (the app already works around the browser stealing
 focus), DPI when a per-monitor window sits in a form that is not, and HTML stored in the database, which is injected
 unescaped and may use more tags than the templates.
