@@ -114,5 +114,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if scene.render(&renderer, second, canvas, size) != ok { os.exit(17i32) }
     let (ex0, ey0, ex1, ey1) = scene.changed_box(&renderer)
     if ex0 < ex1 && ey0 < ey1 { os.exit(18i32) }
+    // A window being dragged asks for a larger frame at every step: the renderer's layers are not taken anew for
+    // each size, so a hundred of them cost a few, not a hundred.
+    let drag_mark = mem.mark(a)
+    var side = 129usize
+    while side <= 228usize {
+        if gpu.resize(frames, u32(side), u32(side)) != ok { os.exit(19i32) }
+        let extent = geometry.Size { width: f32(side), height: f32(side) }
+        if scene.render(&renderer, second, canvas, extent) != ok { os.exit(20i32) }
+        side += 1usize
+    }
+    if mem.mark(a) - drag_mark > 8388608usize { os.exit(21i32) }
     ret ok
 }

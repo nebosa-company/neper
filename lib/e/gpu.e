@@ -173,7 +173,7 @@ type QueueState = struct { device: *DeviceState, index: u32, staging_blocks: u32
 // newest one into the swapchain image. `stale[i]` is the box of the frame that swapchain image `i` lacks (it holds a frame from
 // up to `swap.count` presents ago, so a changed-box present copies the union of the boxes since it was last written).
 type Damage = struct { x0: u32, y0: u32, x1: u32, y1: u32 }
-type TargetState = struct { queue: *QueueState, images: [2]Image, front: usize, width: u32, height: u32, format: Format, serial: u64, acquire_id: u64, identity: u64, acquired: bool, closed: bool, native: bool, surface: usize, swap: vulkan.Swapchain, swap_mode: u32, swap_stale: bool, swap_empty: bool, stale: [8]Damage, damage: Damage, has_damage: bool, native_presents: u64, native_skips: u64 }
+type TargetState = struct { queue: *QueueState, images: [2]Image, front: usize, width: u32, height: u32, format: Format, serial: u64, acquire_id: u64, identity: u64, acquired: bool, closed: bool, native: bool, surface: usize, swap: vulkan.Swapchain, swap_mode: u32, swap_stale: bool, swap_empty: bool, stale: [8]Damage, damage: Damage, has_damage: bool, native_presents: u64, native_skips: u64, blocks: [2][]u8 }
 
 // The invocation ids of the launch on the calling thread.
 var gid: Id = zero
@@ -1953,7 +1953,7 @@ fn open_target(q: *Queue, surface: Surface, width: u32, height: u32, format: For
     }
     state.device.target_ids += 1u64
     let identity = state.device.target_ids
-    states[0usize] = TargetState { queue: state, images: zero, front: 0usize, width: 0u32, height: 0u32, format: format, serial: 0u64, acquire_id: 0u64, identity: identity, acquired: false, closed: false, native: false, surface: 0usize, swap: zero, swap_mode: 4294967295u32, swap_stale: false, swap_empty: false, stale: zero, damage: zero, has_damage: false, native_presents: 0u64, native_skips: 0u64 }
+    states[0usize] = TargetState { queue: state, images: zero, front: 0usize, width: 0u32, height: 0u32, format: format, serial: 0u64, acquire_id: 0u64, identity: identity, acquired: false, closed: false, native: false, surface: 0usize, swap: zero, swap_mode: 4294967295u32, swap_stale: false, swap_empty: false, stale: zero, damage: zero, has_damage: false, native_presents: 0u64, native_skips: 0u64, blocks: zero }
     let images_error = target_images(&states[0usize], width, height)
     if images_error != ok {
         mem.reset(state.device.arena, target_mark)
@@ -2195,6 +2195,7 @@ fn resize(t: *Target, width: u32, height: u32) -> err {
     let (state, state_error) = target_state(t)
     if state_error != ok { ret state_error }
     defer unlock_state(state.queue.device)
+    if state.queue.device.backend == .Cpu { ret resize_cpu(state, width, height) }
     // Build the replacement independently so an invalid extent or allocation
     // failure cannot invalidate the target's currently acquired frame/images.
     var replacement: TargetState = zero
@@ -2216,6 +2217,60 @@ fn resize(t: *Target, width: u32, height: u32) -> err {
         state.has_damage = false
         native_all_stale(state)
     }
+    state.acquired = false
+    ret ok
+}
+
+// The CPU device's storage comes from an arena, which only grows, and a window being dragged resizes its target
+// hundreds of times. So the target keeps two blocks, rounded up to a power of two of pixels, and every size that
+// fits them is a new pair of images over the same storage; the old ones are stale like released ones.
+fn resize_cpu(state: *TargetState, width: u32, height: u32) -> err {
+    if width == 0u32 || height == 0u32 || width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE { ret TooLarge }
+    let pixels = usize(width) * usize(height)
+    var handle = Queue { state: mem.cast[*void](state.queue) }
+    if pixels > state.blocks[0usize].len / 4usize {
+        var capacity = 16384usize
+        while capacity < pixels { capacity *= 2usize }
+        var (front, front_error) = alloc_in[u32](&handle, capacity, true)
+        var back: Buf[u32] = zero
+        var back_error = front_error
+        if front_error == ok { (back, back_error) = alloc_in[u32](&handle, capacity, true) }
+        // Rounding up never makes a resize fail that would have fitted.
+        if back_error != ok {
+            if front_error == ok { try release[u32](&handle, front) }
+            (front, front_error) = alloc_in[u32](&handle, pixels, true)
+            if front_error != ok { ret front_error }
+            (back, back_error) = alloc_in[u32](&handle, pixels, true)
+            if back_error != ok {
+                try release[u32](&handle, front)
+                ret back_error
+            }
+        }
+        try release_image(&handle, state.images[0usize])
+        try release_image(&handle, state.images[1usize])
+        state.images[0usize].data = front
+        state.images[1usize].data = back
+        state.blocks[0usize] = state.queue.device.buffers[usize(front.slot)].bytes
+        state.blocks[1usize] = state.queue.device.buffers[usize(back.slot)].bytes
+    }
+    var i = 0usize
+    while i < 2usize {
+        let old = state.images[i].data
+        let slot = &state.queue.device.buffers[usize(old.slot)]
+        slot.bytes = state.blocks[i][0usize..pixels * 4usize]
+        var at = 0usize
+        while at < slot.bytes.len {
+            slot.bytes[at] = 0u8
+            at += 1usize
+        }
+        slot.count = pixels
+        slot.live = true
+        slot.generation += 1u32
+        state.images[i] = Image { data: Buf[u32] { owner: old.owner, slot: old.slot, generation: slot.generation, len: pixels }, width: width, height: height, format: state.format }
+        i += 1usize
+    }
+    state.width = width
+    state.height = height
     state.acquired = false
     ret ok
 }

@@ -381,10 +381,13 @@ fn request_frame(window: *Window) -> err {
     let (shown, shown_error) = gpu.presented(s.frames)
     if shown_error == ok {
         let count = usize(shown.width) * usize(shown.height)
-        // ponytail: a frame larger than the last scratch takes a new one from the
-        // window's arena and leaves the old; a resize storm is the case that pays.
+        // A frame larger than the last scratch takes a new one from the window's arena and leaves the old: a power
+        // of two, so that a window dragged larger does not keep one of every size it has been.
         if s.scratch.len < count {
-            let (scratch, scratch_error) = mem.alloc[u32](s.arena, count)
+            var size = 1usize
+            while size < count { size *= 2usize }
+            var (scratch, scratch_error) = mem.alloc[u32](s.arena, size)
+            if scratch_error != ok { (scratch, scratch_error) = mem.alloc[u32](s.arena, count) }
             if scratch_error != ok { ret Invalid }
             s.scratch = scratch
         }

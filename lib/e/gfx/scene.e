@@ -984,12 +984,26 @@ fn transform_invert(t: geometry.Transform) -> (geometry.Transform, bool) {
     ret (geometry.Transform { m00: m00, m01: m01, m02: 0.0 - (m00 * t.m02 + m01 * t.m12), m10: m10, m11: m11, m12: 0.0 - (m10 * t.m02 + m11 * t.m12) }, true)
 }
 
+// A layer that has to grow (`have` elements were too few) takes a power of two, and the old one stays in the arena:
+// without that, a window dragged larger kept a layer of every size it had been. The first one is exact.
+fn regrow[T: type](a: *mem.Arena, have: usize, count: usize) -> ([]T, err) {
+    if have != 0usize {
+        var size = 1usize
+        while size < count { size *= 2usize }
+        let (data, data_error) = mem.alloc[T](a, size)
+        // Rounding up never makes a frame fail that would have fitted.
+        if data_error == ok { ret (data, ok) }
+    }
+    let (data, data_error) = mem.alloc[T](a, count)
+    ret (data, data_error)
+}
+
 fn ensure_canvas(s: *RendererState, index: usize) -> err {
     let count = s.width * s.height * 4usize
     if s.canvases[index].len < count {
-        let (data, data_error) = mem.alloc[f32](s.arena, count)
+        let (data, data_error) = regrow[f32](s.arena, s.canvases[index].len, count)
         if data_error != ok { ret OutOfMemory }
-        s.canvases[index] = Floats { data: data, len: count }
+        s.canvases[index] = Floats { data: data, len: data.len }
     }
     ret ok
 }
@@ -997,9 +1011,9 @@ fn ensure_canvas(s: *RendererState, index: usize) -> err {
 fn ensure_mask(s: *RendererState, index: usize) -> err {
     let count = s.width * s.height
     if s.masks[index].len < count {
-        let (data, data_error) = mem.alloc[f32](s.arena, count)
+        let (data, data_error) = regrow[f32](s.arena, s.masks[index].len, count)
         if data_error != ok { ret OutOfMemory }
-        s.masks[index] = Floats { data: data, len: count }
+        s.masks[index] = Floats { data: data, len: data.len }
     }
     ret ok
 }
@@ -2694,7 +2708,7 @@ fn draw_image_axis(s: *RendererState, state: DrawState, draw: DrawImage, t: *con
     // the bytes of an opaque image, for the frame, found while the rows are still in the cache
     var keep_bytes = opaque && state.layer == 0usize
     if keep_bytes && s.vid.len < s.width * s.height {
-        let (made_bytes, made_bytes_error) = mem.alloc[u32](s.arena, s.width * s.height)
+        let (made_bytes, made_bytes_error) = regrow[u32](s.arena, s.vid.len, s.width * s.height)
         if made_bytes_error != ok { keep_bytes = false } else { s.vid = made_bytes }
     }
     var first = n
@@ -4079,17 +4093,17 @@ fn render_scaled(r: *Renderer, scene: SceneId, render_target: Target, size: geom
     s.width = width
     s.height = height
     if s.acc.len < (width + 2usize) * height {
-        let (acc, acc_error) = mem.alloc[f32](s.arena, (width + 2usize) * height)
+        let (acc, acc_error) = regrow[f32](s.arena, s.acc.len, (width + 2usize) * height)
         if acc_error != ok { ret OutOfMemory }
         s.acc = acc
     }
     if s.coverage.len < width * height {
-        let (coverage, coverage_error) = mem.alloc[f32](s.arena, width * height)
+        let (coverage, coverage_error) = regrow[f32](s.arena, s.coverage.len, width * height)
         if coverage_error != ok { ret OutOfMemory }
         s.coverage = coverage
     }
     if s.pixels.len < width * height {
-        let (pixels, pixels_error) = mem.alloc[u32](s.arena, width * height)
+        let (pixels, pixels_error) = regrow[u32](s.arena, s.pixels.len, width * height)
         if pixels_error != ok { ret OutOfMemory }
         s.pixels = pixels
     }

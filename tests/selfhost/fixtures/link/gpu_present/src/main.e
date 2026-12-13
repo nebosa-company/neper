@@ -217,6 +217,23 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (_, recovered_present_error) = gpu.present(q, fault_target, after_abandon)
     if recovered_present_error != ok { os.exit(65i32) }
     if gpu.release(q, fault_values) != ok || gpu.close_target(fault_target) != ok { os.exit(66i32) }
+    // A window being dragged resizes its target hundreds of times: released images are used again, so the
+    // device's memory stops growing instead of keeping every size it has been.
+    let (dragged, dragged_error) = gpu.open_target(q, gpu.Surface { kind: .Offscreen, handle: zero, context: zero }, 200u32, 200u32, .Rgba8)
+    if dragged_error != ok { os.exit(90i32) }
+    var drag_mark = 0usize
+    var sweep = 0usize
+    while sweep < 4usize {
+        var step = 0usize
+        while step < 100usize {
+            if gpu.resize(dragged, 200u32 + u32(step), 200u32) != ok { os.exit(91i32) }
+            step += 1usize
+        }
+        if sweep == 0usize { drag_mark = mem.mark(a) }
+        sweep += 1usize
+    }
+    if mem.mark(a) - drag_mark > 65536usize { os.exit(92i32) }
+    if gpu.close_target(dragged) != ok { os.exit(93i32) }
     if gpu.close(device) != ok { os.exit(33i32) }
     try io.print("gpu present ok\n")
     ret ok
