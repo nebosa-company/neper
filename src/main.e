@@ -783,7 +783,7 @@ fn self_test(a: *mem.Arena) -> err {
 
 // The flags that take the argument after them (D426): one list, every scanner's.
 fn takes_value(flag: str) -> bool {
-    ret same(flag, "--gpu") || same(flag, "--arena") || same(flag, "--memory-budget") || same(flag, "--fault-select-inlined") || same(flag, "--project") || same(flag, "-j") || same(flag, "--inline-cap") || same(flag, "--capture") || same(flag, "--deadline") || same(flag, "--instances") || same(flag, "--comptime-steps") || same(flag, "--fault-write") || same(flag, "--fault-cancel") || same(flag, "--fault-dry") || same(flag, "--overlay") || same(flag, "--cpu") || same(flag, "--subgroup-width") || same(flag, "--gpu-inventory")
+    ret same(flag, "--subsystem") || same(flag, "--gpu") || same(flag, "--arena") || same(flag, "--memory-budget") || same(flag, "--fault-select-inlined") || same(flag, "--project") || same(flag, "-j") || same(flag, "--inline-cap") || same(flag, "--capture") || same(flag, "--deadline") || same(flag, "--instances") || same(flag, "--comptime-steps") || same(flag, "--fault-write") || same(flag, "--fault-cancel") || same(flag, "--fault-dry") || same(flag, "--overlay") || same(flag, "--cpu") || same(flag, "--subgroup-width") || same(flag, "--gpu-inventory")
 }
 
 // `--cpu LEVEL` (D765): section 13's x64 levels, `x64-v1` the SSE2 baseline the build
@@ -932,8 +932,9 @@ fn flags_known(args: []str) -> bool {
             if !size_ok { ret false }
             at += 1usize
         } else {
-            if same(args[at], "--project") || same(args[at], "--overlay") || same(args[at], "--cpu") || same(args[at], "--gpu-inventory") || same(args[at], "--gpu") {
+            if same(args[at], "--project") || same(args[at], "--overlay") || same(args[at], "--cpu") || same(args[at], "--gpu-inventory") || same(args[at], "--gpu") || same(args[at], "--subsystem") {
                 if at + 1usize >= args.len { ret false }
+                if same(args[at], "--subsystem") && !same(args[at + 1usize], "gui") && !same(args[at + 1usize], "console") { ret false }
                 // A level the build does not have is no build (D765).
                 if same(args[at], "--cpu") && cpu_level_of(args[at + 1usize]) == 0usize { ret false }
                 if same(args[at], "--gpu") && !gpu_list_ok(args[at + 1usize]) { ret false }
@@ -1306,6 +1307,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
     var source_map = false
     var unchecked = false
     var strip = false
+    var subsystem = ""
     var json = false
     var check_only = false
     var project_dir = ""
@@ -1346,6 +1348,14 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
                             if same(args[at], "--source-map") { source_map = true }
                             if same(args[at], "--unchecked") { unchecked = true }
                             if same(args[at], "--strip") { strip = true }
+                            // A missing value is kept, for the long form to refuse.
+                            if same(args[at], "--subsystem") {
+                                subsystem = "?"
+                                if at + 1usize < args.len {
+                                    subsystem = args[at + 1usize]
+                                    at += 1usize
+                                }
+                            }
                             if same(args[at], "--json") { json = true }
                             if same(args[at], "--check") { check_only = true }
                             if same(args[at], "--perturb") { perturb = true }
@@ -1412,6 +1422,11 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
         if strip {
             long_form[count] = "--strip"
             count += 1usize
+        }
+        if subsystem.len != 0usize {
+            long_form[count] = "--subsystem"
+            long_form[count + 1usize] = subsystem
+            count += 2usize
         }
         if json || is_run {
             long_form[count] = "--json"
@@ -14938,6 +14953,7 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
         var hot_load: HotLoad = zero
         var hot_scratch: binary.Buffer = zero
         try init_hot_load(a, &hot_load, &hot_scratch, &loaded, args, hot_build || (incremental_build && crew_em), release_build, unchecked_build)
+        loaded.gui = same(string_flag(args, "--subsystem"), "gui")
         let (held_all, held_all_error) = mem.alloc[[]const u8](a, loaded.modules.len)
         if held_all_error != ok { ret held_all_error }
         clear_held(held_all)
@@ -15540,6 +15556,7 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
                 if !nir.import_order_ok(&builder) { ret nir.Capacity }
                 if has_flag(args, "--shared-library") { try collect_exports(&loaded, &checker, &builder, args) }
                 builder.strip = has_flag(args, "--strip")
+                builder.gui = loaded.gui
                 if machine_abi_of(args) == .Windows {
                     try link_pe.write(&builder, &code.machine, code.function_offsets, code.relocations, code.relocation_count, code.lines[..code.line_count], table_at, &executable)
                 } else {

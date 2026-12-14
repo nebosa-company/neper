@@ -4233,7 +4233,8 @@ There is no separate build system and no package manager.
 
 ```
 neper build [<file.e>|DIR] [--target ARCH-OS|spv|ptx] [--gpu spv,ptx,glsl|none] [--cpu LEVEL]...
-                     [--release] [--unchecked] [--strip] [--g] [--linker=own|system]
+                     [--release] [--unchecked] [--strip] [--subsystem console|gui]
+                     [--g] [--linker=own|system]
                      [--arena SIZE] [--libpath DIR] [--link LIB] [-j N] [-o PATH]
 neper run [<file.e>|DIR] [the build options] [-- ARGS...]
 neper fmt [--check] [FILE.e|-]

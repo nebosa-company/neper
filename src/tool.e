@@ -6944,6 +6944,7 @@ fn manifest_write(a: *mem.Arena, out: *Out, arch: str, os_name: str, g: *graph.G
     try text(out, os_name)
     try text(out, "\",\"mode\":\"")
     try text(out, mode)
+    if g.gui && graph.same(os_name, "windows") { try text(out, "\",\"subsystem\":\"gui") }
     try text(out, "\",\"root_module\":")
     if g.count == 0usize {
         try text(out, "null")

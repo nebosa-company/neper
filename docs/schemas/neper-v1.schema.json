@@ -2456,6 +2456,9 @@
             "null"
           ]
         },
+        "subsystem": {
+          "const": "gui"
+        },
         "inputs": {
           "type": "array",
           "items": {

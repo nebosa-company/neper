@@ -1,5 +1,4 @@
 id	category	score	evidence_bytes	title	status
-T058	tooling	0	428	`build --subsystem gui`: PE subsystem 2 behind a flag, recorded in the build manifest	Opened 2026-11-03 from docs/roadmap.md:469 by the single-list audit;
 T127	tooling	0	385	Windows build writes icon, version info and manifest	Opened 2026-12-14 by a desktop-application gap review.
 L584	library	0	446	Crash stack traces: e.debug backtrace, symbolize and a crash handler	Opened 2026-12-14 by a desktop-application gap review.
 L585	library	0	413	PDF writer: pictures, embedded Unicode fonts and links	Opened 2026-12-14 by a desktop-application gap review.

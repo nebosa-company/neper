@@ -273,6 +273,8 @@ type Graph = struct {
     // the seeded surface and every parsed module's; a kept module's come from its
     // artifact and are not among them.
     work_declarations_checked: usize,
+    // `--subsystem gui`, for the manifest.
+    gui: bool,
     scanned: usize,
     // `-j N` (D331): how many workers any phase may run, none asked is the phase's
     // own count; and `--perturb`, the schedule turned around so the harness can ask

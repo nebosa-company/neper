@@ -361,7 +361,10 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
     try emit_x64.little_u32(output, image_size)
     try emit_x64.little_u32(output, headers_size)
     try emit_x64.little_u32(output, 0usize)
-    try little_u16(output, 3usize)
+    // IMAGE_SUBSYSTEM_WINDOWS_CUI, or _GUI for `--subsystem gui`.
+    var subsystem = 3usize
+    if builder.gui { subsystem = 2usize }
+    try little_u16(output, subsystem)
     try little_u16(output, 256usize)
     // Stack reserve, then commit; heap reserve, then commit. Reserve is address space
     // and is committed on demand, so a large one costs nothing until it is used.

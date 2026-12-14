@@ -644,6 +644,8 @@ type Builder = struct {
     android: bool,
     // (D7904) `--strip`: no DWARF and no debugger's symbols after a PE or ELF image.
     strip: bool,
+    // `--subsystem gui`: a PE image Windows starts without a console. Other formats have no such word.
+    gui: bool,
     exports: Exports,
     explain: bool,
     // Where the explanations go (D408, H20): appended here by the oracle's worker,

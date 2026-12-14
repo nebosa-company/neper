@@ -327,6 +327,23 @@ if ($LASTEXITCODE -ne 0) { throw 'a stripped PE executable did not run' }
 $strippedBytes = [IO.File]::ReadAllBytes($strippedPath)
 $strippedText = [Text.Encoding]::ASCII.GetString($strippedBytes)
 if ([BitConverter]::ToUInt16($strippedBytes, 134) -ne 3 -or [BitConverter]::ToUInt32($strippedBytes, 140) -ne 0 -or $strippedText -notmatch '\.nepsym' -or $strippedText -match '\.debug_info') { throw 'a stripped PE executable kept debug sections or symbols, or lost .nepsym' }
+# (T058) The default is a console program (subsystem 3); --subsystem gui writes 2 and the manifest
+# says so. A GUI program is not waited for by `&`, so it is started and waited for.
+if ([BitConverter]::ToUInt16($strippedBytes, 220) -ne 3) { throw 'a default PE executable is not a console program' }
+$guiPath = Join-Path $testBuild 'basic-gui.exe'
+$guiManifest = Join-Path $PSScriptRoot 'fixtures\link\basic\.neper\debug\build-manifest.json'
+$guiWritten = & $compiler build (Join-Path $PSScriptRoot 'fixtures\link\basic\src\main.e') --subsystem gui -o $guiPath
+if ($LASTEXITCODE -ne 0 -or $guiWritten -ne 'executable written') { throw 'a GUI PE executable was not written' }
+if ([BitConverter]::ToUInt16([IO.File]::ReadAllBytes($guiPath), 220) -ne 2) { throw 'a --subsystem gui executable is not a GUI program' }
+$guiRun = Start-Process -FilePath $guiPath -PassThru
+$null = $guiRun.Handle  # taken now, or ExitCode is empty after the process has gone
+if (-not $guiRun.WaitForExit(60000) -or $guiRun.ExitCode -ne 0) { throw 'a GUI PE executable did not run' }
+if ([IO.File]::ReadAllText($guiManifest) -notmatch '"subsystem":"gui"') { throw 'the manifest did not record the GUI subsystem' }
+# The same command without the flag relinks: the flag is part of what a build is.
+$null = & $compiler build (Join-Path $PSScriptRoot 'fixtures\link\basic\src\main.e') -o $guiPath
+if ([BitConverter]::ToUInt16([IO.File]::ReadAllBytes($guiPath), 220) -ne 3 -or [IO.File]::ReadAllText($guiManifest) -match '"subsystem"') { throw 'a rebuild without --subsystem gui stayed a GUI program' }
+$null = & $compiler build (Join-Path $PSScriptRoot 'fixtures\link\basic\src\main.e') --subsystem window -o $guiPath 2>&1
+if ($LASTEXITCODE -eq 0) { throw 'an unknown --subsystem value was accepted' }
 $scalarExecutablePath = Join-Path $testBuild 'scalar-selfhost.exe'
 $scalarExecutableWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\scalar\src\main.e') $repo 'x64' 'windows' $scalarExecutablePath
 if ($LASTEXITCODE -ne 0 -or $scalarExecutableWritten -ne 'executable written') { throw 'scalar PE executable emission failed' }
