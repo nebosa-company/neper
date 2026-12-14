@@ -4809,4 +4809,5 @@ D7905	289	the crypto rows L578-L582 go to the head of the queue
 D7906	354	`e.crypto.des` is the standard block cipher, one block, in its own module
 D7907	376	block modes take the cipher as a value, not as a method on its type
 D7908	504	Twofish is a block cipher module; XXTEA is its own call, not a `BlockCipher`
-D7909	514	one PKCS#1 v1.5 encoder, and MD5 reaches nothing else
+D7909	515	one PKCS#1 v1.5 encoder, and MD5 reaches nothing else
+D7910	796	the desktop-application gaps are the queue head

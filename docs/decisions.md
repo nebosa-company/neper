@@ -53349,3 +53349,7 @@ from the SHA-256 ones; the patching underflowed for SHA-1 and SHA-224 and labell
 SHA-256. MD5 (`hash_id` 128) is handled inside that encoder, not in `digest_of`, so PSS, OAEP and ECDSA
 still refuse it. The x509, CMS and TLS verifiers choose from SHA-256, 384 and 512 only, so none of them
 starts accepting a weaker signature.
+
+## D7910 — the desktop-application gaps are the queue head
+
+A review of what a large Windows desktop application would need from Neper found gaps; the user decided each one. At the head, in order: T058, T127, L584, L585, L586, L587, L588, L589, L590, L591, L592, L593, L594, L595 (GUI subsystem, executable resources, crash traces, PDF pictures and fonts, reports, header value filter, cell editors, several windows, downloads, Windows functions, locale sorting, local time, XML writing, named regex groups). At the end: L596 (toolbar customisation) and L597 (ClientDataSet files, through midas.dll if it works). L195 is merged into the reports row and L183 keeps only the chart side of the PDF work. Declined: SQLite online-backup progress (VACUUM INTO serves) and BMP, GIF and TIFF encoders.

@@ -1,4 +1,18 @@
 id	category	score	evidence_bytes	title	status
+T058	tooling	0	428	`build --subsystem gui`: PE subsystem 2 behind a flag, recorded in the build manifest	Opened 2026-11-03 from docs/roadmap.md:469 by the single-list audit;
+T127	tooling	0	385	Windows build writes icon, version info and manifest	Opened 2026-12-14 by a desktop-application gap review.
+L584	library	0	446	Crash stack traces: e.debug backtrace, symbolize and a crash handler	Opened 2026-12-14 by a desktop-application gap review.
+L585	library	0	413	PDF writer: pictures, embedded Unicode fonts and links	Opened 2026-12-14 by a desktop-application gap review.
+L586	library	0	594	Reports: pictures, colours, rotation, columns, conditional styles, preview, print and PDF	Opened 2026-12-14 by a desktop-application gap review.
+L587	library	0	364	Data grid: value list filter on a column header	Opened 2026-12-14 by a desktop-application gap review.
+L588	library	0	354	Data grid: picture drop-down, date and masked editors in cells	Opened 2026-12-14 by a desktop-application gap review.
+L589	library	0	413	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
+L590	library	0	340	HTTP download: timeout, progress with cancel, HTTP and HTTPS proxy	Opened 2026-12-14 by a desktop-application gap review.
+L591	library	0	454	Windows desktop functions: window placement, file properties, system integration	Opened 2026-12-14 by a desktop-application gap review.
+L592	library	0	277	Locale-aware sorting	Opened 2026-12-14 by a desktop-application gap review.
+L593	library	0	194	Local time zone offset	Opened 2026-12-14 by a desktop-application gap review.
+L594	library	0	202	XML writing: indentation, declaration and CDATA	Opened 2026-12-14 by a desktop-application gap review.
+L595	library	0	190	Regex replacement by group name	Opened 2026-12-14 by a desktop-application gap review.
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
 L370	library	0.93	3032	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
 L376	library	0.93	2483	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;
@@ -212,10 +226,9 @@ T055	tooling	0	474	`neper eval EXPR`: fold a const initialiser and print it (com
 T056	tooling	0	502	Rename the prose name for the standard library to `e.lib` across the docs	Opened 2026-11-03 from docs/roadmap.md:444 by the single-list audit;
 C231	compiler	0	540	Windows resources part 1: link a precompiled .res into a .rsrc section; os.resource(kind,name)	Opened 2026-11-03 from docs/roadmap.md:450 by the single-list audit;
 T057	tooling	0	524	Windows resources part 2: `neper rc FILE.rc -o FILE.res` compiler	Opened 2026-11-03 from docs/roadmap.md:456 by the single-list audit;
-T058	tooling	0	428	`build --subsystem gui`: PE subsystem 2 behind a flag, recorded in the build manifest	Opened 2026-11-03 from docs/roadmap.md:469 by the single-list audit;
 T059	tooling	0	385	`neper run --watch`: rebuild and rerun on a source change using e.fs.watch	Opened 2026-11-03 from docs/roadmap.md:472 by the single-list audit;
 T060	tooling	0	446	TextMate grammar neper.tmLanguage.json generated from grammar.ebnf	Opened 2026-11-03 from docs/roadmap.md:475 by the single-list audit;
-L183	library	0	563	Chart PDF: embedded TrueType text, FlateDecode streams, multi-page reports; SVG font subsetting	Opened 2026-11-03 from docs/charts.md:1716 by the single-list audit;
+L183	library	0	532	Chart PDF: FlateDecode streams and multi-page reports; SVG font subsetting	Opened 2026-11-03 from docs/charts.md:1716 by the single-list audit.
 L184	library	0	517	Chart widget: legends, multi-layer views, keyboard zoom/orbit, single-axis zoom, cross-chart filter state	Opened 2026-11-03 from docs/charts.md:1740 by the single-list audit;
 L185	library	0	638	Chart layout: automatic legend placement/wrapping, layout-aware margins, label and strip collision avoidance	Opened 2026-11-03 from docs/charts.md:929 by the single-list audit;
 L186	library	0	525	Chart label leader lines and optimising placement; curved labels for sunburst/pie	Opened 2026-11-03 from docs/charts.md:1771 by the single-list audit;
@@ -227,7 +240,6 @@ L191	library	0	643	Diagram auto-layout: flowchart, state machine, ER, org chart 
 L192	library	0	476	UML and decision diagram depth: sequence fragments, activation inference, BPMN gateways, influence diagrams	Opened 2026-11-03 from docs/charts.md:1332 by the single-list audit;
 L193	library	0	567	Chart statistics follow-ons: adaptive histogram bins, weighted counts, STL/multiplicative decomposition, robust fit	Opened 2026-11-03 from docs/charts.md:828 by the single-list audit;
 L194	library	0	510	Chart layout follow-ons: squarified treemap, streamgraph wiggle, Sankey/alluvial crossovers, word-cloud packing	Opened 2026-11-03 from docs/charts.md:998 by the single-list audit;
-L195	library	0	464	Report compositions: page breaks, print layout and tabular export for cross-tab and matrix reports	Opened 2026-11-03 from docs/charts.md:388 by the single-list audit;
 L196	library	0	520	Motion framework: curves catalogue and tweens (P6-01, P6-02)	Opened 2026-11-03 from docs/animation-plan.md:1 by the single-list audit;
 L197	library	0	570	Motion framework: controller v2 and physics simulations (P6-03, P6-04)	Opened 2026-11-03 from docs/animation-spec.md:235 by the single-list audit;
 L198	library	0	524	Motion framework: implicit animations and explicit transitions (P6-05, P6-06)	Opened 2026-11-03 from docs/animation-plan.md:30 by the single-list audit;
@@ -452,3 +464,5 @@ L573	library	0	272	Crypto: AEGIS-128L/256 and Deoxys-II AEADs (CAESAR winners)	C
 L574	library	0	338	Crypto: X25519+ML-KEM hybrid KEM (TLS X25519MLKEM768)	Checked open: X25519 and ML-KEM exist separately, but no combined KEM function or TLS group code point.
 L575	library	0	286	Crypto: Paillier additively homomorphic encryption	Checked open: no paillier function in lib/e/crypto.
 L583	library	0	847	XML: streaming SAX parser with callbacks	Checked open: e.fmt.xml.reader is pull-based and reads the whole source into the arena (16 MiB default, 1 GiB cap);
+L596	library	0	258	Toolbar and menu customisation by the user	Opened 2026-12-14 by a desktop-application gap review.
+L597	library	0	375	Reader for Delphi ClientDataSet binary files (.cds)	Opened 2026-12-14 by a desktop-application gap review.
