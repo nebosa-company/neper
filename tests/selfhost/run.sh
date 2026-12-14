@@ -3752,6 +3752,11 @@ collate_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$collate_written" = 'executable written' ]
 chmod +x "$test_build/text-collate-selfhost"
 "$test_build/text-collate-selfhost"
+# (L592) language order against word lists sorted by ICU.
+collate_locales_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/text_collate_locales/src/main.e" "$repo" x64 linux "$test_build/text-collate-locales-selfhost")
+[ "$collate_locales_written" = 'executable written' ]
+chmod +x "$test_build/text-collate-locales-selfhost"
+[ "$("$test_build/text-collate-locales-selfhost")" = 'text collate locales ok' ]
 # `e.time.cron` pins six-field parsing, day rules, offsets and next-time search.
 cron_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/time_cron/src/main.e" "$repo" x64 linux "$test_build/time-cron-selfhost")
 [ "$cron_written" = 'executable written' ]

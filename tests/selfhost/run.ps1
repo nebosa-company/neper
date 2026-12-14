@@ -4292,6 +4292,12 @@ $collateWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures
 if ($LASTEXITCODE -ne 0 -or $collateWritten -ne 'executable written') { throw 'e.text.collate emission failed' }
 & $collatePath
 if ($LASTEXITCODE -ne 0) { throw "an e.text.collate comparison answered wrongly: exit $LASTEXITCODE" }
+# (L592) language order against word lists sorted by ICU.
+$collateLocalesPath = Join-Path $testBuild 'text-collate-locales-selfhost.exe'
+$collateLocalesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\text_collate_locales\src\main.e') $repo 'x64' 'windows' $collateLocalesPath
+if ($LASTEXITCODE -ne 0 -or $collateLocalesWritten -ne 'executable written') { throw 'e.text.collate locale emission failed' }
+$collateLocalesOutput = & $collateLocalesPath
+if ($LASTEXITCODE -ne 0 -or $collateLocalesOutput -ne 'text collate locales ok') { throw "a locale order differs from ICU: exit $LASTEXITCODE $collateLocalesOutput" }
 # `e.time.cron` pins six-field parsing, day rules, offsets and next-time search.
 $cronPath = Join-Path $testBuild 'time-cron-selfhost.exe'
 $cronWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\time_cron\src\main.e') $repo 'x64' 'windows' $cronPath

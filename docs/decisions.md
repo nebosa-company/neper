@@ -53472,3 +53472,13 @@ helpers of `e.os.shell`.
 Window-menu choices come by putting a procedure in front of the window's own, so `e.os` needs no new event.
 Other copies are windows of the Neper class whose process runs the same image, which finds one hidden to
 the tray and passes over another program with the same title. Closing one is a WM_CLOSE it may refuse.
+
+## D7922 — Language order in e.text.collate from ICU-generated tables (L592)
+
+Not the full Unicode Collation Algorithm and its weight table. The generator asks ICU where each Latin,
+Greek, Cyrillic, punctuation and currency character stands, and which letters or letter pairs a language
+moves; `locale_compare` weighs decomposed text at three levels, without allocating. Han, Hangul, Arabic,
+Indic and other scripts follow by code point: add ranges and tailorings to the generator if one is needed.
+
+It takes a language tag, not a `Locale`, because the built-in locale data holds only nine languages.
+`e.text.collate.compare` stays locale-independent.

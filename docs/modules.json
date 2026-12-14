@@ -5252,7 +5252,22 @@
    "milestone": null,
    "schedule": "later",
    "direct_dependencies": [
+    "e.mem",
+    "e.text.collate_tables",
+    "e.text.normalize",
+    "e.text.unicode",
     "e.text.utf8"
+   ],
+   "blocked_by": []
+  },
+  {
+   "name": "e.text.collate_tables",
+   "layer": 2,
+   "surface": "source",
+   "milestone": null,
+   "schedule": "later",
+   "direct_dependencies": [
+    "e.mem"
    ],
    "blocked_by": []
   },

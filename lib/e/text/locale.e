@@ -659,10 +659,7 @@ fn format_pattern(a: *mem.Arena, selected_locale: Locale, pattern: str, value: c
 }
 
 fn compare(selected_locale: Locale, a: str, b: str) -> i32 {
-    let unused = selected_locale
-    let natural = collate.natural_cmp(a, b, collate.Options { case_sensitive: false, numeric: true })
-    if natural != 0i32 { ret natural }
-    ret collate.codepoint_cmp(a, b)
+    ret collate.locale_compare(record(selected_locale).tag, a, b, true)
 }
 
 fn map_case(a: *mem.Arena, r: *const Record, value: str, to_upper: bool) -> (str, err) {
