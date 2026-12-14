@@ -53402,3 +53402,18 @@ left out. One glyph per character, left to right: no ligatures, no right-to-left
 shaping, and no CFF outlines. PNG is decoded and recompressed so that alpha becomes a soft
 mask; JPEG goes in as it is. A word wider than its column is now cut. The grid's print preview
 still shows a fixed row count a page, so it can differ from the PDF when cells wrap.
+
+## D7916 — A report is laid out once and three renderers draw that layout (L586)
+
+`e.ui.report` still only places items; `e.ui.reportdraw` draws them as PDF, as scene commands for a
+preview, and as printer pixels. Page counts match because all three take the same `Layout`, measured
+with the fonts they draw in: `measure` wraps with the PDF writer, which embeds the same TrueType files
+the screen registers. The printer gets a rendered picture of each page, not vector text, because the
+shell print calls take pixels on every host.
+
+A cross-tab is not a band kind: `crosstab` returns an ordinary `Source`, `table_report` an ordinary
+report over it, and `table_csv` writes the same cells, so headers repeat and pages break by the rules
+every report has. A second source is one `SubDetail` band joined on a named field; nesting deeper is not
+offered. Turned text turns in quarters about its box centre. Keeping a group together does not count
+its `SubDetail` rows, a slanted line draws on screen as its bounding box, and the layout wraps a third
+or fourth face with the regular widths.

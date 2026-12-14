@@ -1536,6 +1536,11 @@ pdf_media_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost
 [ "$pdf_media_written" = 'executable written' ]
 chmod +x "$test_build/pdf-write-media-selfhost"
 (cd "$repo" && "$test_build/pdf-write-media-selfhost")
+# (L586) reports with pictures, looks, columns, a second source and cross-tabs, drawn to PDF and pixels.
+report_media_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_report_media/src/main.e" "$repo" x64 linux "$test_build/ui-report-media-selfhost")
+[ "$report_media_written" = 'executable written' ]
+chmod +x "$test_build/ui-report-media-selfhost"
+(cd "$repo" && "$test_build/ui-report-media-selfhost")
 # `e.fmt.vcard`: vCard texts parsed and compared with vobject, the cards written again and compared with a reference writer.
 fmt_vcard_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_vcard/src/main.e" "$repo" x64 linux "$test_build/fmt-vcard-selfhost")
 [ "$fmt_vcard_written" = 'executable written' ]

@@ -42,13 +42,14 @@ error TooLarge
 error NoPage
 error PageOpen
 
-type Font = enum u8 { Regular, Bold }
+// `Third` and `Fourth` draw only once a font is embedded in them; before that they are Regular.
+type Font = enum u8 { Regular, Bold, Third, Fourth }
 type Color = struct { red: u8, green: u8, blue: u8 }
 // An embedded font; `used` holds, per glyph, the first character drawn with it.
 type Embedded = struct { data: []const u8, sub: usize, units: u32, hmtx: usize, metrics: usize, used: []u32 }
 type Picture = struct { width: u32, height: u32, colors: u32, jpeg: bool, data: str, mask: str }
 type Link = struct { page: usize, x: f64, y: f64, w: f64, h: f64, url: str }
-type Document = struct { store: mem.Arena, pages: []str, count: usize, open: bool, content: str.Builder, width: f64, height: f64, title: str, faces: [2]Embedded, images: []Picture, image_count: usize, links: []Link, link_count: usize }
+type Document = struct { store: mem.Arena, pages: []str, count: usize, open: bool, content: str.Builder, width: f64, height: f64, title: str, faces: [4]Embedded, images: []Picture, image_count: usize, links: []Link, link_count: usize }
 
 fn black() -> Color {
     ret Color { red: 0u8, green: 0u8, blue: 0u8 }
@@ -144,8 +145,16 @@ fn width_units(font: Font, byte: u8) -> u32 {
 
 // The embedded face `font` draws with, if any: bold falls back to the regular one.
 fn face_of(d: *const Document, font: Font) -> (usize, bool) {
-    if font == .Bold && d.faces[1usize].data.len != 0usize { ret (1usize, true) }
+    let slot = slot_of(font)
+    if d.faces[slot].data.len != 0usize { ret (slot, true) }
     ret (0usize, d.faces[0usize].data.len != 0usize)
+}
+
+fn slot_of(font: Font) -> usize {
+    if font == .Bold { ret 1usize }
+    if font == .Third { ret 2usize }
+    if font == .Fourth { ret 3usize }
+    ret 0usize
 }
 
 fn glyph(d: *const Document, face: usize, code: u32) -> u32 {
@@ -320,9 +329,49 @@ fn literal(d: *Document, b: *str.Builder, s: str, from: usize, to: usize, font: 
     ret str.push(b, ")")
 }
 
-fn font_name(font: Font) -> str {
+fn font_name(d: *const Document, font: Font) -> str {
     if font == .Bold { ret "/F2 " }
+    if font == .Third && d.faces[2usize].data.len != 0usize { ret "/F3 " }
+    if font == .Fourth && d.faces[3usize].data.len != 0usize { ret "/F4 " }
     ret "/F1 "
+}
+
+// Turns what follows `quarter` degrees (90, 180 or 270) clockwise about (x, y), until `unturn`.
+fn turn(d: *Document, x: f64, y: f64, quarter: u32) -> err {
+    if !d.open { ret NoPage }
+    if !finite(x) || !finite(y) || (quarter != 90u32 && quarter != 180u32 && quarter != 270u32) { ret Invalid }
+    let start_at = d.content.len
+    var done = false
+    defer {
+        if !done { d.content.len = start_at }
+    }
+    let b = &d.content
+    let px = x
+    let py = d.height - y
+    var matrix = "q -1 0 0 -1 "
+    var e = 2.0 * px
+    var f = 2.0 * py
+    if quarter == 90u32 {
+        matrix = "q 0 -1 1 0 "
+        e = px - py
+        f = py + px
+    }
+    if quarter == 270u32 {
+        matrix = "q 0 1 -1 0 "
+        e = px + py
+        f = py - px
+    }
+    try full(str.push(b, matrix))
+    try full(real(b, e))
+    try full(real(b, f))
+    try full(str.push(b, "cm\n"))
+    done = true
+    ret ok
+}
+
+fn unturn(d: *Document) -> err {
+    if !d.open { ret NoPage }
+    ret full(str.push(&d.content, "Q\n"))
 }
 
 // ---- document ----------------------------------------------------------------------------
@@ -385,8 +434,7 @@ fn embed_font(a: *mem.Arena, d: *Document, slot: Font, data: []const u8) -> err 
         used[at] = 0u32
         at += 1usize
     }
-    var index = 0usize
-    if slot == .Bold { index = 1usize }
+    let index = slot_of(slot)
     d.faces[index] = Embedded { data: data, sub: sub, units: shape.u16_at(data, head.at + 18usize), hmtx: hmtx.at, metrics: metrics, used: used }
     ret ok
 }
@@ -574,7 +622,7 @@ fn put_text(d: *Document, x: f64, y: f64, size: f64, font: Font, ink: Color, s: 
     try full(str.push(b, "q "))
     try full(color_op(b, ink, false))
     try full(str.push(b, "BT "))
-    try full(str.push(b, font_name(font)))
+    try full(str.push(b, font_name(d, font)))
     try full(push_real(b, size, 2u32))
     try full(str.push(b, " Tf "))
     try full(real(b, x))
@@ -662,7 +710,7 @@ fn put_paragraph(d: *Document, x: f64, y: f64, width: f64, size: f64, leading: f
         if e2 != ok { ret (0.0, 0usize, e2) }
         let e3 = full(str.push(b, "BT "))
         if e3 != ok { ret (0.0, 0usize, e3) }
-        let e4 = full(str.push(b, font_name(font)))
+        let e4 = full(str.push(b, font_name(d, font)))
         if e4 != ok { ret (0.0, 0usize, e4) }
         let e5 = full(push_real(b, size, 2u32))
         if e5 != ok { ret (0.0, 0usize, e5) }
@@ -1253,13 +1301,13 @@ fn finish(a: *mem.Arena, d: *Document) -> (str, err) {
     if d.open { ret (zero, PageOpen) }
     if d.count == 0usize { ret (zero, NoPage) }
     // The font programs first: the file's builder holds the arena's end from then on.
-    var programs: [2]str = zero
-    var sizes: [2]usize = zero
-    var maps: [2]str = zero
-    var fonts: [2]usize = zero
+    var programs: [4]str = zero
+    var sizes: [4]usize = zero
+    var maps: [4]str = zero
+    var fonts: [4]usize = zero
     var next_object = 6usize + 2usize * d.count
     var f = 0usize
-    while f < 2usize {
+    while f < 4usize {
         if d.faces[f].data.len != 0usize {
             let (whole, whole_error) = subset(a, &d.faces[f])
             if whole_error != ok { ret (zero, whole_error) }
@@ -1334,6 +1382,14 @@ fn finish(a: *mem.Arena, d: *Document) -> (str, err) {
         try push_ref(&b, regular)
         try str.push(&b, " /F2 ")
         try push_ref(&b, bold)
+        if fonts[2usize] != 0usize {
+            try str.push(&b, " /F3 ")
+            try push_ref(&b, fonts[2usize])
+        }
+        if fonts[3usize] != 0usize {
+            try str.push(&b, " /F4 ")
+            try push_ref(&b, fonts[3usize])
+        }
         try str.push(&b, " >>")
         if d.image_count != 0usize {
             try str.push(&b, " /XObject <<")
@@ -1374,7 +1430,7 @@ fn finish(a: *mem.Arena, d: *Document) -> (str, err) {
         p += 1usize
     }
     f = 0usize
-    while f < 2usize {
+    while f < 4usize {
         if fonts[f] != 0usize { try font_objects(&b, offsets, d, f, fonts[f], programs[f], sizes[f], maps[f]) }
         f += 1usize
     }

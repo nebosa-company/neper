@@ -484,7 +484,7 @@ def e_float(v):
 
 
 def element_src(el):
-    return ('rp.Element { kind: .%s, x: %s, y: %s, width: %s, height: %s, text: %s, size: %s, bold: %s, align: .%s, border: %s, grow: %s }' % (
+    return ('rp.Element { kind: .%s, x: %s, y: %s, width: %s, height: %s, text: %s, size: %s, bold: %s, align: .%s, border: %s, grow: %s, look: zero, rules: zero }' % (
         el['kind'], e_float(el['x']), e_float(el['y']), e_float(el['width']), e_float(el['height']), quote(el['text']), e_float(el['size']),
         'true' if el['bold'] else 'false', el['align'], 'true' if el['border'] else 'false', 'true' if el['grow'] else 'false'))
 
@@ -499,7 +499,7 @@ def case_fn(k, case):
     for b, band in enumerate(rep.bands):
         els = ', '.join(element_src(e) for e in band['elements'])
         lines.append('    let els_%d = [%d]rp.Element{ %s }' % (b, len(band['elements']), els))
-    bands = ', '.join('rp.Band { kind: .%s, height: %s, elements: els_%d[0..], level: %dusize, page_break_before: %s }' % (
+    bands = ', '.join('rp.Band { kind: .%s, height: %s, elements: els_%d[0..], level: %dusize, page_break_before: %s, columns: 1usize }' % (
         b['kind'], e_float(b['height']), i, b['level'], 'true' if b['page_break_before'] else 'false') for i, b in enumerate(rep.bands))
     lines.append('    let bands = [%d]rp.Band{ %s }' % (len(rep.bands), bands))
     if rep.groups:
@@ -515,7 +515,7 @@ def case_fn(k, case):
     else:
         lines.append('    let cells: [0]rp.Cell = zero')
     lines.append('    let source = rp.Source { columns: columns[0..], cells: cells[0..], rows: %dusize }' % len(rep.rows))
-    lines.append('    let report = rp.Report { page_width: %s, page_height: %s, margin_left: %s, margin_top: %s, margin_right: %s, margin_bottom: %s, bands: bands[0..], groups: groups[0..], source: source, sort: %s }' % (
+    lines.append('    let report = rp.Report { page_width: %s, page_height: %s, margin_left: %s, margin_top: %s, margin_right: %s, margin_bottom: %s, bands: bands[0..], groups: groups[0..], source: source, sort: %s, second: zero, link: "" }' % (
         e_float(rep.pw), e_float(rep.ph), e_float(rep.ml), e_float(rep.mt), e_float(rep.mr), e_float(rep.mb), 'true' if rep.sort else 'false'))
     counts = ', '.join('%dusize' % c for c in per_page)
     lines.append('    let counts = [%d]usize{ %s }' % (len(per_page), counts))

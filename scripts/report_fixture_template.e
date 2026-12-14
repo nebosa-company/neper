@@ -161,17 +161,17 @@ fn check(a: *mem.Arena, report: *const rp.Report, pages: usize, counts: []const 
 // rows grouped on Kind with a group footer of 10. The content area is 10 + 10 .. 100 - 10 - 10 = 20 .. 80, 60 tall.
 fn hand(a: *mem.Arena) -> i32 {
     let pitch = rp.FixedPitch { em: 0.5 }
-    let header_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "H [PAGE]/[PAGES]", size: 8.0, bold: false, align: .Left, border: false, grow: false } }
-    let footer_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "F", size: 8.0, bold: false, align: .Right, border: false, grow: false } }
-    let group_head_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "[Kind]", size: 8.0, bold: true, align: .Left, border: false, grow: false } }
-    let detail_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 20.0, text: "[Name] [Amount:1]", size: 8.0, bold: false, align: .Left, border: false, grow: true } }
-    let group_foot_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "= [SUM(Amount)]", size: 8.0, bold: false, align: .Left, border: false, grow: false } }
+    let header_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "H [PAGE]/[PAGES]", size: 8.0, bold: false, align: .Left, border: false, grow: false, look: zero, rules: zero } }
+    let footer_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "F", size: 8.0, bold: false, align: .Right, border: false, grow: false, look: zero, rules: zero } }
+    let group_head_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "[Kind]", size: 8.0, bold: true, align: .Left, border: false, grow: false, look: zero, rules: zero } }
+    let detail_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 20.0, text: "[Name] [Amount:1]", size: 8.0, bold: false, align: .Left, border: false, grow: true, look: zero, rules: zero } }
+    let group_foot_els = [1]rp.Element{ rp.Element { kind: .Text, x: 0.0, y: 0.0, width: 80.0, height: 10.0, text: "= [SUM(Amount)]", size: 8.0, bold: false, align: .Left, border: false, grow: false, look: zero, rules: zero } }
     let bands = [5]rp.Band{
-        rp.Band { kind: .PageHeader, height: 10.0, elements: header_els[0..], level: 0usize, page_break_before: false },
-        rp.Band { kind: .GroupHeader, height: 10.0, elements: group_head_els[0..], level: 0usize, page_break_before: false },
-        rp.Band { kind: .Detail, height: 20.0, elements: detail_els[0..], level: 0usize, page_break_before: false },
-        rp.Band { kind: .GroupFooter, height: 10.0, elements: group_foot_els[0..], level: 0usize, page_break_before: false },
-        rp.Band { kind: .PageFooter, height: 10.0, elements: footer_els[0..], level: 0usize, page_break_before: false },
+        rp.Band { kind: .PageHeader, height: 10.0, elements: header_els[0..], level: 0usize, page_break_before: false, columns: 1usize },
+        rp.Band { kind: .GroupHeader, height: 10.0, elements: group_head_els[0..], level: 0usize, page_break_before: false, columns: 1usize },
+        rp.Band { kind: .Detail, height: 20.0, elements: detail_els[0..], level: 0usize, page_break_before: false, columns: 1usize },
+        rp.Band { kind: .GroupFooter, height: 10.0, elements: group_foot_els[0..], level: 0usize, page_break_before: false, columns: 1usize },
+        rp.Band { kind: .PageFooter, height: 10.0, elements: footer_els[0..], level: 0usize, page_break_before: false, columns: 1usize },
     }
     let groups = [1]rp.Group{ rp.Group { field: "Kind", keep_together: false, repeat_header: true } }
     let columns = [3]str{ "Kind", "Name", "Amount" }
@@ -184,7 +184,7 @@ fn hand(a: *mem.Arena) -> i32 {
         rp.Cell { text: "b", number: 0.0, numeric: false }, rp.Cell { text: "six", number: 0.0, numeric: false }, rp.Cell { text: "6.25", number: 6.25, numeric: true },
     }
     let source = rp.Source { columns: columns[0..], cells: cells[0..], rows: 6usize }
-    let report = rp.Report { page_width: 100.0, page_height: 100.0, margin_left: 10.0, margin_top: 10.0, margin_right: 10.0, margin_bottom: 10.0, bands: bands[0..], groups: groups[0..], source: source, sort: true }
+    let report = rp.Report { page_width: 100.0, page_height: 100.0, margin_left: 10.0, margin_top: 10.0, margin_right: 10.0, margin_bottom: 10.0, bands: bands[0..], groups: groups[0..], source: source, sort: true, second: zero, link: "" }
     let (laid, layout_error) = rp.layout(a, &report, rp.fixed_pitch(&pitch))
     if layout_error != ok { ret 1i32 }
     // Page 1: header at y 10, group "a" header 20..30, details 30..50 and 50..70; the third detail (70..90) is past the

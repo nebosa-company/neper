@@ -1711,6 +1711,15 @@ Push-Location $repo
 $pdfMediaExit = $LASTEXITCODE
 Pop-Location
 if ($pdfMediaExit -ne 0) { throw "a pdf_write_media check failed: exit $pdfMediaExit" }
+# (L586) reports with pictures, looks, columns, a second source and cross-tabs, drawn to PDF and pixels.
+$reportMediaPath = Join-Path $testBuild 'ui-report-media-selfhost.exe'
+$reportMediaWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_report_media\src\main.e') $repo 'x64' 'windows' $reportMediaPath
+if ($LASTEXITCODE -ne 0 -or $reportMediaWritten -ne 'executable written') { throw 'ui_report_media emission failed' }
+Push-Location $repo
+& $reportMediaPath
+$reportMediaExit = $LASTEXITCODE
+Pop-Location
+if ($reportMediaExit -ne 0) { throw "a ui_report_media check failed: exit $reportMediaExit" }
 # `e.fmt.vcard`: vCard texts parsed and compared with vobject, the cards written again and compared with a reference writer.
 $fmtVcardPath = Join-Path $testBuild 'fmt-vcard-selfhost.exe'
 $fmtVcardWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_vcard\src\main.e') $repo 'x64' 'windows' $fmtVcardPath

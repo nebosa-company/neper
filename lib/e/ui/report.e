@@ -8,24 +8,33 @@
 // every page, a group's header kept with its first detail, a group kept together on one page when it fits on one,
 // a page break before a group, group headers repeated when a group runs onto a new page, `[PAGES]` settled by laying out
 // again until the count holds still. Text is measured through a `Measure`, so a real font can stand behind it; `fixed_pitch`
-// is a stand-in with a fixed character width. Lines are `size * 1.25` tall. Left out: images, sub-reports, columns of
-// detail, page-number formats, and printing and PDF (a page list is what a print job takes).
+// is a stand-in with a fixed character width. Lines are `size * 1.25` tall. A detail band may run in columns, filled
+// across then down; a second source prints `SubDetail` bands under each row, joined on the `link` column; an element's
+// `look` sets colour, fill, face and quarter turns, and its first matching rule replaces it. `crosstab` answers a
+// table, `table_report` lays it out with its titles on every page and `table_csv` writes the same cells. An `Image`
+// element's text names a picture; `e.ui.reportdraw` draws the pages. Left out: page-number formats.
 
 use e.mem
+use e.str
 
 type Cell = struct { text: str, number: f64, numeric: bool }
 type Source = struct { columns: []const str, cells: []const Cell, rows: usize }
 type Align = enum u8 { Left, Center, Right }
-type ElementKind = enum u8 { Text, Line, Rect }
-type Element = struct { kind: ElementKind, x: f32, y: f32, width: f32, height: f32, text: str, size: f32, bold: bool, align: Align, border: bool, grow: bool }
-type BandKind = enum u8 { ReportHeader, PageHeader, GroupHeader, Detail, GroupFooter, ReportFooter, PageFooter }
-type Band = struct { kind: BandKind, height: f32, elements: []const Element, level: usize, page_break_before: bool }
+type ElementKind = enum u8 { Text, Line, Rect, Fill, Image }
+// How an element is drawn: colours as 0xRRGGBB, `face` the renderer's face (0 by weight), `turn` 0, 90, 180 or 270
+// degrees clockwise. The zero value is black, unfilled, upright.
+type Look = struct { ink: u32, fill: u32, filled: bool, face: u8, turn: u32 }
+type Compare = enum u8 { Equal, NotEqual, Less, Greater }
+type Rule = struct { field: str, compare: Compare, value: str, look: Look }
+type Element = struct { kind: ElementKind, x: f32, y: f32, width: f32, height: f32, text: str, size: f32, bold: bool, align: Align, border: bool, grow: bool, look: Look, rules: []const Rule }
+type BandKind = enum u8 { ReportHeader, PageHeader, GroupHeader, Detail, GroupFooter, ReportFooter, PageFooter, SubDetail }
+type Band = struct { kind: BandKind, height: f32, elements: []const Element, level: usize, page_break_before: bool, columns: usize }
 type Group = struct { field: str, keep_together: bool, repeat_header: bool }
 type Report = struct {
     page_width: f32, page_height: f32, margin_left: f32, margin_top: f32, margin_right: f32, margin_bottom: f32,
-    bands: []const Band, groups: []const Group, source: Source, sort: bool,
+    bands: []const Band, groups: []const Group, source: Source, sort: bool, second: Source, link: str,
 }
-type Item = struct { kind: ElementKind, x: f32, y: f32, width: f32, height: f32, text: str, size: f32, bold: bool, align: Align }
+type Item = struct { kind: ElementKind, x: f32, y: f32, width: f32, height: f32, text: str, size: f32, bold: bool, align: Align, look: Look }
 type Page = struct { number: usize, items: []const Item }
 type Layout = struct { pages: []const Page }
 type Measure = struct { ctx: *void, wrap: fn(*void, str, f32, f32, bool, []str) -> usize }
@@ -209,7 +218,7 @@ fn column_of(source: Source, name: str) -> (usize, bool) {
 
 // What a template can see: the rows (in report order), the range an aggregate runs over, the row a plain field reads,
 // the running row number, and the page numbers.
-type Scope = struct { order: []const usize, lo: usize, hi: usize, row: usize, row_number: usize, page: usize, pages: usize }
+type Scope = struct { order: []const usize, lo: usize, hi: usize, row: usize, row_number: usize, page: usize, pages: usize, second: bool }
 
 fn cell_at(source: Source, order: []const usize, r: usize, column: usize) -> Cell {
     ret source.cells[order[r] * source.columns.len + column]
@@ -388,6 +397,7 @@ type Run = struct {
     pages: []Page, page_count: usize, items: []Item, item_count: usize, page_no: usize,
     y: f32, content_top: f32, bottom: f32, page_header: usize, page_footer: usize, has_header: bool, has_footer: bool,
     cur_row: usize, open_levels: usize, row_number: usize, starts: []usize, ends: []usize, stride: usize, key_columns: [4]usize, reserved: f32,
+    second_order: []usize,
 }
 
 // Stable merge sort of `order[lo..hi]` by the group key columns, comparing the key texts level by level.
@@ -449,15 +459,80 @@ fn row_before(r: *const Report, p: usize, q: usize, columns: [4]usize) -> bool {
 
 type Placed = struct { height: f32, count: usize }
 
+fn rule_holds(source: Source, scope: Scope, rule: Rule) -> bool {
+    let (column, found) = column_of(source, rule.field)
+    if !found || scope.row >= scope.order.len { ret false }
+    let cell = cell_at(source, scope.order, scope.row, column)
+    if cell.numeric {
+        let (number, number_error) = str.parse_f64(rule.value)
+        if number_error == ok {
+            if rule.compare == .Equal { ret cell.number == number }
+            if rule.compare == .NotEqual { ret cell.number != number }
+            if rule.compare == .Less { ret cell.number < number }
+            ret cell.number > number
+        }
+    }
+    if rule.compare == .Equal { ret same_text(cell.text, rule.value) }
+    if rule.compare == .NotEqual { ret !same_text(cell.text, rule.value) }
+    if rule.compare == .Less { ret text_before(cell.text, rule.value) }
+    ret text_before(rule.value, cell.text)
+}
+
+fn look_of(source: Source, scope: Scope, el: *const Element) -> Look {
+    var at = 0usize
+    while at < el.rules.len {
+        if rule_holds(source, scope, el.rules[at]) { ret el.rules[at].look }
+        at += 1usize
+    }
+    ret el.look
+}
+
+fn boxed(kind: ElementKind, x: f32, y: f32, width: f32, height: f32, look: Look) -> Item {
+    ret Item { kind: kind, x: x, y: y, width: width, height: height, text: "", size: 0.0, bold: false, align: .Left, look: look }
+}
+
 // Materialise a band: expand and wrap its elements for `scope`, answer its height, and, when `into` is set, append the
 // items at (`left`, `top`) in page coordinates.
 fn materialise(run: *Run, band: *const Band, scope: Scope, left: f32, top: f32, into: bool) -> (f32, err) {
     var height = band.height
+    var source = run.r.source
+    if scope.second { source = run.r.second }
     var e = 0usize
     while e < band.elements.len {
         let el = &band.elements[e]
-        if el.kind == .Text {
-            let (text, text_error) = expand(run.a, run.r.source, scope, el.text)
+        let look = look_of(source, scope, el)
+        if el.kind == .Text && look.turn != 0u32 {
+            // A turned text is wrapped in the box's other direction and each line placed around the box's centre.
+            let (text, text_error) = expand(run.a, source, scope, el.text)
+            if text_error != ok { ret (0.0, text_error) }
+            var long = el.width
+            var across = el.height
+            if look.turn != 180u32 {
+                long = el.height
+                across = el.width
+            }
+            var lines: [64]str = zero
+            var shown = run.measure.wrap(run.measure.ctx, text, el.size, long, el.bold, lines[0usize..64usize])
+            let line_height = el.size * 1.25
+            var fits = usize(across / line_height)
+            if fits == 0usize { fits = 1usize }
+            if shown > fits { shown = fits }
+            if shown > MAX_LINES { shown = MAX_LINES }
+            if into {
+                if look.filled { try push_item(run, boxed(.Fill, left + el.x, top + el.y, el.width, el.height, look)) }
+                if el.border { try push_item(run, boxed(.Rect, left + el.x, top + el.y, el.width, el.height, look)) }
+                var l = 0usize
+                while l < shown {
+                    let off = f32(l) * line_height + line_height / 2.0 - across / 2.0
+                    var cx = left + el.x + el.width / 2.0
+                    var cy = top + el.y + el.height / 2.0
+                    if look.turn == 90u32 { cx -= off } else if look.turn == 270u32 { cx += off } else { cy -= off }
+                    try push_item(run, Item { kind: .Text, x: cx - long / 2.0, y: cy - line_height / 2.0, width: long, height: line_height, text: lines[l], size: el.size, bold: el.bold, align: el.align, look: look })
+                    l += 1usize
+                }
+            }
+        } else if el.kind == .Text {
+            let (text, text_error) = expand(run.a, source, scope, el.text)
             if text_error != ok { ret (0.0, text_error) }
             var lines: [64]str = zero
             let count = run.measure.wrap(run.measure.ctx, text, el.size, el.width, el.bold, lines[0usize..64usize])
@@ -473,22 +548,27 @@ fn materialise(run: *Run, band: *const Band, scope: Scope, left: f32, top: f32, 
                 if needed > height { height = needed }
             }
             if into {
-                if el.border {
-                    var box_height = el.height
-                    if el.grow {
-                        let grown = f32(shown) * line_height
-                        if grown > box_height { box_height = grown }
-                    }
-                    try push_item(run, Item { kind: .Rect, x: left + el.x, y: top + el.y, width: el.width, height: box_height, text: "", size: 0.0, bold: false, align: .Left })
+                var box_height = el.height
+                if el.grow {
+                    let grown = f32(shown) * line_height
+                    if grown > box_height { box_height = grown }
                 }
+                if look.filled { try push_item(run, boxed(.Fill, left + el.x, top + el.y, el.width, box_height, look)) }
+                if el.border { try push_item(run, boxed(.Rect, left + el.x, top + el.y, el.width, box_height, look)) }
                 var l = 0usize
                 while l < shown {
-                    try push_item(run, Item { kind: .Text, x: left + el.x, y: top + el.y + f32(l) * line_height, width: el.width, height: line_height, text: lines[l], size: el.size, bold: el.bold, align: el.align })
+                    try push_item(run, Item { kind: .Text, x: left + el.x, y: top + el.y + f32(l) * line_height, width: el.width, height: line_height, text: lines[l], size: el.size, bold: el.bold, align: el.align, look: look })
                     l += 1usize
                 }
             }
         } else if into {
-            try push_item(run, Item { kind: el.kind, x: left + el.x, y: top + el.y, width: el.width, height: el.height, text: "", size: 0.0, bold: false, align: .Left })
+            var item = boxed(el.kind, left + el.x, top + el.y, el.width, el.height, look)
+            if el.kind == .Image {
+                let (name, name_error) = expand(run.a, source, scope, el.text)
+                if name_error != ok { ret (0.0, name_error) }
+                item.text = name
+            }
+            try push_item(run, item)
         }
         e += 1usize
     }
@@ -514,7 +594,7 @@ fn push_item(run: *Run, item: Item) -> err {
 }
 
 fn scope_all(run: *Run) -> Scope {
-    ret Scope { order: run.order, lo: 0usize, hi: run.order.len, row: run.cur_row, row_number: run.row_number, page: run.page_no, pages: run.pages_total }
+    ret Scope { order: run.order, lo: 0usize, hi: run.order.len, row: run.cur_row, row_number: run.row_number, page: run.page_no, pages: run.pages_total, second: false }
 }
 
 // The scope of a band of `kind` at `level` for row `row`: a group band reads its group's rows, a detail band its one row,
@@ -634,6 +714,7 @@ fn bands_height(run: *Run, kind: BandKind, level: usize, row: usize) -> (f32, er
 }
 
 // The height of the group of `level` that starts at `row`: its header bands, its body, its footer bands.
+// ponytail: the body leaves out SubDetail rows, so a group that has them may still split.
 fn group_height(run: *Run, level: usize, row: usize) -> (f32, err) {
     let (head, head_error) = bands_height(run, .GroupHeader, level, row)
     if head_error != ok { ret (0.0, head_error) }
@@ -671,6 +752,87 @@ fn emit_kind(run: *Run, kind: BandKind, level: usize, row: usize, repeat: bool) 
         b += 1usize
     }
     ret ok
+}
+
+// The `SubDetail` bands of every row of the second source whose link column holds what row `i`'s does.
+fn emit_second(run: *Run, i: usize) -> err {
+    if run.r.link.len == 0usize { ret ok }
+    let (mine, has_mine) = column_of(run.r.source, run.r.link)
+    let (theirs, has_theirs) = column_of(run.r.second, run.r.link)
+    if !has_mine || !has_theirs { ret ok }
+    let key = cell_at(run.r.source, run.order, i, mine).text
+    var j = 0usize
+    while j < run.r.second.rows {
+        if same_text(cell_at(run.r.second, run.second_order, j, theirs).text, key) {
+            var b = 0usize
+            while b < run.r.bands.len {
+                let band = &run.r.bands[b]
+                if band.kind == .SubDetail {
+                    var scope = scope_all(run)
+                    scope.order = run.second_order
+                    scope.lo = j
+                    scope.hi = j + 1usize
+                    scope.row = j
+                    scope.second = true
+                    try place(run, band, scope, true)
+                }
+                b += 1usize
+            }
+        }
+        j += 1usize
+    }
+    ret ok
+}
+
+// Row `i` and those after it that stand side by side with it: up to `columns` of the same group.
+fn side_by_side(run: *Run, i: usize, columns: usize) -> usize {
+    var n = 1usize
+    while n < columns && i + n < run.order.len {
+        var l = 0usize
+        while l < run.r.groups.len {
+            if !same_text(cell_at(run.r.source, run.order, i + n, run.key_columns[l]).text, cell_at(run.r.source, run.order, i, run.key_columns[l]).text) { ret n }
+            l += 1usize
+        }
+        n += 1usize
+    }
+    ret n
+}
+
+// One line of a detail band that runs in columns: the page breaks before the tallest cell would pass its bottom.
+fn emit_across(run: *Run, band: *const Band, from: usize, n: usize) -> err {
+    var tallest: f32 = 0.0
+    var k = 0usize
+    while k < n {
+        run.cur_row = from + k
+        let (h, h_error) = materialise(run, band, scope_for(run, .Detail, 0usize, from + k), 0.0, 0.0, false)
+        if h_error != ok { ret h_error }
+        if h > tallest { tallest = h }
+        k += 1usize
+    }
+    if run.y + tallest > run.bottom && run.y > run.content_top { try break_page(run, true) }
+    let step = (run.r.page_width - run.r.margin_left - run.r.margin_right) / f32(band.columns)
+    k = 0usize
+    while k < n {
+        run.cur_row = from + k
+        var scope = scope_for(run, .Detail, 0usize, from + k)
+        scope.row_number = run.row_number + k + 1usize
+        let (h, h_error) = materialise(run, band, scope, page_left(run) + f32(k) * step, run.y, true)
+        if h_error != ok { ret h_error }
+        k += 1usize
+    }
+    run.y += tallest
+    run.row_number += n
+    ret ok
+}
+
+// The first detail band when it runs in columns.
+fn column_band(r: *const Report) -> (usize, bool) {
+    var b = 0usize
+    while b < r.bands.len {
+        if r.bands[b].kind == .Detail { ret (b, r.bands[b].columns > 1usize) }
+        b += 1usize
+    }
+    ret (0usize, false)
 }
 
 fn run_once(run: *Run) -> err {
@@ -756,9 +918,23 @@ fn run_once(run: *Run) -> err {
                 lvl += 1usize
             }
         }
-        run.row_number += 1usize
-        try emit_kind(run, .Detail, 0usize, i, true)
-        i += 1usize
+        let (split_band, split) = column_band(r)
+        if split {
+            let taken = side_by_side(run, i, r.bands[split_band].columns)
+            try emit_across(run, &r.bands[split_band], i, taken)
+            var k = 0usize
+            while k < taken {
+                run.cur_row = i + k
+                try emit_second(run, i + k)
+                k += 1usize
+            }
+            i += taken
+        } else {
+            run.row_number += 1usize
+            try emit_kind(run, .Detail, 0usize, i, true)
+            try emit_second(run, i)
+            i += 1usize
+        }
     }
     if n > 0usize {
         var close = g
@@ -782,6 +958,17 @@ fn layout(a: *mem.Arena, report: *const Report, measure: Measure) -> (Layout, er
     if report.page_width <= 0.0 || report.page_height <= 0.0 || report.groups.len > MAX_LEVELS { ret (none, Invalid) }
     if report.margin_left + report.margin_right >= report.page_width || report.margin_top + report.margin_bottom >= report.page_height { ret (none, Invalid) }
     if report.source.cells.len != report.source.rows * report.source.columns.len { ret (none, Invalid) }
+    if report.second.cells.len != report.second.rows * report.second.columns.len { ret (none, Invalid) }
+    var checked = 0usize
+    while checked < report.bands.len {
+        var e = 0usize
+        while e < report.bands[checked].elements.len {
+            let turn = report.bands[checked].elements[e].look.turn
+            if turn != 0u32 && turn != 90u32 && turn != 180u32 && turn != 270u32 { ret (none, Invalid) }
+            e += 1usize
+        }
+        checked += 1usize
+    }
     var columns: [4]usize = zero
     var level = 0usize
     while level < report.groups.len {
@@ -821,10 +1008,18 @@ fn layout(a: *mem.Arena, report: *const Report, measure: Measure) -> (Layout, er
         if scratch_error != ok { ret (none, TooLarge) }
         sort_rows(report, order[..n], scratch, columns, 0usize, n)
     }
+    let (second_order, second_error) = mem.alloc[usize](a, report.second.rows + 1usize)
+    if second_error != ok { ret (none, TooLarge) }
+    var s = 0usize
+    while s < report.second.rows {
+        second_order[s] = s
+        s += 1usize
+    }
     var run = Run {
         a: a, r: report, measure: measure, order: order[..n], pages_total: 0usize, pages: zero, page_count: 0usize, items: zero, item_count: 0usize,
         page_no: 0usize, y: 0.0, content_top: 0.0, bottom: 0.0, page_header: page_header, page_footer: page_footer, has_header: has_header,
         has_footer: has_footer, cur_row: 0usize, open_levels: 0usize, row_number: 0usize, starts: zero, ends: zero, stride: n + 1usize, key_columns: columns, reserved: 0.0,
+        second_order: second_order[..report.second.rows],
     }
     if has_header { run.reserved += report.bands[page_header].height }
     if has_footer { run.reserved += report.bands[page_footer].height }
@@ -885,4 +1080,278 @@ fn layout(a: *mem.Arena, report: *const Report, measure: Measure) -> (Layout, er
         pass += 1usize
     }
     ret (Layout { pages: run.pages[..run.page_count] }, ok)
+}
+
+// ---- cross-tabs ------------------------------------------------------------------------------------------
+
+type Aggregate = enum u8 { Sum, Count, Average, Least, Most }
+// `rows` name the fields down the side and `columns` those across the top; more than one makes a matrix.
+type Cross = struct { rows: []const str, columns: []const str, value: str, aggregate: Aggregate, decimals: usize, totals: bool }
+
+const ALL: usize = 18446744073709551615usize
+
+// The values of `fields` in source row `row`, joined with " / "; `titles` joins the field names instead.
+fn joined(a: *mem.Arena, source: Source, row: usize, fields: []const str, titles: bool) -> (str, err) {
+    var out: []u8 = zero
+    var used = 0usize
+    var f = 0usize
+    while f < fields.len {
+        var part = fields[f]
+        if !titles {
+            let (column, found) = column_of(source, fields[f])
+            if !found { ret ("", Invalid) }
+            part = source.cells[row * source.columns.len + column].text
+        }
+        let (grown, grow_error) = grow_for(a, out, used, part.len + 3usize)
+        if grow_error != ok { ret ("", grow_error) }
+        out = grown
+        if f != 0usize {
+            mem.copy[u8](out[used..], " / ")
+            used += 3usize
+        }
+        mem.copy[u8](out[used..], part)
+        used += part.len
+        f += 1usize
+    }
+    ret (out[..used], ok)
+}
+
+// The distinct keys of `fields`, sorted byte by byte, and each row's place among them in `index`.
+// ponytail: each row searches the keys found so far; sort the rows first if reports grow to thousands of keys.
+fn distinct_keys(a: *mem.Arena, source: Source, fields: []const str, index: []usize) -> ([]str, err) {
+    var nothing: []str = zero
+    let (all, all_error) = mem.alloc[str](a, source.rows + 1usize)
+    if all_error != ok { ret (nothing, TooLarge) }
+    let (keys, keys_error) = mem.alloc[str](a, source.rows + 1usize)
+    if keys_error != ok { ret (nothing, TooLarge) }
+    var count = 0usize
+    var row = 0usize
+    while row < source.rows {
+        let (key, key_error) = joined(a, source, row, fields, false)
+        if key_error != ok { ret (nothing, key_error) }
+        all[row] = key
+        var at = 0usize
+        while at < count && text_before(keys[at], key) { at += 1usize }
+        if at == count || !same_text(keys[at], key) {
+            var k = count
+            while k > at {
+                keys[k] = keys[k - 1usize]
+                k -= 1usize
+            }
+            keys[at] = key
+            count += 1usize
+        }
+        row += 1usize
+    }
+    row = 0usize
+    while row < source.rows {
+        var at = 0usize
+        while at < count && !same_text(keys[at], all[row]) { at += 1usize }
+        index[row] = at
+        row += 1usize
+    }
+    ret (keys[..count], ok)
+}
+
+// The aggregate over the rows that fall in (`down`, `over`), either of which may be `ALL`. Empty with no rows.
+fn cross_cell(a: *mem.Arena, source: Source, cross: Cross, value: usize, down_of: []const usize, over_of: []const usize, down: usize, over: usize) -> (Cell, err) {
+    var nothing: Cell = zero
+    var total: f64 = 0.0
+    var low: f64 = 0.0
+    var high: f64 = 0.0
+    var count = 0usize
+    var row = 0usize
+    while row < source.rows {
+        if (down == ALL || down_of[row] == down) && (over == ALL || over_of[row] == over) {
+            let cell = source.cells[row * source.columns.len + value]
+            if cell.numeric || cross.aggregate == .Count {
+                if count == 0usize || cell.number < low { low = cell.number }
+                if count == 0usize || cell.number > high { high = cell.number }
+                total = total + cell.number
+                count += 1usize
+            }
+        }
+        row += 1usize
+    }
+    if count == 0usize { ret (nothing, ok) }
+    var result = total
+    var decimals = cross.decimals
+    if cross.aggregate == .Count {
+        result = f64(count)
+        decimals = 0usize
+    }
+    if cross.aggregate == .Average { result = total / f64(count) }
+    if cross.aggregate == .Least { result = low }
+    if cross.aggregate == .Most { result = high }
+    let (text, text_error) = format_fixed(a, result, decimals)
+    if text_error != ok { ret (nothing, text_error) }
+    ret (Cell { text: text, number: result, numeric: true }, ok)
+}
+
+// The table `cross` describes: the row keys down the first column, a column per column key and, with `totals`, a
+// total column and a total row.
+fn crosstab(a: *mem.Arena, source: Source, cross: Cross) -> (Source, err) {
+    var nothing: Source = zero
+    let (value, has_value) = column_of(source, cross.value)
+    if !has_value || cross.rows.len == 0usize || cross.columns.len == 0usize { ret (nothing, Invalid) }
+    if source.cells.len != source.rows * source.columns.len { ret (nothing, Invalid) }
+    let (down_of, down_error) = mem.alloc[usize](a, source.rows + 1usize)
+    if down_error != ok { ret (nothing, TooLarge) }
+    let (over_of, over_error) = mem.alloc[usize](a, source.rows + 1usize)
+    if over_error != ok { ret (nothing, TooLarge) }
+    let (downs, downs_error) = distinct_keys(a, source, cross.rows, down_of)
+    if downs_error != ok { ret (nothing, downs_error) }
+    let (overs, overs_error) = distinct_keys(a, source, cross.columns, over_of)
+    if overs_error != ok { ret (nothing, overs_error) }
+    var extra = 0usize
+    if cross.totals { extra = 1usize }
+    let width = 1usize + overs.len + extra
+    let lines = downs.len + extra
+    let (titles, titles_error) = mem.alloc[str](a, width)
+    if titles_error != ok { ret (nothing, TooLarge) }
+    let (title, title_error) = joined(a, source, 0usize, cross.rows, true)
+    if title_error != ok { ret (nothing, title_error) }
+    titles[0] = title
+    var c = 0usize
+    while c < overs.len {
+        titles[1usize + c] = overs[c]
+        c += 1usize
+    }
+    if cross.totals { titles[width - 1usize] = "Total" }
+    let (cells, cells_error) = mem.alloc[Cell](a, width * lines + 1usize)
+    if cells_error != ok { ret (nothing, TooLarge) }
+    var line = 0usize
+    while line < lines {
+        var down = line
+        var name = "Total"
+        if line < downs.len { name = downs[line] } else { down = ALL }
+        cells[line * width] = Cell { text: name, number: 0.0, numeric: false }
+        c = 0usize
+        while c + 1usize < width {
+            var over = c
+            if c >= overs.len { over = ALL }
+            let (cell, cell_error) = cross_cell(a, source, cross, value, down_of, over_of, down, over)
+            if cell_error != ok { ret (nothing, cell_error) }
+            cells[line * width + 1usize + c] = cell
+            c += 1usize
+        }
+        line += 1usize
+    }
+    ret (Source { columns: titles, cells: cells[..width * lines], rows: lines }, ok)
+}
+
+// `text` with every `[` doubled, so a template answers it as it stands.
+fn literal_template(a: *mem.Arena, text: str) -> (str, err) {
+    let (out, out_error) = mem.alloc[u8](a, 2usize * text.len + 1usize)
+    if out_error != ok { ret ("", TooLarge) }
+    var used = 0usize
+    var i = 0usize
+    while i < text.len {
+        out[used] = text[i]
+        used += 1usize
+        if text[i] == 91u8 {
+            out[used] = 91u8
+            used += 1usize
+        }
+        i += 1usize
+    }
+    ret (out[..used], ok)
+}
+
+// A report of `table` in equal columns across the page: the titles, bordered and shaded, head every page. Numbers
+// stand to the right. The columns narrow as they grow in number.
+fn table_report(a: *mem.Arena, table: Source, page_width: f32, page_height: f32, margin: f32, size: f32) -> (Report, err) {
+    var nothing: Report = zero
+    let width = table.columns.len
+    if width == 0usize || size <= 0.0 { ret (nothing, Invalid) }
+    let cell_width = (page_width - 2.0 * margin) / f32(width)
+    let row_height = size * 1.25 + 4.0
+    let (heads, heads_error) = mem.alloc[Element](a, width)
+    if heads_error != ok { ret (nothing, TooLarge) }
+    let (body, body_error) = mem.alloc[Element](a, width)
+    if body_error != ok { ret (nothing, TooLarge) }
+    // The cells are read through names of the table's own, whatever the titles hold.
+    let (names, names_error) = mem.alloc[str](a, width)
+    if names_error != ok { ret (nothing, TooLarge) }
+    var c = 0usize
+    while c < width {
+        let (number, number_error) = format_fixed(a, f64(c), 0usize)
+        if number_error != ok { ret (nothing, number_error) }
+        // "[c12]": the template; "c12" within it: the name.
+        let (field, field_error) = mem.alloc[u8](a, number.len + 3usize)
+        if field_error != ok { ret (nothing, TooLarge) }
+        field[0] = 91u8
+        field[1] = 99u8
+        mem.copy[u8](field[2usize..], number)
+        field[number.len + 2usize] = 93u8
+        names[c] = field[1usize..number.len + 2usize]
+        let (title, title_error) = literal_template(a, table.columns[c])
+        if title_error != ok { ret (nothing, title_error) }
+        var align: Align = .Left
+        if table.rows != 0usize && table.cells[c].numeric { align = .Right }
+        var shaded: Look = zero
+        shaded.fill = 15658734u32
+        shaded.filled = true
+        heads[c] = Element { kind: .Text, x: f32(c) * cell_width, y: 0.0, width: cell_width, height: row_height, text: title, size: size, bold: true, align: align, border: true, grow: true, look: shaded, rules: zero }
+        body[c] = Element { kind: .Text, x: f32(c) * cell_width, y: 0.0, width: cell_width, height: row_height, text: field, size: size, bold: false, align: align, border: true, grow: true, look: zero, rules: zero }
+        c += 1usize
+    }
+    let (bands, bands_error) = mem.alloc[Band](a, 2usize)
+    if bands_error != ok { ret (nothing, TooLarge) }
+    bands[0] = Band { kind: .PageHeader, height: row_height, elements: heads, level: 0usize, page_break_before: false, columns: 1usize }
+    bands[1] = Band { kind: .Detail, height: row_height, elements: body, level: 0usize, page_break_before: false, columns: 1usize }
+    let named = Source { columns: names, cells: table.cells, rows: table.rows }
+    ret (Report { page_width: page_width, page_height: page_height, margin_left: margin, margin_top: margin, margin_right: margin, margin_bottom: margin, bands: bands, groups: zero, source: named, sort: false, second: zero, link: "" }, ok)
+}
+
+// The table as RFC 4180 CSV: the titles, then every cell as it is shown.
+fn table_csv(a: *mem.Arena, table: Source) -> (str, err) {
+    var out: []u8 = zero
+    var used = 0usize
+    var line = 0usize
+    while line <= table.rows {
+        var c = 0usize
+        while c < table.columns.len {
+            var text = table.columns[c]
+            if line != 0usize { text = table.cells[(line - 1usize) * table.columns.len + c].text }
+            let (grown, grow_error) = grow_for(a, out, used, 2usize * text.len + 4usize)
+            if grow_error != ok { ret ("", grow_error) }
+            out = grown
+            var quoted = false
+            var i = 0usize
+            while i < text.len {
+                if text[i] == 44u8 || text[i] == 34u8 || text[i] == 10u8 || text[i] == 13u8 { quoted = true }
+                i += 1usize
+            }
+            if quoted {
+                out[used] = 34u8
+                used += 1usize
+            }
+            i = 0usize
+            while i < text.len {
+                out[used] = text[i]
+                used += 1usize
+                if text[i] == 34u8 {
+                    out[used] = 34u8
+                    used += 1usize
+                }
+                i += 1usize
+            }
+            if quoted {
+                out[used] = 34u8
+                used += 1usize
+            }
+            if c + 1usize < table.columns.len {
+                out[used] = 44u8
+                used += 1usize
+            } else {
+                out[used] = 13u8
+                out[used + 1usize] = 10u8
+                used += 2usize
+            }
+            c += 1usize
+        }
+        line += 1usize
+    }
+    ret (out[..used], ok)
 }

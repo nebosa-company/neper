@@ -4815,4 +4815,5 @@ D7911	559	`--subsystem gui` sets one word of the PE header and one manifest fiel
 D7912	737	`--resources FILE` gives a Windows image its `.rsrc` section (T127)
 D7913	860	A crash reaches `e.debug` as one Windows exception the runtime raises (L584)
 D7914	707	On x86-64 Linux a crash reaches `e.debug` as signals (L584)
-D7915	728	An embedded TrueType font takes Helvetica's place in the PDF writer (L585)
+D7915	729	An embedded TrueType font takes Helvetica's place in the PDF writer (L585)
+D7916	1086	A report is laid out once and three renderers draw that layout (L586)
