@@ -53482,3 +53482,12 @@ Indic and other scripts follow by code point: add ranges and tailorings to the g
 
 It takes a language tag, not a `Locale`, because the built-in locale data holds only nine languages.
 `e.text.collate.compare` stays locale-independent.
+
+## D7923 — The computer's UTC offset is e.time.local, not part of e.time (L593)
+
+On Linux and macOS it reads the zone file and needs `e.tz`, which already imports `e.time`; a separate
+module also keeps file access out of every program that only measures time. Windows asks the system, so it
+has the rules the machine was given, not the pinned zone data.
+
+`TZ` is followed as the C library follows it, an unreadable setting meaning UTC. One difference: a rule
+written in `TZ` itself applies before 1970 too, where glibc drops its daylight saving.

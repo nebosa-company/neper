@@ -1,6 +1,5 @@
 id	category	score	evidence_bytes	title	status
 L589	library	0.7	837	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
-L593	library	0	194	Local time zone offset	Opened 2026-12-14 by a desktop-application gap review.
 L594	library	0	202	XML writing: indentation, declaration and CDATA	Opened 2026-12-14 by a desktop-application gap review.
 L595	library	0	190	Regex replacement by group name	Opened 2026-12-14 by a desktop-application gap review.
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;

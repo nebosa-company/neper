@@ -3762,6 +3762,14 @@ cron_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixt
 [ "$cron_written" = 'executable written' ]
 chmod +x "$test_build/time-cron-selfhost"
 "$test_build/time-cron-selfhost"
+# (L593) the computer's UTC offset under fixed TZ settings.
+time_local_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/time_local/src/main.e" "$repo" x64 linux "$test_build/time-local-selfhost")
+[ "$time_local_written" = 'executable written' ]
+chmod +x "$test_build/time-local-selfhost"
+[ "$(TZ=Europe/Berlin "$test_build/time-local-selfhost" 1768478400 3600 0 1784116800 7200 1 1774745999 3600 0 1774746000 7200 1 1792889999 7200 1 1792890000 3600 0)" = 'time local ok' ]
+[ "$(TZ=America/New_York "$test_build/time-local-selfhost" 1768478400 -18000 0 1784116800 -14400 1)" = 'time local ok' ]
+[ "$(TZ=Asia/Kathmandu "$test_build/time-local-selfhost" 1784116800 20700 0)" = 'time local ok' ]
+[ "$(TZ='<+0330>-3:30' "$test_build/time-local-selfhost" 1784116800 12600 0)" = 'time local ok' ]
 # `e.time.recur` and `e.time.parse` pin RFC 5545 expansion against python-dateutil rrule, and strict, lenient and duration text parsing (L103).
 time_recur_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/time_recur/src/main.e" "$repo" x64 linux "$test_build/time-recur-selfhost")
 [ "$time_recur_written" = 'executable written' ]

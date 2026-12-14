@@ -4304,6 +4304,16 @@ $cronWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\li
 if ($LASTEXITCODE -ne 0 -or $cronWritten -ne 'executable written') { throw 'e.time.cron emission failed' }
 & $cronPath
 if ($LASTEXITCODE -ne 0) { throw "an e.time.cron parse or match answered wrongly: exit $LASTEXITCODE" }
+# (L593) the computer's UTC offset against .NET's: winter, summer, both 2026 European changes and 1969.
+$timeLocalPath = Join-Path $testBuild 'time-local-selfhost.exe'
+$timeLocalWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\time_local\src\main.e') $repo 'x64' 'windows' $timeLocalPath
+if ($LASTEXITCODE -ne 0 -or $timeLocalWritten -ne 'executable written') { throw 'e.time.local emission failed' }
+$timeLocalArguments = foreach ($timeLocalSeconds in 1768478400, 1784116800, 1774745999, 1774746000, 1792889999, 1792890000, -14000000) {
+    $timeLocalAt = [TimeZoneInfo]::ConvertTime([DateTimeOffset]::FromUnixTimeSeconds($timeLocalSeconds), [TimeZoneInfo]::Local)
+    "$timeLocalSeconds"; "$([int]$timeLocalAt.Offset.TotalSeconds)"; "$([int][TimeZoneInfo]::Local.IsDaylightSavingTime($timeLocalAt))"
+}
+$timeLocalOutput = & $timeLocalPath @timeLocalArguments
+if ($LASTEXITCODE -ne 0 -or $timeLocalOutput -ne 'time local ok') { throw "an e.time.local offset differs from the system's: exit $LASTEXITCODE $timeLocalOutput" }
 # `e.time.recur` and `e.time.parse` pin RFC 5545 expansion against python-dateutil rrule, and strict, lenient and duration text parsing (L103).
 $timeRecurPath = Join-Path $testBuild 'time-recur-selfhost.exe'
 $timeRecurWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\time_recur\src\main.e') $repo 'x64' 'windows' $timeRecurPath
