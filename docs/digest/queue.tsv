@@ -1,5 +1,4 @@
 id	category	score	evidence_bytes	title	status
-L580	library	0	290	Crypto: public Blowfish block cipher	Checked open: Blowfish exists only as the encrypt-only core inside e.crypto.kdf for bcrypt.
 L581	library	0	266	Crypto: Twofish and XXTEA	Checked open: neither is in lib/e.
 L582	library	0	368	Crypto: RSA signing with SHA-1, SHA-224 and MD5	Checked open: rsa_pkcs1v15_sign_hash builds only the 19-byte SHA-2 DigestInfo, and its (digest_len - 32) arithmetic looks wrong for hash_id 160 and 224 (read, not run);
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;

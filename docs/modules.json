@@ -486,6 +486,7 @@
     "e.crypto.cipher",
     "e.crypto.des",
     "e.crypto.modes",
+    "e.crypto.blowfish",
     "e.fmt.avro",
     "e.fmt.flatbuffers",
     "e.fmt.jwt",
@@ -1432,12 +1433,22 @@
    "blocked_by": []
   },
   {
+   "name": "e.crypto.blowfish",
+   "layer": 2,
+   "surface": "source",
+   "milestone": null,
+   "schedule": "later",
+   "direct_dependencies": [],
+   "blocked_by": []
+  },
+  {
    "name": "e.crypto.kdf",
    "layer": 2,
    "surface": "source",
    "milestone": null,
    "schedule": "later",
    "direct_dependencies": [
+    "e.crypto.blowfish",
     "e.crypto.hash",
     "e.crypto.mac"
    ],

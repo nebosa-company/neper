@@ -3171,6 +3171,12 @@ $cryptoModesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixt
 if ($LASTEXITCODE -ne 0 -or $cryptoModesWritten -ne 'executable written') { throw 'crypto_modes emission failed' }
 & $cryptoModesPath
 if ($LASTEXITCODE -ne 0) { throw "a crypto_modes check failed: exit $LASTEXITCODE" }
+# `e.crypto.blowfish`: Eric Young's vectors both ways, chained rounds against Python cryptography, refused key lengths.
+$cryptoBlowfishPath = Join-Path $testBuild 'crypto-blowfish-selfhost.exe'
+$cryptoBlowfishWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\crypto_blowfish\src\main.e') $repo 'x64' 'windows' $cryptoBlowfishPath
+if ($LASTEXITCODE -ne 0 -or $cryptoBlowfishWritten -ne 'executable written') { throw 'crypto_blowfish emission failed' }
+& $cryptoBlowfishPath
+if ($LASTEXITCODE -ne 0) { throw "a crypto_blowfish check failed: exit $LASTEXITCODE" }
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 $fmtAvroPath = Join-Path $testBuild 'fmt-avro-selfhost.exe'
 $fmtAvroWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_avro\src\main.e') $repo 'x64' 'windows' $fmtAvroPath

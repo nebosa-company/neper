@@ -11493,6 +11493,28 @@ ECB, CBC, CFB, CFB-8, OFB, CTR and PCBC in place over any block cipher of 1 to 1
 bytes, given as an expanded key with its two block functions. No padding, streaming
 state or authentication.
 
+### `e.crypto.blowfish`
+
+```neper
+error Invalid
+type Blowfish = struct { p: [18]u32, s: [1024]u32 }
+fn pi_words() -> str
+fn initial() -> Blowfish
+fn word_at(data: []const u8, at: usize) -> u32
+fn mix(bf: *const Blowfish, x: u32) -> u32
+fn encrypt_words(bf: *const Blowfish, left: u32, right: u32) -> (u32, u32)
+fn decrypt_words(bf: *const Blowfish, left: u32, right: u32) -> (u32, u32)
+fn stream_word(data: []const u8, at: usize) -> (u32, usize)
+fn expand(bf: *Blowfish, salt: []const u8, key: []const u8)
+fn blowfish_key(key: []const u8) -> (Blowfish, err)
+fn encrypt_block(bf: *const Blowfish, block: []u8)
+fn decrypt_block(bf: *const Blowfish, block: []u8)
+fn put_words(block: []u8, l: u32, r: u32)
+```
+
+Blowfish on 8-byte blocks, both directions, with 1 to 56 byte keys, and the salted key
+schedule bcrypt uses. Legacy and not constant-time.
+
 ### `e.crypto.cipher`
 
 ```neper
@@ -11736,7 +11758,6 @@ counter so a caller can refuse a replay. `format` writes the zero-padded decimal
 
 ```neper
 type Hash = enum u8 { Sha256, Sha512 }
-type Blowfish = struct { p: [18]u32, s: [1024]u32 }
 type Argon2Kind = enum u8 { D, I, Id }
 error TooLarge
 error TooSmall
@@ -11761,12 +11782,6 @@ fn scrypt_block_mix(scratch: []u8, b: usize, y: usize, r: usize)
 fn scrypt_ro_mix(scratch: []u8, b: usize, v: usize, x: usize, y: usize, n: usize, r: usize)
 fn scrypt_scratch_required(n: usize, r: usize, p: usize) -> usize
 fn scrypt(password: []const u8, salt: []const u8, n: usize, r: usize, p: usize, out: []u8, scratch: []u8) -> err
-fn blowfish_pi() -> str
-fn blowfish_init() -> Blowfish
-fn blowfish_f(bf: *Blowfish, x: u32) -> u32
-fn blowfish_encrypt(bf: *Blowfish, left: u32, right: u32) -> (u32, u32)
-fn stream_word(data: []const u8, at: usize) -> (u32, usize)
-fn blowfish_expand(bf: *Blowfish, salt: []const u8, key: []const u8)
 const BCRYPT_VERIFY_MAX_COST: u32 = 12u32
 fn bcrypt(password: []const u8, salt: [16]u8, cost: u32) -> ([23]u8, err)
 fn bcrypt_alphabet(value: u8) -> u8

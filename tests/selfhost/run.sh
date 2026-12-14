@@ -2843,6 +2843,11 @@ crypto_modes_written=$($test_build/neper-self emit-executable "$repo/tests/selfh
 [ "$crypto_modes_written" = 'executable written' ]
 chmod +x "$test_build/crypto-modes-selfhost"
 "$test_build/crypto-modes-selfhost"
+# `e.crypto.blowfish`: Eric Young's vectors both ways, chained rounds against Python cryptography, refused key lengths.
+crypto_blowfish_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/crypto_blowfish/src/main.e" "$repo" x64 linux "$test_build/crypto-blowfish-selfhost")
+[ "$crypto_blowfish_written" = 'executable written' ]
+chmod +x "$test_build/crypto-blowfish-selfhost"
+"$test_build/crypto-blowfish-selfhost"
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 fmt_avro_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_avro/src/main.e" "$repo" x64 linux "$test_build/fmt-avro-selfhost")
 [ "$fmt_avro_written" = 'executable written' ]
