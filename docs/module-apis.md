@@ -12160,6 +12160,7 @@ fn mgf1_xor(seed: []const u8, mask: []u8)
 fn pss_hash(message: []const u8, salt: []const u8) -> [32]u8
 fn rsa_pss_sign(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err)
 fn rsa_pss(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err)
+fn rsa_pss_sign_hash(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, hash_id: u16, out: []u8) -> (usize, err)
 fn rsa_public_op(a: *mem.Arena, n: []const u8, e: []const u8, signature: []const u8, out: []u8) -> bool
 fn rsa_pss_verify(a: *mem.Arena, n: []const u8, e: []const u8, message: []const u8, signature: []const u8) -> bool
 fn rsa_pkcs1v15_verify(a: *mem.Arena, n: []const u8, e: []const u8, message: []const u8, signature: []const u8) -> bool

@@ -2858,6 +2858,11 @@ crypto_xxtea_written=$($test_build/neper-self emit-executable "$repo/tests/selfh
 [ "$crypto_xxtea_written" = 'executable written' ]
 chmod +x "$test_build/crypto-xxtea-selfhost"
 "$test_build/crypto-xxtea-selfhost"
+# `e.crypto.sign`: PKCS#1 v1.5 and PSS by hash_id byte-equal to OpenSSL, unknown ids refused.
+crypto_rsa_hashes_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/crypto_rsa_hashes/src/main.e" "$repo" x64 linux "$test_build/crypto-rsa-hashes-selfhost")
+[ "$crypto_rsa_hashes_written" = 'executable written' ]
+chmod +x "$test_build/crypto-rsa-hashes-selfhost"
+"$test_build/crypto-rsa-hashes-selfhost"
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 fmt_avro_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_avro/src/main.e" "$repo" x64 linux "$test_build/fmt-avro-selfhost")
 [ "$fmt_avro_written" = 'executable written' ]

@@ -314,6 +314,7 @@
    "fixtures": [
     "crypto_cms",
     "crypto_pq",
+    "crypto_rsa_hashes",
     "crypto_sign",
     "crypto_sign_plan",
     "crypto_sign_wide",

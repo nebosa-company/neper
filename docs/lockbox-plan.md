@@ -20,14 +20,6 @@ Findings come from reading the source; nothing was run.
 
 ## Missing
 
-| # | Algorithm | State today |
-|---|---|---|
-| 8 | RSA PKCS#1 v1.5 signing with SHA-1 (and MD5) | signer builds SHA-2 DigestInfo only |
-| 9 | RSA-PSS signing with SHA-1 | signer is SHA-256 only |
-
-Check while doing 8: `rsa_pkcs1v15_sign_hash` accepts `hash_id` 160/224 through `digest_of`, but its
-`(digest_len - 32)` arithmetic looks wrong for them. Unverified.
-
 Used by LockBox only through `libeay32.dll` (not implemented in its own code): IDEA, SEED,
 Camellia, RIPEMD-160. Neper has `x.openssl` for reach; native versions are optional phase 6.
 
@@ -41,7 +33,6 @@ These are not standard algorithms. They belong in `x.lockbox`, not in `e`.
 - CBC/PCBC: messages shorter than a block switch to CFB-8; partial final blocks use a non-standard ciphertext stealing.
 - ECB padding is `0x80` then zeros, always added.
 - XXTEA-Large framing (pad and random tail; 212-byte blocks from 200 bytes up).
-- XXTEA-Large decryption of a short message writes out the ciphertext buffer, not the plaintext (`End_Decrypt`; read, not run).
 - RSA: MGF1 is `SHA1(counter_LE32 || seed)`, so native OAEP and PSS do not interoperate with the standard.
 - Hybrid RSA+AES-256-CBC stream layout, and the `LockBox3` key blob (little-endian numbers).
 - OpenSSL codec: key and IV are shifted by one byte and may include out-of-bounds memory. Do not port.

@@ -2130,31 +2130,48 @@ fn pss_hash(message: []const u8, salt: []const u8) -> [32]u8 {
     ret out
 }
 
-// RSASSA-PSS signing (RFC 8017 8.1) with SHA-256 and the caller's salt: EMSA-PSS-ENCODE then
-// the private exponentiation. The salt is the caller's so a signature is reproducible from it.
-// Variable-time, like the encryption paths; a constant-time schedule is L220's item.
-fn rsa_pss_sign(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err) {
+// The digest length `hash_id` gives PSS: SHA-1 or SHA-2 (160, 224, 256, 384, 512); zero for any other.
+fn pss_hash_len(hash_id: u16) -> usize {
+    if hash_id == 160u16 { ret 20usize }
+    if hash_id == 224u16 { ret 28usize }
+    if hash_id == 256u16 { ret 32usize }
+    if hash_id == 384u16 { ret 48usize }
+    if hash_id == 512u16 { ret 64usize }
+    ret 0usize
+}
+
+// RSASSA-PSS signing (RFC 8017 8.1) in `hash_id`'s hash with the caller's salt, as long as the
+// digest: EMSA-PSS-ENCODE then the private exponentiation. The salt is the caller's so a
+// signature is reproducible from it. Variable-time, like the encryption paths; a constant-time
+// schedule is L220's item.
+fn rsa_pss_sign_hash(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, hash_id: u16, out: []u8) -> (usize, err) {
+    let h_len = pss_hash_len(hash_id)
+    if h_len == 0usize { ret (0usize, Invalid) }
     let (modulus, modulus_error) = bignum.int_from_bytes_be(a, n)
     if modulus_error != ok { ret (0usize, Invalid) }
     let mod_bits = bignum.int_bits(modulus)
     if mod_bits < 2usize { ret (0usize, Invalid) }
     let em_bits = mod_bits - 1usize
     let em_len = (em_bits + 7usize) / 8usize
-    let h_len = 32usize
     if em_len > rsa_max_bytes() || salt.len != h_len || em_len < 2usize * h_len + 2usize { ret (0usize, Invalid) }
     if out.len < em_len { ret (0usize, TooSmall) }
-    let (digest, _) = pss_hash_of(message, salt, 256u16)
+    let (digest, _) = pss_hash_of(message, salt, hash_id)
     let db_len = em_len - h_len - 1usize
     var em: [512]u8 = zero
     em[db_len - salt.len - 1usize] = 1u8
     mem.copy[u8](em[db_len - salt.len..db_len], salt)
     mem.copy[u8](em[db_len..db_len + h_len], digest[0..h_len])
     em[em_len - 1usize] = 188u8
-    mgf1_xor_hash(em[db_len..db_len + h_len], em[0..db_len], 256u16)
+    mgf1_xor_hash(em[db_len..db_len + h_len], em[0..db_len], hash_id)
     let top_mask = 255u8 >> u8(8usize * em_len - em_bits)
     em[0] = em[0] & top_mask
     if !rsa_private_op(a, n, d, em[0..em_len], out[0..em_len]) { ret (0usize, Invalid) }
     ret (em_len, ok)
+}
+
+fn rsa_pss_sign(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err) {
+    let (written, sign_error) = rsa_pss_sign_hash(a, n, d, message, salt, 256u16, out)
+    ret (written, sign_error)
 }
 
 fn rsa_pss(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, salt: []const u8, out: []u8) -> (usize, err) {
@@ -2180,13 +2197,10 @@ fn rsa_pss_verify(a: *mem.Arena, n: []const u8, e: []const u8, message: []const 
     ret rsa_pss_verify_hash(a, n, e, message, signature, 256u16)
 }
 
-// RSASSA-PSS with the SHA-2 hash `hash_id` names for the message, the mask and a salt as long as the
+// RSASSA-PSS with the SHA-1 or SHA-2 hash `hash_id` names for the message, the mask and a salt as long as the
 // digest -- what TLS 1.3's rsa_pss_rsae_sha256, _sha384 and _sha512 sign (RFC 8446 4.2.3).
 fn rsa_pss_verify_hash(a: *mem.Arena, n: []const u8, e: []const u8, message: []const u8, signature: []const u8, hash_id: u16) -> bool {
-    var hash_len = 0usize
-    if hash_id == 256u16 { hash_len = 32usize }
-    if hash_id == 384u16 { hash_len = 48usize }
-    if hash_id == 512u16 { hash_len = 64usize }
+    let hash_len = pss_hash_len(hash_id)
     if hash_len == 0usize { ret false }
     let (modulus, n_error) = bignum.int_from_bytes_be(a, n)
     if n_error != ok { ret false }
@@ -2219,7 +2233,44 @@ fn rsa_pkcs1v15_verify(a: *mem.Arena, n: []const u8, e: []const u8, message: []c
     ret rsa_pkcs1v15_verify_hash(a, n, e, message, signature, 256u16)
 }
 
-// The same with SHA-384 or SHA-512: the DigestInfo prefix differs only in three bytes (RFC 8017 9.2 note 1).
+// The DigestInfo bytes before the digest (RFC 8017 9.2 note 1) for MD5 (128), SHA-1 (160) and
+// SHA-2 (224, 256, 384, 512, 5224, 5226); empty for any other id.
+fn digest_info(hash_id: u16) -> str {
+    if hash_id == 128u16 { ret "\x30\x20\x30\x0c\x06\x08\x2a\x86\x48\x86\xf7\x0d\x02\x05\x05\x00\x04\x10" }
+    if hash_id == 160u16 { ret "\x30\x21\x30\x09\x06\x05\x2b\x0e\x03\x02\x1a\x05\x00\x04\x14" }
+    if hash_id == 224u16 { ret "\x30\x2d\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x04\x05\x00\x04\x1c" }
+    if hash_id == 256u16 { ret "\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00\x04\x20" }
+    if hash_id == 384u16 { ret "\x30\x41\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x02\x05\x00\x04\x30" }
+    if hash_id == 512u16 { ret "\x30\x51\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x03\x05\x00\x04\x40" }
+    if hash_id == 5224u16 { ret "\x30\x2d\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x05\x05\x00\x04\x1c" }
+    if hash_id == 5226u16 { ret "\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x06\x05\x00\x04\x20" }
+    ret ""
+}
+
+// EMSA-PKCS1-v1_5 (RFC 8017 9.2) filling all of the zeroed `em`; false for an unknown hash or
+// a modulus too short for it. MD5 is taken here only, so it reaches no other scheme.
+fn pkcs1v15_encode(message: []const u8, hash_id: u16, em: []u8) -> bool {
+    let prefix = digest_info(hash_id)
+    var (digest, digest_len) = digest_of(message, hash_id)
+    if hash_id == 128u16 {
+        let md5 = hash.legacy_md5(message)
+        mem.copy[u8](digest[0..], md5[0..])
+        digest_len = 16usize
+    }
+    let info_len = prefix.len + digest_len
+    if prefix.len == 0usize || em.len < info_len + 11usize { ret false }
+    em[1] = 1u8
+    var i = 2usize
+    while i < em.len - info_len - 1usize {
+        em[i] = 255u8
+        i += 1usize
+    }
+    mem.copy[u8](em[em.len - info_len..em.len - digest_len], prefix)
+    mem.copy[u8](em[em.len - digest_len..], digest[..digest_len])
+    ret true
+}
+
+// The same for the hash `hash_id` names, any that `digest_info` covers.
 fn rsa_pkcs1v15_verify_hash(a: *mem.Arena, n: []const u8, e: []const u8, message: []const u8, signature: []const u8, hash_id: u16) -> bool {
     ret rsa_pkcs1v15_verify_hash_e(a, n, e, message, signature, hash_id) == ok
 }
@@ -2228,36 +2279,14 @@ fn rsa_pkcs1v15_verify_hash(a: *mem.Arena, n: []const u8, e: []const u8, message
 // computed (no memory for the big-number scratch, an unknown hash) keeps its own error, so a caller reporting "the
 // certificate is untrusted" never reports a memory shortage that way (D5941's arena trap).
 fn rsa_pkcs1v15_verify_hash_e(a: *mem.Arena, n: []const u8, e: []const u8, message: []const u8, signature: []const u8, hash_id: u16) -> err {
-    let (digest, digest_len) = digest_of(message, hash_id)
-    if digest_len == 0usize { ret InvalidSignature }
     let (modulus, n_error) = bignum.int_from_bytes_be(a, n)
     if n_error != ok { ret n_error }
     let k = (bignum.int_bits(modulus) + 7usize) / 8usize
-    let info_len = 19usize + digest_len
-    if k < info_len + 11usize || k > rsa_max_bytes() || signature.len != k { ret InvalidSignature }
+    if k > rsa_max_bytes() || signature.len != k { ret InvalidSignature }
+    var expected: [512]u8 = zero
+    if !pkcs1v15_encode(message, hash_id, expected[..k]) { ret InvalidSignature }
     var em: [512]u8 = zero
     if !rsa_public_op(a, n, e, signature, em[..k]) { ret InvalidSignature }
-    var expected: [512]u8 = zero
-    expected[1] = 1u8
-    var i = 2usize
-    while i < k - info_len - 1usize {
-        expected[i] = 255u8
-        i += 1usize
-    }
-    var prefix: [19]u8 = [19]u8{ 48, 49, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 1, 5, 0, 4, 32 }
-    prefix[1] = u8(17usize + digest_len)
-    prefix[14] = u8(1usize + (digest_len - 32usize) / 16usize)
-    prefix[18] = u8(digest_len)
-    i = 0usize
-    while i < 19usize {
-        expected[k - info_len + i] = prefix[i]
-        i += 1usize
-    }
-    i = 0usize
-    while i < digest_len {
-        expected[k - digest_len + i] = digest[i]
-        i += 1usize
-    }
     if !hash.equal_constant_time(expected[..k], em[..k]) { ret InvalidSignature }
     ret ok
 }
@@ -2287,38 +2316,16 @@ fn mgf1_xor_long(seed: []const u8, mask: []u8, hash_id: u16) {
     }
 }
 
-// RSASSA-PKCS1-v1_5 signing (RFC 8017 8.2) for the SHA-2 hash `hash_id` names: the DigestInfo
-// block is built as in the verifier above, then signed with the private exponent. SHA-256 is
-// the default. Variable-time, like the encryption paths; L220 owns constant time.
+// RSASSA-PKCS1-v1_5 signing (RFC 8017 8.2) for any hash `digest_info` covers: the verifier's
+// block, signed with the private exponent. SHA-256 is the default. Variable-time, like the
+// encryption paths; L220 owns constant time.
 fn rsa_pkcs1v15_sign_hash(a: *mem.Arena, n: []const u8, d: []const u8, message: []const u8, hash_id: u16, out: []u8) -> (usize, err) {
-    let (digest, digest_len) = digest_of(message, hash_id)
-    if digest_len == 0usize { ret (0usize, Invalid) }
     let (modulus, modulus_error) = bignum.int_from_bytes_be(a, n)
     if modulus_error != ok { ret (0usize, Invalid) }
     let k = (bignum.int_bits(modulus) + 7usize) / 8usize
-    let info_len = 19usize + digest_len
-    if k < info_len + 11usize || k > rsa_max_bytes() || out.len < k { ret (0usize, Invalid) }
+    if k > rsa_max_bytes() || out.len < k { ret (0usize, Invalid) }
     var em: [512]u8 = zero
-    em[1] = 1u8
-    var i = 2usize
-    while i < k - info_len - 1usize {
-        em[i] = 255u8
-        i += 1usize
-    }
-    var prefix: [19]u8 = [19]u8{ 48, 49, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 1, 5, 0, 4, 32 }
-    prefix[1] = u8(17usize + digest_len)
-    prefix[14] = u8(1usize + (digest_len - 32usize) / 16usize)
-    prefix[18] = u8(digest_len)
-    i = 0usize
-    while i < 19usize {
-        em[k - info_len + i] = prefix[i]
-        i += 1usize
-    }
-    i = 0usize
-    while i < digest_len {
-        em[k - digest_len + i] = digest[i]
-        i += 1usize
-    }
+    if !pkcs1v15_encode(message, hash_id, em[..k]) { ret (0usize, Invalid) }
     if !rsa_private_op(a, n, d, em[0..k], out[0..k]) { ret (0usize, Invalid) }
     ret (k, ok)
 }

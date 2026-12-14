@@ -53341,3 +53341,11 @@ encrypt direction. `modes.ctr` wraps its counter; `cipher.ctr_at` keeps refusing
 16, 24 or 32 byte keys and refuses the in-between lengths the paper would zero-pad, so a truncated key is
 an error. `e.crypto.xxtea` takes the whole message as one variable block and returns `Invalid` for a
 partial or single word; it offers no padding or framing, and none of LockBox's large-message framing.
+
+## D7909 — one PKCS#1 v1.5 encoder, and MD5 reaches nothing else
+
+Sign and verify share `pkcs1v15_encode`, with the DigestInfo bytes listed per hash rather than patched
+from the SHA-256 ones; the patching underflowed for SHA-1 and SHA-224 and labelled SHA-512/256 as
+SHA-256. MD5 (`hash_id` 128) is handled inside that encoder, not in `digest_of`, so PSS, OAEP and ECDSA
+still refuse it. The x509, CMS and TLS verifiers choose from SHA-256, 384 and 512 only, so none of them
+starts accepting a weaker signature.

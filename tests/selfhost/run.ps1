@@ -3189,6 +3189,12 @@ $cryptoXxteaWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixt
 if ($LASTEXITCODE -ne 0 -or $cryptoXxteaWritten -ne 'executable written') { throw 'crypto_xxtea emission failed' }
 & $cryptoXxteaPath
 if ($LASTEXITCODE -ne 0) { throw "a crypto_xxtea check failed: exit $LASTEXITCODE" }
+# `e.crypto.sign`: PKCS#1 v1.5 and PSS by hash_id byte-equal to OpenSSL, unknown ids refused.
+$cryptoRsaHashesPath = Join-Path $testBuild 'crypto-rsa-hashes-selfhost.exe'
+$cryptoRsaHashesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\crypto_rsa_hashes\src\main.e') $repo 'x64' 'windows' $cryptoRsaHashesPath
+if ($LASTEXITCODE -ne 0 -or $cryptoRsaHashesWritten -ne 'executable written') { throw 'crypto_rsa_hashes emission failed' }
+& $cryptoRsaHashesPath
+if ($LASTEXITCODE -ne 0) { throw "a crypto_rsa_hashes check failed: exit $LASTEXITCODE" }
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 $fmtAvroPath = Join-Path $testBuild 'fmt-avro-selfhost.exe'
 $fmtAvroWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_avro\src\main.e') $repo 'x64' 'windows' $fmtAvroPath
