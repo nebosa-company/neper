@@ -2927,6 +2927,11 @@ fn cocoa_push(event: WindowEvent) {
 
 var cocoa_dropped: usize = 0usize
 
+// Puts an event into the queue `window_poll` answers from, as the other hosts allow.
+fn window_push(event: WindowEvent) {
+    cocoa_push(event)
+}
+
 // How many window events have been dropped because the ring was full. Cumulative
 // for the process, so a caller compares it against its own last reading.
 fn window_events_dropped() -> usize {
@@ -3655,6 +3660,8 @@ fn window_close(w: Window) -> err {
     let window = cocoa_windows[slot]
     ax_forget(slot)
     cocoa_shown[slot] = false
+    let parent = msg0(window, cocoa_sel("parentWindow\x00"))
+    if parent != 0usize { let untied = msg1(parent, cocoa_sel("removeChildWindow:\x00"), window) }
     let closed = msg0(window, cocoa_sel("close\x00"))
     let released = msg0(window, cocoa_sel("release\x00"))
     cocoa_windows[slot] = 0usize
@@ -3789,7 +3796,33 @@ fn window_present(w: Window, pixels: []const u32, width: u32, height: u32) -> er
 
 // The view and the window, for a gpu surface of kind Cocoa.
 // Calls `handler` with the new client size in physical pixels each time the window is resized, including while an edge is dragged.
-fn window_set_owner(w: Window, owner: Window, modal: bool, tool: bool) -> err { ret Unsupported }
+// A dialog is a child window, which stays above its owner and moves with it. A tool window
+// floats at its own place, on any screen, and hides while the program is not in front.
+fn window_set_owner(w: Window, owner: Window, modal: bool, tool: bool) -> err {
+    let slot = cocoa_slot(w)
+    let owner_slot = cocoa_slot(owner)
+    if slot >= COCOA_TABLE || owner_slot >= COCOA_TABLE || slot == owner_slot { ret NotFound }
+    let pool = objc_pool_push()
+    let window = cocoa_windows[slot]
+    if modal {
+        // Without NSWindowStyleMaskMiniaturizable (4): a minimised dialog would strand its
+        // owner. The zoom button (NSWindowZoomButton, 2) goes dead with it.
+        let style = msg0(window, cocoa_sel("styleMask\x00"))
+        let styled = msg1(window, cocoa_sel("setStyleMask:\x00"), style - (style & 4usize))
+        let zoom = msg1(window, cocoa_sel("standardWindowButton:\x00"), 2usize)
+        if zoom != 0usize { let dead = msg_flag(zoom, cocoa_sel("setEnabled:\x00"), 0i32) }
+    }
+    if tool {
+        // NSFloatingWindowLevel (3).
+        let raised = msg1(window, cocoa_sel("setLevel:\x00"), 3usize)
+        let hides = msg_flag(window, cocoa_sel("setHidesOnDeactivate:\x00"), 1i32)
+    } else {
+        // NSWindowAbove (1).
+        let tied = msg2(cocoa_windows[owner_slot], cocoa_sel("addChildWindow:ordered:\x00"), window, 1usize)
+    }
+    objc_pool_pop(pool)
+    ret ok
+}
 
 fn window_on_resize(w: Window, handler: fn(Window, u32, u32)) -> err {
     let slot = cocoa_slot(w)

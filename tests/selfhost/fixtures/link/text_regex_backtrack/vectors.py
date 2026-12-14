@@ -242,7 +242,7 @@ def main():
     w("const NONE: usize = 18446744073709551615usize")
     w("")
     w("fn options(flags: u8) -> regex.Options {")
-    w("    ret regex.Options { case_insensitive: (flags & 1u8) != 0u8, multiline: (flags & 2u8) != 0u8, dot_matches_newline: (flags & 4u8) != 0u8 }")
+    w("    ret regex.Options { case_insensitive: (flags & 1u8) != 0u8, multiline: (flags & 2u8) != 0u8, dot_matches_newline: (flags & 4u8) != 0u8, explicit_capture: false }")
     w("}")
     w("")
     w("fn put_str(buf: []u8, at: usize, s: str) -> usize {")

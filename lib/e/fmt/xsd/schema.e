@@ -466,7 +466,7 @@ fn compile_pattern(c: *Compiler, groups: []const str) -> (regex.Regex, err) {
     if head_error != ok { ret (zero, head_error) }
     let (whole, whole_error) = str.concat(c.a, head, ")$")
     if whole_error != ok { ret (zero, whole_error) }
-    let (compiled, compile_error) = regex.compile(c.a, whole, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false })
+    let (compiled, compile_error) = regex.compile(c.a, whole, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false, explicit_capture: false })
     if compile_error != ok { ret (zero, Unsupported) }
     ret (compiled, ok)
 }

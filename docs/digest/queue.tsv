@@ -1,7 +1,5 @@
 id	category	score	evidence_bytes	title	status
-L589	library	0.7	837	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
-L594	library	0	202	XML writing: indentation, declaration and CDATA	Opened 2026-12-14 by a desktop-application gap review.
-L595	library	0	190	Regex replacement by group name	Opened 2026-12-14 by a desktop-application gap review.
+L589	library	0.9	885	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
 L370	library	0.93	3707	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
 L376	library	0.93	3295	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;

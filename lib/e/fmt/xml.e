@@ -17,7 +17,9 @@ type Event = union enum u8 { Start: StartElement, End: str, Text: str, Comment: 
 type StartElement = struct { name: str, attributes: []const Attribute, empty: bool }
 type Processing = struct { target: str, data: str }
 type Reader = struct { state: *void }
-type Writer = struct { sink: io.Writer, depth: u16, open_names: [256]str }
+// Set `indent` to lay elements out one per line, that many spaces a level. An element that
+// holds text is left as written, so the content reads back the same.
+type Writer = struct { sink: io.Writer, depth: u16, open_names: [256]str, indent: u8, written: bool, has_child: [257]bool, has_text: [257]bool }
 type Options = struct { max_depth: u16, preserve_comments: bool }
 error Invalid
 error TooDeep
@@ -541,7 +543,33 @@ fn reader_next_err(r: *Reader) -> (Event, bool, err) {
 }
 
 fn writer(sink: io.Writer) -> Writer {
-    ret Writer { sink: sink, depth: 0u16, open_names: zero }
+    ret Writer { sink: sink, depth: 0u16, open_names: zero, indent: 0u8, written: false, has_child: zero, has_text: zero }
+}
+
+fn write_break(w: *Writer, depth: usize) -> err {
+    try io.write_all(&w.sink, "\n")
+    var left = depth * usize(w.indent)
+    while left > 0usize {
+        try io.write_all(&w.sink, " ")
+        left -= 1usize
+    }
+    ret ok
+}
+
+// Before an element or comment: its line, unless the text around it would gain the space.
+fn open_line(w: *Writer) -> err {
+    let depth = usize(w.depth)
+    if w.indent > 0u8 && w.written && !w.has_text[depth] { try write_break(w, depth) }
+    w.has_child[depth] = true
+    w.written = true
+    ret ok
+}
+
+// `<?xml version="1.0" encoding="UTF-8"?>`, only before anything else is written.
+fn declaration(w: *Writer) -> err {
+    if w.written { ret Invalid }
+    w.written = true
+    ret io.write_all(&w.sink, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
 }
 
 fn write_escaped(sink: *io.Writer, value: str, in_attribute: bool) -> err {
@@ -577,6 +605,7 @@ fn start(w: *Writer, name: str, attributes: []const Attribute) -> err {
         i += 1usize
     }
     if attributes.len > MAX_ATTRIBUTES_PER_ELEMENT { ret TooLarge }
+    try open_line(w)
     try io.write_all(&w.sink, "<")
     try io.write_all(&w.sink, name)
     i = 0usize
@@ -591,15 +620,47 @@ fn start(w: *Writer, name: str, attributes: []const Attribute) -> err {
     try io.write_all(&w.sink, ">")
     w.open_names[usize(w.depth)] = name
     w.depth += 1u16
+    w.has_child[usize(w.depth)] = false
+    w.has_text[usize(w.depth)] = false
     ret ok
 }
 
 fn text(w: *Writer, value: str) -> err {
+    if value.len > 0usize {
+        w.has_text[usize(w.depth)] = true
+        w.written = true
+    }
     ret write_escaped(&w.sink, value, false)
+}
+
+// `value` as a CDATA section inside the open element. A section cannot hold "]]>" or keep a
+// carriage return, so it is split there; the pieces read back in order as the value.
+fn cdata(w: *Writer, value: str) -> err {
+    if w.depth == 0u16 || !valid_xml_characters(value) { ret Invalid }
+    w.has_text[usize(w.depth)] = true
+    w.written = true
+    try io.write_all(&w.sink, "<![CDATA[")
+    var from = 0usize
+    var at = 0usize
+    while at < value.len {
+        if value[at] == 13u8 {
+            try io.write_all(&w.sink, value[from..at])
+            try io.write_all(&w.sink, "]]>&#13;<![CDATA[")
+            from = at + 1usize
+        } else if value[at] == 62u8 && at >= 2usize && value[at - 1usize] == 93u8 && value[at - 2usize] == 93u8 {
+            try io.write_all(&w.sink, value[from..at])
+            try io.write_all(&w.sink, "]]><![CDATA[")
+            from = at
+        }
+        at += 1usize
+    }
+    try io.write_all(&w.sink, value[from..])
+    ret io.write_all(&w.sink, "]]>")
 }
 
 fn comment(w: *Writer, value: str) -> err {
     if !valid_xml_characters(value) || str.contains(value, "--") || (value.len > 0usize && value[value.len - 1usize] == 45u8) { ret Invalid }
+    try open_line(w)
     try io.write_all(&w.sink, "<!--")
     try io.write_all(&w.sink, value)
     ret io.write_all(&w.sink, "-->")
@@ -608,6 +669,8 @@ fn comment(w: *Writer, value: str) -> err {
 fn end(w: *Writer, name: str) -> err {
     if w.depth == 0u16 || !is_name(name) { ret Invalid }
     if !str.eq(w.open_names[usize(w.depth - 1u16)], name) { ret Invalid }
+    let depth = usize(w.depth)
+    if w.indent > 0u8 && w.has_child[depth] && !w.has_text[depth] { try write_break(w, depth - 1usize) }
     try io.write_all(&w.sink, "</")
     try io.write_all(&w.sink, name)
     try io.write_all(&w.sink, ">")

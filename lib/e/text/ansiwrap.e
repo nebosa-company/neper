@@ -618,7 +618,7 @@ fn ansi_strsplit(a: *mem.Arena, x: str, split: str, fixed: bool) -> ([]str, err)
             }
         }
     } else {
-        let (rx, ce) = re.compile(a, split, re.Options { case_insensitive: false, multiline: false, dot_matches_newline: true })
+        let (rx, ce) = re.compile(a, split, re.Options { case_insensitive: false, multiline: false, dot_matches_newline: true, explicit_capture: false })
         if ce != ok { ret (no_lines(), ce) }
         while pos <= plain.len {
             let (m, found) = re.find(&rx, plain, pos)

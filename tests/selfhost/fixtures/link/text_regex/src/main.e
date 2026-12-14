@@ -4,6 +4,7 @@
 use e.io
 use e.mem
 use e.os
+use e.str
 use e.text.regex
 
 fn same(a: str, b: str) -> bool {
@@ -32,7 +33,29 @@ fn refused(a: *mem.Arena, pattern: str, expected: err) -> bool {
     ret r_error == expected
 }
 
+// (L595) replacement by group name and number in braces, and numbering only the named groups.
+fn named(a: *mem.Arena) {
+    let (dated, dated_error) = regex.compile(a, "(?<year>\\d{4})-(\\d\\d)-(?<day>\\d\\d)", zero)
+    if dated_error != ok { os.exit(50i32) }
+    let (moved, moved_error) = regex.replace_all(a, &dated, "on 2026-12-14.", "${day}.${2}.${year} $1${3}0")
+    if moved_error != ok || !str.eq(moved, "on 14.12.2026 2026140.") { os.exit(51i32) }
+    // An unknown name and an open brace stay as written; a number with no group is empty.
+    let (odd, odd_error) = regex.replace_all(a, &dated, "2026-12-14", "${month}|${9}|${}|$${day}|${day")
+    if odd_error != ok || !str.eq(odd, "${month}||${}|${day}|${day") { os.exit(52i32) }
+    let only = regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false, explicit_capture: true }
+    let (some, some_error) = regex.compile(a, "(?<year>\\d{4})-(\\d\\d)-(?<day>\\d\\d)", only)
+    if some_error != ok { os.exit(53i32) }
+    let (year_index, year_known) = regex.group_index(&some, "year")
+    let (day_index, day_known) = regex.group_index(&some, "day")
+    if !year_known || year_index != 1usize || !day_known || day_index != 2usize { os.exit(54i32) }
+    let (picked, picked_error) = regex.replace_all(a, &some, "2026-12-14", "$1|$2|${3}|${day}")
+    if picked_error != ok || !str.eq(picked, "2026|14||14") { os.exit(55i32) }
+    let (found_groups, was_found, caps_error) = regex.captures(a, &some, "2026-12-14", 0usize)
+    if caps_error != ok || !was_found || found_groups.groups.len != 2usize { os.exit(56i32) }
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
+    named(a)
     // Literals, classes, anchors and escapes.
     if !matches(a, "abc", "xxabcxx") || matches(a, "abd", "xxabcxx") { os.exit(1i32) }
     if !found(a, "b+", "abbbc", 1usize, 4usize) || !found(a, "b+?", "abbbc", 1usize, 2usize) { os.exit(2i32) }
@@ -69,14 +92,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if nested_error != ok || nested_caps_error != ok || !nested_found || nested_caps.whole.end != 3usize || nested_caps.groups[0].start != 2usize || nested_caps.groups[1].start != 2usize || nested_caps.groups[2].start != 1usize { os.exit(23i32) }
 
     // Options.
-    let fold = regex.Options { case_insensitive: true, multiline: false, dot_matches_newline: false }
+    let fold = regex.Options { case_insensitive: true, multiline: false, dot_matches_newline: false, explicit_capture: false }
     let (folded, folded_error) = regex.compile(a, "straße[x-z]", fold)
     if folded_error != ok || !regex.is_match(&folded, "StraßeY") || !regex.is_match(&folded, "STRAßEZ") || regex.is_match(&folded, "straßeq") { os.exit(24i32) }
-    let lines = regex.Options { case_insensitive: false, multiline: true, dot_matches_newline: false }
+    let lines = regex.Options { case_insensitive: false, multiline: true, dot_matches_newline: false, explicit_capture: false }
     let (lined, lined_error) = regex.compile(a, "^b$", lines)
     let (plain, plain_error) = regex.compile(a, "^b$", zero)
     if lined_error != ok || plain_error != ok || !found_in(&lined, "a\nb\nc", 2usize, 3usize) || regex.is_match(&plain, "a\nb\nc") { os.exit(25i32) }
-    let dotall = regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: true }
+    let dotall = regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: true, explicit_capture: false }
     let (spanning, spanning_error) = regex.compile(a, "a.b", dotall)
     if spanning_error != ok || !regex.is_match(&spanning, "a\nb") { os.exit(26i32) }
 

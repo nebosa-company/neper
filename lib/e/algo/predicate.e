@@ -298,7 +298,7 @@ fn parse(a: *mem.Arena, v: json.Value) -> (Filter, err) {
         // Compile once here so evaluation of a large batch allocates nothing.
         let (pattern, pattern_ok) = string_of(value)
         if pattern_ok {
-            let (program, program_error) = regex.compile(a, pattern, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false })
+            let (program, program_error) = regex.compile(a, pattern, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false, explicit_capture: false })
             if program_error == ok {
                 f.program = program
                 f.compiled = true
@@ -522,7 +522,7 @@ fn compare(a: *mem.Arena, op: Op, av: json.Value, want: json.Value) -> bool {
         let (s, s_ok) = string_of(av)
         let (pattern, pattern_ok) = string_of(want)
         if !s_ok || !pattern_ok { ret false }
-        let (compiled, compile_error) = regex.compile(a, pattern, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false })
+        let (compiled, compile_error) = regex.compile(a, pattern, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false, explicit_capture: false })
         if compile_error != ok { ret false }
         ret regex.is_match(&compiled, s)
     }

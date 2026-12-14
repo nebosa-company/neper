@@ -876,7 +876,7 @@ fn control_invalid(m: *const Matcher, el: html.NodeId) -> bool {
     let (pattern, have_pattern) = attr(m, el, "pattern")
     if have_pattern && pattern.len > 0usize {
         let source = cat2(m.a, cat2(m.a, "^(?:", pattern), ")$")
-        let (re, re_error) = regex.compile(m.a, source, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false })
+        let (re, re_error) = regex.compile(m.a, source, regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false, explicit_capture: false })
         if re_error == ok {
             if !regex.is_match(&re, value) { ret true }
         }

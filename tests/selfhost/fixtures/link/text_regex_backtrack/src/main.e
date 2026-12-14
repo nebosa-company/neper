@@ -15,7 +15,7 @@ use e.time
 const NONE: usize = 18446744073709551615usize
 
 fn options(flags: u8) -> regex.Options {
-    ret regex.Options { case_insensitive: (flags & 1u8) != 0u8, multiline: (flags & 2u8) != 0u8, dot_matches_newline: (flags & 4u8) != 0u8 }
+    ret regex.Options { case_insensitive: (flags & 1u8) != 0u8, multiline: (flags & 2u8) != 0u8, dot_matches_newline: (flags & 4u8) != 0u8, explicit_capture: false }
 }
 
 fn put_str(buf: []u8, at: usize, s: str) -> usize {

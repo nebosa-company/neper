@@ -286,7 +286,7 @@ fn tokenize_sentences(a: *mem.Arena, s0: str) -> (str, err) {
 
 // tokenizers::tokenize_regex (stri_split_regex, empty pieces omitted), lower-cased; the pieces come back separated by byte 1
 fn tokenize_regex(a: *mem.Arena, s: str, pattern: str) -> (str, err) {
-    let (re, er) = rx.compile(a, pattern, rx.Options { case_insensitive: false, multiline: false, dot_matches_newline: true })
+    let (re, er) = rx.compile(a, pattern, rx.Options { case_insensitive: false, multiline: false, dot_matches_newline: true, explicit_capture: false })
     if er != ok { ret ("", er) }
     let (bld, eb) = str.builder(a, s.len * 2usize + 2usize)
     if eb != ok { ret ("", eb) }

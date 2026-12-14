@@ -1081,7 +1081,7 @@ fn validate_record(a: *mem.Arena, reg: *const f.Registry, table: Table, record: 
             }
         }
         if d.pattern.len > 0usize {
-            let (re, re_error) = regex.compile_backtracking(a, tx.annex_b(a, d.pattern), regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false })
+            let (re, re_error) = regex.compile_backtracking(a, tx.annex_b(a, d.pattern), regex.Options { case_insensitive: false, multiline: false, dot_matches_newline: false, explicit_capture: false })
             if re_error == ok && !regex.is_match(&re, js_string(a, value)) {
                 push(&sink, violation(a, ctx, d, "pattern", severity_of(d, "pattern"), record, label, zero_params()))
             }

@@ -896,7 +896,7 @@ fn annex_b(a: *mem.Arena, pattern: str) -> str {
 
 // A compiled pattern, or the `#VALUE!` error appdor answers.
 fn compile_pattern(c: *f.Call, pattern: str, ignore_case: bool) -> (regex.Regex, f.Value) {
-    let (re, e) = regex.compile_backtracking(c.a, annex_b(c.a, pattern), regex.Options { case_insensitive: ignore_case, multiline: false, dot_matches_newline: false })
+    let (re, e) = regex.compile_backtracking(c.a, annex_b(c.a, pattern), regex.Options { case_insensitive: ignore_case, multiline: false, dot_matches_newline: false, explicit_capture: false })
     if e != ok {
         var none: regex.Regex = zero
         ret (none, f.value_error(f.join(c.a, "Invalid regular expression: ", pattern)))

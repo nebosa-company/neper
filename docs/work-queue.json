@@ -9,32 +9,10 @@
    "group": "UI",
    "order": 7,
    "title": "Desktop apps with more than one window: waiting dialogs and tool windows",
-   "score": 0.7,
+   "score": 0.9,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: an e.ui app opens further operating-system windows, both a dialog that blocks its owner until closed and a free-standing tool window that can sit on another monitor, each with its own state, focus and DPI; Windows first, then Linux and macOS. Checked open: the app state in lib/e/ui/app.e holds one window and dialogs are drawn inside it. Size L. PARTIAL 2026-12-14: e.ui.multiwindow opens a dialog that holds its owner and a tool window, each its own app; os.window_set_owner ties them on Windows and X11. ui_multiwindow passes on x64-windows and x64-linux (WSLg), owner and styles checked from outside on both. Remaining: macOS answers Unsupported (the windows open and the owner is held, but they are not tied above it); not tried on a second monitor or a second DPI."
-  },
-  {
-   "id": "L594",
-   "category": "library",
-   "group": "Library",
-   "order": 12,
-   "title": "XML writing: indentation, declaration and CDATA",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "medium",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: the e.fmt.xml writer can indent, emit the XML declaration and write CDATA sections; the reader reads the result back unchanged. Size S."
-  },
-  {
-   "id": "L595",
-   "category": "library",
-   "group": "Library",
-   "order": 13,
-   "title": "Regex replacement by group name",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "medium",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: e.text.regex replace accepts ${name} as well as $0..$9, and an option numbers only named groups; fixtures for both. Size S."
+   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: an e.ui app opens further operating-system windows, both a dialog that blocks its owner until closed and a free-standing tool window that can sit on another monitor, each with its own state, focus and DPI; Windows first, then Linux and macOS. Checked open: the app state in lib/e/ui/app.e holds one window and dialogs are drawn inside it. Size L. PARTIAL 2026-12-14: e.ui.multiwindow opens a dialog that holds its owner and a tool window, each its own app. ui_multiwindow passes on x64-windows and x64-linux (WSLg), owner and styles checked from outside on both; on Windows the tool window was moved between a 144 and a 96 DPI monitor and rescaled and redrew. macOS window_set_owner is written (a dialog is a child window, a tool window floats) and ui_multiwindow builds for both Macs. Remaining: run it on a real Mac."
   },
   {
    "id": "L453",

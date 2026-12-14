@@ -90,7 +90,7 @@ fn split_nums(s: str, sep: u8, out: []usize) -> usize {
 }
 
 fn rx_options(flags: str) -> rx.Options {
-    ret rx.Options { case_insensitive: has_flag(flags, 105u8), multiline: has_flag(flags, 109u8), dot_matches_newline: false }
+    ret rx.Options { case_insensitive: has_flag(flags, 105u8), multiline: has_flag(flags, 109u8), dot_matches_newline: false, explicit_capture: false }
 }
 
 fn put_sels(o: *Out, e: *const ce.Editor) {

@@ -34,7 +34,55 @@ fn count_events(a: *mem.Arena, text: str, depth: u16) -> (usize, err) {
     }
 }
 
+// (L594) indentation, the declaration and CDATA: the exact bytes, then the same content read back.
+fn layout(a: *mem.Arena) {
+    var buffer: [512]u8 = zero
+    var sink = io.SliceWriter { data: buffer[..], off: 0usize }
+    var w = xml.writer(io.slice_writer(&sink))
+    w.indent = 2u8
+    if xml.declaration(&w) != ok || xml.declaration(&w) != xml.Invalid { os.exit(130) }
+    if xml.cdata(&w, "outside") != xml.Invalid { os.exit(131) }
+    if xml.comment(&w, " kept ") != ok || xml.start(&w, "root", zero) != ok { os.exit(132) }
+    if xml.start(&w, "list", zero) != ok || xml.start(&w, "item", zero) != ok || xml.text(&w, " one ") != ok || xml.end(&w, "item") != ok { os.exit(133) }
+    if xml.start(&w, "empty", zero) != ok || xml.end(&w, "empty") != ok || xml.end(&w, "list") != ok { os.exit(134) }
+    if xml.start(&w, "code", zero) != ok || xml.cdata(&w, "a<b && c]]>d\re") != ok || xml.end(&w, "code") != ok { os.exit(135) }
+    if xml.start(&w, "mix", zero) != ok || xml.text(&w, "see ") != ok || xml.start(&w, "b", zero) != ok || xml.text(&w, "this") != ok || xml.end(&w, "b") != ok || xml.end(&w, "mix") != ok { os.exit(136) }
+    if xml.end(&w, "root") != ok { os.exit(137) }
+    let wanted = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- kept -->\n<root>\n  <list>\n    <item> one </item>\n    <empty></empty>\n  </list>\n  <code><![CDATA[a<b && c]]]]><![CDATA[>d]]>&#13;<![CDATA[e]]></code>\n  <mix>see <b>this</b></mix>\n</root>"
+    if !str.eq(buffer[..sink.off], wanted) {
+        let ignored = io.print(buffer[..sink.off])
+        os.exit(138)
+    }
+    let (document, document_error) = xml.parse_noblanks(a, buffer[..sink.off])
+    if document_error != ok { os.exit(139) }
+    var code_text: [64]u8 = zero
+    var code_length = 0usize
+    var seen = 0usize
+    var id = 0usize
+    while id < document.nodes.len {
+        let node = document.nodes[id]
+        if node.kind == .Text {
+            let parent = document.nodes[usize(node.parent)].name
+            if str.eq(parent, "code") {
+                var at = 0usize
+                while at < node.value.len {
+                    code_text[code_length] = node.value[at]
+                    code_length += 1usize
+                    at += 1usize
+                }
+            }
+            if str.eq(parent, "item") && str.eq(node.value, " one ") { seen += 1usize }
+            if str.eq(parent, "mix") && str.eq(node.value, "see ") { seen += 1usize }
+            if str.eq(parent, "b") && str.eq(node.value, "this") { seen += 1usize }
+            if str.eq(parent, "root") || str.eq(parent, "list") { os.exit(140) }
+        }
+        id += 1usize
+    }
+    if seen != 3usize || !str.eq(code_text[..code_length], "a<b && c]]>d\re") { os.exit(141) }
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
+    layout(a)
     let doc = "<?xml version=\"1.0\"?>\n<!-- top -->\n<ns:root a=\"1 &amp; 2\" b='q\"q'>\n  text &lt;here&gt; &#233;\n  <child/><![CDATA[<raw>]]><?pi some data?>\n</ns:root>\n"
     let (r0, e1) = open(a, doc, true, 8u16)
     if e1 != ok { os.exit(1) }

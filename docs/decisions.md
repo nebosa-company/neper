@@ -53491,3 +53491,20 @@ has the rules the machine was given, not the pinned zone data.
 
 `TZ` is followed as the C library follows it, an unreadable setting meaning UTC. One difference: a rule
 written in `TZ` itself applies before 1970 too, where glibc drops its daylight saving.
+
+## D7924 — XML layout never adds space inside an element that holds text (L594)
+
+The writer streams, so it cannot know an element is mixed until text arrives; it stops indenting from then
+on, and what it added before that is a whitespace-only node `parse_noblanks` drops. A CDATA value holding
+"]]>" or a carriage return is split across sections rather than refused.
+
+## D7925 — Numbering only named groups is an Options field (L595)
+
+`Options.explicit_capture`, beside the other ways a pattern is read, although a struct literal must name
+every field, so existing literals had to add it. `${...}` with a name the pattern lacks stays as written, so
+a misspelling shows; a number past the last group is empty, as `$9` is.
+
+## D7926 — On macOS only a dialog is a child window (L589)
+
+A child window moves with its parent, which a dialog should and a tool window on another screen should not,
+so a tool window takes the floating level and hides while the program is not in front.

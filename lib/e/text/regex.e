@@ -29,12 +29,14 @@
 // scalar.
 // `\d \w \s \b` are ASCII, as they are in most engines; `case_insensitive` folds both
 // sides with `unicode.to_lower_simple`. `multiline` makes `^` and `$` match at a `\n`;
-// `dot_matches_newline` lets `.` take one.
+// `dot_matches_newline` lets `.` take one. Under `explicit_capture` only named groups
+// capture and are numbered; a plain `(...)` just groups.
 //
 // The match is the leftmost one, and among those the one a backtracker would find first
 // (greedy repeats prefer more, lazy fewer, alternation prefers the left branch). A group
 // that did not take part answers `NONE` for both bounds. `replace_all` expands `$0`..`$9`
-// to the whole match and its groups and `$$` to a dollar; an empty match right after a
+// to the whole match and its groups, `${name}` or `${12}` to a group by name or number
+// (a name the pattern lacks stays as written) and `$$` to a dollar; an empty match right after a
 // previous match is skipped, so `x*` over "xa" gives "-a-", not "--a-".
 //
 // Everything the VM needs -- two thread lists, their capture rows, the visit marks and
@@ -51,7 +53,7 @@ use e.text.unicode
 type Regex = struct { state: *void }
 type Match = struct { start: usize, end: usize }
 type Captures = struct { whole: Match, groups: []const Match }
-type Options = struct { case_insensitive: bool, multiline: bool, dot_matches_newline: bool }
+type Options = struct { case_insensitive: bool, multiline: bool, dot_matches_newline: bool, explicit_capture: bool }
 error InvalidPattern
 error TooComplex
 error NeedsBacktracking
@@ -381,7 +383,7 @@ fn parse_atom(p: *Parser) -> (u32, err) {
                 ret (NO_NODE, InvalidPattern)
             }
             if (look != NO_NODE || atomic) && !p.backtracking { ret (NO_NODE, NeedsBacktracking) }
-        } else {
+        } else if !p.options.explicit_capture {
             let (group, group_error) = open_group(p, 0u32, 0u32)
             if group_error != ok { ret (NO_NODE, group_error) }
             capture = group
@@ -1220,7 +1222,37 @@ fn captures(a: *mem.Arena, r: *const Regex, text: str, from: usize) -> (Captures
     ret (Captures { whole: whole, groups: groups }, true, ok)
 }
 
-// Appends `replacement` with `$0`..`$9` and `$$` expanded from the last match in
+// The number `${...}` stands for: the digits' value, or the group of that name.
+fn braced_group(prog: *Program, name: str) -> (usize, bool) {
+    if name.len == 0usize { ret (0usize, false) }
+    var number = 0usize
+    var i = 0usize
+    while i < name.len && name[i] >= 48u8 && name[i] <= 57u8 && number <= prog.groups {
+        number = number * 10usize + usize(name[i] - 48u8)
+        i += 1usize
+    }
+    if i == name.len { ret (number, true) }
+    var g = 0usize
+    while g < prog.groups {
+        let at = usize(prog.names[g * 2usize])
+        let size = usize(prog.names[g * 2usize + 1usize])
+        if size > 0usize && mem.eq[u8](prog.source[at..at + size], name) { ret (g + 1usize, true) }
+        g += 1usize
+    }
+    ret (0usize, false)
+}
+
+// Appends group `group` of the last match, nothing when it took no part or does not exist.
+fn append_group(prog: *Program, out: []u8, at: usize, writing: bool, group: usize, text: str) -> usize {
+    if group > prog.groups { ret at }
+    let start = prog.result[group * 2usize]
+    let end = prog.result[group * 2usize + 1usize]
+    if start == NONE || end == NONE { ret at }
+    if writing { mem.copy[u8](out[at..at + (end - start)], text[start..end]) }
+    ret at + (end - start)
+}
+
+// Appends `replacement` with `$0`..`$9`, `${...}` and `$$` expanded from the last match in
 // `prog.result`; writes only when `writing`, and answers the new length either way.
 fn expand(prog: *Program, out: []u8, at: usize, writing: bool, replacement: str, text: str) -> usize {
     var used = at
@@ -1236,17 +1268,21 @@ fn expand(prog: *Program, out: []u8, at: usize, writing: bool, replacement: str,
                 continue
             }
             if next >= 48u8 && next <= 57u8 {
-                let group = usize(next - 48u8)
-                if group <= prog.groups {
-                    let start = prog.result[group * 2usize]
-                    let end = prog.result[group * 2usize + 1usize]
-                    if start != NONE && end != NONE {
-                        if writing { mem.copy[u8](out[used..used + (end - start)], text[start..end]) }
-                        used += end - start
-                    }
-                }
+                used = append_group(prog, out, used, writing, usize(next - 48u8), text)
                 i += 2usize
                 continue
+            }
+            if next == 123u8 {
+                var close = i + 2usize
+                while close < replacement.len && replacement[close] != 125u8 { close += 1usize }
+                if close < replacement.len {
+                    let (group, known) = braced_group(prog, replacement[i + 2usize..close])
+                    if known {
+                        used = append_group(prog, out, used, writing, group, text)
+                        i = close + 1usize
+                        continue
+                    }
+                }
             }
         }
         if writing { out[used] = b }
