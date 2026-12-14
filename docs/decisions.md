@@ -53392,3 +53392,13 @@ handles it. `backtrace` signals its own thread to read the frame pointer. `--str
 section header, so the NEPS table is found by reading the loaded image for its signature. The
 shared walk is `e.debug.frames`; what differs by system is `e.debug.host`. A program that uses
 SIGURG or SIGSEGV for itself would need the handlers chained.
+
+## D7915 — An embedded TrueType font takes Helvetica's place in the PDF writer (L585)
+
+`embed_font` fills the regular or bold slot of a document, so every drawing call keeps its
+signature and bold falls back to the regular face. Text is written as glyph ids (Identity-H)
+with a ToUnicode map, and the subset keeps those ids: only the outlines of undrawn glyphs are
+left out. One glyph per character, left to right: no ligatures, no right-to-left or Indic
+shaping, and no CFF outlines. PNG is decoded and recompressed so that alpha becomes a soft
+mask; JPEG goes in as it is. A word wider than its column is now cut. The grid's print preview
+still shows a fixed row count a page, so it can differ from the PDF when cells wrap.

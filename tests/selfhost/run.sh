@@ -1531,6 +1531,11 @@ fmt_pdf_write_written=$($test_build/neper-self emit-executable "$repo/tests/self
 [ "$fmt_pdf_write_written" = 'executable written' ]
 chmod +x "$test_build/fmt-pdf-write-selfhost"
 "$test_build/fmt-pdf-write-selfhost"
+# (L585) pictures, embedded fonts and links in e.fmt.pdf.write; the fonts are read from the repository.
+pdf_media_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/pdf_write_media/src/main.e" "$repo" x64 linux "$test_build/pdf-write-media-selfhost")
+[ "$pdf_media_written" = 'executable written' ]
+chmod +x "$test_build/pdf-write-media-selfhost"
+(cd "$repo" && "$test_build/pdf-write-media-selfhost")
 # `e.fmt.vcard`: vCard texts parsed and compared with vobject, the cards written again and compared with a reference writer.
 fmt_vcard_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_vcard/src/main.e" "$repo" x64 linux "$test_build/fmt-vcard-selfhost")
 [ "$fmt_vcard_written" = 'executable written' ]

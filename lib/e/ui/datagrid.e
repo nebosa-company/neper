@@ -1384,7 +1384,7 @@ fn ascii_text(a: *mem.Arena, text: str) -> (str, err) {
 
 // The listed columns' titles and the shown data rows as arrays of text, the header first (the
 // source of the Excel and PDF exports: v3 sends the same view through DevExpress's exporters).
-fn export_rows(a: *mem.Arena, grid: *Grid, limit: usize, ascii: bool) -> ([]const []const str, usize, err) {
+fn export_rows(a: *mem.Arena, grid: *Grid, limit: usize) -> ([]const []const str, usize, err) {
     var wide = 0usize
     var c = 0usize
     while c < grid.specs.len {
@@ -1437,16 +1437,9 @@ fn export_rows(a: *mem.Arena, grid: *Grid, limit: usize, ascii: bool) -> ([]cons
                         if text_error == ok { text = shown_text }
                     }
                 }
-                if ascii {
-                    let (plain, plain_error) = ascii_text(a, text)
-                    if plain_error != ok { ret (zero, 0usize, plain_error) }
-                    text = plain
-                } else {
-                    let (clean, clean_error) = xml_clean(a, text)
-                    if clean_error != ok { ret (zero, 0usize, clean_error) }
-                    text = clean
-                }
-                cells[out] = text
+                let (clean, clean_error) = xml_clean(a, text)
+                if clean_error != ok { ret (zero, 0usize, clean_error) }
+                cells[out] = clean
                 out += 1usize
             }
             c += 1usize
@@ -1460,7 +1453,7 @@ fn export_rows(a: *mem.Arena, grid: *Grid, limit: usize, ascii: bool) -> ([]cons
 
 // Export > Excel (v3 ExportGridToXLSX): one sheet, the header row bold, numbers as numbers.
 fn export_xlsx(a: *mem.Arena, grid: *Grid, limit: usize) -> ([]u8, err) {
-    let (rows, wide, rows_error) = export_rows(a, grid, limit, false)
+    let (rows, wide, rows_error) = export_rows(a, grid, limit)
     if rows_error != ok { ret (zero, rows_error) }
     let (grid_cells, grid_error) = mem.alloc[[]const xlsx.Cell](a, rows.len)
     if grid_error != ok { ret (zero, grid_error) }
@@ -1492,20 +1485,88 @@ fn export_xlsx(a: *mem.Arena, grid: *Grid, limit: usize) -> ([]u8, err) {
     ret (package, package_error)
 }
 
-// Export > PDF: the shown rows as a ruled table over A4 pages (595 x 842 pt), columns of equal width.
+// A cell as `doc` can draw it: as it is when the font has every character; else without a
+// font the ASCII reading, and with one a `?` for each character it lacks.
+fn pdf_cell(a: *mem.Arena, doc: *const pdfw.Document, text: str, font: pdfw.Font, embedded: bool) -> (str, err) {
+    if pdfw.supported(doc, text, font) { ret (text, ok) }
+    if !embedded {
+        let (plain, plain_error) = ascii_text(a, text)
+        ret (plain, plain_error)
+    }
+    let (out, out_error) = mem.alloc[u8](a, text.len)
+    if out_error != ok { ret ("", out_error) }
+    var at = 0usize
+    var used = 0usize
+    while at < text.len {
+        let (_code, length) = pdfw.decode_at(text, at)
+        var step = length
+        if step == 0usize { step = 1usize }
+        if length != 0usize && pdfw.supported(doc, text[at..at + step], font) {
+            var k = 0usize
+            while k < step {
+                out[used] = text[at + k]
+                used += 1usize
+                k += 1usize
+            }
+        } else {
+            out[used] = 63u8
+            used += 1usize
+        }
+        at += step
+    }
+    ret (out[0usize..used], ok)
+}
+
+// Export > PDF: the shown rows as a ruled table over A4 pages (595 x 842 pt), in Helvetica.
 fn export_pdf(a: *mem.Arena, grid: *Grid, limit: usize) -> (str, err) {
-    let (rows, wide, rows_error) = export_rows(a, grid, limit, true)
+    let (document, document_error) = export_pdf_with(a, grid, limit, "")
+    ret (document, document_error)
+}
+
+// The same in the TrueType font `font`, which is what keeps text outside WinAnsi.
+fn export_pdf_with(a: *mem.Arena, grid: *Grid, limit: usize, font: []const u8) -> (str, err) {
+    let (rows, wide, rows_error) = export_rows(a, grid, limit)
     if rows_error != ok { ret ("", rows_error) }
     if wide == 0usize { ret ("", control.TooLarge) }
-    // 43 data rows a page under the column titles, which every page repeats
+    // at most 43 data rows a page under the column titles, which every page repeats
     let per_page = 43usize
-    let pages = (rows.len + per_page - 2usize) / per_page
+    var most = rows.len + 1usize
+    if most > 4096usize { most = 4096usize }
     let (sheet_rows, page_error) = mem.alloc[[]const str](a, per_page + 1usize)
     if page_error != ok { ret ("", page_error) }
-    sheet_rows[0usize] = rows[0usize]
-    let (d, d_error) = pdfw.document(a, pages + 1usize, 4194304usize, 595.0, 842.0, "MTG Studio")
+    let (d, d_error) = pdfw.document(a, most, 4194304usize, 595.0, 842.0, "MTG Studio")
     if d_error != ok { ret ("", d_error) }
     var doc = d
+    if font.len != 0usize {
+        let font_error = pdfw.embed_font(a, &doc, .Regular, font)
+        if font_error != ok { ret ("", font_error) }
+    }
+    let (titles, titles_error) = mem.alloc[str](a, wide)
+    if titles_error != ok { ret ("", titles_error) }
+    var head = 0usize
+    while head < wide {
+        let (cell, cell_error) = pdf_cell(a, &doc, rows[0usize][head], .Bold, font.len != 0usize)
+        if cell_error != ok { ret ("", cell_error) }
+        titles[head] = cell
+        head += 1usize
+    }
+    sheet_rows[0usize] = titles[0usize..wide]
+    let (shown_rows, shown_error) = mem.alloc[[]const str](a, rows.len)
+    if shown_error != ok { ret ("", shown_error) }
+    var line = 1usize
+    while line < rows.len {
+        let (cells, cells_error) = mem.alloc[str](a, wide)
+        if cells_error != ok { ret ("", cells_error) }
+        var k = 0usize
+        while k < wide {
+            let (cell, cell_error) = pdf_cell(a, &doc, rows[line][k], .Regular, font.len != 0usize)
+            if cell_error != ok { ret ("", cell_error) }
+            cells[k] = cell
+            k += 1usize
+        }
+        shown_rows[line] = cells[0usize..wide]
+        line += 1usize
+    }
     let (widths, widths_error) = mem.alloc[f64](a, wide)
     if widths_error != ok { ret ("", widths_error) }
     // the grid's column widths, scaled to the 510 pt between the margins
@@ -1529,15 +1590,21 @@ fn export_pdf(a: *mem.Arena, grid: *Grid, limit: usize) -> (str, err) {
     // an empty view still gets its one page of titles
     while from < rows.len || from == 1usize {
         var count = 0usize
+        var taken = pdfw.row_height(&doc, widths[0usize..wide], sheet_rows[0usize], 7.0, 12.0, 2.0, true)
         while count < per_page && from + count < rows.len {
-            sheet_rows[count + 1usize] = rows[from + count]
+            // A page takes what fits between the margins, and one row even when it does not.
+            // ponytail: a row taller than a page runs off it; splitting it is the fix.
+            taken += pdfw.row_height(&doc, widths[0usize..wide], shown_rows[from + count], 7.0, 12.0, 2.0, false)
+            if count != 0usize && taken > 758.0 { break }
+            sheet_rows[count + 1usize] = shown_rows[from + count]
             count += 1usize
         }
         if pdfw.begin_page(&doc) != ok { ret ("", control.TooLarge) }
         let (_bottom, table_error) = pdfw.put_table(&doc, 42.0, 42.0, widths[0usize..wide], sheet_rows[0usize..count + 1usize], 7.0, 12.0, 2.0, true, pdfw.black(), pdfw.rgb(160u8, 160u8, 160u8))
         if table_error != ok { ret ("", table_error) }
         if pdfw.end_page(&doc) != ok { ret ("", control.TooLarge) }
-        from += per_page
+        from += count
+        if count == 0usize { break }
     }
     let (document, document_error) = pdfw.finish(a, &doc)
     ret (document, document_error)
@@ -5091,7 +5158,7 @@ fn print_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var pages = (data_rows + per_page - 1usize) / per_page
     if pages == 0usize { pages = 1usize }
     if grid.pv_page >= pages { grid.pv_page = pages - 1usize }
-    let (all_lines, wide, lines_error) = export_rows(a, grid, (grid.pv_page + 1usize) * per_page, false)
+    let (all_lines, wide, lines_error) = export_rows(a, grid, (grid.pv_page + 1usize) * per_page)
     if lines_error != ok { ret (zero, lines_error) }
     var from = 1usize + grid.pv_page * per_page
     if from > all_lines.len { from = all_lines.len }
@@ -11690,7 +11757,7 @@ fn dz_tabs(a: *mem.Arena, grid: *Grid, taps: []DesignTap) -> (widget.Node, err) 
 
 // The grid's first rows as the report would print them, in the right half.
 fn dz_preview(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    let (lines, wide, lines_error) = export_rows(a, grid, 6usize, false)
+    let (lines, wide, lines_error) = export_rows(a, grid, 6usize)
     if lines_error != ok { ret (zero, lines_error) }
     var shown = wide
     if shown > 5usize { shown = 5usize }

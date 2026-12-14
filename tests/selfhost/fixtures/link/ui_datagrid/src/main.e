@@ -21,6 +21,7 @@ use e.time
 use e.data.table as table
 use e.data.tableview as view
 use e.data.tablegroup as grp
+use e.fmt.pdf
 use e.gfx.geometry
 use e.gfx.image
 use e.text.shape
@@ -1866,6 +1867,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (title_text, text_error) = str.concat(a, title_shown, ") Tj")
     if text_error != ok { os.exit(656) }
     if occurrences(export_pdf, title_text) != 3usize { os.exit(657) }
+    // In a font: the text is the font's glyphs, and it comes back out of the file.
+    let (face, face_error) = fs.read_file(a, "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf", 4194304usize)
+    if face_error != ok { os.exit(663) }
+    let (set_pdf, set_error) = dg.export_pdf_with(a, &grid15, 100usize, face)
+    if set_error != ok || !str.contains(set_pdf, "/FontFile2") { os.exit(664) }
+    let (set_pages, set_read) = pdf.pages(a, set_pdf)
+    if set_read != ok || set_pages.len < 3usize || !str.contains(set_pages[0usize], grid15.specs[title_spec].title) { os.exit(665) }
     // v3's Enter key action: Move to next column steps the focused column (the last one wraps and goes down a row)
     dg.set_enter_action(&grid15, 0u8)
     grid15.focus_column = 0usize

@@ -1702,6 +1702,15 @@ $fmtPdfWriteWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixt
 if ($LASTEXITCODE -ne 0 -or $fmtPdfWriteWritten -ne 'executable written') { throw 'fmt_pdf_write emission failed' }
 & $fmtPdfWritePath
 if ($LASTEXITCODE -ne 0) { throw "a fmt_pdf_write check failed: exit $LASTEXITCODE" }
+# (L585) pictures, embedded fonts and links in e.fmt.pdf.write; the fonts are read from the repository.
+$pdfMediaPath = Join-Path $testBuild 'pdf-write-media-selfhost.exe'
+$pdfMediaWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\pdf_write_media\src\main.e') $repo 'x64' 'windows' $pdfMediaPath
+if ($LASTEXITCODE -ne 0 -or $pdfMediaWritten -ne 'executable written') { throw 'pdf_write_media emission failed' }
+Push-Location $repo
+& $pdfMediaPath
+$pdfMediaExit = $LASTEXITCODE
+Pop-Location
+if ($pdfMediaExit -ne 0) { throw "a pdf_write_media check failed: exit $pdfMediaExit" }
 # `e.fmt.vcard`: vCard texts parsed and compared with vobject, the cards written again and compared with a reference writer.
 $fmtVcardPath = Join-Path $testBuild 'fmt-vcard-selfhost.exe'
 $fmtVcardWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_vcard\src\main.e') $repo 'x64' 'windows' $fmtVcardPath

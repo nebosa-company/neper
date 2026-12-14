@@ -1,5 +1,4 @@
 id	category	score	evidence_bytes	title	status
-L585	library	0	413	PDF writer: pictures, embedded Unicode fonts and links	Opened 2026-12-14 by a desktop-application gap review.
 L586	library	0	594	Reports: pictures, colours, rotation, columns, conditional styles, preview, print and PDF	Opened 2026-12-14 by a desktop-application gap review.
 L587	library	0	364	Data grid: value list filter on a column header	Opened 2026-12-14 by a desktop-application gap review.
 L588	library	0	354	Data grid: picture drop-down, date and masked editors in cells	Opened 2026-12-14 by a desktop-application gap review.
