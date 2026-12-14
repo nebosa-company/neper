@@ -3824,6 +3824,27 @@ fn window_present(w: Window, pixels: []const u32, width: u32, height: u32) -> er
 // Live resize is the macOS host's: a poll-model host sees every size as a Resize event (D5856).
 fn window_on_resize(w: Window, handler: fn(Window, u32, u32)) -> err { ret Unsupported }
 
+// Ties `w` to `owner` with WM_TRANSIENT_FOR, and a `tool` window says it is a utility window: the
+// window manager keeps it above its owner. X has no disabled window, so `modal` is the caller's.
+fn window_set_owner(w: Window, owner: Window, modal: bool, tool: bool) -> err {
+    if has_window_host { ret Unsupported }
+    let id = u32(w.raw)
+    if w.raw == 0usize || window_slot(id) >= WINDOW_TABLE { ret NotFound }
+    if owner.raw == 0usize || window_slot(u32(owner.raw)) >= WINDOW_TABLE { ret NotFound }
+    var value: [4]u8 = zero
+    x_put32(value[..], 0usize, u32(owner.raw))
+    // WM_TRANSIENT_FOR (68) of type WINDOW (33).
+    try x_change_property(id, 68u32, 33u32, 32u32, value[..], 1usize)
+    if !tool { ret ok }
+    let (kind, kind_error) = x_intern_atom("_NET_WM_WINDOW_TYPE")
+    if kind_error != ok { ret kind_error }
+    let (utility, utility_error) = x_intern_atom("_NET_WM_WINDOW_TYPE_UTILITY")
+    if utility_error != ok { ret utility_error }
+    x_put32(value[..], 0usize, utility)
+    // ATOM (4).
+    ret x_change_property(id, kind, 4u32, 32u32, value[..], 1usize)
+}
+
 fn window_native(w: Window) -> (usize, usize, err) {
     if has_window_host {
         let (hosted, extra, hosted_error) = window_host.native(w)

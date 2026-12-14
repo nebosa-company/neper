@@ -3789,6 +3789,8 @@ fn window_present(w: Window, pixels: []const u32, width: u32, height: u32) -> er
 
 // The view and the window, for a gpu surface of kind Cocoa.
 // Calls `handler` with the new client size in physical pixels each time the window is resized, including while an edge is dragged.
+fn window_set_owner(w: Window, owner: Window, modal: bool, tool: bool) -> err { ret Unsupported }
+
 fn window_on_resize(w: Window, handler: fn(Window, u32, u32)) -> err {
     let slot = cocoa_slot(w)
     if slot >= COCOA_TABLE { ret NotFound }

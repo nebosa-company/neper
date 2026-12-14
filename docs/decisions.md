@@ -53441,3 +53441,14 @@ cell with it and a second Escape would not arrive.
 All three editors write text, so they take string and dictionary columns only; a date is stored as
 "yyyy-mm-dd". The mask is a function of the whole text, applied on each change and again at commit,
 and adds its closing characters only at commit so that Backspace can reach the last place.
+
+## D7919 — A further window is a further App, tied to its owner (L589)
+
+Events are already routed per window, so a second window needs no multi-window `app.State`:
+`e.ui.multiwindow` holds up to 16 apps, records who opened whom, and steps them together. Each keeps
+its own tree, focus and scale at the price of its own device and renderer.
+
+A dialog blocks its owner in two places. The library drops the owner's input, which works on every
+host and against injected events; Windows also disables the owner through `os.window_set_owner`, so
+the title bar refuses too, and the dialog loses its minimise button, since a minimised dialog would
+strand a disabled owner. X11 has no disabled window and gets WM_TRANSIENT_FOR only.

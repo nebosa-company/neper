@@ -2487,6 +2487,12 @@ ui_editors_written=$($test_build/neper-self emit-executable "$repo/tests/selfhos
 [ "$ui_editors_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-editors-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-editors-selfhost")
+# (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
+ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
+[ "$ui_windows_written" = 'executable written' ]
+chmod +x "$test_build/ui-multiwindow-selfhost"
+ui_windows_output=$("$test_build/ui-multiwindow-selfhost")
+[ "$ui_windows_output" = 'ui multiwindow ok' ] || [ "$ui_windows_output" = 'ui multiwindow unsupported' ]
 # `e.algo.rules`: Rete engine and DSL against a brute-force model: forward chaining, closure order, salience/recency/specificity, arithmetic RHS, negation both ways, halt and limit, decision tables first-hit and collect, refusals (D2760).
 algo_rules_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/algo_rules/src/main.e" "$repo" x64 linux "$test_build/algo-rules-selfhost")
 [ "$algo_rules_written" = 'executable written' ]

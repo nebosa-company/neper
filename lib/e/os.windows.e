@@ -3470,6 +3470,8 @@ var window_event_count: usize = 0usize
 var window_event_dropped: usize = 0usize
 var window_handles: [16]usize = zero
 var window_cursors: [16]CursorShape = zero
+// The owner a modal window disabled, by the modal window's slot.
+var window_modal_owners: [16]usize = zero
 var window_class_atom: u16 = 0u16
 var window_class_name: [16]u16 = zero
 // One pending high surrogate per window: a WM_CHAR pair must compose in the window
@@ -3492,6 +3494,18 @@ extern fn raw_create_window(ex_style: u32, class_name: *const u16, title: *const
 
 @import("user32.dll", "DestroyWindow")
 extern fn raw_destroy_window(window: usize) -> i32
+
+@import("user32.dll", "SetWindowLongPtrW")
+extern fn raw_set_window_long(window: usize, index: i32, value: usize) -> usize
+
+@import("user32.dll", "GetWindowLongPtrW")
+extern fn raw_get_window_long(window: usize, index: i32) -> usize
+
+@import("user32.dll", "EnableWindow")
+extern fn raw_enable_window(window: usize, enable: i32) -> i32
+
+@import("user32.dll", "SetActiveWindow")
+extern fn raw_set_active_window(window: usize) -> usize
 
 @import("user32.dll", "ShowWindow")
 extern fn raw_show_window(window: usize, command: i32) -> i32
@@ -3888,6 +3902,18 @@ fn window_close(w: Window) -> err {
     uia_release(slot, w.raw)
     window_handles[slot] = 0usize
     window_resize_handlers[slot] = 0usize
+    // The owner is enabled again before the window goes, or the activation passes to another
+    // program. It stays disabled while another modal window holds it.
+    let owner = window_modal_owners[slot]
+    window_modal_owners[slot] = 0usize
+    if owner != 0usize {
+        var other = 0usize
+        while other < WINDOW_TABLE && window_modal_owners[other] != owner { other += 1usize }
+        if other >= WINDOW_TABLE {
+            let enabled = raw_enable_window(owner, 1i32)
+            let activated = raw_set_active_window(owner)
+        }
+    }
     // Its events are dropped with it: a Close for a window that is gone is noise.
     var kept = 0usize
     var at = 0usize
@@ -4030,6 +4056,33 @@ fn window_on_resize(w: Window, handler: fn(Window, u32, u32)) -> err {
     var holder: WindowResizeHandler = zero
     holder.function = handler
     window_resize_handlers[slot] = holder.bits
+    ret ok
+}
+
+// Ties `w` to `owner`: it stays above the owner and minimises with it. A `modal` window disables
+// the owner until it is closed and has no minimise or maximise button; a `tool` window takes the
+// narrow title bar and no taskbar button.
+fn window_set_owner(w: Window, owner: Window, modal: bool, tool: bool) -> err {
+    let slot = window_slot(w.raw)
+    if w.raw == 0usize || slot >= WINDOW_TABLE { ret NotFound }
+    if owner.raw == 0usize || window_slot(owner.raw) >= WINDOW_TABLE { ret NotFound }
+    // GWLP_HWNDPARENT (-8) sets the owner of a top-level window. A changed frame or taskbar
+    // style is read only as the window is shown, so it is hidden over the change.
+    let hidden = raw_show_window(w.raw, SW_HIDE)
+    // GWL_EXSTYLE (-20), WS_EX_TOOLWINDOW.
+    if tool { let styled = raw_set_window_long(w.raw, 0i32 - 20i32, 128usize) }
+    if modal {
+        // GWL_STYLE (-16) without WS_MINIMIZEBOX | WS_MAXIMIZEBOX: a minimised dialog would
+        // strand its disabled owner.
+        let held = raw_get_window_long(w.raw, 0i32 - 16i32)
+        let trimmed = raw_set_window_long(w.raw, 0i32 - 16i32, held - (held & 196608usize))
+    }
+    let owned = raw_set_window_long(w.raw, 0i32 - 8i32, owner.raw)
+    let shown = raw_show_window(w.raw, SW_SHOW)
+    if modal {
+        window_modal_owners[slot] = owner.raw
+        let disabled = raw_enable_window(owner.raw, 0i32)
+    }
     ret ok
 }
 
