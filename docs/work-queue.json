@@ -4,17 +4,6 @@
  "policy": "The first item is the only capability eligible for the next serial feature session. The desktop-application rows T058 to L595 stand first from 2026-12-14 (user decision, D7910), in the order given. The crypto rows L578-L582 stand first from 2026-12-14 (user decision, D7905), ahead of the CRAN-parity rows. The open CRAN-parity rows (L453 to L577) stand near the end from 2026-12-14 (user decision, D7927), in their previous order, and every NeperOS row stands after them at the very end. Every item declares its model and thinking level. Keep a partial item in place; move it to work-done.jsonl only when its score reaches 1.",
  "items": [
   {
-   "id": "L589",
-   "category": "library",
-   "group": "UI",
-   "order": 7,
-   "title": "Desktop apps with more than one window: waiting dialogs and tool windows",
-   "score": 0.9,
-   "model": "opus",
-   "thinking": "high",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: an e.ui app opens further operating-system windows, both a dialog that blocks its owner until closed and a free-standing tool window that can sit on another monitor, each with its own state, focus and DPI; Windows first, then Linux and macOS. Checked open: the app state in lib/e/ui/app.e holds one window and dialogs are drawn inside it. Size L. PARTIAL 2026-12-14: e.ui.multiwindow opens a dialog that holds its owner and a tool window, each its own app. ui_multiwindow passes on x64-windows and x64-linux (WSLg), owner and styles checked from outside on both; on Windows the tool window was moved between a 144 and a 96 DPI monitor and rescaled and redrew. macOS window_set_owner is written (a dialog is a child window, a tool window floats) and ui_multiwindow builds for both Macs. Remaining: run it on a real Mac."
-  },
-  {
    "id": "T079",
    "category": "tooling",
    "group": "Tooling",

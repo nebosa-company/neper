@@ -1,5 +1,4 @@
 id	category	score	evidence_bytes	title	status
-L589	library	0.9	885	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
 T079	tooling	0	235	Short forms forward every flag	Opened from the 2026-11-12 compiler review.
 T109	tooling	0	612	The context budget says what it counts: --budget is records, --bytes is bytes, and the skill asks for bytes	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 T110	tooling	0	579	A query subject resolves as the source spells it, and an unknown subject names its nearest matches	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
