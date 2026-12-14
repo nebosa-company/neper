@@ -4234,7 +4234,7 @@ There is no separate build system and no package manager.
 ```
 neper build [<file.e>|DIR] [--target ARCH-OS|spv|ptx] [--gpu spv,ptx,glsl|none] [--cpu LEVEL]...
                      [--release] [--unchecked] [--strip] [--subsystem console|gui]
-                     [--g] [--linker=own|system]
+                     [--resources FILE] [--g] [--linker=own|system]
                      [--arena SIZE] [--libpath DIR] [--link LIB] [-j N] [-o PATH]
 neper run [<file.e>|DIR] [the build options] [-- ARGS...]
 neper fmt [--check] [FILE.e|-]
@@ -4295,6 +4295,13 @@ requires that target to equal the host triple; otherwise it reports an option er
 after building nothing. `--cpu native` is accepted only for a host-family target that
 equals the host architecture and selects detected host features; it is invalid for
 cross-compilation and never applies to SPIR-V or PTX.
+
+`--resources FILE` gives a Windows image a resource section; other targets ignore it. The
+file is at most 16 KiB of `key = value` lines, `#` starting a comment line. `icon` names an
+`.ico` file and `manifest` an application manifest, both relative to the file's directory
+unless absolute. `version` is up to four numbers separated by dots, and `company`, `product`,
+`description` and `copyright` are text; these five become the version block Explorer shows.
+An unknown key or an unreadable input ends the build.
 
 `--libpath DIR` adds an ordered library search directory and may repeat. `--link LIB`
 adds a static archive or import library by path or logical name and may repeat; logical

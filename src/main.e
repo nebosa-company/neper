@@ -23,6 +23,7 @@ use link_elf_a64
 use link_image_a64
 use link_macho
 use link_pe
+use link_rsrc
 use lower
 use nir
 use object_coff
@@ -783,7 +784,7 @@ fn self_test(a: *mem.Arena) -> err {
 
 // The flags that take the argument after them (D426): one list, every scanner's.
 fn takes_value(flag: str) -> bool {
-    ret same(flag, "--subsystem") || same(flag, "--gpu") || same(flag, "--arena") || same(flag, "--memory-budget") || same(flag, "--fault-select-inlined") || same(flag, "--project") || same(flag, "-j") || same(flag, "--inline-cap") || same(flag, "--capture") || same(flag, "--deadline") || same(flag, "--instances") || same(flag, "--comptime-steps") || same(flag, "--fault-write") || same(flag, "--fault-cancel") || same(flag, "--fault-dry") || same(flag, "--overlay") || same(flag, "--cpu") || same(flag, "--subgroup-width") || same(flag, "--gpu-inventory")
+    ret same(flag, "--resources") || same(flag, "--subsystem") || same(flag, "--gpu") || same(flag, "--arena") || same(flag, "--memory-budget") || same(flag, "--fault-select-inlined") || same(flag, "--project") || same(flag, "-j") || same(flag, "--inline-cap") || same(flag, "--capture") || same(flag, "--deadline") || same(flag, "--instances") || same(flag, "--comptime-steps") || same(flag, "--fault-write") || same(flag, "--fault-cancel") || same(flag, "--fault-dry") || same(flag, "--overlay") || same(flag, "--cpu") || same(flag, "--subgroup-width") || same(flag, "--gpu-inventory")
 }
 
 // `--cpu LEVEL` (D765): section 13's x64 levels, `x64-v1` the SSE2 baseline the build
@@ -932,7 +933,7 @@ fn flags_known(args: []str) -> bool {
             if !size_ok { ret false }
             at += 1usize
         } else {
-            if same(args[at], "--project") || same(args[at], "--overlay") || same(args[at], "--cpu") || same(args[at], "--gpu-inventory") || same(args[at], "--gpu") || same(args[at], "--subsystem") {
+            if same(args[at], "--project") || same(args[at], "--overlay") || same(args[at], "--cpu") || same(args[at], "--gpu-inventory") || same(args[at], "--gpu") || same(args[at], "--subsystem") || same(args[at], "--resources") {
                 if at + 1usize >= args.len { ret false }
                 if same(args[at], "--subsystem") && !same(args[at + 1usize], "gui") && !same(args[at + 1usize], "console") { ret false }
                 // A level the build does not have is no build (D765).
@@ -954,6 +955,57 @@ fn flags_known(args: []str) -> bool {
         at += 1usize
     }
     ret true
+}
+
+// `--resources FILE` (T127): the file's `icon` and `manifest` are paths, relative to the
+// file's own directory unless absolute. A problem with any of them ends the build.
+fn load_resources(a: *mem.Arena, report: *Sink, args: []str, builder: *nir.Builder) -> err {
+    let path = string_flag(args, "--resources")
+    if path.len == 0usize { ret ok }
+    let problem = build_resources(a, path, has_flag(args, "--shared-library"), builder)
+    if problem.len == 0usize { ret ok }
+    try emit_command_diagnostic(report, "E-CLI-9999", problem)
+    if report.json { try write_all(report, "{\"record\":\"result\",\"ok\":false,\"exit_code\":2,\"data\":{\"diagnostics\":1}}\n") }
+    os.exit(2i32)
+    ret ok
+}
+
+fn resource_input(a: *mem.Arena, path: str, named: str) -> (str, err) {
+    if named.len == 0usize { ret ("", ok) }
+    var full = named
+    if named[0usize] != 47u8 && named[0usize] != 92u8 && !(named.len >= 2usize && named[1usize] == 58u8) {
+        let (joined, join_error) = with_suffix(a, dirname(path), named)
+        if join_error != ok { ret ("", join_error) }
+        full = joined
+    }
+    let (bytes, load_error) = source.load(a, full)
+    ret (bytes, load_error)
+}
+
+fn build_resources(a: *mem.Arena, path: str, is_dll: bool, builder: *nir.Builder) -> str {
+    let (text, load_error) = source.load(a, path)
+    if load_error != ok { ret "the resources file cannot be read" }
+    if text.len > 16384usize { ret "the resources file is larger than 16 KiB" }
+    let (parsed, parse_problem) = link_rsrc.parse(text)
+    if parse_problem.len != 0usize { ret parse_problem }
+    let (icon, icon_error) = resource_input(a, path, parsed.icon)
+    if icon_error != ok { ret "the icon the resources file names cannot be read" }
+    let (manifest, manifest_error) = resource_input(a, path, parsed.manifest)
+    if manifest_error != ok { ret "the manifest the resources file names cannot be read" }
+    let (storage, storage_error) = mem.alloc[u8](a, icon.len + manifest.len + text.len * 4usize + 8192usize)
+    if storage_error != ok { ret "the resources do not fit in memory" }
+    let (version_storage, version_error) = mem.alloc[u8](a, text.len * 4usize + 2048usize)
+    if version_error != ok { ret "the resources do not fit in memory" }
+    var out: emit_x64.Buffer = zero
+    var version: emit_x64.Buffer = zero
+    if emit_x64.init(&out, storage) != ok || emit_x64.init(&version, version_storage) != ok { ret "the resources do not fit in memory" }
+    var spec = parsed
+    let (built, build_problem) = link_rsrc.build(&out, &spec, icon, manifest, is_dll, &version)
+    if build_problem.len != 0usize { ret build_problem }
+    builder.rsrc = built.bytes
+    builder.rsrc_entries_at = built.entries_at
+    builder.rsrc_entries = built.entries
+    ret ""
 }
 
 // `--arena 1g`: a count of bytes with an optional k, m or g, at least a mebibyte.
@@ -1308,6 +1360,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
     var unchecked = false
     var strip = false
     var subsystem = ""
+    var resources = ""
     var json = false
     var check_only = false
     var project_dir = ""
@@ -1348,6 +1401,10 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
                             if same(args[at], "--source-map") { source_map = true }
                             if same(args[at], "--unchecked") { unchecked = true }
                             if same(args[at], "--strip") { strip = true }
+                            if same(args[at], "--resources") && at + 1usize < args.len {
+                                resources = args[at + 1usize]
+                                at += 1usize
+                            }
                             // A missing value is kept, for the long form to refuse.
                             if same(args[at], "--subsystem") {
                                 subsystem = "?"
@@ -1426,6 +1483,11 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
         if subsystem.len != 0usize {
             long_form[count] = "--subsystem"
             long_form[count + 1usize] = subsystem
+            count += 2usize
+        }
+        if resources.len != 0usize {
+            long_form[count] = "--resources"
+            long_form[count + 1usize] = resources
             count += 2usize
         }
         if json || is_run {
@@ -14965,7 +15027,8 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
         // Nothing to check or link (C097): every module stable since its artifact, nothing
         // reported (a stale source map fails the build), and the output the image this
         // command line last wrote. The stream and `--stats` builds go the whole way.
-        if hot_build && load_error == ok && report.count == 0usize && !report.json && !report.build.on && image_current(a, &hot_load, &loaded, held_all, args) {
+        // Not with `--resources`: the files it names are not in the image's key.
+        if hot_build && load_error == ok && report.count == 0usize && !report.json && !report.build.on && string_flag(args, "--resources").len == 0usize && image_current(a, &hot_load, &loaded, held_all, args) {
             try noop_manifest(a, &loaded, held_all, &hot_load, args, release_build, unchecked_build)
             try io.print("executable written\n")
             ret ok
@@ -15546,7 +15609,8 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
                 // program and not the twenty of a large one.
                 let table_at = code.machine.count
                 try codegen_x64.append_symbol_table(&builder, &code.machine, code.function_offsets, code.relocations, code.relocation_count, code.lines, code.line_count, same(args[4usize], "aarch64"))
-                let executable_capacity = code.machine.count + 1048576usize + nir.global_area_size(&builder) + link_elf.debug_bound(&builder, code.lines[..code.line_count])
+                if machine_abi_of(args) == .Windows { try load_resources(a, &report, args, &builder) }
+                let executable_capacity = code.machine.count + 1048576usize + nir.global_area_size(&builder) + link_elf.debug_bound(&builder, code.lines[..code.line_count]) + builder.rsrc.len
                 let (executable_storage, executable_storage_error) = mem.alloc[u8](a, executable_capacity)
                 if executable_storage_error != ok { ret executable_storage_error }
                 report.build.pools[stats.POOL_IMAGE] = executable_storage.len

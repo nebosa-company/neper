@@ -285,7 +285,9 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
     // Seven section entries do not fit before 512 with the two the image always has.
     let debug = lines.len != 0usize && !builder.strip
     var headers_size = 512usize
-    if debug { headers_size = 1024usize }
+    // A fourth section header ends past 512 as well.
+    let resources = builder.rsrc.len != 0usize
+    if debug || resources { headers_size = 1024usize }
     let text_address = 4096usize
     let (runtime_size, runtime_error) = runtime_prefix(builder, relocations, relocation_count)
     if runtime_error != ok { ret runtime_error }
@@ -321,7 +323,15 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
     if table_virtual_error != ok { ret table_virtual_error }
     var sections = 2usize
     if table_size != 0usize { sections = 3usize }
-    let image_size = table_address + table_virtual_size
+    // `.rsrc` follows the table, ahead of the debug sections.
+    let rsrc_address = table_address + table_virtual_size
+    let rsrc_raw_offset = table_raw_offset + table_raw_size
+    let (rsrc_raw_size, rsrc_raw_error) = align_up(builder.rsrc.len, 512usize)
+    if rsrc_raw_error != ok { ret rsrc_raw_error }
+    let (rsrc_virtual_size, rsrc_virtual_error) = align_up(builder.rsrc.len, 4096usize)
+    if rsrc_virtual_error != ok { ret rsrc_virtual_error }
+    if resources { sections += 1usize }
+    let image_size = rsrc_address + rsrc_virtual_size
     let import_address_address = import_address_table(builder, idata_address, 0usize)
 
     try emit_x64.byte(output, 77usize)
@@ -344,7 +354,7 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
     try emit_x64.byte(output, 0usize)
     try emit_x64.byte(output, 0usize)
     try emit_x64.little_u32(output, text_raw_size)
-    try emit_x64.little_u32(output, idata_raw_size + table_raw_size)
+    try emit_x64.little_u32(output, idata_raw_size + table_raw_size + rsrc_raw_size)
     try emit_x64.little_u32(output, 0usize)
     try emit_x64.little_u32(output, text_address)
     try emit_x64.little_u32(output, text_address)
@@ -383,6 +393,12 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
     try pad_to(output, 272usize)
     try emit_x64.little_u32(output, idata_address)
     try emit_x64.little_u32(output, import_descriptors_size(builder))
+    if resources {
+        // The third data directory.
+        try pad_to(output, 280usize)
+        try emit_x64.little_u32(output, rsrc_address)
+        try emit_x64.little_u32(output, builder.rsrc.len)
+    }
     try pad_to(output, 360usize)
     try emit_x64.little_u32(output, import_address_address)
     try emit_x64.little_u32(output, import_thunks_size(builder))
@@ -420,6 +436,18 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
         try little_u16(output, 0usize)
         try little_u16(output, 0usize)
         // Initialised data, readable.
+        try emit_x64.little_u32(output, 1073741888usize)
+    }
+    if resources {
+        try append_name(output, ".rsrc", 8usize)
+        try emit_x64.little_u32(output, builder.rsrc.len)
+        try emit_x64.little_u32(output, rsrc_address)
+        try emit_x64.little_u32(output, rsrc_raw_size)
+        try emit_x64.little_u32(output, rsrc_raw_offset)
+        try emit_x64.little_u32(output, 0usize)
+        try emit_x64.little_u32(output, 0usize)
+        try little_u16(output, 0usize)
+        try little_u16(output, 0usize)
         try emit_x64.little_u32(output, 1073741888usize)
     }
     try pad_to(output, headers_size)
@@ -501,6 +529,18 @@ fn write(builder: *nir.Builder, machine: *emit_x64.Buffer, function_offsets: []u
             site_at += 1usize
         }
         try pad_to(output, table_raw_offset + table_raw_size)
+    }
+    if resources {
+        try pad_to(output, rsrc_raw_offset)
+        try emit_x64.append_bytes(output, builder.rsrc)
+        var leaf = 0usize
+        while leaf < builder.rsrc_entries {
+            let at = builder.rsrc_entries_at + leaf * 16usize
+            let within = usize(builder.rsrc[at]) + usize(builder.rsrc[at + 1usize]) * 256usize + usize(builder.rsrc[at + 2usize]) * 65536usize + usize(builder.rsrc[at + 3usize]) * 16777216usize
+            try emit_x64.patch_little_u32(output, rsrc_raw_offset + at, rsrc_address + within)
+            leaf += 1usize
+        }
+        try pad_to(output, rsrc_raw_offset + rsrc_raw_size)
     }
     if !debug { ret ok }
     ret append_debug(builder, output, function_offsets, lines, table_at, main_index, machine_file, headers_size, image_size, sections)

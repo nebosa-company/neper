@@ -4811,4 +4811,5 @@ D7907	376	block modes take the cipher as a value, not as a method on its type
 D7908	504	Twofish is a block cipher module; XXTEA is its own call, not a `BlockCipher`
 D7909	515	one PKCS#1 v1.5 encoder, and MD5 reaches nothing else
 D7910	797	the desktop-application gaps are the queue head
-D7911	558	`--subsystem gui` sets one word of the PE header and one manifest field (T058)
+D7911	559	`--subsystem gui` sets one word of the PE header and one manifest field (T058)
+D7912	736	`--resources FILE` gives a Windows image its `.rsrc` section (T127)

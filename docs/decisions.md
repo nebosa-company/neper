@@ -53361,3 +53361,13 @@ A review of what a large Windows desktop application would need from Neper found
 manifest then carries `"subsystem":"gui"` on a Windows target and is unchanged otherwise, so
 existing manifests keep their bytes. Other image formats have no such word and ignore the flag.
 The flag is part of the build's command line, so changing it relinks an unchanged program.
+
+## D7912 — `--resources FILE` gives a Windows image its `.rsrc` section (T127)
+
+One flag naming a `key = value` file (`icon`, `manifest`, `version`, `company`, `product`,
+`description`, `copyright`) rather than a flag per field: the build command line carries one
+value, and a project keeps the fields beside its icon. `src/link_rsrc.e` builds the section as
+if it sat at address zero and `link_pe` adds its address to the data entries. An image built
+without the flag is byte for byte what it was. A build with it never takes the unchanged-image
+shortcut, because the files it names are not part of the image's key. Known ceilings: one icon
+group, US English only, and the manifest records neither the resources file nor its inputs.

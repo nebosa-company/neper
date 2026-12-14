@@ -328,22 +328,64 @@ $strippedBytes = [IO.File]::ReadAllBytes($strippedPath)
 $strippedText = [Text.Encoding]::ASCII.GetString($strippedBytes)
 if ([BitConverter]::ToUInt16($strippedBytes, 134) -ne 3 -or [BitConverter]::ToUInt32($strippedBytes, 140) -ne 0 -or $strippedText -notmatch '\.nepsym' -or $strippedText -match '\.debug_info') { throw 'a stripped PE executable kept debug sections or symbols, or lost .nepsym' }
 # (T058) The default is a console program (subsystem 3); --subsystem gui writes 2 and the manifest
-# says so. A GUI program is not waited for by `&`, so it is started and waited for.
+# says so. `&` waits for a GUI program only when its output is piped.
 if ([BitConverter]::ToUInt16($strippedBytes, 220) -ne 3) { throw 'a default PE executable is not a console program' }
 $guiPath = Join-Path $testBuild 'basic-gui.exe'
 $guiManifest = Join-Path $PSScriptRoot 'fixtures\link\basic\.neper\debug\build-manifest.json'
 $guiWritten = & $compiler build (Join-Path $PSScriptRoot 'fixtures\link\basic\src\main.e') --subsystem gui -o $guiPath
 if ($LASTEXITCODE -ne 0 -or $guiWritten -ne 'executable written') { throw 'a GUI PE executable was not written' }
 if ([BitConverter]::ToUInt16([IO.File]::ReadAllBytes($guiPath), 220) -ne 2) { throw 'a --subsystem gui executable is not a GUI program' }
-$guiRun = Start-Process -FilePath $guiPath -PassThru
-$null = $guiRun.Handle  # taken now, or ExitCode is empty after the process has gone
-if (-not $guiRun.WaitForExit(60000) -or $guiRun.ExitCode -ne 0) { throw 'a GUI PE executable did not run' }
+& $guiPath | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'a GUI PE executable did not run' }
 if ([IO.File]::ReadAllText($guiManifest) -notmatch '"subsystem":"gui"') { throw 'the manifest did not record the GUI subsystem' }
 # The same command without the flag relinks: the flag is part of what a build is.
 $null = & $compiler build (Join-Path $PSScriptRoot 'fixtures\link\basic\src\main.e') -o $guiPath
 if ([BitConverter]::ToUInt16([IO.File]::ReadAllBytes($guiPath), 220) -ne 3 -or [IO.File]::ReadAllText($guiManifest) -match '"subsystem"') { throw 'a rebuild without --subsystem gui stayed a GUI program' }
 $null = & $compiler build (Join-Path $PSScriptRoot 'fixtures\link\basic\src\main.e') --subsystem window -o $guiPath 2>&1
 if ($LASTEXITCODE -eq 0) { throw 'an unknown --subsystem value was accepted' }
+# (T127) --resources writes .rsrc: Windows reads the icon and the version block from the file and
+# the manifest at start, which the program reports as its DPI awareness (0 unaware, 2 per monitor).
+$resourceRoot = Join-Path $PSScriptRoot 'fixtures\link\pe_resources'
+$resourceDir = Join-Path $testBuild 'pe-resources'
+$null = New-Item -ItemType Directory -Force $resourceDir
+Copy-Item (Join-Path $resourceRoot 'app.manifest'), (Join-Path $resourceRoot 'app.resources') $resourceDir -Force
+# A 16x16 red 32-bit icon: the .ico directory, a BITMAPINFOHEADER of doubled height, pixels, mask.
+$icon = [Collections.Generic.List[byte]]::new()
+$icon.AddRange([byte[]](0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0))
+$icon.AddRange([BitConverter]::GetBytes([uint32](40 + 1024 + 64)))
+$icon.AddRange([BitConverter]::GetBytes([uint32]22))
+foreach ($word in 40, 16, 32) { $icon.AddRange([BitConverter]::GetBytes([uint32]$word)) }
+$icon.AddRange([byte[]](1, 0, 32, 0))
+$icon.AddRange([byte[]]::new(24))
+foreach ($pixel in 1..256) { $icon.AddRange([byte[]](0, 0, 255, 255)) }
+$icon.AddRange([byte[]]::new(64))
+[IO.File]::WriteAllBytes((Join-Path $resourceDir 'app.ico'), $icon.ToArray())
+$resourceFile = Join-Path $resourceDir 'app.resources'
+$resourceSource = Join-Path $resourceRoot 'src\main.e'
+$resourcePath = Join-Path $testBuild 'pe-resources.exe'
+$null = & $compiler build $resourceSource -o $resourcePath
+if ($LASTEXITCODE -ne 0) { throw 'the resource fixture did not build' }
+$plainText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($resourcePath))
+if ($plainText -match '\.rsrc' -or [BitConverter]::ToUInt32([IO.File]::ReadAllBytes($resourcePath), 280) -ne 0) { throw 'a build without --resources has a resource section' }
+& $resourcePath
+if ($LASTEXITCODE -ne 0) { throw "a program without a manifest was DPI aware: $LASTEXITCODE" }
+$resourceWritten = & $compiler build $resourceSource --resources $resourceFile -o $resourcePath
+if ($LASTEXITCODE -ne 0 -or $resourceWritten -ne 'executable written') { throw "--resources did not build: $resourceWritten" }
+& $resourcePath
+if ($LASTEXITCODE -ne 2) { throw "the manifest did not take effect: awareness $LASTEXITCODE" }
+$info = [Diagnostics.FileVersionInfo]::GetVersionInfo($resourcePath)
+if ($info.FileVersion -ne '1.2.3.4' -or $info.ProductVersion -ne '1.2.3.4' -or $info.FileMajorPart -ne 1 -or $info.FilePrivatePart -ne 4 -or $info.CompanyName -ne 'Neper Fixtures' -or $info.ProductName -ne 'Resource Fixture' -or $info.FileDescription -ne 'Icon, version and manifest' -or $info.LegalCopyright -ne "$([char]0xA9) 2026 Neper") { throw "the version block reads back wrong: $($info | Out-String)" }
+Add-Type -AssemblyName System.Drawing
+$shown = [System.Drawing.Icon]::ExtractAssociatedIcon($resourcePath).ToBitmap().GetPixel(16, 16)
+# Near red: the shell's alpha blending rounds a shade off.
+if ($shown.R -lt 240 -or $shown.G -gt 15 -or $shown.B -gt 15) { throw "Explorer's icon is not the one given: $shown" }
+# A changed resources file is a changed image, though the command line is the same.
+(Get-Content -Raw $resourceFile).Replace('1.2.3.4', '2.0') | Set-Content -NoNewline $resourceFile
+$null = & $compiler build $resourceSource --resources $resourceFile -o $resourcePath
+if ([Diagnostics.FileVersionInfo]::GetVersionInfo($resourcePath).FileMajorPart -ne 2) { throw 'a rebuild kept the old resources' }
+Remove-Item (Join-Path $resourceDir 'app.ico')
+$null = & $compiler build $resourceSource --resources $resourceFile -o $resourcePath 2>&1
+if ($LASTEXITCODE -eq 0) { throw 'a missing icon was accepted' }
 $scalarExecutablePath = Join-Path $testBuild 'scalar-selfhost.exe'
 $scalarExecutableWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\scalar\src\main.e') $repo 'x64' 'windows' $scalarExecutablePath
 if ($LASTEXITCODE -ne 0 -or $scalarExecutableWritten -ne 'executable written') { throw 'scalar PE executable emission failed' }

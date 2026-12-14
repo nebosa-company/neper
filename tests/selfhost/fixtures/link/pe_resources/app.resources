@@ -1,0 +1,8 @@
+# What `--resources` adds to the image; the test writes app.ico beside its copy of this file.
+icon = app.ico
+manifest = app.manifest
+version = 1.2.3.4
+company = Neper Fixtures
+product = Resource Fixture
+description = Icon, version and manifest
+copyright = © 2026 Neper

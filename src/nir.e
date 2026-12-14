@@ -646,6 +646,11 @@ type Builder = struct {
     strip: bool,
     // `--subsystem gui`: a PE image Windows starts without a console. Other formats have no such word.
     gui: bool,
+    // `--resources`: the PE image's `.rsrc` section as built for address zero, and the data
+    // entries in it that take the section's address. Empty when there is none.
+    rsrc: []u8,
+    rsrc_entries_at: usize,
+    rsrc_entries: usize,
     exports: Exports,
     explain: bool,
     // Where the explanations go (D408, H20): appended here by the oracle's worker,
