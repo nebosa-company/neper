@@ -64,6 +64,7 @@ use e.str
 use e.time
 use e.data.table as table
 use e.data.tablegroup as grp
+use e.data.tableview as tview
 use e.ui.collection
 use e.fmt.xlsx as xlsx
 use e.fmt.xlsx.book as book
@@ -382,6 +383,8 @@ cust_rgb: u32,
     filter_lens: []usize,
     filter_ops: []u8,
     filter_pop: usize,
+    values: *ValueStore,
+    values_on: bool,
     theme: *const control.Theme,
     // round 43: the theme of the cells' text where it is not the grid's (the light Windows grid draws its cells in Segoe UI, its header in Tahoma)
     cell_theme: *const control.Theme,
@@ -469,6 +472,16 @@ fn create(a: *mem.Arena, t: *table.Table, g: *grp.Grouping, specs: []const Colum
         }
         grid.filter_ops = ops
     }
+    let (stores, stores_error) = mem.alloc[ValueStore](a, 1usize)
+    if stores_error != ok { ret (zero, stores_error) }
+    // the counts gate the arrays, which need no clearing
+    stores[0usize].count = 0usize
+    stores[0usize].include = 0u64
+    stores[0usize].open = 0usize
+    stores[0usize].listed_for = 0usize
+    stores[0usize].listed = 0usize
+    stores[0usize].search_len = 0usize
+    grid.values = &stores[0usize]
     let (marks, marks_error) = mem.alloc[u8](a, (table.capacity(t) + 7usize) / 8usize)
     if marks_error != ok { ret (zero, marks_error) }
     var cleared = 0usize
@@ -6404,7 +6417,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
             shown += 1usize
         }
     }
-    if !grid.menu_open && !grid.chooser_open && !has_hint && !grid.sort_dialog_open && !grid.rules_dialog_open && !grid.crit_open && !grid.wiz_open && grid.filter_pop == 0usize { ret (aimed, ok) }
+    if !grid.menu_open && !grid.chooser_open && !has_hint && !grid.sort_dialog_open && !grid.rules_dialog_open && !grid.crit_open && !grid.wiz_open && grid.filter_pop == 0usize && grid.values.open == 0usize { ret (aimed, ok) }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 12usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
@@ -6476,6 +6489,13 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
         if floating_error != ok { ret (zero, control.TooLarge) }
         floating[0usize] = panel
         parts[n] = widget.overlay(grid.key + CHOOSER_KEY, widget.Overlay { anchor: 0u64, placement: .At, offset: geometry.Point { x: x, y: y }, modal: false, dismiss: zero }, style.defaults(), floating[0usize..1usize])
+        n += 1usize
+    }
+    if grid.values_on && grid.values.open != 0usize {
+        var popup: widget.Node = zero
+        let popup_error = value_popup(a, grid, &popup)
+        if popup_error != ok { ret (zero, popup_error) }
+        parts[n] = popup
         n += 1usize
     }
     if grid.filter_pop != 0usize && grid.filter_visible && grid.look.on {
@@ -7206,7 +7226,7 @@ fn resize_column(grid: *Grid, spec: usize, width: f32) {
 // The layout as text: the version, the widths, the sort indicator, the two optional rows and
 // the filter texts. Written into `a`.
 fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
-    let (b, b_error) = str.builder(a, 512usize + grid.all.len * (FILTER_TEXT + 48usize))
+    let (b, b_error) = str.builder(a, 512usize + grid.all.len * (FILTER_TEXT + 72usize) + grid.values.count * (VALUE_TEXT * 2usize + 32usize))
     if b_error != ok { ret ("", b_error) }
     var sb = b
     if str.push(&sb, "datagrid 1\nwidths") != ok { ret ("", control.TooLarge) }
@@ -7248,6 +7268,26 @@ fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
         }
         at += 1usize
     }
+    // the value lists: `values <column>` for a list of ticked values, then `value <column> <text>` each
+    at = 0usize
+    while at < grid.all.len && at < 64usize {
+        if (grid.values.include & value_bit(at)) != 0u64 {
+            if str.push(&sb, "\nvalues ") != ok || str.push_usize(&sb, at) != ok { ret ("", control.TooLarge) }
+        }
+        at += 1usize
+    }
+    at = 0usize
+    while at < grid.values.count {
+        if str.push(&sb, "\nvalue ") != ok || str.push_usize(&sb, grid.values.spec[at]) != ok || str.push(&sb, " ") != ok { ret ("", control.TooLarge) }
+        let raw = stored_value(grid.values, at)
+        var c = 0usize
+        while c < raw.len {
+            // a line break or a backslash within a value is written as two bytes
+            if raw[c] == 10u8 { if str.push(&sb, "\\n") != ok { ret ("", control.TooLarge) } } else if raw[c] == 92u8 { if str.push(&sb, "\\\\") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, raw[c..c + 1usize]) != ok { ret ("", control.TooLarge) } }
+            c += 1usize
+        }
+        at += 1usize
+    }
     if str.push(&sb, "\n") != ok { ret ("", control.TooLarge) }
     ret (str.done(&sb), ok)
 }
@@ -7275,6 +7315,8 @@ fn same_text(x: str, y: str) -> bool {
 // from an older or newer column set loads. `BadLayout` is a text without the version line.
 fn load_layout(grid: *Grid, text: str) -> err {
     grid.extra_count = 0usize
+    grid.values.count = 0usize
+    grid.values.include = 0u64
     var rest = text
     var first = true
     while rest.len > 0usize {
@@ -7302,6 +7344,31 @@ fn load_layout(grid: *Grid, text: str) -> err {
             if parse_error == ok && usize(value) <= grid.all.len {
                 grid.sort_column = usize(value)
                 grid.descending = same_text(after, "desc")
+            }
+        } else if same_text(head, "values") {
+            let (number, after) = next_token(tail)
+            let (value, parse_error) = str.parse_u64(number)
+            if parse_error == ok && usize(value) < grid.all.len { grid.values.include = grid.values.include | value_bit(usize(value)) }
+        } else if same_text(head, "value") {
+            let (number, written) = next_token(tail)
+            let (value, parse_error) = str.parse_u64(number)
+            if parse_error == ok && usize(value) < grid.all.len {
+                var room: [48]u8 = zero
+                var used = 0usize
+                var c = 0usize
+                while c < written.len && used < room.len {
+                    var byte = written[c]
+                    if byte == 92u8 && c + 1usize < written.len {
+                        c += 1usize
+                        byte = written[c]
+                        if byte == 110u8 { byte = 10u8 }
+                    }
+                    room[used] = byte
+                    used += 1usize
+                    c += 1usize
+                }
+                let kept = store_value(grid.values, usize(value), room[0usize..used])
+                if kept != ok { ret BadLayout }
             }
         } else if same_text(head, "sortx") {
             let (number, after) = next_token(tail)
@@ -7486,6 +7553,7 @@ fn filter_value(grid: *const Grid, spec: usize) -> str {
 }
 
 const KEY_BASE: u64 = 4096u64
+const VALUE_KEY: u64 = 720000u64
 
 // The name of the card row being dragged, kept for the grid it is dragged over.
 var drag_ghost_text: [96]u8
@@ -9610,7 +9678,7 @@ fn v3_filter_row(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 fn row_filter_active(grid: *const Grid) -> bool {
     var at = 0usize
     while at < grid.all.len {
-        if grid.filter_lens[at] != 0usize { ret true }
+        if grid.filter_lens[at] != 0usize || value_filter_active(grid, at) { ret true }
         at += 1usize
     }
     ret false
@@ -9631,6 +9699,11 @@ fn filter_summary(a: *mem.Arena, grid: *const Grid) -> (str, err) {
             if str.push(&sb, grid.all[at].title) != ok || str.push(&sb, " ") != ok || str.push(&sb, filter_op_words(grid.filter_ops[at])) != ok || str.push(&sb, " ") != ok { ret ("", control.TooLarge) }
             if str.push(&sb, grid.filter_text[at * FILTER_TEXT..at * FILTER_TEXT + grid.filter_lens[at]]) != ok { ret ("", control.TooLarge) }
         }
+        if value_filter_active(grid, at) {
+            if !first && str.push(&sb, " And ") != ok { ret ("", control.TooLarge) }
+            first = false
+            if str.push(&sb, grid.all[at].title) != ok || str.push(&sb, " by value list") != ok { ret ("", control.TooLarge) }
+        }
         at += 1usize
     }
     if str.push(&sb, ")") != ok { ret ("", control.TooLarge) }
@@ -9644,8 +9717,9 @@ fn on_filter_clear(ctx: *void, g: widget.Gesture) -> err {
     case .Tap as at:
         var spec = 0usize
         while spec < grid.all.len {
-            if grid.filter_lens[spec] != 0usize {
+            if grid.filter_lens[spec] != 0usize || value_filter_active(grid, spec) {
                 grid.filter_lens[spec] = 0usize
+                clear_values(grid.values, spec)
                 let changed_error = grid.events.filter_changed(grid.events.ctx, spec, "")
                 if changed_error != ok { ret changed_error }
             }
@@ -9666,7 +9740,7 @@ fn on_filter_toggle(ctx: *void, g: widget.Gesture) -> err {
         grid.filter_off = !grid.filter_off
         var spec = 0usize
         while spec < grid.all.len {
-            if grid.filter_lens[spec] != 0usize {
+            if grid.filter_lens[spec] != 0usize || value_filter_active(grid, spec) {
                 var value = filter_value(grid, spec)
                 if grid.filter_off { value = "" }
                 let changed_error = grid.events.filter_changed(grid.events.ctx, spec, value)
@@ -10908,6 +10982,29 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     // looks4-e: the sideways scroll is measured before the table is built, so the first frame already knows it
     measure_hscroll(grid, theme)
     var table_options: collection.TableOptions = zero
+    if grid.values_on {
+        let (funnels, funnels_error) = mem.alloc[widget.Submit](a, grid.specs.len + 1usize)
+        if funnels_error != ok { ret (zero, control.TooLarge) }
+        let (funnel_picks, funnel_picks_error) = mem.alloc[ValuePick](a, grid.specs.len + 1usize)
+        if funnel_picks_error != ok { ret (zero, control.TooLarge) }
+        let (funnelled, funnelled_error) = mem.alloc[bool](a, grid.specs.len + 1usize)
+        if funnelled_error != ok { ret (zero, control.TooLarge) }
+        var shown_funnel = 0usize
+        while shown_funnel < grid.specs.len {
+            let origin_funnel = grid.origin[shown_funnel]
+            var none: widget.Submit = zero
+            funnels[shown_funnel] = none
+            funnelled[shown_funnel] = value_filter_active(grid, origin_funnel)
+            if grid.specs[shown_funnel].filter && origin_funnel < 64usize {
+                funnel_picks[shown_funnel] = ValuePick { grid: grid, spec: origin_funnel, at: 0usize }
+                funnels[shown_funnel] = widget.Submit { ctx: mem.cast[*void](&funnel_picks[shown_funnel]), invoke: on_value_funnel }
+            }
+            shown_funnel += 1usize
+        }
+        table_options.funnels = funnels[0usize..grid.specs.len]
+        table_options.funnel_key = grid.key + VALUE_KEY + 2048u64
+        table_options.filtered = funnelled[0usize..grid.specs.len]
+    }
     // an empty grid keeps its header and says why under it (v3's NoDataToDisplayInfoText)
     if grp.visible_len(grid.g) == 0usize { table_options.empty_title = grid.empty_text }
     table_options.double = widget.Change[widget.Key] { ctx: mem.cast[*void](grid), invoke: on_double }
@@ -13651,4 +13748,661 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     rows[n] = widget.padded(0u64, 810.0, 0.0, 0.0, 0.0, style.defaults(), one(a, button))
     n += 1usize
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(891.0, 530.0), rows[0usize..n]), ok)
+}
+
+// ---- value list filter (the funnel on a column header) ------------------------------
+//
+// Each filterable column's header carries a funnel; it lists the column's distinct values with tick
+// boxes, a search field and Select All. A column keeps either the values left unticked or, after
+// Select All was cleared, the values ticked, so a long column stays short either way. A blank cell
+// (null, or an empty string) is the empty value. `filter_nodes` joins these lists to the filter row
+// and the Advanced Filter's conditions.
+
+const VALUE_CAP: usize = 256usize
+const LIST_CAP: usize = 500usize
+const VALUE_TEXT: usize = 48usize
+const VALUE_SEARCH: usize = 32usize
+
+// ponytail: 256 ticked or unticked values over all columns, the first 500 distinct ones listed (search
+// reaches the rest), 48 bytes a value, the first 64 columns.
+type ValueStore = struct {
+    count: usize,
+    spec: [256]usize,
+    len: [256]usize,
+    text: [12288]u8,
+    include: u64,
+    open: usize,
+    listed_for: usize,
+    listed: usize,
+    listed_len: [500]usize,
+    listed_text: [24000]u8,
+    search: [32]u8,
+    search_len: usize,
+}
+
+type ValuePick = struct { grid: *Grid, spec: usize, at: usize }
+
+// Puts a funnel on the header of every column that takes a filter.
+fn show_value_filters(grid: *Grid, on: bool) {
+    grid.values_on = on
+    grid.values.open = 0usize
+}
+
+fn value_bit(spec: usize) -> u64 {
+    if spec >= 64usize { ret 0u64 }
+    ret 1u64 << u64(spec)
+}
+
+fn value_filter_active(grid: *const Grid, spec: usize) -> bool {
+    let v = grid.values
+    if (v.include & value_bit(spec)) != 0u64 { ret true }
+    var at = 0usize
+    while at < v.count {
+        if v.spec[at] == spec { ret true }
+        at += 1usize
+    }
+    ret false
+}
+
+fn stored_value(v: *const ValueStore, at: usize) -> str { ret v.text[at * VALUE_TEXT..at * VALUE_TEXT + v.len[at]] }
+
+fn find_value(v: *const ValueStore, spec: usize, raw: str) -> (usize, bool) {
+    var at = 0usize
+    while at < v.count {
+        if v.spec[at] == spec && same_text(stored_value(v, at), raw) { ret (at, true) }
+        at += 1usize
+    }
+    ret (0usize, false)
+}
+
+fn store_value(v: *ValueStore, spec: usize, raw: str) -> err {
+    if v.count >= VALUE_CAP || raw.len > VALUE_TEXT { ret control.TooLarge }
+    v.spec[v.count] = spec
+    v.len[v.count] = raw.len
+    mem.copy[u8](v.text[v.count * VALUE_TEXT..], raw)
+    v.count += 1usize
+    ret ok
+}
+
+fn drop_value(v: *ValueStore, at: usize) {
+    var k = at
+    while k + 1usize < v.count {
+        v.spec[k] = v.spec[k + 1usize]
+        v.len[k] = v.len[k + 1usize]
+        mem.copy[u8](v.text[k * VALUE_TEXT..], v.text[(k + 1usize) * VALUE_TEXT..(k + 1usize) * VALUE_TEXT + v.len[k]])
+        k += 1usize
+    }
+    v.count -= 1usize
+}
+
+fn clear_values(v: *ValueStore, spec: usize) {
+    var at = 0usize
+    while at < v.count {
+        if v.spec[at] == spec { drop_value(v, at) } else { at += 1usize }
+    }
+    v.include = v.include & (value_bit(spec) ^ 18446744073709551615u64)
+}
+
+// Whether rows holding `raw` in the column pass its value list.
+fn value_checked(grid: *const Grid, spec: usize, raw: str) -> bool {
+    let (at, found) = find_value(grid.values, spec, raw)
+    if (grid.values.include & value_bit(spec)) != 0u64 { ret found }
+    ret !found
+}
+
+fn set_value_checked(grid: *Grid, spec: usize, raw: str, on: bool) -> err {
+    if value_checked(grid, spec, raw) == on { ret ok }
+    let (at, found) = find_value(grid.values, spec, raw)
+    if found {
+        drop_value(grid.values, at)
+        ret ok
+    }
+    ret store_value(grid.values, spec, raw)
+}
+
+fn values_changed(grid: *Grid, spec: usize) -> err {
+    ret grid.events.filter_changed(grid.events.ctx, spec, filter_value(grid, spec))
+}
+
+// Ticks or unticks one value (the cell's text for a string column, the plain number for a numeric one,
+// "true" or "false" for a flag, "" for a blank) and reports the change.
+fn check_value(grid: *Grid, spec: usize, raw: str, on: bool) -> err {
+    grid.filter_off = false
+    try set_value_checked(grid, spec, raw, on)
+    ret values_changed(grid, spec)
+}
+
+// The column's raw value in `row`, written into `into`; false for one too long to list.
+fn raw_value(grid: *const Grid, spec: usize, row: usize, into: []u8) -> (str, bool) {
+    let column = grid.all[spec].column
+    if table.is_null(grid.t, column, row) { ret (into[0usize..0usize], true) }
+    let kind = table.column_kind(grid.t, column)
+    if kind == table.Kind.Str || kind == table.Kind.Dict {
+        let text = table.get_str(grid.t, column, row)
+        if text.len > into.len { ret (into[0usize..0usize], false) }
+        mem.copy[u8](into, text)
+        ret (into[0usize..text.len], true)
+    }
+    if kind == table.Kind.Bool {
+        var word = "false"
+        if table.get_bool(grid.t, column, row) { word = "true" }
+        mem.copy[u8](into, word)
+        ret (into[0usize..word.len], true)
+    }
+    var whole = 0i64
+    if kind == table.Kind.I32 { whole = i64(table.get_i32(grid.t, column, row)) }
+    if kind == table.Kind.I64 { whole = table.get_i64(grid.t, column, row) }
+    var room: [64]u8 = zero
+    var arena = mem.arena_from(room[0..])
+    let (b, b_error) = str.builder(&arena, 40usize)
+    if b_error != ok { ret (into[0usize..0usize], false) }
+    var sb = b
+    if kind == table.Kind.F64 {
+        if str.push_f64(&sb, table.get_f64(grid.t, column, row)) != ok { ret (into[0usize..0usize], false) }
+    } else {
+        if str.push_i64(&sb, whole) != ok { ret (into[0usize..0usize], false) }
+    }
+    let text = str.done(&sb)
+    if text.len > into.len { ret (into[0usize..0usize], false) }
+    mem.copy[u8](into, text)
+    ret (into[0usize..text.len], true)
+}
+
+fn numeric_column_of(grid: *const Grid, spec: usize) -> bool {
+    let kind = table.column_kind(grid.t, grid.all[spec].column)
+    ret kind == table.Kind.I32 || kind == table.Kind.I64 || kind == table.Kind.F64
+}
+
+// The order of the list: blanks first, numbers by size, text by byte.
+fn value_before(x: str, y: str, numbers: bool) -> bool {
+    if x.len == 0usize || y.len == 0usize { ret x.len == 0usize && y.len != 0usize }
+    if numbers {
+        let (left, left_error) = str.parse_f64(x)
+        let (right, right_error) = str.parse_f64(y)
+        if left_error == ok && right_error == ok { ret left < right }
+    }
+    var at = 0usize
+    while at < x.len && at < y.len {
+        if x[at] != y[at] { ret x[at] < y[at] }
+        at += 1usize
+    }
+    ret x.len < y.len
+}
+
+// A value as the grid shows it.
+fn value_label(a: *mem.Arena, grid: *const Grid, spec: usize, raw: str) -> (str, err) {
+    if raw.len == 0usize { ret ("(Blanks)", ok) }
+    let s = grid.all[spec]
+    if table.column_kind(grid.t, s.column) == table.Kind.Bool {
+        if same_text(raw, "true") { ret ("Yes", ok) }
+        ret ("No", ok)
+    }
+    if !numeric_column_of(grid, spec) { ret (raw, ok) }
+    let (number, number_error) = str.parse_f64(raw)
+    if number_error != ok { ret (raw, ok) }
+    let (b, b_error) = str.builder(a, 48usize)
+    if b_error != ok { ret ("", b_error) }
+    var sb = b
+    if push_number(&sb, s.kind, s.decimals, number) != ok { ret ("", control.TooLarge) }
+    ret (str.done(&sb), ok)
+}
+
+fn fold_contains(text: str, needle: str) -> bool {
+    if needle.len == 0usize { ret true }
+    var at = 0usize
+    while at + needle.len <= text.len {
+        var k = 0usize
+        while k < needle.len {
+            var x = text[at + k]
+            var y = needle[k]
+            if x >= 65u8 && x <= 90u8 { x = x + 32u8 }
+            if y >= 65u8 && y <= 90u8 { y = y + 32u8 }
+            if x != y { break }
+            k += 1usize
+        }
+        if k == needle.len { ret true }
+        at += 1usize
+    }
+    ret false
+}
+
+fn listed_value(v: *const ValueStore, at: usize) -> str { ret v.listed_text[at * VALUE_TEXT..at * VALUE_TEXT + v.listed_len[at]] }
+
+// Gathers the column's distinct values that the search field takes, in order. It reads every row, so
+// it runs when the list opens or the search changes, not at each frame.
+fn list_values(a: *mem.Arena, grid: *Grid, spec: usize) -> err {
+    let v = grid.values
+    v.listed = 0usize
+    v.listed_for = spec + 1usize
+    let numbers = numeric_column_of(grid, spec)
+    let search = v.search[0usize..v.search_len]
+    let rows = table.row_count(grid.t)
+    var row = 0usize
+    while row < rows {
+        var room: [48]u8 = zero
+        let (raw, fits) = raw_value(grid, spec, row, room[0..])
+        row += 1usize
+        if !fits { continue }
+        var low = 0usize
+        var high = v.listed
+        while low < high {
+            let middle = (low + high) / 2usize
+            if value_before(listed_value(v, middle), raw, numbers) { low = middle + 1usize } else { high = middle }
+        }
+        if low >= LIST_CAP || (low < v.listed && same_text(listed_value(v, low), raw)) { continue }
+        if search.len != 0usize {
+            let mark = mem.mark(a)
+            let (label, label_error) = value_label(a, grid, spec, raw)
+            if label_error != ok { ret label_error }
+            let taken = fold_contains(label, search)
+            mem.reset(a, mark)
+            if !taken { continue }
+        }
+        if v.listed < LIST_CAP { v.listed += 1usize }
+        var k = v.listed - 1usize
+        while k > low {
+            v.listed_len[k] = v.listed_len[k - 1usize]
+            mem.copy[u8](v.listed_text[k * VALUE_TEXT..], v.listed_text[(k - 1usize) * VALUE_TEXT..(k - 1usize) * VALUE_TEXT + v.listed_len[k]])
+            k -= 1usize
+        }
+        v.listed_len[low] = raw.len
+        mem.copy[u8](v.listed_text[low * VALUE_TEXT..], raw)
+    }
+    ret ok
+}
+
+// Opens a column's value list. It is modal, so it closes by Close or a press outside, not from here.
+fn open_value_list(grid: *Grid, spec: usize) {
+    let v = grid.values
+    v.open = spec + 1usize
+    v.listed_for = 0usize
+    v.search_len = 0usize
+}
+
+// Select All ticks or unticks the values the list shows. Without a search that is the whole column, so
+// the column's own list is dropped.
+fn select_all_values(a: *mem.Arena, grid: *Grid, spec: usize, on: bool) -> err {
+    grid.filter_off = false
+    let v = grid.values
+    if v.search_len == 0usize {
+        clear_values(v, spec)
+        if !on { v.include = v.include | value_bit(spec) }
+    } else {
+        if v.listed_for != spec + 1usize { try list_values(a, grid, spec) }
+        var at = 0usize
+        while at < v.listed {
+            try set_value_checked(grid, spec, listed_value(v, at), on)
+            at += 1usize
+        }
+    }
+    ret values_changed(grid, spec)
+}
+
+fn on_value_funnel(ctx: *void) -> err {
+    let pick = mem.cast[*ValuePick](ctx)
+    open_value_list(pick.grid, pick.spec)
+    ret ok
+}
+
+fn on_value_tick(ctx: *void) -> err {
+    let pick = mem.cast[*ValuePick](ctx)
+    let raw = listed_value(pick.grid.values, pick.at)
+    ret check_value(pick.grid, pick.spec, raw, !value_checked(pick.grid, pick.spec, raw))
+}
+
+fn on_value_all(ctx: *void) -> err {
+    let pick = mem.cast[*ValuePick](ctx)
+    var room: [4096]u8 = zero
+    var arena = mem.arena_from(room[0..])
+    let v = pick.grid.values
+    var all = true
+    var at = 0usize
+    while at < v.listed {
+        if !value_checked(pick.grid, pick.spec, listed_value(v, at)) { all = false }
+        at += 1usize
+    }
+    ret select_all_values(&arena, pick.grid, pick.spec, !all)
+}
+
+fn on_value_search(ctx: *void, text: str) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.values.search_len = text.len
+    grid.values.listed_for = 0usize
+    ret ok
+}
+
+fn on_value_close(ctx: *void) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.values.open = 0usize
+    ret ok
+}
+
+fn value_popup(a: *mem.Arena, grid: *Grid, out: *widget.Node) -> err {
+    let v = grid.values
+    let spec = v.open - 1usize
+    if v.listed_for != v.open { try list_values(a, grid, spec) }
+    let theme = grid.theme
+    let (picks, picks_error) = mem.alloc[ValuePick](a, v.listed + 2usize)
+    if picks_error != ok { ret control.TooLarge }
+    let (submits, submits_error) = mem.alloc[widget.Submit](a, v.listed + 2usize)
+    if submits_error != ok { ret control.TooLarge }
+    let (rows, rows_error) = mem.alloc[widget.Node](a, v.listed + 1usize)
+    if rows_error != ok { ret control.TooLarge }
+    var all = true
+    var any = false
+    var at = 0usize
+    while at < v.listed {
+        let raw = listed_value(v, at)
+        let checked = value_checked(grid, spec, raw)
+        if checked { any = true } else { all = false }
+        let (label, label_error) = value_label(a, grid, spec, raw)
+        if label_error != ok { ret label_error }
+        picks[at] = ValuePick { grid: grid, spec: spec, at: at }
+        submits[at] = widget.Submit { ctx: mem.cast[*void](&picks[at]), invoke: on_value_tick }
+        let (box, box_error) = control.checkbox(a, grid.key + VALUE_KEY + 16u64 + u64(at), theme, label, checked, false, &submits[at], true)
+        if box_error != ok { ret box_error }
+        rows[at] = box
+        at += 1usize
+    }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    if parts_error != ok { ret control.TooLarge }
+    var options = control.field_options()
+    options.placeholder = "Search"
+    options.width = 200.0
+    let (field, field_error) = control.text_field(a, grid.key + VALUE_KEY + 1u64, theme, "Search values", v.search[0usize..VALUE_SEARCH], v.search_len, widget.Change[str] { ctx: mem.cast[*void](grid), invoke: on_value_search }, zero, options)
+    if field_error != ok { ret field_error }
+    parts[0usize] = field
+    picks[v.listed] = ValuePick { grid: grid, spec: spec, at: 0usize }
+    submits[v.listed] = widget.Submit { ctx: mem.cast[*void](&picks[v.listed]), invoke: on_value_all }
+    let (every, every_error) = control.checkbox(a, grid.key + VALUE_KEY + 2u64, theme, "(Select All)", all && v.listed != 0usize, any && !all, &submits[v.listed], v.listed != 0usize)
+    if every_error != ok { ret every_error }
+    parts[1usize] = every
+    var tall = style.defaults()
+    tall.width = style.Length { Px: 200.0 }
+    // as tall as its values, up to six of them, then it scrolls
+    var shown_rows = v.listed
+    if shown_rows > 6usize { shown_rows = 6usize }
+    tall.height = style.Length { Px: f32(shown_rows) * 40.0 }
+    let (scrolled, scrolled_error) = widget.scroll_view(a, grid.key + VALUE_KEY + 3u64, .Vertical, tall, rows[0usize..v.listed])
+    if scrolled_error != ok { ret scrolled_error }
+    parts[2usize] = scrolled
+    submits[v.listed + 1usize] = widget.Submit { ctx: mem.cast[*void](grid), invoke: on_value_close }
+    let (close, close_error) = control.button(a, grid.key + VALUE_KEY + 4u64, theme, "Close", &submits[v.listed + 1usize], control.button_options())
+    if close_error != ok { ret close_error }
+    parts[3usize] = close
+    var frame = style.defaults()
+    frame.background = paint.Brush { Solid: style.color(theme.tokens, .Surface) }
+    frame.border = style.Border { width: 1.0, color: style.color(theme.tokens, .Outline) }
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret control.TooLarge }
+    let (column, column_error) = mem.alloc[widget.Node](a, 1usize)
+    if column_error != ok { ret control.TooLarge }
+    column[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 4.0 }, style.defaults(), parts[0usize..4usize])
+    held[0usize] = widget.padded(0u64, 8.0, 8.0, 8.0, 8.0, frame, column)
+    var x: f32 = 80.0
+    var y: f32 = 80.0
+    if mem.address_of(theme.runtime) != 0usize {
+        let (shown, is_shown) = display_of(grid, spec)
+        if is_shown {
+            let (rect, has_rect) = control.keyed_bounds(theme.runtime, grid.key + VALUE_KEY + 2048u64 + u64(shown))
+            if has_rect {
+                x = rect.x
+                y = rect.y + rect.height
+            }
+        }
+    }
+    *out = widget.overlay(grid.key + VALUE_KEY, widget.Overlay { anchor: 0u64, placement: .At, offset: geometry.Point { x: x, y: y }, modal: true, dismiss: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_value_close } }, style.defaults(), held[0usize..1usize])
+    ret ok
+}
+
+// ---- the filters as one tree ------------------------------------------------------
+//
+// What the grid's three filters ask for, as nodes for `e.data.tableview.apply_filter`: the filter row,
+// each column's value list, and the Advanced Filter's conditions, all of which a row must pass. Empty
+// when nothing is asked, which clears the view's filter. A condition its column cannot take (letters
+// in a number column, "Contains" on one) is left out.
+
+fn row_op(op: u8) -> tview.Op {
+    if op == 1u8 { ret .Ne }
+    if op == 2u8 { ret .Lt }
+    if op == 3u8 { ret .Le }
+    if op == 4u8 { ret .Gt }
+    if op == 5u8 { ret .Ge }
+    if op == 6u8 { ret .Like }
+    if op == 7u8 { ret .NotLike }
+    if op == 8u8 { ret .Contains }
+    if op == 9u8 { ret .NotContains }
+    if op == 10u8 { ret .Begins }
+    if op == 11u8 { ret .Ends }
+    ret .Eq
+}
+
+fn crit_view_op(op: u8) -> tview.Op {
+    if op == 1u8 { ret .Ne }
+    if op == 2u8 { ret .Lt }
+    if op == 3u8 { ret .Gt }
+    if op == 4u8 { ret .Contains }
+    if op == 5u8 { ret .NotContains }
+    if op == 6u8 { ret .Begins }
+    if op == 7u8 { ret .Ends }
+    if op == 8u8 { ret .Null }
+    if op == 9u8 { ret .NotNull }
+    if op == 10u8 { ret .In }
+    if op == 11u8 { ret .NotIn }
+    ret .Eq
+}
+
+fn operand_for(grid: *const Grid, column: usize, text: str) -> (tview.Operand, bool) {
+    let kind = table.column_kind(grid.t, column)
+    if kind == table.Kind.Str || kind == table.Kind.Dict { ret (tview.text_operand(text), true) }
+    var word = text
+    if word.len != 0usize && word[0usize] == 36u8 { word = word[1usize..] }
+    if kind == table.Kind.Bool {
+        if same_text(word, "true") || same_text(word, "Yes") { ret (tview.int_operand(1i64), true) }
+        if same_text(word, "false") || same_text(word, "No") { ret (tview.int_operand(0i64), true) }
+        ret (tview.int_operand(0i64), false)
+    }
+    if kind != table.Kind.F64 {
+        let (whole, whole_error) = str.parse_i64(word)
+        if whole_error == ok { ret (tview.int_operand(whole), true) }
+    }
+    let (real, real_error) = str.parse_f64(word)
+    if real_error != ok { ret (tview.int_operand(0i64), false) }
+    ret (tview.real_operand(real), true)
+}
+
+// The leaf for one typed condition; false when the column cannot take it.
+fn typed_leaf(a: *mem.Arena, grid: *const Grid, spec: usize, op: tview.Op, text: str) -> (tview.Node, bool, err) {
+    var nothing: tview.Node = zero
+    let column = grid.all[spec].column
+    if op == .Null || op == .NotNull { ret (tview.leaf_node(column, op, tview.int_operand(0i64)), true, ok) }
+    if text.len == 0usize { ret (nothing, false, ok) }
+    let kind = table.column_kind(grid.t, column)
+    let textual = kind == table.Kind.Str || kind == table.Kind.Dict
+    if !textual && (op == .Like || op == .NotLike || op == .Contains || op == .NotContains || op == .Begins || op == .Ends) { ret (nothing, false, ok) }
+    if op == .In || op == .NotIn {
+        let (items, items_error) = mem.alloc[tview.Operand](a, text.len + 1usize)
+        if items_error != ok { ret (nothing, false, items_error) }
+        var count = 0usize
+        var start = 0usize
+        var at = 0usize
+        while at <= text.len {
+            if at == text.len || text[at] == 44u8 {
+                var from = start
+                var to = at
+                while from < to && text[from] == 32u8 { from += 1usize }
+                while to > from && text[to - 1usize] == 32u8 { to -= 1usize }
+                if to > from {
+                    let (item, fits) = operand_for(grid, column, text[from..to])
+                    if fits {
+                        items[count] = item
+                        count += 1usize
+                    }
+                }
+                start = at + 1usize
+            }
+            at += 1usize
+        }
+        ret (tview.list_node(column, op, items[0usize..count]), true, ok)
+    }
+    let (operand, fits) = operand_for(grid, column, text)
+    if !fits { ret (nothing, false, ok) }
+    ret (tview.leaf_node(column, op, operand), true, ok)
+}
+
+fn filter_nodes(a: *mem.Arena, grid: *const Grid) -> ([]tview.Node, err) {
+    var nothing: []tview.Node = zero
+    let (nodes, nodes_error) = mem.alloc[tview.Node](a, 16usize + grid.all.len * 5usize)
+    if nodes_error != ok { ret (nothing, control.TooLarge) }
+    var n = 1usize
+    // the root's own children first: a group's children have to stand after every one of them
+    var either: [64]usize = zero
+    var eithers = 0usize
+    let v = grid.values
+    var spec = 0usize
+    while spec < grid.all.len {
+        let column = grid.all[spec].column
+        let typed = filter_value(grid, spec)
+        if typed.len != 0usize {
+            let (leaf, taken, leaf_error) = typed_leaf(a, grid, spec, row_op(grid.filter_ops[spec]), typed)
+            if leaf_error != ok { ret (nothing, leaf_error) }
+            if taken {
+                nodes[n] = leaf
+                n += 1usize
+            }
+        }
+        if !grid.filter_off && value_filter_active(grid, spec) {
+            let include = (v.include & value_bit(spec)) != 0u64
+            let kind = table.column_kind(grid.t, column)
+            let textual = kind == table.Kind.Str || kind == table.Kind.Dict
+            let (items, items_error) = mem.alloc[tview.Operand](a, v.count + 1usize)
+            if items_error != ok { ret (nothing, control.TooLarge) }
+            var count = 0usize
+            var blank = false
+            var at = 0usize
+            while at < v.count {
+                if v.spec[at] == spec {
+                    let raw = stored_value(v, at)
+                    if raw.len == 0usize { blank = true }
+                    if raw.len != 0usize || textual {
+                        // the stored text outlives the next tick in the arena's copy
+                        let (kept, kept_error) = mem.alloc[u8](a, raw.len + 1usize)
+                        if kept_error != ok { ret (nothing, control.TooLarge) }
+                        mem.copy[u8](kept, raw)
+                        let (item, fits) = operand_for(grid, column, kept[0usize..raw.len])
+                        if fits {
+                            items[count] = item
+                            count += 1usize
+                        }
+                    }
+                }
+                at += 1usize
+            }
+            let list = items[0usize..count]
+            if !include {
+                if count != 0usize {
+                    nodes[n] = tview.match_case(tview.list_node(column, .NotIn, list))
+                    n += 1usize
+                }
+                if blank {
+                    nodes[n] = tview.leaf_node(column, .NotNull, tview.int_operand(0i64))
+                    n += 1usize
+                }
+            } else if blank && eithers < 64usize {
+                nodes[n] = tview.group_node(.Or, 0usize, 0usize)
+                either[eithers] = spec
+                eithers += 1usize
+                nodes[n].leaf.column = column
+                nodes[n].leaf.items = list
+                n += 1usize
+            } else {
+                // an empty list keeps no row
+                nodes[n] = tview.match_case(tview.list_node(column, .In, list))
+                n += 1usize
+            }
+        }
+        spec += 1usize
+    }
+    var criteria = 0usize
+    var listed = 0usize
+    while listed < grid.crit_count {
+        if grid.crit_op[listed] == 8u8 || grid.crit_op[listed] == 9u8 || grid.crit_len[listed] != 0usize { criteria += 1usize }
+        listed += 1usize
+    }
+    var crit_at = 0usize
+    if criteria != 0usize {
+        crit_at = n
+        nodes[n] = tview.group_node(crit_group_kind(grid.crit_group), 0usize, 0usize)
+        n += 1usize
+    }
+    let roots = n - 1usize
+    if roots == 0usize { ret (nothing, ok) }
+    nodes[0usize] = tview.group_node(.And, 1usize, roots)
+    // blank or one of the ticked values
+    var at = 1usize
+    var done = 0usize
+    while at <= roots && done < eithers {
+        if at != crit_at && nodes[at].kind == .Or {
+            let column = nodes[at].leaf.column
+            let list = nodes[at].leaf.items
+            nodes[at] = tview.group_node(.Or, n, 2usize)
+            nodes[n] = tview.match_case(tview.list_node(column, .In, list))
+            nodes[n + 1usize] = tview.leaf_node(column, .Null, tview.int_operand(0i64))
+            n += 2usize
+            done += 1usize
+        }
+        at += 1usize
+    }
+    if criteria != 0usize {
+        // the outer conditions, then the nested group, then the nested group's own
+        let first = n
+        var sub = 0usize
+        var pass = 0usize
+        var sub_at = 0usize
+        while pass < 2usize {
+            let first_of_pass = n
+            var index = 0usize
+            while index < grid.crit_count {
+                if grid.crit_sub[index] == (pass == 1usize) {
+                    let text = grid.crit_text[index * CRIT_TEXT..index * CRIT_TEXT + grid.crit_len[index]]
+                    let (kept, kept_error) = mem.alloc[u8](a, text.len + 1usize)
+                    if kept_error != ok { ret (nothing, control.TooLarge) }
+                    mem.copy[u8](kept, text)
+                    let (leaf, taken, leaf_error) = typed_leaf(a, grid, grid.crit_spec[index], crit_view_op(grid.crit_op[index]), kept[0usize..text.len])
+                    if leaf_error != ok { ret (nothing, leaf_error) }
+                    if taken {
+                        nodes[n] = leaf
+                        n += 1usize
+                    }
+                }
+                index += 1usize
+            }
+            if pass == 0usize {
+                var nested = false
+                var k = 0usize
+                while k < grid.crit_count {
+                    if grid.crit_sub[k] { nested = true }
+                    k += 1usize
+                }
+                if nested {
+                    sub_at = n
+                    nodes[n] = tview.group_node(crit_group_kind(grid.crit_sub_group), 0usize, 0usize)
+                    n += 1usize
+                }
+                sub = n - first
+            } else if sub_at != 0usize {
+                nodes[sub_at] = tview.group_node(crit_group_kind(grid.crit_sub_group), first_of_pass, n - first_of_pass)
+            }
+            pass += 1usize
+        }
+        nodes[crit_at] = tview.group_node(crit_group_kind(grid.crit_group), first, sub)
+    }
+    ret (nodes[0usize..n], ok)
+}
+
+fn crit_group_kind(group: u8) -> tview.NodeKind {
+    if group == 1u8 { ret .Or }
+    if group == 2u8 { ret .NotAnd }
+    if group == 3u8 { ret .NotOr }
+    ret .And
 }

@@ -2477,6 +2477,11 @@ ui_gridrules_written=$($test_build/neper-self emit-executable "$repo/tests/selfh
 chmod +x "$test_build/ui-gridrules-selfhost"
 "$test_build/ui-gridrules-selfhost"
 "$test_build/ui-datagrid-selfhost"
+# (L587) the grid's value list filter: ticks, search, the three filters as one tree, the saved layout, the header funnel.
+ui_values_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_values/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-values-selfhost" --arena 768m)
+[ "$ui_values_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-values-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-values-selfhost")
 # `e.algo.rules`: Rete engine and DSL against a brute-force model: forward chaining, closure order, salience/recency/specificity, arithmetic RHS, negation both ways, halt and limit, decision tables first-hit and collect, refusals (D2760).
 algo_rules_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/algo_rules/src/main.e" "$repo" x64 linux "$test_build/algo-rules-selfhost")
 [ "$algo_rules_written" = 'executable written' ]

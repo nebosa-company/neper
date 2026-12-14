@@ -1953,13 +1953,14 @@ fn cell_padding(t: *const control.Theme) -> f32 {
 // (D1484) Landing before the first column, the line stands at its start.
 fn header_cells(a: *mem.Arena, key: widget.Key, t: *const control.Theme, columns: []const Column, sort_column: usize, descending: bool, sort: widget.Change[usize], reorder: widget.Change[Reorder], resize: widget.Change[ColumnResize], height: f32, pad: f32, lead: f32, below: widget.Key) -> (widget.Node, err) {
     var plain: []const bool = zero
-    let (made, made_error) = header_cells_numeric(a, key, t, columns, sort_column, descending, sort, reorder, resize, height, pad, lead, below, plain, plain, zero_look())
+    var no_funnels: []const widget.Submit = zero
+    let (made, made_error) = header_cells_numeric(a, key, t, columns, sort_column, descending, sort, reorder, resize, height, pad, lead, below, plain, plain, zero_look(), no_funnels, 0u64)
     ret (made, made_error)
 }
 
 // (D1340) A filtered column's header shows the 18 `filter` mark 4 after its title
 // (and arrow) and says "filtered" as its hint.
-fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme, columns: []const Column, sort_column: usize, descending: bool, sort: widget.Change[usize], reorder: widget.Change[Reorder], resize: widget.Change[ColumnResize], height: f32, pad: f32, lead: f32, below: widget.Key, numeric: []const bool, filtered: []const bool, look: TableLook) -> (widget.Node, err) {
+fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme, columns: []const Column, sort_column: usize, descending: bool, sort: widget.Change[usize], reorder: widget.Change[Reorder], resize: widget.Change[ColumnResize], height: f32, pad: f32, lead: f32, below: widget.Key, numeric: []const bool, filtered: []const bool, look: TableLook, funnels: []const widget.Submit, funnel_key: widget.Key) -> (widget.Node, err) {
     let (cells, cells_error) = mem.alloc[widget.Node](a, 2usize * columns.len + 1usize)
     if cells_error != ok { ret (zero, TooLarge) }
     let (drags, drags_error) = mem.alloc[HeaderDrag](a, columns.len)
@@ -2163,10 +2164,20 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
         let (content, content_error) = mem.alloc[widget.Node](a, 1usize)
         if content_error != ok { ret (zero, TooLarge) }
         let column_filtered = numeric_column(filtered, i)
-        if column_filtered {
-            let (funnel, funnel_error) = control.icon_square(a, muted, .Filter, t.tokens.sizes.icon_sm)
+        // a column with a funnel action shows the mark as a button, dim until the column is filtered
+        let has_funnel = i < funnels.len && mem.address_of(funnels[i].ctx) != 0usize
+        if column_filtered || has_funnel {
+            var mark_ink = muted
+            if column_filtered && has_funnel { mark_ink = style.color(t.tokens, .Primary) }
+            let (funnel, funnel_error) = control.icon_square(a, mark_ink, .Filter, t.tokens.sizes.icon_sm)
             if funnel_error != ok { ret (zero, funnel_error) }
             body[b] = funnel
+            if has_funnel {
+                let (funnel_held, funnel_held_error) = mem.alloc[widget.Node](a, 1usize)
+                if funnel_held_error != ok { ret (zero, TooLarge) }
+                funnel_held[0usize] = funnel
+                body[b] = widget.region(funnel_key + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&funnels[i]), invoke: control.press_tap }, gestures: 1u8 | 4u8, enabled: true, focusable: true }, style.defaults(), funnel_held[0usize..1usize])
+            }
             b += 1usize
         }
         var line_main: ui_layout.MainAlign = .Start
@@ -3466,7 +3477,7 @@ fn table(a: *mem.Arena, key: widget.Key, t: *const control.Theme, label: str, co
 // their selection cell inert, still focusable and Disabled in the tree.
 // (D1501) `pending` marks rows (by key) whose data has not come: each cell is a
 // skeleton line (60% of the cell, 12 tall) and the row is Busy in the tree.
-type TableOptions = struct { select: widget.Change[ListSelect], bulk: []const overlay.MenuCommand, loading: bool, empty_title: str, empty_message: str, view_width: f32, row_actions: []const TableAction, act: widget.Change[TableActionAsk], expandable: bool, expanded: []const widget.Key, expand: widget.Change[widget.Key], detail: TableDetail, numeric: []const bool, centered: []const bool, extras: []const widget.VirtualExtra, filtered: []const bool, groups: []const HeaderGroup, failed: str, retry: widget.Submit, disabled: []const widget.Key, pending: []const widget.Key, look: TableLook, double: widget.Change[widget.Key], has_double: bool, empty_width: f32 , fill_width: f32}
+type TableOptions = struct { select: widget.Change[ListSelect], bulk: []const overlay.MenuCommand, loading: bool, empty_title: str, empty_message: str, view_width: f32, row_actions: []const TableAction, act: widget.Change[TableActionAsk], expandable: bool, expanded: []const widget.Key, expand: widget.Change[widget.Key], detail: TableDetail, numeric: []const bool, centered: []const bool, extras: []const widget.VirtualExtra, filtered: []const bool, funnels: []const widget.Submit, funnel_key: widget.Key, groups: []const HeaderGroup, failed: str, retry: widget.Submit, disabled: []const widget.Key, pending: []const widget.Key, look: TableLook, double: widget.Change[widget.Key], has_double: bool, empty_width: f32 , fill_width: f32}
 
 // Neper dark: the v3 table's light pixel-lines (white and light greys, the pressed header's blue) as dark ones;
 // under every other look and palette the colour is the plain one.
@@ -5077,12 +5088,12 @@ fn tabulated(a: *mem.Arena, key: widget.Key, t: *const control.Theme, label: str
     var below: widget.Key = 0u64
     if total > 0usize { below = source.key(source.ctx, 0usize) }
     var header: widget.Node = zero
-    if lin {
+    if lin && selection.funnels.len == 0usize {
         let (linux_header, linux_header_error) = linux_tree_header(a, key, t, columns, sort_column, sort, reorder, false, pad)
         if linux_header_error != ok { ret (zero, linux_header_error) }
         header = linux_header
     } else {
-        let (generic_header, generic_header_error) = header_cells_numeric(a, key, t, columns, sort_column, descending, sort, reorder, resize, head_height, pad, lead, below, selection.numeric, selection.filtered, selection.look)
+        let (generic_header, generic_header_error) = header_cells_numeric(a, key, t, columns, sort_column, descending, sort, reorder, resize, head_height, pad, lead, below, selection.numeric, selection.filtered, selection.look, selection.funnels, selection.funnel_key)
         if generic_header_error != ok { ret (zero, generic_header_error) }
         header = generic_header
     }
@@ -5668,7 +5679,7 @@ fn pinned_column(a: *mem.Arena, key: widget.Key, t: *const control.Theme, column
     let (sideways, has_sideways) = widget.scroll_offset_of(t.runtime, side_id)
     if !has_sideways || !(sideways > 0.0) { ret (zero, false, ok) }
     let lane = columns[0usize].width
-    let (head, head_error) = header_cells_numeric(a, key ^ hash.fnv1a64("pinned-head"), t, columns[0usize..1usize], sort_column, descending, sort, reorder, resize, head_height, pad, 0.0, below, selection.numeric, selection.filtered, selection.look)
+    let (head, head_error) = header_cells_numeric(a, key ^ hash.fnv1a64("pinned-head"), t, columns[0usize..1usize], sort_column, descending, sort, reorder, resize, head_height, pad, 0.0, below, selection.numeric, selection.filtered, selection.look, selection.funnels, selection.funnel_key)
     if head_error != ok { ret (zero, false, head_error) }
     let ground = paint.Brush { Solid: style.color(t.tokens, .Background) }
     let rule = paint.Brush { Solid: style.color(t.tokens, .OutlineVariant) }
@@ -6913,7 +6924,7 @@ fn tree_table_with(a: *mem.Arena, key: widget.Key, t: *const control.Theme, labe
         if linux_head_error != ok { ret (zero, linux_head_error) }
         head = linux_head
     } else {
-        let (generic_head, generic_head_error) = header_cells_numeric(a, key, t, columns, sort_column, descending, sort, reorder, resize, head_height, head_pad, 0.0, 0u64, no_flags, no_flags, head_look)
+        let (generic_head, generic_head_error) = header_cells_numeric(a, key, t, columns, sort_column, descending, sort, reorder, resize, head_height, head_pad, 0.0, 0u64, no_flags, no_flags, head_look, zero, 0u64)
         if generic_head_error != ok { ret (zero, generic_head_error) }
         head = generic_head
     }

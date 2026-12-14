@@ -53417,3 +53417,16 @@ every report has. A second source is one `SubDetail` band joined on a named fiel
 offered. Turned text turns in quarters about its box centre. Keeping a group together does not count
 its `SubDetail` rows, a slanted line draws on screen as its bounding box, and the layout wraps a third
 or fourth face with the regular widths.
+
+## D7917 — The grid builds one filter tree for the application to apply (L587)
+
+The grid still filters nothing itself: a tick fires the existing `filter_changed` event, and
+`filter_nodes` returns what the filter row, the value lists and the Advanced Filter ask for as one
+tree for `e.data.tableview.apply_filter`. An application that keeps reading only the event text does
+not see value lists or criteria.
+
+A column keeps the values left unticked, or after Select All was cleared the values ticked, so either
+way a long column stores little and new values show or hide as the user would expect. Capacity is 256
+such values over all columns, 500 distinct values listed (search reaches the rest), 48 bytes a value,
+the first 64 columns. A table with funnels uses the plain header builder under the Linux look, because
+the libadwaita header has no place for the button.

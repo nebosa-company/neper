@@ -5807,6 +5807,7 @@
    "direct_dependencies": [
     "e.data.table",
     "e.data.tablegroup",
+    "e.data.tableview",
     "e.mem",
     "e.str",
     "e.ui.collection",
