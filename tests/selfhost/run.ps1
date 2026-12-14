@@ -2803,6 +2803,15 @@ Push-Location $repo
 $uiValuesExit = $LASTEXITCODE
 Pop-Location
 if ($uiValuesExit -ne 0) { throw "a ui_datagrid_values check failed: exit $uiValuesExit" }
+# (L588) the grid's picture drop-down, date and masked cell editors.
+$uiEditorsPath = Join-Path $testBuild 'ui-datagrid-editors-selfhost.exe'
+$uiEditorsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_editors\src\main.e') $repo 'x64' 'windows' $uiEditorsPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiEditorsWritten -ne 'executable written') { throw 'ui_datagrid_editors emission failed' }
+Push-Location $repo
+& $uiEditorsPath
+$uiEditorsExit = $LASTEXITCODE
+Pop-Location
+if ($uiEditorsExit -ne 0) { throw "a ui_datagrid_editors check failed: exit $uiEditorsExit" }
 # `e.ui.gridrules`: conditional formatting rules over a table: cell-is, text, blank, above / below, top / bottom with ties, duplicate / unique, scale, bar, icons, priority, whole row, refresh, refusals, 150,000 rows against a count of the fixture's own (D3917).
 $uiGridrulesPath = Join-Path $testBuild 'ui-gridrules-selfhost.exe'
 $uiGridrulesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_gridrules\src\main.e') $repo 'x64' 'windows' $uiGridrulesPath --arena 256m

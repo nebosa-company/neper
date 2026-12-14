@@ -4,17 +4,6 @@
  "policy": "The first item is the only capability eligible for the next serial feature session. The desktop-application rows T058 to L595 stand first from 2026-12-14 (user decision, D7910), in the order given. The crypto rows L578-L582 stand first from 2026-12-14 (user decision, D7905), ahead of the CRAN-parity rows. The open CRAN-parity rows stand first from 2026-12-12 (user decision, D7900), ordered by score so the nearest-complete package is at the head (L453 first); the agent-tooling rows T108, T054, T078, T079, T109, T110, T080, T081, T089, T085, T114, T111, T115, T112 and T062 stood first under D7719/D7721 and keep their relative order behind the CRAN rows. NeperOS stage 1 is complete (C103 closed in D2142); NeperOS stage 2 (C104, the AVF/crosvm guest, D2143) is queued by the user's NeperOS priority (D2119/D2125) but is BLOCKED on a test environment -- crosvm or a Pixel, neither on this machine -- so it cannot advance here; until that is provisioned the next workable items are the NeperOS phone-shell milestone (C105-C114, D2148), which runs on QEMU, then the chart and visualization work (L069 on), to be finished before non-chart work, preserving relative order. Every item declares its model and thinking level. Keep a partial item in place; move it to work-done.jsonl only when its score reaches 1.",
  "items": [
   {
-   "id": "L588",
-   "category": "library",
-   "group": "UI",
-   "order": 6,
-   "title": "Data grid: picture drop-down, date and masked editors in cells",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "medium",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: a cell can edit with a drop-down of pictures and text, a date picker and a masked field, reusing the existing controls, committing and cancelling like the other cell editors. Checked open: the in-cell editors in lib/e/ui/datagrid.e are text, boolean, dictionary, spin and button. Size M."
-  },
-  {
    "id": "L589",
    "category": "library",
    "group": "UI",

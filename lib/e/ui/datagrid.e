@@ -335,6 +335,11 @@ cust_rgb: u32,
     group_drop_spec: usize,
     group_drop_pending: bool,
     editors: []u8,
+    choice_labels: [][]const str,
+    choice_icons: [][]const scene.TextureId,
+    masks: []str,
+    today: time.Date,
+    date_shown: time.Date,
     button_row: usize,
     button_spec: usize,
     button_clicked: bool,
@@ -525,6 +530,24 @@ fn create(a: *mem.Arena, t: *table.Table, g: *grp.Grouping, specs: []const Colum
         edit_at += 1usize
     }
     grid.editors = editors
+    let (choice_labels, choice_labels_error) = mem.alloc[[]const str](a, specs.len + 1usize)
+    if choice_labels_error != ok { ret (zero, choice_labels_error) }
+    let (choice_icons, choice_icons_error) = mem.alloc[[]const scene.TextureId](a, specs.len + 1usize)
+    if choice_icons_error != ok { ret (zero, choice_icons_error) }
+    let (masks, masks_error) = mem.alloc[str](a, specs.len + 1usize)
+    if masks_error != ok { ret (zero, masks_error) }
+    var none_labels: []const str = zero
+    var none_icons: []const scene.TextureId = zero
+    edit_at = 0usize
+    while edit_at < editors.len {
+        choice_labels[edit_at] = none_labels
+        choice_icons[edit_at] = none_icons
+        masks[edit_at] = ""
+        edit_at += 1usize
+    }
+    grid.choice_labels = choice_labels
+    grid.choice_icons = choice_icons
+    grid.masks = masks
     relayout(&grid)
     ret (grid, ok)
 }
@@ -732,6 +755,93 @@ fn clear_sort(grid: *Grid) {
 const EDITOR_TEXT: u8 = 0u8
 const EDITOR_SPIN: u8 = 1u8
 const EDITOR_BUTTON: u8 = 2u8
+const EDITOR_PICTURE: u8 = 3u8
+const EDITOR_DATE: u8 = 4u8
+const EDITOR_MASK: u8 = 5u8
+
+// The three editors below write text, so they take a text column (string or dictionary) only.
+fn set_text_editor(grid: *Grid, spec: usize, kind: u8) -> err {
+    if spec >= grid.all.len { ret NotEditable }
+    let held = table.column_kind(grid.t, grid.all[spec].column)
+    if held != table.Kind.Str && held != table.Kind.Dict { ret NotEditable }
+    grid.editors[spec] = kind
+    ret ok
+}
+
+// A drop-down of `labels`, each beside the texture of the same place in `icons`; the cell holds the
+// label picked. Both slices must live as long as the grid.
+fn set_picture_editor(grid: *Grid, spec: usize, labels: []const str, icons: []const scene.TextureId) -> err {
+    if labels.len != icons.len || labels.len == 0usize { ret NotEditable }
+    try set_text_editor(grid, spec, EDITOR_PICTURE)
+    grid.choice_labels[spec] = labels
+    grid.choice_icons[spec] = icons
+    ret ok
+}
+
+// A date picker; the cell holds "yyyy-mm-dd", which sorts as a date does. An empty cell opens on
+// `today`'s month.
+fn set_date_editor(grid: *Grid, spec: usize, today: time.Date) -> err {
+    try set_text_editor(grid, spec, EDITOR_DATE)
+    grid.today = today
+    ret ok
+}
+
+// A text field held to `mask`: '0' takes a digit, 'L' a letter, 'A' either, '*' any character, and
+// every other character of the mask writes itself. A part-filled mask does not commit.
+fn set_mask_editor(grid: *Grid, spec: usize, mask: str) -> err {
+    if mask.len == 0usize || mask.len > EDIT_TEXT { ret NotEditable }
+    try set_text_editor(grid, spec, EDITOR_MASK)
+    grid.masks[spec] = mask
+    ret ok
+}
+
+fn mask_slot(m: u8) -> bool { ret m == 48u8 || m == 76u8 || m == 65u8 || m == 42u8 }
+
+fn mask_takes(m: u8, c: u8) -> bool {
+    let digit = c >= 48u8 && c <= 57u8
+    let letter = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+    if m == 48u8 { ret digit }
+    if m == 76u8 { ret letter }
+    if m == 65u8 { ret digit || letter }
+    ret true
+}
+
+// Lays `typed` into `mask` in `out`: what fits takes its place, the mask's own characters are
+// written ahead of it, the rest is dropped. The length, and whether every place is filled. The
+// mask's closing characters are not added here, so that Backspace can take the last place.
+fn mask_fill(mask: str, typed: str, out: []u8) -> (usize, bool) {
+    var n = 0usize
+    var m = 0usize
+    var at = 0usize
+    while at < typed.len && m < mask.len {
+        let c = typed[at]
+        var slot = m
+        while slot < mask.len && !mask_slot(mask[slot]) && mask[slot] != c { slot += 1usize }
+        if slot >= mask.len { break }
+        if !mask_slot(mask[slot]) {
+            // a typed mask character: write up to it
+            while m <= slot && n < out.len {
+                out[n] = mask[m]
+                n += 1usize
+                m += 1usize
+            }
+        } else if mask_takes(mask[slot], c) {
+            while m < slot && n < out.len {
+                out[n] = mask[m]
+                n += 1usize
+                m += 1usize
+            }
+            if n < out.len {
+                out[n] = c
+                n += 1usize
+                m += 1usize
+            }
+        }
+        at += 1usize
+    }
+    while m < mask.len && !mask_slot(mask[m]) { m += 1usize }
+    ret (n, m == mask.len)
+}
 
 fn set_editor(grid: *Grid, spec: usize, kind: u8) {
     if spec < grid.editors.len { grid.editors[spec] = kind }
@@ -6940,6 +7050,13 @@ fn begin_edit(grid: *Grid, row: usize, spec_index: usize) -> err {
         o += 1usize
     }
     grid.edit_old_len = grid.edit_len
+    let editor = grid.editors[spec_index]
+    if editor == EDITOR_PICTURE || editor == EDITOR_DATE {
+        grid.select_open = true
+        let (held_date, has_date) = overlay.parse_date(grid.edit_text[0usize..grid.edit_len], "", grid.today)
+        grid.date_shown = grid.today
+        if has_date { grid.date_shown = held_date }
+    }
     grid.edit_focus_pending = true
     ret ok
 }
@@ -6988,6 +7105,23 @@ fn commit_edit(grid: *Grid) -> err {
     let spec = grid.edit_spec
     let s = grid.specs[spec]
     let row = grid.edit_row
+    let origin_spec = grid.origin[spec]
+    if grid.editors[origin_spec] == EDITOR_MASK && grid.edit_len != 0usize {
+        // held to the mask once more, then its closing characters added
+        let mask = grid.masks[origin_spec]
+        var room: [64]u8 = zero
+        let (filled, complete) = mask_fill(mask, grid.edit_text[0usize..grid.edit_len], room[0..])
+        if !complete {
+            grid.edit_invalid = true
+            ret ok
+        }
+        var n = filled
+        while n < mask.len && !mask_slot(mask[n]) {
+            room[n] = mask[n]
+            n += 1usize
+        }
+        copy_edit(grid, room[0usize..n])
+    }
     let text = grid.edit_text[0usize..grid.edit_len]
     let kind = table.column_kind(grid.t, s.column)
     var done = false
@@ -7079,9 +7213,160 @@ fn on_select_pick(ctx: *void) -> err {
     ret commit_edit(grid)
 }
 
+fn on_picture_pick(ctx: *void) -> err {
+    let pick = mem.cast[*SelectPick](ctx)
+    let grid = pick.grid
+    let labels = grid.choice_labels[grid.origin[grid.edit_spec]]
+    if pick.id >= labels.len { ret ok }
+    copy_edit(grid, labels[pick.id])
+    grid.select_open = false
+    ret commit_edit(grid)
+}
+
+fn on_date_show(ctx: *void, date: time.Date) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.date_shown = date
+    ret ok
+}
+
+fn on_date_pick(ctx: *void, date: time.Date) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    var room: [32]u8 = zero
+    let n = overlay.write_date(room[0..], date)
+    copy_edit(grid, room[0usize..n])
+    grid.select_open = false
+    ret commit_edit(grid)
+}
+
+// Tab and Shift+Tab move the editor, Enter commits and Escape cancels it: a scope round `field`.
+fn edit_scope(a: *mem.Arena, grid: *Grid, field: widget.Node, out: *widget.Node) -> err {
+    let me = mem.cast[*void](grid)
+    let (shortcuts, shortcuts_error) = mem.alloc[widget.Shortcut](a, 2usize)
+    if shortcuts_error != ok { ret shortcuts_error }
+    shortcuts[0usize] = widget.Shortcut { key: 9u32, modifiers: input.Modifiers { shift: false, control: false, alt: false, meta: false, caps_lock: false, num_lock: false }, action: widget.Submit { ctx: me, invoke: on_edit_tab } }
+    shortcuts[1usize] = widget.Shortcut { key: 9u32, modifiers: input.Modifiers { shift: true, control: false, alt: false, meta: false, caps_lock: false, num_lock: false }, action: widget.Submit { ctx: me, invoke: on_edit_back_tab } }
+    *out = widget.scope(grid.key + EDIT_KEY + 1u64, widget.Scope { traps_focus: false, shortcuts: shortcuts[0usize..2usize], default_action: widget.Submit { ctx: me, invoke: on_edit_commit }, cancel_action: widget.Submit { ctx: me, invoke: on_edit_cancel }, keys: zero }, style.defaults(), one(a, field))
+    ret ok
+}
+
+// The list or calendar is the editor: shut without a pick, by Escape or a press outside, it cancels.
+fn on_choice_dismiss(ctx: *void) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.select_open = false
+    cancel_edit(grid)
+    ret ok
+}
+
+// The drop-down and date editors of the cell being edited: a box as high as the row, with the list or
+// calendar under it.
+fn choice_editor(a: *mem.Arena, grid: *Grid, column: usize, spec: usize, out: *widget.Node) -> err {
+    let me = mem.cast[*void](grid)
+    let tokens = grid.theme.tokens
+    let ink = style.color(tokens, .Text)
+    let dated = grid.editors[spec] == EDITOR_DATE
+    let text = grid.edit_text[0usize..grid.edit_len]
+    let width = grid.columns[column].width - 2.0
+    let height = grid.row_height - 2.0
+    var labels: []const str = zero
+    var icons: []const scene.TextureId = zero
+    var current = 0usize
+    if !dated {
+        labels = grid.choice_labels[spec]
+        icons = grid.choice_icons[spec]
+        while current < labels.len && !same_text(labels[current], text) { current += 1usize }
+    }
+
+    let (shortcut, shortcut_error) = mem.alloc[widget.Submit](a, 1usize)
+    if shortcut_error != ok { ret shortcut_error }
+    shortcut[0usize] = widget.Submit { ctx: me, invoke: on_choice_dismiss }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret parts_error }
+    var n = 0usize
+    if current < labels.len {
+        let (picture, picture_error) = control.image(a, 0u64, icons[current], 16.0, 16.0, .Contain, "")
+        if picture_error != ok { ret picture_error }
+        parts[n] = picture
+        n += 1usize
+    }
+    let (words, words_error) = flat_text(a, grid, text, ink)
+    if words_error != ok { ret words_error }
+    parts[n] = widget.padded(0u64, 4.0, 0.0, 0.0, 0.0, control.sized_style(width - 40.0, height - 4.0), one(a, words))
+    n += 1usize
+    var mark: control.GlyphKind = .ChevronDown
+    if dated { mark = .Calendar }
+    let (arrow, arrow_error) = control.icon_square(a, ink, mark, 14.0)
+    if arrow_error != ok { ret arrow_error }
+    parts[n] = arrow
+    n += 1usize
+    var box = control.sized_style(width, height)
+    box.background = paint.Brush { Solid: style.color(tokens, .Surface) }
+    box.border = style.Border { width: 1.0, color: style.color(tokens, .Primary) }
+    let (row, row_error) = mem.alloc[widget.Node](a, 1usize)
+    if row_error != ok { ret row_error }
+    row[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, style.defaults(), parts[0usize..n])
+    let closed = widget.region(grid.key + EDIT_KEY, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&shortcut[0usize]), invoke: control.press_tap }, gestures: 1u8, enabled: true, focusable: true }, box, row[0usize..1usize])
+
+    var list: widget.Node = zero
+    if dated {
+        let (value, has_value) = overlay.parse_date(text, "", grid.today)
+        let (days, days_error) = overlay.calendar(a, grid.key + EDIT_KEY + 200u64, grid.theme, grid.specs[column].title, grid.date_shown, value, has_value, false, value, value, widget.Change[time.Date] { ctx: me, invoke: on_date_show }, widget.Change[time.Date] { ctx: me, invoke: on_date_pick })
+        if days_error != ok { ret days_error }
+        list = days
+    } else {
+        let (entries, entries_error) = mem.alloc[widget.Node](a, labels.len)
+        if entries_error != ok { ret entries_error }
+        let (picks, picks_error) = mem.alloc[SelectPick](a, labels.len)
+        if picks_error != ok { ret picks_error }
+        let (submits, submits_error) = mem.alloc[widget.Submit](a, labels.len)
+        if submits_error != ok { ret submits_error }
+        var i = 0usize
+        while i < labels.len {
+            var entry_ink = ink
+            var entry = control.sized_style(width + 20.0, height)
+            if i == current {
+                entry.background = paint.Brush { Solid: style.color(tokens, .Primary) }
+                entry_ink = style.color(tokens, .OnPrimary)
+            }
+            let (picture, picture_error) = control.image(a, 0u64, icons[i], 16.0, 16.0, .Contain, "")
+            if picture_error != ok { ret picture_error }
+            let (name, name_error) = flat_text(a, grid, labels[i], entry_ink)
+            if name_error != ok { ret name_error }
+            let (pair, pair_error) = mem.alloc[widget.Node](a, 3usize)
+            if pair_error != ok { ret pair_error }
+            pair[0usize] = picture
+            pair[1usize] = widget.padded(0u64, 6.0, 0.0, 0.0, 0.0, style.defaults(), one(a, name))
+            pair[2usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, style.defaults(), pair[0usize..2usize])
+            picks[i] = SelectPick { grid: grid, id: i }
+            submits[i] = widget.Submit { ctx: mem.cast[*void](&picks[i]), invoke: on_picture_pick }
+            entries[i] = widget.region(grid.key + EDIT_KEY + 200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&submits[i]), invoke: control.press_tap }, gestures: 1u8, enabled: true, focusable: true }, entry, one(a, widget.padded(0u64, 4.0, 3.0, 4.0, 3.0, style.defaults(), one(a, pair[2usize]))))
+            i += 1usize
+        }
+        list = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), entries[0usize..labels.len])
+    }
+    var frame = style.defaults()
+    frame.background = paint.Brush { Solid: style.color(tokens, .Surface) }
+    frame.border = style.Border { width: 1.0, color: style.color(tokens, .Outline) }
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret held_error }
+    var inset: f32 = 1.0
+    if dated { inset = 8.0 }
+    held[0usize] = widget.padded(0u64, inset, inset, inset, inset, frame, one(a, list))
+    let (stacked, stacked_error) = mem.alloc[widget.Node](a, 2usize)
+    if stacked_error != ok { ret stacked_error }
+    stacked[0usize] = closed
+    stacked[1usize] = widget.overlay(grid.key + EDIT_KEY + 100u64, widget.Overlay { anchor: grid.key + EDIT_KEY, placement: .Below, offset: geometry.Point { x: 0.0, y: 2.0 }, modal: true, dismiss: widget.Submit { ctx: me, invoke: on_choice_dismiss } }, style.defaults(), held[0usize..1usize])
+    ret edit_scope(a, grid, widget.stack(0u64, style.defaults(), stacked[0usize..2usize]), out)
+}
+
 fn on_edit_change(ctx: *void, value: str) -> err {
     let grid = mem.cast[*Grid](ctx)
     grid.edit_len = value.len
+    let spec = grid.origin[grid.edit_spec]
+    if grid.editors[spec] == EDITOR_MASK {
+        var room: [64]u8 = zero
+        let (filled, complete) = mask_fill(grid.masks[spec], value, room[0..])
+        copy_edit(grid, room[0usize..filled])
+    }
     grid.edit_invalid = false
     ret ok
 }
@@ -8067,6 +8352,10 @@ fn source_cell(ctx: *void, a: *mem.Arena, index: usize, column: usize, out: *wid
     }
     if grp.visible_is_group(grid.g, index) { ret group_cell(a, grid, grp.visible_group(grid.g, index), column, out) }
     let row = grp.visible_row(grid.g, index)
+    if grid.editing && grid.edit_row == row && grid.edit_spec == column {
+        let spec = grid.origin[column]
+        if grid.editors[spec] == EDITOR_PICTURE || grid.editors[spec] == EDITOR_DATE { ret choice_editor(a, grid, column, spec, out) }
+    }
     if grid.editing && grid.edit_row == row && grid.edit_spec == column && grid.specs[column].choice && table.column_kind(grid.t, grid.specs[column].column) == table.Kind.Dict && table.dict_len(grid.t, grid.specs[column].column) <= 24usize && table.dict_len(grid.t, grid.specs[column].column) != 0usize {
         let dict_column = grid.specs[column].column
         let n = table.dict_len(grid.t, dict_column)
@@ -8174,6 +8463,7 @@ fn source_cell(ctx: *void, a: *mem.Arena, index: usize, column: usize, out: *wid
         options.width = grid.columns[column].width - 12.0
         options.height = 36.0
         options.invalid = grid.edit_invalid
+        if grid.editors[grid.origin[column]] == EDITOR_MASK { options.placeholder = grid.masks[grid.origin[column]] }
         var field_label = grid.specs[column].title
         if grid.look.on {
             // v3's in-cell editor: no label, as high as the row
@@ -8264,14 +8554,8 @@ fn source_cell(ctx: *void, a: *mem.Arena, index: usize, column: usize, out: *wid
             spin_parts[0usize] = field
             field = widget.stack(0u64, style.defaults(), spin_parts[0usize..2usize])
         }
-        // Tab and Shift+Tab move the editor, Escape cancels it (a scope round the field)
-        let (shortcuts, shortcuts_error) = mem.alloc[widget.Shortcut](a, 2usize)
-        if shortcuts_error != ok { ret shortcuts_error }
-        shortcuts[0usize] = widget.Shortcut { key: 9u32, modifiers: input.Modifiers { shift: false, control: false, alt: false, meta: false, caps_lock: false, num_lock: false }, action: widget.Submit { ctx: me, invoke: on_edit_tab } }
-        shortcuts[1usize] = widget.Shortcut { key: 9u32, modifiers: input.Modifiers { shift: true, control: false, alt: false, meta: false, caps_lock: false, num_lock: false }, action: widget.Submit { ctx: me, invoke: on_edit_back_tab } }
-        let scope = widget.scope(grid.key + EDIT_KEY + 1u64, widget.Scope { traps_focus: false, shortcuts: shortcuts[0usize..2usize], default_action: widget.Submit { ctx: me, invoke: on_edit_commit }, cancel_action: widget.Submit { ctx: me, invoke: on_edit_cancel }, keys: zero }, style.defaults(), one(a, field))
-        *out = scope
-        ret ok
+
+        ret edit_scope(a, grid, field, out)
     }
     if grid.specs[column].kind == CellKind.Indicator {
         // v3: a triangle on the current row, a thin arrow on each other selected row

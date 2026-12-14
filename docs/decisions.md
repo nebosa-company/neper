@@ -53430,3 +53430,14 @@ way a long column stores little and new values show or hide as the user would ex
 such values over all columns, 500 distinct values listed (search reaches the rest), 48 bytes a value,
 the first 64 columns. A table with funnels uses the plain header builder under the Linux look, because
 the libadwaita header has no place for the button.
+
+## D7918 — The grid draws its own closed box for pop-up cell editors (L588)
+
+The picture and date controls in `e.ui.control` and `e.ui.overlay` carry a full-height labelled field,
+twice a grid row. The cell draws a row-high box and puts the list, or `overlay.calendar`, in a modal
+overlay under it. The pop-up is the editor: shut without a pick it cancels, because focus leaves the
+cell with it and a second Escape would not arrive.
+
+All three editors write text, so they take string and dictionary columns only; a date is stored as
+"yyyy-mm-dd". The mask is a function of the whole text, applied on each change and again at commit,
+and adds its closing characters only at commit so that Backspace can reach the last place.

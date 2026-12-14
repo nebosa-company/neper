@@ -2482,6 +2482,11 @@ ui_values_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost
 [ "$ui_values_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-values-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-values-selfhost")
+# (L588) the grid's picture drop-down, date and masked cell editors.
+ui_editors_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_editors/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-editors-selfhost" --arena 768m)
+[ "$ui_editors_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-editors-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-editors-selfhost")
 # `e.algo.rules`: Rete engine and DSL against a brute-force model: forward chaining, closure order, salience/recency/specificity, arithmetic RHS, negation both ways, halt and limit, decision tables first-hit and collect, refusals (D2760).
 algo_rules_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/algo_rules/src/main.e" "$repo" x64 linux "$test_build/algo-rules-selfhost")
 [ "$algo_rules_written" = 'executable written' ]

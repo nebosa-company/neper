@@ -4817,4 +4817,5 @@ D7913	860	A crash reaches `e.debug` as one Windows exception the runtime raises 
 D7914	707	On x86-64 Linux a crash reaches `e.debug` as signals (L584)
 D7915	729	An embedded TrueType font takes Helvetica's place in the PDF writer (L585)
 D7916	1087	A report is laid out once and three renderers draw that layout (L586)
-D7917	869	The grid builds one filter tree for the application to apply (L587)
+D7917	870	The grid builds one filter tree for the application to apply (L587)
+D7918	726	The grid draws its own closed box for pop-up cell editors (L588)

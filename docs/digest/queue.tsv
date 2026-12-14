@@ -1,5 +1,4 @@
 id	category	score	evidence_bytes	title	status
-L588	library	0	354	Data grid: picture drop-down, date and masked editors in cells	Opened 2026-12-14 by a desktop-application gap review.
 L589	library	0	413	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
 L590	library	0	340	HTTP download: timeout, progress with cancel, HTTP and HTTPS proxy	Opened 2026-12-14 by a desktop-application gap review.
 L591	library	0	454	Windows desktop functions: window placement, file properties, system integration	Opened 2026-12-14 by a desktop-application gap review.
