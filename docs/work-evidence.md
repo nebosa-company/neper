@@ -1860,6 +1860,22 @@ Opened 2026-12-14 by a desktop-application gap review. Acceptance: a .cds file o
 
 Opened 2026-12-14 when L584 closed. Acceptance: debug_crash passes on aarch64-linux: lib/e/debug/host.linux.e reads the aarch64 ucontext and syscall numbers, and runtime_elf_a64.s sends the trap notice. Size S.
 
+### L599 — PDF writer: embed OpenType fonts with CFF outlines (0%)
+
+Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: embed_font takes an OTTO font, the subset is embedded, text extraction returns the text and a strict parser accepts the file. Size M.
+
+### L600 — PDF writer: shaped text (ligatures, Arabic, Indic, right to left) (0%)
+
+Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: glyphs and positions come from e.text.shape and e.text.bidi, Arabic and Devanagari samples render as a reference renderer does, and text extraction returns the logical text. Size L.
+
+### L601 — Data grid: the print preview pages as the PDF export does (0%)
+
+Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: with wrapped cells the preview shows the same rows on each page as export_pdf writes. Size S.
+
+### L602 — PDF tables: a row taller than the page continues on the next (0%)
+
+Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: a cell longer than a page is split across pages with no text lost, in put_table callers including the grid export. Size S.
+
 ## Implemented
 
 ### C001 — Lexer over the closed token registry

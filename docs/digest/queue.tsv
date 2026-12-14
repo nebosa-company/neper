@@ -463,3 +463,7 @@ L583	library	0	847	XML: streaming SAX parser with callbacks	Checked open: e.fmt.
 L596	library	0	258	Toolbar and menu customisation by the user	Opened 2026-12-14 by a desktop-application gap review.
 L597	library	0	375	Reader for Delphi ClientDataSet binary files (.cds)	Opened 2026-12-14 by a desktop-application gap review.
 L598	library	0	210	Crash stack traces on aarch64 Linux	Opened 2026-12-14 when L584 closed.
+L599	library	0	211	PDF writer: embed OpenType fonts with CFF outlines	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
+L600	library	0	259	PDF writer: shaped text (ligatures, Arabic, Indic, right to left)	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
+L601	library	0	171	Data grid: the print preview pages as the PDF export does	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
+L602	library	0	200	PDF tables: a row taller than the page continues on the next	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
