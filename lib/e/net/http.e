@@ -32,6 +32,7 @@ type SseLimits = struct { line_bytes: usize, event_bytes: usize }
 error Invalid
 error TooLarge
 error Unsupported
+error ProxyRefused
 
 const INPUT_CAPACITY: usize = 4096usize
 const CR: u8 = 13u8
@@ -43,7 +44,7 @@ type NetworkIo = struct { socket: net.Socket, control: cancel.Control }
 
 type ResponseMeta = struct { head: ResponseHead, length: usize, has_length: bool, chunked: bool }
 
-type ResponseStreamState = struct { network: NetworkIo, secure: tls.Stream, tls_active: bool, decoder: Reader, head: ResponseHead, limits: Limits, remaining: usize, total: usize, chunk_remaining: usize, chunked: bool, chunk_needs_crlf: bool, close_delimited: bool, ended: bool, closed: bool }
+type ResponseStreamState = struct { network: NetworkIo, secure: tls.Stream, tls_active: bool, outer: tls.Stream, outer_active: bool, decoder: Reader, head: ResponseHead, limits: Limits, remaining: usize, total: usize, chunk_remaining: usize, chunked: bool, chunk_needs_crlf: bool, close_delimited: bool, ended: bool, closed: bool }
 
 fn network_read(ctx: *void, dst: []u8) -> (usize, err) {
     let network = mem.cast[*NetworkIo](ctx)
@@ -596,19 +597,10 @@ fn request_tls(a: *mem.Arena, endpoint: net.Endpoint, config: tls.ClientConfig, 
     ret (response, ok)
 }
 
-fn request_stream(a: *mem.Arena, endpoint: net.Endpoint, req: *const Request, limits: Limits, control: cancel.Control) -> (ResponseStream, err) {
-    var out: ResponseStream = zero
-    if req.method == .Connect { ret (out, Unsupported) }
-    let (opened, connect_error) = net.tcp_connect_with_control(endpoint, control)
-    if connect_error != ok { ret (out, connect_error) }
-    let mark = mem.mark(a)
+fn new_stream_state(a: *mem.Arena, limits: Limits, control: cancel.Control) -> (*ResponseStreamState, err) {
     let (storage, storage_error) = mem.alloc[ResponseStreamState](a, 1usize)
-    if storage_error != ok {
-        let unused = net.close(opened)
-        ret (out, storage_error)
-    }
+    if storage_error != ok { ret (nil, storage_error) }
     let state = &storage[0usize]
-    state.network.socket = opened
     state.network.control = control
     state.limits = limits
     state.remaining = 0usize
@@ -620,47 +612,79 @@ fn request_stream(a: *mem.Arena, endpoint: net.Endpoint, req: *const Request, li
     state.ended = false
     state.closed = false
     state.tls_active = false
+    state.outer_active = false
+    ret (state, ok)
+}
 
-    var sink = io.Writer { ctx: mem.cast[*void](&state.network), write: network_write, flush: network_flush }
+// Closes what a stream has opened, inner TLS first.
+fn drop_stream(state: *ResponseStreamState) -> err {
+    var tls_error: err = ok
+    if state.tls_active { tls_error = tls.close(&state.secure) }
+    if state.outer_active {
+        let outer_error = tls.close(&state.outer)
+        if tls_error == ok { tls_error = outer_error }
+    }
+    let network_error = net.close(state.network.socket)
+    if tls_error != ok { ret tls_error }
+    ret network_error
+}
+
+// Writes `req`, reads the response head and settles how the body is framed.
+fn stream_head(a: *mem.Arena, state: *ResponseStreamState, source: io.Reader, sink: io.Writer, req: *const Request) -> err {
     var encoder = writer(sink)
-    let write_error = write_request(&encoder, req)
-    if write_error != ok {
-        let unused = net.close(state.network.socket)
-        mem.reset(a, mark)
-        ret (out, write_error)
-    }
-    let source = io.Reader { ctx: mem.cast[*void](&state.network), read: network_read }
-    let (created, reader_error) = reader(a, source, limits)
-    if reader_error != ok {
-        let unused = net.close(state.network.socket)
-        mem.reset(a, mark)
-        ret (out, reader_error)
-    }
+    try write_request(&encoder, req)
+    let (created, reader_error) = reader(a, source, state.limits)
+    if reader_error != ok { ret reader_error }
     state.decoder = created
     let (meta, meta_error) = read_final_response_meta(a, &state.decoder)
-    if meta_error != ok {
-        let unused = net.close(state.network.socket)
-        mem.reset(a, mark)
-        ret (out, meta_error)
-    }
+    if meta_error != ok { ret meta_error }
     state.head = meta.head
     if req.method == .Head || no_response_body(meta.head.status) {
         state.ended = true
     } else if meta.chunked {
         state.chunked = true
     } else if meta.has_length {
-        if meta.length > limits.body_bytes {
-            let unused = net.close(state.network.socket)
-            mem.reset(a, mark)
-            ret (out, TooLarge)
-        }
+        if meta.length > state.limits.body_bytes { ret TooLarge }
         state.remaining = meta.length
         state.ended = meta.length == 0usize
     } else {
         state.close_delimited = true
     }
+    ret ok
+}
+
+fn request_stream(a: *mem.Arena, endpoint: net.Endpoint, req: *const Request, limits: Limits, control: cancel.Control) -> (ResponseStream, err) {
+    var out: ResponseStream = zero
+    if req.method == .Connect { ret (out, Unsupported) }
+    let (opened, connect_error) = net.tcp_connect_with_control(endpoint, control)
+    if connect_error != ok { ret (out, connect_error) }
+    let mark = mem.mark(a)
+    let (state, state_error) = new_stream_state(a, limits, control)
+    if state_error != ok {
+        let unused = net.close(opened)
+        ret (out, state_error)
+    }
+    state.network.socket = opened
+    let source = io.Reader { ctx: mem.cast[*void](&state.network), read: network_read }
+    let sink = io.Writer { ctx: mem.cast[*void](&state.network), write: network_write, flush: network_flush }
+    let head_error = stream_head(a, state, source, sink, req)
+    if head_error != ok {
+        let unused = drop_stream(state)
+        mem.reset(a, mark)
+        ret (out, head_error)
+    }
     out.state = mem.cast[*void](state)
     ret (out, ok)
+}
+
+// The TLS handshake over the socket (or the proxy's TLS), then the request and response head.
+fn stream_over_tls(a: *mem.Arena, state: *ResponseStreamState, source: io.Reader, sink: io.Writer, config: tls.ClientConfig, req: *const Request) -> err {
+    let (secure0, create_error) = tls.client(a, source, sink, config)
+    if create_error != ok { ret create_error }
+    state.secure = secure0
+    state.tls_active = true
+    try tls.handshake_with_control(&state.secure, state.network.control)
+    ret stream_head(a, state, tls.reader(&state.secure), tls.writer(&state.secure), req)
 }
 
 fn request_tls_stream(a: *mem.Arena, endpoint: net.Endpoint, config: tls.ClientConfig, req: *const Request, limits: Limits, control: cancel.Control) -> (ResponseStream, err) {
@@ -669,81 +693,82 @@ fn request_tls_stream(a: *mem.Arena, endpoint: net.Endpoint, config: tls.ClientC
     let (opened, connect_error) = net.tcp_connect_with_control(endpoint, control)
     if connect_error != ok { ret (out, connect_error) }
     let mark = mem.mark(a)
-    let (storage, storage_error) = mem.alloc[ResponseStreamState](a, 1usize)
-    if storage_error != ok {
+    let (state, state_error) = new_stream_state(a, limits, control)
+    if state_error != ok {
         let unused = net.close(opened)
-        ret (out, storage_error)
+        ret (out, state_error)
     }
-    let state = &storage[0usize]
     state.network.socket = opened
-    state.network.control = control
-    state.limits = limits
-    state.remaining = 0usize
-    state.total = 0usize
-    state.chunk_remaining = 0usize
-    state.chunked = false
-    state.chunk_needs_crlf = false
-    state.close_delimited = false
-    state.ended = false
-    state.closed = false
-    state.tls_active = true
-    let raw_source = io.Reader { ctx: mem.cast[*void](&state.network), read: network_read }
-    let raw_sink = io.Writer { ctx: mem.cast[*void](&state.network), write: network_write, flush: network_flush }
-    let (secure0, create_error) = tls.client(a, raw_source, raw_sink, config)
-    if create_error != ok {
-        let unused = net.close(state.network.socket)
+    let source = io.Reader { ctx: mem.cast[*void](&state.network), read: network_read }
+    let sink = io.Writer { ctx: mem.cast[*void](&state.network), write: network_write, flush: network_flush }
+    let tls_error = stream_over_tls(a, state, source, sink, config, req)
+    if tls_error != ok {
+        let unused = drop_stream(state)
         mem.reset(a, mark)
-        ret (out, create_error)
+        ret (out, tls_error)
     }
-    state.secure = secure0
-    let handshake_error = tls.handshake_with_control(&state.secure, control)
-    if handshake_error != ok {
-        let unused_tls = tls.close(&state.secure)
-        let unused_net = net.close(state.network.socket)
-        mem.reset(a, mark)
-        ret (out, handshake_error)
+    out.state = mem.cast[*void](state)
+    ret (out, ok)
+}
+
+// An HTTP proxy. With `tls` the proxy itself is spoken to in TLS; `authorization` is the
+// `Proxy-Authorization` value, empty for none.
+type Proxy = struct { endpoint: net.Endpoint, tls: bool, authorization: str }
+
+fn proxy_stream(a: *mem.Arena, state: *ResponseStreamState, proxy: Proxy, proxy_config: tls.ClientConfig, tunnel: str, config: tls.ClientConfig, req: *const Request) -> err {
+    var source = io.Reader { ctx: mem.cast[*void](&state.network), read: network_read }
+    var sink = io.Writer { ctx: mem.cast[*void](&state.network), write: network_write, flush: network_flush }
+    if proxy.tls {
+        let (outer0, create_error) = tls.client(a, source, sink, proxy_config)
+        if create_error != ok { ret create_error }
+        state.outer = outer0
+        state.outer_active = true
+        try tls.handshake_with_control(&state.outer, state.network.control)
+        source = tls.reader(&state.outer)
+        sink = tls.writer(&state.outer)
     }
-    var sink = tls.writer(&state.secure)
+    if tunnel.len == 0usize { ret stream_head(a, state, source, sink, req) }
+    let (headers, headers_error) = mem.alloc[Header](a, 2usize)
+    if headers_error != ok { ret headers_error }
+    headers[0usize] = Header { name: "Host", value: tunnel }
+    var count = 1usize
+    if proxy.authorization.len != 0usize {
+        headers[1usize] = Header { name: "Proxy-Authorization", value: proxy.authorization }
+        count = 2usize
+    }
+    let connect = Request { method: .Connect, target: tunnel, version: .Http11, headers: headers[0usize..count], body: zero }
     var encoder = writer(sink)
-    let write_error = write_request(&encoder, req)
-    if write_error != ok {
-        let unused_tls = tls.close(&state.secure)
-        let unused_net = net.close(state.network.socket)
-        mem.reset(a, mark)
-        ret (out, write_error)
+    try write_request(&encoder, &connect)
+    let (created, reader_error) = reader(a, source, state.limits)
+    if reader_error != ok { ret reader_error }
+    var decoder = created
+    let (meta, meta_error) = read_final_response_meta(a, &decoder)
+    if meta_error != ok { ret meta_error }
+    if meta.head.status < 200u16 || meta.head.status > 299u16 { ret ProxyRefused }
+    // Nothing follows the proxy's head before our ClientHello, so the reader holds no tunnel bytes.
+    ret stream_over_tls(a, state, source, sink, config, req)
+}
+
+// A request through `proxy`. For an `https` origin `tunnel` is its "host:port", reached with
+// CONNECT and then TLS under `config`; for plain `http` it is empty and `req.target` is the
+// absolute URL.
+fn request_proxy_stream(a: *mem.Arena, proxy: Proxy, proxy_config: tls.ClientConfig, tunnel: str, config: tls.ClientConfig, req: *const Request, limits: Limits, control: cancel.Control) -> (ResponseStream, err) {
+    var out: ResponseStream = zero
+    if req.method == .Connect { ret (out, Unsupported) }
+    let (opened, connect_error) = net.tcp_connect_with_control(proxy.endpoint, control)
+    if connect_error != ok { ret (out, connect_error) }
+    let mark = mem.mark(a)
+    let (state, state_error) = new_stream_state(a, limits, control)
+    if state_error != ok {
+        let unused = net.close(opened)
+        ret (out, state_error)
     }
-    let source = tls.reader(&state.secure)
-    let (created, reader_error) = reader(a, source, limits)
-    if reader_error != ok {
-        let unused_tls = tls.close(&state.secure)
-        let unused_net = net.close(state.network.socket)
+    state.network.socket = opened
+    let proxy_error = proxy_stream(a, state, proxy, proxy_config, tunnel, config, req)
+    if proxy_error != ok {
+        let unused = drop_stream(state)
         mem.reset(a, mark)
-        ret (out, reader_error)
-    }
-    state.decoder = created
-    let (meta, meta_error) = read_final_response_meta(a, &state.decoder)
-    if meta_error != ok {
-        let unused_tls = tls.close(&state.secure)
-        let unused_net = net.close(state.network.socket)
-        mem.reset(a, mark)
-        ret (out, meta_error)
-    }
-    state.head = meta.head
-    if req.method == .Head || no_response_body(meta.head.status) {
-        state.ended = true
-    } else if meta.chunked {
-        state.chunked = true
-    } else if meta.has_length {
-        if meta.length > limits.body_bytes {
-            let unused_tls = tls.close(&state.secure)
-            let unused_net = net.close(state.network.socket)
-            mem.reset(a, mark)
-            ret (out, TooLarge)
-        }
-        state.remaining = meta.length
-        state.ended = meta.length == 0usize
-    } else {
-        state.close_delimited = true
+        ret (out, proxy_error)
     }
     out.state = mem.cast[*void](state)
     ret (out, ok)
@@ -845,16 +870,21 @@ fn response_read(stream: *ResponseStream, dst: []u8) -> (usize, err) {
     ret (written, ok)
 }
 
+// The bytes that have arrived and are not yet read: while there are any, `response_read` of one
+// byte does not wait for the network.
+fn response_ready(stream: *const ResponseStream) -> usize {
+    let state = mem.cast[*ResponseStreamState](stream.state)
+    if state.closed || state.ended { ret 0usize }
+    let decoder = mem.cast[*ReaderState](state.decoder.state)
+    ret decoder.input_len - decoder.input_at
+}
+
 fn response_close(stream: *ResponseStream) -> err {
     let state = mem.cast[*ResponseStreamState](stream.state)
     if state.closed { ret ok }
     state.closed = true
     state.ended = true
-    var tls_error: err = ok
-    if state.tls_active { tls_error = tls.close(&state.secure) }
-    let network_error = net.close(state.network.socket)
-    if tls_error != ok { ret tls_error }
-    ret network_error
+    ret drop_stream(state)
 }
 
 fn has_header(headers: []const Header, name: str) -> bool {

@@ -1,6 +1,5 @@
 id	category	score	evidence_bytes	title	status
 L589	library	0.7	837	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
-L590	library	0	340	HTTP download: timeout, progress with cancel, HTTP and HTTPS proxy	Opened 2026-12-14 by a desktop-application gap review.
 L591	library	0	454	Windows desktop functions: window placement, file properties, system integration	Opened 2026-12-14 by a desktop-application gap review.
 L592	library	0	277	Locale-aware sorting	Opened 2026-12-14 by a desktop-application gap review.
 L593	library	0	194	Local time zone offset	Opened 2026-12-14 by a desktop-application gap review.

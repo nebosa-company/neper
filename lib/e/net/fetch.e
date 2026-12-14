@@ -9,12 +9,18 @@
 // says, and caller credentials are dropped when the origin changes) up to `max_redirects`; decodes `Content-Encoding` in
 // reverse order with a cap on the decoded size.
 //
+// `fetch_watched` adds a time limit, a cancel token and a progress report, and `Config.proxy` names an HTTP or HTTPS
+// proxy ("http://user:password@host:8080"), reached with CONNECT for `https` targets. Those fetches speak HTTP/1.1 only.
+// ponytail: name resolution is the host's one blocking call, so the time limit does not cover it.
+//
 // What it does not do yet: connection reuse (every request is `Connection: close`), HTTP/2 multiplexing (each request has its own
 // h2 connection, chosen by ALPN; a server that does not offer h2 is remembered and spoken to over HTTP/1.1), caching, CORS or CSP (those are
-// the request pipeline above it, `e.web`), proxies and authentication challenges.
+// the request pipeline above it, `e.web`) and authentication challenges.
 //
 // Memory: everything the response holds lives in the client's arena.
 
+use e.bytes as codec
+use e.cancel
 use e.fmt.brotli as brotli
 use e.fmt.gzip as gzip
 use e.fmt.url as url
@@ -49,6 +55,7 @@ error NoAddress
 error NetworkError
 error BadEncoding
 error TooLarge
+error BadProxy
 
 type Credentials = enum u8 { Omit, SameOrigin, Include }
 type Redirect = enum u8 { Follow, Error, Manual }
@@ -67,13 +74,13 @@ type Response = struct {
 type Config = struct {
     roots: []const u8, user_agent: str, accept_language: str,
     body_limit: usize, max_redirects: usize, allow_file: bool, file_root: str, block_hosts: []const str, allow_hosts: []const str, third_hosts: []const str, typed_hosts: []const str, typed_types: []const str,
-    res_root: str
+    res_root: str, proxy: str
 }
 
 type Client = struct { a: *mem.Arena, cfg: Config, jar: cookie.Jar, h1_hosts: [16]str, h1_count: usize, blocked: usize, roots: []const u8, roots_read: bool }
 
 fn default_config(roots: []const u8) -> Config {
-    ret Config { roots: roots, user_agent: "Mozilla/5.0 (compatible; Neper/1.0)", accept_language: "en-US,en;q=0.9", body_limit: 67108864usize, max_redirects: 20usize, allow_file: false, file_root: "", block_hosts: zero, allow_hosts: zero, third_hosts: zero, typed_hosts: zero, typed_types: zero, res_root: "" }
+    ret Config { roots: roots, user_agent: "Mozilla/5.0 (compatible; Neper/1.0)", accept_language: "en-US,en;q=0.9", body_limit: 67108864usize, max_redirects: 20usize, allow_file: false, file_root: "", block_hosts: zero, allow_hosts: zero, third_hosts: zero, typed_hosts: zero, typed_types: zero, res_root: "", proxy: "" }
 }
 
 // A client with a jar of up to `max_cookies` cookies.
@@ -491,6 +498,213 @@ fn remember_h1(c: *Client, host: str) {
     }
 }
 
+// What a caller watches a fetch with. `timeout` covers the whole fetch, redirects included (zero: none); requesting
+// `cancel` from any thread, or from `progress`, ends it with `cancel.Cancelled`; `progress` is told the body bytes
+// received and the Content-Length (zero when there is none).
+type Watch = struct { timeout: time.Duration, cancel: *const cancel.Token, progress: fn(*void, usize, usize), ctx: *void }
+type ProgressBits = union { function: fn(*void, usize, usize), bits: usize }
+
+fn has_progress(watch: *const Watch) -> bool {
+    var pun: ProgressBits = zero
+    pun.function = watch.progress
+    ret pun.bits != 0usize
+}
+
+fn client_config(c: *Client, server_name: str) -> (tls.ClientConfig, err) {
+    var none: tls.ClientConfig = zero
+    let (entropy, ee) = mem.alloc[u8](c.a, 64usize)
+    if ee != ok { ret (none, ee) }
+    if os.random(entropy) != ok { ret (none, NetworkError) }
+    let (now, te) = time.now()
+    if te != ok { ret (none, te) }
+    var alpn: []const str = zero
+    ret (tls.ClientConfig { server_name: server_name, trust_roots: c.roots, alpn: alpn, entropy: entropy, now: now }, ok)
+}
+
+fn unbracket(host: str) -> str {
+    if host.len > 1usize && host[0usize] == 91u8 { ret host[1usize..host.len - 1usize] }
+    ret host
+}
+
+// The configured proxy: its endpoint, the name its certificate must carry, and the credentials.
+fn proxy_of(c: *Client) -> (http.Proxy, str, err) {
+    var none: http.Proxy = zero
+    let (u, ue) = url.parse(c.a, c.cfg.proxy, zero, false)
+    if ue != ok || u.host.len == 0usize { ret (none, "", BadProxy) }
+    let secure = str.eq(u.scheme, "https")
+    if !secure && !str.eq(u.scheme, "http") { ret (none, "", BadProxy) }
+    var port = u.port
+    if port < 0i32 {
+        port = 80i32
+        if secure { port = 443i32 }
+    }
+    let name = unbracket(u.host)
+    let (eps, ne) = net.resolve(c.a, name, u16(port), net.Family.Any)
+    if ne != ok || eps.len == 0usize { ret (none, "", NoAddress) }
+    var authorization = ""
+    if u.username.len > 0usize || u.password.len > 0usize {
+        let user = pct_decode(c.a, u.username)
+        let password = pct_decode(c.a, u.password)
+        let (joined, je) = mem.alloc[u8](c.a, user.len + password.len + 1usize)
+        if je != ok { ret (none, "", je) }
+        mem.copy[u8](joined, user)
+        joined[user.len] = 58u8
+        mem.copy[u8](joined[user.len + 1usize..], password)
+        let (text, te) = mem.alloc[u8](c.a, (joined.len + 2usize) / 3usize * 4usize)
+        if te != ok { ret (none, "", te) }
+        let (encoded, ee) = codec.base64_encode(text, joined, .Standard, true)
+        if ee != ok { ret (none, "", ee) }
+        let (value, ve) = str.concat(c.a, "Basic ", encoded)
+        if ve != ok { ret (none, "", ve) }
+        authorization = value
+    }
+    ret (http.Proxy { endpoint: eps[0usize], tls: secure, authorization: authorization }, name, ok)
+}
+
+// The response stream for `u`, directly or through the proxy.
+fn open_stream(c: *Client, u: *const url.Url, method: http.Method, headers: []const http.Header, body: []const u8, control: cancel.Control) -> (http.ResponseStream, err) {
+    var none: http.ResponseStream = zero
+    let secure = str.eq(u.scheme, "https")
+    var port = u.port
+    if port < 0i32 {
+        port = 80i32
+        if secure { port = 443i32 }
+    }
+    let bare = unbracket(u.host)
+    var req = http.Request { method: method, target: path_and_query(c.a, u), version: http.Version.Http11, headers: headers, body: body }
+    let limits = http.Limits { start_line: 16384usize, header_bytes: 262144usize, header_count: 256usize, body_bytes: c.cfg.body_limit }
+    var config: tls.ClientConfig = zero
+    if secure {
+        let (made, me) = client_config(c, bare)
+        if me != ok { ret (none, me) }
+        config = made
+    }
+    if c.cfg.proxy.len != 0usize {
+        let (proxy, proxy_name, pe) = proxy_of(c)
+        if pe != ok { ret (none, pe) }
+        var proxy_config: tls.ClientConfig = zero
+        if proxy.tls {
+            let (made, me) = client_config(c, proxy_name)
+            if me != ok { ret (none, me) }
+            proxy_config = made
+        }
+        var tunnel = ""
+        if secure {
+            let (named, ae) = str.concat(c.a, u.host, ":")
+            if ae != ok { ret (none, ae) }
+            let (whole, we) = str.concat(c.a, named, decimal(c.a, usize(port)))
+            if we != ok { ret (none, we) }
+            tunnel = whole
+        } else {
+            // Through a proxy a plain request names the whole URL.
+            let (origin, oe) = str.concat(c.a, "http://", host_header(c.a, u))
+            if oe != ok { ret (none, oe) }
+            let (absolute, ae) = str.concat(c.a, origin, req.target)
+            if ae != ok { ret (none, ae) }
+            req.target = absolute
+            if proxy.authorization.len != 0usize {
+                let (with_auth, we) = mem.alloc[http.Header](c.a, headers.len + 1usize)
+                if we != ok { ret (none, we) }
+                mem.copy[http.Header](with_auth, headers)
+                with_auth[headers.len] = http.Header { name: "Proxy-Authorization", value: proxy.authorization }
+                req.headers = with_auth
+            }
+        }
+        let (stream, se) = http.request_proxy_stream(c.a, proxy, proxy_config, tunnel, config, &req, limits, control)
+        ret (stream, se)
+    }
+    let (eps, ne) = net.resolve(c.a, bare, u16(port), net.Family.Any)
+    if ne != ok || eps.len == 0usize { ret (none, NoAddress) }
+    var last = NetworkError
+    var i = 0usize
+    while i < eps.len {
+        if secure {
+            let (stream, se) = http.request_tls_stream(c.a, eps[i], config, &req, limits, control)
+            if se == ok { ret (stream, ok) }
+            last = se
+        } else {
+            let (stream, se) = http.request_stream(c.a, eps[i], &req, limits, control)
+            if se == ok { ret (stream, ok) }
+            last = se
+        }
+        i += 1usize
+    }
+    ret (none, last)
+}
+
+// The error a failed exchange is reported as: a stop the caller asked for wins over what it broke.
+fn exchange_error(control: cancel.Control, failed: err) -> err {
+    let (now, ce) = time.monotonic()
+    if ce == ok {
+        let stopped = cancel.check(control, now)
+        if stopped != ok { ret stopped }
+    }
+    if failed == tls.InvalidCertificate { ret CertificateError }
+    if failed == tls.CertificateExpired { ret CertificateExpired }
+    if failed == tls.CertificateName { ret CertificateName }
+    if failed == tls.CertificateUntrusted { ret CertificateUntrusted }
+    if failed == tls.CertificateSelfSigned { ret CertificateSelfSigned }
+    if failed == http.ProxyRefused || failed == http.TooLarge || failed == NoAddress || failed == BadProxy {
+        if failed == http.TooLarge { ret TooLarge }
+        ret failed
+    }
+    ret NetworkError
+}
+
+// One HTTP/1.1 exchange read as it arrives, so it can be timed, cancelled and reported.
+fn watched_exchange(c: *Client, u: *const url.Url, method: http.Method, headers: []const http.Header, body: []const u8, watch: *const Watch, control: cancel.Control) -> (http.Response, err) {
+    var none: http.Response = zero
+    let (opened, oe) = open_stream(c, u, method, headers, body, control)
+    if oe != ok { ret (none, exchange_error(control, oe)) }
+    var stream = opened
+    defer let _ = http.response_close(&stream)
+    let head = http.response_head(&stream)
+    var total = 0usize
+    let (length_text, has_length) = header_value(head.headers, "content-length")
+    if has_length {
+        var i = 0usize
+        while i < length_text.len && length_text[i] >= 48u8 && length_text[i] <= 57u8 && total <= c.cfg.body_limit {
+            total = total * 10usize + usize(length_text[i] - 48u8)
+            i += 1usize
+        }
+    }
+    // One byte past the limit, so that the stream itself reports a body that is too large.
+    let limit = c.cfg.body_limit + 1usize
+    var cap = 65536usize
+    if total >= cap { cap = total + 1usize }
+    if cap > limit { cap = limit }
+    var out = grow_copy(c.a, zero, 0usize, cap)
+    if out.len != cap { ret (none, TooLarge) }
+    var used = 0usize
+    while true {
+        if used == out.len {
+            var bigger = out.len * 2usize
+            if bigger > limit { bigger = limit }
+            if bigger == out.len { ret (none, TooLarge) }
+            out = grow_copy(c.a, out, used, bigger)
+            if out.len != bigger { ret (none, TooLarge) }
+        }
+        var until = used + 16384usize
+        if until > out.len { until = out.len }
+        // What has arrived and no more, so a slow download is reported as it goes: one byte, which
+        // may wait, then whatever is already buffered.
+        var count = 0usize
+        var re: err = ok
+        while used + count < until {
+            let (n, read_error) = http.response_read(&stream, out[used + count..used + count + 1usize])
+            count += n
+            re = read_error
+            if re != ok || http.response_ready(&stream) == 0usize { break }
+        }
+        used += count
+        if count != 0usize && has_progress(watch) && !is_redirect_status(head.status) { watch.progress(watch.ctx, used, total) }
+        if cancel.requested(control.token) { ret (none, cancel.Cancelled) }
+        if re == io.End { break }
+        if re != ok { ret (none, exchange_error(control, re)) }
+    }
+    ret (http.Response { version: head.version, status: head.status, reason: head.reason, headers: head.headers, body: out[0usize..used] }, ok)
+}
+
 // One exchange with the server for `u` (no redirects): the raw response.
 fn exchange(c: *Client, u: *const url.Url, method: http.Method, headers: []const http.Header, body: []const u8) -> (http.Response, err) {
     var port = u.port
@@ -557,6 +771,20 @@ fn method_after_redirect(status: u16, method: http.Method) -> http.Method {
 
 // Fetches `req.url`. `Manual` redirects and `Error` are honoured; the cookie jar and `Referer` follow `req`.
 fn fetch(c: *Client, req: Request) -> (Response, err) {
+    var unwatched: Watch = zero
+    let (response, fe) = fetch_watched(c, req, unwatched)
+    ret (response, fe)
+}
+
+fn fetch_watched(c: *Client, req: Request, watch: Watch) -> (Response, err) {
+    var control = cancel.Control { token: watch.cancel, deadline: zero, has_deadline: false }
+    if watch.timeout.nanos > 0i64 {
+        let (started, ce) = time.monotonic()
+        if ce != ok { ret (zero, ce) }
+        control.deadline = time.Instant { nanos: started.nanos + watch.timeout.nanos }
+        control.has_deadline = true
+    }
+    let watched = control.has_deadline || watch.cancel != nil || has_progress(&watch) || c.cfg.proxy.len != 0usize
     var current_text = req.url
     var method = req.method
     var body = req.body
@@ -654,7 +882,7 @@ fn fetch(c: *Client, req: Request) -> (Response, err) {
         // the host store (this Windows ROOT store refuses CertOpenSystemStoreW with access denied), and a host store
         // that yields nothing falls back to the bundled Mozilla set. The store's parse trees stay on the client's arena:
         // they are built once per client, and copying the DER before the arena is reset is what makes that safe.
-        if str.eq(cur.scheme, "https") && !c.roots_read {
+        if (str.eq(cur.scheme, "https") || str.starts_with(c.cfg.proxy, "https:")) && !c.roots_read {
             c.roots_read = true
             if c.cfg.roots.len != 0usize {
                 let (kept, kept_error) = mem.alloc[u8](c.a, c.cfg.roots.len)
@@ -683,8 +911,16 @@ fn fetch(c: *Client, req: Request) -> (Response, err) {
                 }
             }
         }
-        let (resp, ee) = exchange(c, &cur, method, hs.items[0usize..hs.len], body)
-        if ee != ok { ret (zero, ee) }
+        var resp: http.Response = zero
+        if watched {
+            let (got, ee) = watched_exchange(c, &cur, method, hs.items[0usize..hs.len], body, &watch, control)
+            if ee != ok { ret (zero, ee) }
+            resp = got
+        } else {
+            let (got, ee) = exchange(c, &cur, method, hs.items[0usize..hs.len], body)
+            if ee != ok { ret (zero, ee) }
+            resp = got
+        }
         // Cookies.
         if req.credentials != Credentials.Omit {
             var k = 0usize

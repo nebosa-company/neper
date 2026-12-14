@@ -15,17 +15,6 @@
    "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: an e.ui app opens further operating-system windows, both a dialog that blocks its owner until closed and a free-standing tool window that can sit on another monitor, each with its own state, focus and DPI; Windows first, then Linux and macOS. Checked open: the app state in lib/e/ui/app.e holds one window and dialogs are drawn inside it. Size L. PARTIAL 2026-12-14: e.ui.multiwindow opens a dialog that holds its owner and a tool window, each its own app; os.window_set_owner ties them on Windows and X11. ui_multiwindow passes on x64-windows and x64-linux (WSLg), owner and styles checked from outside on both. Remaining: macOS answers Unsupported (the windows open and the owner is held, but they are not tied above it); not tried on a second monitor or a second DPI."
   },
   {
-   "id": "L590",
-   "category": "library",
-   "group": "Library",
-   "order": 8,
-   "title": "HTTP download: timeout, progress with cancel, HTTP and HTTPS proxy",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "medium",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: the simple fetch call takes a timeout, reports progress and can be cancelled, and goes through an HTTP or HTTPS proxy, keeping redirects and cookies; fixtures against a local server. Checked open: lib/e/net/fetch.e has none of the three; only SOCKS proxying exists. Size M."
-  },
-  {
    "id": "L591",
    "category": "library",
    "group": "Library",

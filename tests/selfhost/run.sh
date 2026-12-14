@@ -1521,6 +1521,11 @@ net_fetch_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost
 [ "$net_fetch_written" = 'executable written' ]
 chmod +x "$test_build/net-fetch-selfhost"
 "$test_build/net-fetch-selfhost"
+# (L590) fetch's time limit, cancel, progress and HTTP/HTTPS proxy against loopback servers.
+net_fetch_proxy_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/net_fetch_proxy/src/main.e" "$repo" x64 linux "$test_build/net-fetch-proxy-selfhost")
+[ "$net_fetch_proxy_written" = 'executable written' ]
+chmod +x "$test_build/net-fetch-proxy-selfhost"
+[ "$("$test_build/net-fetch-proxy-selfhost")" = 'net fetch proxy ok' ]
 # `e.fmt.pdf`: plain and compressed streams, a nested out-of-order page tree and a contents array read, two refusals.
 fmt_pdf_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_pdf/src/main.e" "$repo" x64 linux "$test_build/fmt-pdf-selfhost")
 [ "$fmt_pdf_written" = 'executable written' ]

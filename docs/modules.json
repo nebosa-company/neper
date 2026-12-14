@@ -2651,6 +2651,8 @@
    "milestone": null,
    "schedule": "later",
    "direct_dependencies": [
+    "e.cancel",
+    "e.bytes",
     "e.fmt.brotli",
     "e.fmt.gzip",
     "e.fmt.url",

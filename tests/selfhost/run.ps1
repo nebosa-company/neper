@@ -1690,6 +1690,12 @@ $netFetchWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixture
 if ($LASTEXITCODE -ne 0 -or $netFetchWritten -ne 'executable written') { throw 'net_fetch emission failed' }
 & $netFetchPath
 if ($LASTEXITCODE -ne 0) { throw "a net_fetch check failed: exit $LASTEXITCODE" }
+# (L590) fetch's time limit, cancel, progress and HTTP/HTTPS proxy against loopback servers.
+$netFetchProxyPath = Join-Path $testBuild 'net-fetch-proxy-selfhost.exe'
+$netFetchProxyWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\net_fetch_proxy\src\main.e') $repo 'x64' 'windows' $netFetchProxyPath
+if ($LASTEXITCODE -ne 0 -or $netFetchProxyWritten -ne 'executable written') { throw 'net_fetch_proxy emission failed' }
+$netFetchProxyOutput = & $netFetchProxyPath
+if ($LASTEXITCODE -ne 0 -or $netFetchProxyOutput -ne 'net fetch proxy ok') { throw "a net_fetch_proxy check failed: exit $LASTEXITCODE" }
 # `e.fmt.pdf`: plain and compressed streams, a nested out-of-order page tree and a contents array read, two refusals.
 $fmtPdfPath = Join-Path $testBuild 'fmt-pdf-selfhost.exe'
 $fmtPdfWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_pdf\src\main.e') $repo 'x64' 'windows' $fmtPdfPath

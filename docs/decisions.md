@@ -53452,3 +53452,13 @@ A dialog blocks its owner in two places. The library drops the owner's input, wh
 host and against injected events; Windows also disables the owner through `os.window_set_owner`, so
 the title bar refuses too, and the dialog loses its minimise button, since a minimised dialog would
 strand a disabled owner. X11 has no disabled window and gets WM_TRANSIENT_FOR only.
+
+## D7920 — A watched or proxied fetch takes the HTTP/1.1 stream (L590)
+
+A time limit, a cancel token and progress need the response as it arrives, which `e.net.http` already
+gives over `e.cancel`; the HTTP/2 client has no such control. So a fetch with any of them, or with a
+proxy, uses the stream and HTTP/1.1, and a plain fetch is left as it was, HTTP/2 included. Progress is
+told what has arrived, not full blocks, so a slow download still reports.
+
+The proxy lives in `http.request_proxy_stream`, where a second TLS layer is one more reader over the
+first: an HTTPS proxy carrying an https origin is TLS inside TLS.
