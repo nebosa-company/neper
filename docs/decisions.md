@@ -53462,3 +53462,13 @@ told what has arrived, not full blocks, so a slow download still reports.
 
 The proxy lives in `http.request_proxy_stream`, where a second TLS layer is one more reader over the
 first: an HTTPS proxy carrying an https origin is TLS inside TLS.
+
+## D7921 — Windows desktop functions live in x.microsoft.desktop (L591)
+
+They have no portable meaning, so they are a Windows-only module under `x`, not additions to `e.os` that
+five other variants would answer `Unsupported`. It takes an `os.Window` and reuses the registry and text
+helpers of `e.os.shell`.
+
+Window-menu choices come by putting a procedure in front of the window's own, so `e.os` needs no new event.
+Other copies are windows of the Neper class whose process runs the same image, which finds one hidden to
+the tray and passes over another program with the same title. Closing one is a WM_CLOSE it may refuse.

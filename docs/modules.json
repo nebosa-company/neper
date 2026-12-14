@@ -3444,6 +3444,19 @@
    "blocked_by": []
   },
   {
+   "name": "x.microsoft.desktop",
+   "layer": 6,
+   "surface": "source",
+   "milestone": null,
+   "schedule": "later",
+   "direct_dependencies": [
+    "e.mem",
+    "e.os",
+    "e.os.shell"
+   ],
+   "blocked_by": []
+  },
+  {
    "name": "x.identity.saml",
    "layer": 6,
    "surface": "source",

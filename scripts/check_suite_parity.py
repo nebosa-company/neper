@@ -30,6 +30,7 @@ ps_text = (selfhost / "run.ps1").read_text(encoding="utf-8")
 # A fixture one script runs and the other cannot: Windows UI Automation and SSPI against X11 and AT-SPI.
 ONE_HOST = {
     "os_uia": "ps1",
+    "x_microsoft_desktop": "ps1",
     "x_tds_integrated": "ps1",
     "os_atspi": "sh",
     "os_window_buttons": "sh",

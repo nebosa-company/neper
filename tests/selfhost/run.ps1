@@ -1696,6 +1696,12 @@ $netFetchProxyWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fi
 if ($LASTEXITCODE -ne 0 -or $netFetchProxyWritten -ne 'executable written') { throw 'net_fetch_proxy emission failed' }
 $netFetchProxyOutput = & $netFetchProxyPath
 if ($LASTEXITCODE -ne 0 -or $netFetchProxyOutput -ne 'net fetch proxy ok') { throw "a net_fetch_proxy check failed: exit $LASTEXITCODE" }
+# (L591) the Windows desktop functions against a hidden window, the machine registry and a second copy.
+$xDesktopPath = Join-Path $testBuild 'x-microsoft-desktop-selfhost.exe'
+$xDesktopWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\x_microsoft_desktop\src\main.e') $repo 'x64' 'windows' $xDesktopPath
+if ($LASTEXITCODE -ne 0 -or $xDesktopWritten -ne 'executable written') { throw 'x_microsoft_desktop emission failed' }
+$xDesktopOutput = & $xDesktopPath
+if ($LASTEXITCODE -ne 0 -or $xDesktopOutput -ne 'x microsoft desktop ok') { throw "a x_microsoft_desktop check failed: exit $LASTEXITCODE" }
 # `e.fmt.pdf`: plain and compressed streams, a nested out-of-order page tree and a contents array read, two refusals.
 $fmtPdfPath = Join-Path $testBuild 'fmt-pdf-selfhost.exe'
 $fmtPdfWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_pdf\src\main.e') $repo 'x64' 'windows' $fmtPdfPath
