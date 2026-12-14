@@ -41,6 +41,7 @@ These are not standard algorithms. They belong in `x.lockbox`, not in `e`.
 - CBC/PCBC: messages shorter than a block switch to CFB-8; partial final blocks use a non-standard ciphertext stealing.
 - ECB padding is `0x80` then zeros, always added.
 - XXTEA-Large framing (pad and random tail; 212-byte blocks from 200 bytes up).
+- XXTEA-Large decryption of a short message writes out the ciphertext buffer, not the plaintext (`End_Decrypt`; read, not run).
 - RSA: MGF1 is `SHA1(counter_LE32 || seed)`, so native OAEP and PSS do not interoperate with the standard.
 - Hybrid RSA+AES-256-CBC stream layout, and the `LockBox3` key blob (little-endian numbers).
 - OpenSSL codec: key and IV are shifted by one byte and may include out-of-bounds memory. Do not port.
