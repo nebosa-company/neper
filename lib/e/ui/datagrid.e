@@ -1497,8 +1497,12 @@ fn export_pdf(a: *mem.Arena, grid: *Grid, limit: usize) -> (str, err) {
     let (rows, wide, rows_error) = export_rows(a, grid, limit, true)
     if rows_error != ok { ret ("", rows_error) }
     if wide == 0usize { ret ("", control.TooLarge) }
-    let per_page = 44usize
-    let pages = (rows.len + per_page - 1usize) / per_page
+    // 43 data rows a page under the column titles, which every page repeats
+    let per_page = 43usize
+    let pages = (rows.len + per_page - 2usize) / per_page
+    let (sheet_rows, page_error) = mem.alloc[[]const str](a, per_page + 1usize)
+    if page_error != ok { ret ("", page_error) }
+    sheet_rows[0usize] = rows[0usize]
     let (d, d_error) = pdfw.document(a, pages + 1usize, 4194304usize, 595.0, 842.0, "MTG Studio")
     if d_error != ok { ret ("", d_error) }
     var doc = d
@@ -1521,15 +1525,19 @@ fn export_pdf(a: *mem.Arena, grid: *Grid, limit: usize) -> (str, err) {
         widths[w] = widths[w] * 510.0 / total
         w += 1usize
     }
-    var from = 0usize
-    while from < rows.len {
-        var to = from + per_page
-        if to > rows.len { to = rows.len }
+    var from = 1usize
+    // an empty view still gets its one page of titles
+    while from < rows.len || from == 1usize {
+        var count = 0usize
+        while count < per_page && from + count < rows.len {
+            sheet_rows[count + 1usize] = rows[from + count]
+            count += 1usize
+        }
         if pdfw.begin_page(&doc) != ok { ret ("", control.TooLarge) }
-        let (_bottom, table_error) = pdfw.put_table(&doc, 42.0, 42.0, widths[0usize..wide], rows[from..to], 7.0, 12.0, 2.0, true, pdfw.black(), pdfw.rgb(160u8, 160u8, 160u8))
+        let (_bottom, table_error) = pdfw.put_table(&doc, 42.0, 42.0, widths[0usize..wide], sheet_rows[0usize..count + 1usize], 7.0, 12.0, 2.0, true, pdfw.black(), pdfw.rgb(160u8, 160u8, 160u8))
         if table_error != ok { ret ("", table_error) }
         if pdfw.end_page(&doc) != ok { ret ("", control.TooLarge) }
-        from = to
+        from += per_page
     }
     let (document, document_error) = pdfw.finish(a, &doc)
     ret (document, document_error)

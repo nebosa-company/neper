@@ -344,6 +344,19 @@ fn built_rows(h: *testing.Harness, grid: *const dg.Grid) -> usize {
     ret n
 }
 
+// How many times `needle` occurs in `text`.
+fn occurrences(text: str, needle: str) -> usize {
+    var n = 0usize
+    var at = 0usize
+    while true {
+        let (found, has) = str.find_from(text, needle, at)
+        if !has { break }
+        n += 1usize
+        at = found + needle.len
+    }
+    ret n
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     let (device, open_error) = gpu.open(a, .Cpu, 0u32)
     if open_error != ok { os.exit(10) }
@@ -1845,6 +1858,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if export_book_error != ok || export_book.len < 100usize || export_book[0usize] != 80u8 || export_book[1usize] != 75u8 { os.exit(654) }
     let (export_pdf, export_pdf_error) = dg.export_pdf(a, &grid15, 100usize)
     if export_pdf_error != ok || export_pdf.len < 200usize || export_pdf[0usize] != 37u8 || export_pdf[1usize] != 80u8 { os.exit(655) }
+    // 100 rows are three pages, and each page repeats the column titles
+    var title_spec = 0usize
+    while title_spec < grid15.specs.len && (grid15.specs[title_spec].kind == dg.CellKind.Indicator || grid15.specs[title_spec].title.len == 0usize) { title_spec += 1usize }
+    let (title_shown, title_error) = str.concat(a, "(", grid15.specs[title_spec].title)
+    if title_error != ok { os.exit(656) }
+    let (title_text, text_error) = str.concat(a, title_shown, ") Tj")
+    if text_error != ok { os.exit(656) }
+    if occurrences(export_pdf, title_text) != 3usize { os.exit(657) }
     // v3's Enter key action: Move to next column steps the focused column (the last one wraps and goes down a row)
     dg.set_enter_action(&grid15, 0u8)
     grid15.focus_column = 0usize
