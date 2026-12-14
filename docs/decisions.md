@@ -53334,3 +53334,10 @@ ciphertext). Modes belong to the generic modes module (L579), not here.
 `modes.BlockCipher[K]` holds the expanded key, the two block functions and the block size, so any
 module's block functions plug in without naming conventions. CFB and CFB-8 decrypt need only the
 encrypt direction. `modes.ctr` wraps its counter; `cipher.ctr_at` keeps refusing the wrap itself.
+
+## D7908 — Twofish is a block cipher module; XXTEA is its own call, not a `BlockCipher`
+
+`e.crypto.twofish` has the same shape as `e.crypto.blowfish` and plugs into `e.crypto.modes`. It takes
+16, 24 or 32 byte keys and refuses the in-between lengths the paper would zero-pad, so a truncated key is
+an error. `e.crypto.xxtea` takes the whole message as one variable block and returns `Invalid` for a
+partial or single word; it offers no padding or framing, and none of LockBox's large-message framing.

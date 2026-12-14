@@ -3177,6 +3177,18 @@ $cryptoBlowfishWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'f
 if ($LASTEXITCODE -ne 0 -or $cryptoBlowfishWritten -ne 'executable written') { throw 'crypto_blowfish emission failed' }
 & $cryptoBlowfishPath
 if ($LASTEXITCODE -ne 0) { throw "a crypto_blowfish check failed: exit $LASTEXITCODE" }
+# `e.crypto.twofish`: the paper's vectors and ecb_ival chains at 128, 192 and 256 bits both ways, refused key lengths.
+$cryptoTwofishPath = Join-Path $testBuild 'crypto-twofish-selfhost.exe'
+$cryptoTwofishWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\crypto_twofish\src\main.e') $repo 'x64' 'windows' $cryptoTwofishPath
+if ($LASTEXITCODE -ne 0 -or $cryptoTwofishWritten -ne 'executable written') { throw 'crypto_twofish emission failed' }
+& $cryptoTwofishPath
+if ($LASTEXITCODE -ne 0) { throw "a crypto_twofish check failed: exit $LASTEXITCODE" }
+# `e.crypto.xxtea`: 2 to 64 words against Wheeler and Needham's btea both ways, short and misaligned blocks refused.
+$cryptoXxteaPath = Join-Path $testBuild 'crypto-xxtea-selfhost.exe'
+$cryptoXxteaWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\crypto_xxtea\src\main.e') $repo 'x64' 'windows' $cryptoXxteaPath
+if ($LASTEXITCODE -ne 0 -or $cryptoXxteaWritten -ne 'executable written') { throw 'crypto_xxtea emission failed' }
+& $cryptoXxteaPath
+if ($LASTEXITCODE -ne 0) { throw "a crypto_xxtea check failed: exit $LASTEXITCODE" }
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 $fmtAvroPath = Join-Path $testBuild 'fmt-avro-selfhost.exe'
 $fmtAvroWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_avro\src\main.e') $repo 'x64' 'windows' $fmtAvroPath

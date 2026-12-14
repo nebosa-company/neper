@@ -11515,6 +11515,48 @@ fn put_words(block: []u8, l: u32, r: u32)
 Blowfish on 8-byte blocks, both directions, with 1 to 56 byte keys, and the salted key
 schedule bcrypt uses. Legacy and not constant-time.
 
+### `e.crypto.twofish`
+
+```neper
+error Invalid
+type Twofish = struct { k: [40]u32, s: [1024]u32 }
+fn q0_table() -> str
+fn q1_table() -> str
+fn mds_rows() -> str
+fn rs_rows() -> str
+fn gf_mul(a: u32, b: u32, poly: u32) -> u32
+fn byte_of(word: u32, i: usize) -> u32
+fn permute(which: u32, x: u32) -> u32
+fn h_byte(x: u32, lane: usize, l: [4]u32, n: usize) -> u32
+fn mds_column(lane: usize, y: u32) -> u32
+fn h(x: u32, l: [4]u32, n: usize) -> u32
+fn load(data: []const u8, at: usize) -> u32
+fn store(data: []u8, at: usize, word: u32)
+fn rotl(x: u32, n: u32) -> u32
+fn twofish_key(key: []const u8) -> (Twofish, err)
+fn g(k: *const Twofish, x: u32) -> u32
+fn encrypt_block(k: *const Twofish, block: []u8)
+fn decrypt_block(k: *const Twofish, block: []u8)
+```
+
+Twofish on 16-byte blocks, both directions, with 16, 24 or 32 byte keys. Not
+constant-time.
+
+### `e.crypto.xxtea`
+
+```neper
+error Invalid
+const DELTA: u32 = 0x9e3779b9u32
+fn encrypt(key: []const u8, block: []u8) -> err
+fn decrypt(key: []const u8, block: []u8) -> err
+fn mix(key: []const u8, sum: u32, y: u32, z: u32, p: usize) -> u32
+fn load(data: []const u8, word: usize) -> u32
+fn store(data: []u8, word: usize, value: u32)
+```
+
+XXTEA over one block of two or more little-endian words with a 16-byte key, in place.
+Legacy: broken, and for existing data only.
+
 ### `e.crypto.cipher`
 
 ```neper

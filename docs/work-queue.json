@@ -4,17 +4,6 @@
  "policy": "The first item is the only capability eligible for the next serial feature session. The crypto rows L578-L582 stand first from 2026-12-14 (user decision, D7905), ahead of the CRAN-parity rows. The open CRAN-parity rows stand first from 2026-12-12 (user decision, D7900), ordered by score so the nearest-complete package is at the head (L453 first); the agent-tooling rows T108, T054, T078, T079, T109, T110, T080, T081, T089, T085, T114, T111, T115, T112 and T062 stood first under D7719/D7721 and keep their relative order behind the CRAN rows. NeperOS stage 1 is complete (C103 closed in D2142); NeperOS stage 2 (C104, the AVF/crosvm guest, D2143) is queued by the user's NeperOS priority (D2119/D2125) but is BLOCKED on a test environment -- crosvm or a Pixel, neither on this machine -- so it cannot advance here; until that is provisioned the next workable items are the NeperOS phone-shell milestone (C105-C114, D2148), which runs on QEMU, then the chart and visualization work (L069 on), to be finished before non-chart work, preserving relative order. Every item declares its model and thinking level. Keep a partial item in place; move it to work-done.jsonl only when its score reaches 1.",
  "items": [
   {
-   "id": "L581",
-   "category": "library",
-   "group": "Library",
-   "order": -2,
-   "title": "Crypto: Twofish and XXTEA",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "medium",
-   "evidence": "Checked open: neither is in lib/e. Acceptance: e.crypto.twofish at 128/192/256 bits over the Twofish paper vectors in both directions; e.crypto.xxtea over any block of two or more words against a reference implementation, short and misaligned blocks refused. Size M."
-  },
-  {
    "id": "L582",
    "category": "library",
    "group": "Library",

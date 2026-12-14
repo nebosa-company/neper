@@ -2848,6 +2848,16 @@ crypto_blowfish_written=$($test_build/neper-self emit-executable "$repo/tests/se
 [ "$crypto_blowfish_written" = 'executable written' ]
 chmod +x "$test_build/crypto-blowfish-selfhost"
 "$test_build/crypto-blowfish-selfhost"
+# `e.crypto.twofish`: the paper's vectors and ecb_ival chains at 128, 192 and 256 bits both ways, refused key lengths.
+crypto_twofish_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/crypto_twofish/src/main.e" "$repo" x64 linux "$test_build/crypto-twofish-selfhost")
+[ "$crypto_twofish_written" = 'executable written' ]
+chmod +x "$test_build/crypto-twofish-selfhost"
+"$test_build/crypto-twofish-selfhost"
+# `e.crypto.xxtea`: 2 to 64 words against Wheeler and Needham's btea both ways, short and misaligned blocks refused.
+crypto_xxtea_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/crypto_xxtea/src/main.e" "$repo" x64 linux "$test_build/crypto-xxtea-selfhost")
+[ "$crypto_xxtea_written" = 'executable written' ]
+chmod +x "$test_build/crypto-xxtea-selfhost"
+"$test_build/crypto-xxtea-selfhost"
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 fmt_avro_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_avro/src/main.e" "$repo" x64 linux "$test_build/fmt-avro-selfhost")
 [ "$fmt_avro_written" = 'executable written' ]

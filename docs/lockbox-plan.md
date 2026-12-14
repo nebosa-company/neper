@@ -22,8 +22,6 @@ Findings come from reading the source; nothing was run.
 
 | # | Algorithm | State today |
 |---|---|---|
-| 4 | Twofish 128/192/256 | none |
-| 5 | XXTEA (block of any word count) | none |
 | 8 | RSA PKCS#1 v1.5 signing with SHA-1 (and MD5) | signer builds SHA-2 DigestInfo only |
 | 9 | RSA-PSS signing with SHA-1 | signer is SHA-256 only |
 

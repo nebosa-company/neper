@@ -4807,4 +4807,5 @@ D7901	666	the JS evaluator's depth guard fires before the Linux stack runs out
 D7904	1116	`--strip` leaves the debugger's data out of a shipped binary
 D7905	289	the crypto rows L578-L582 go to the head of the queue
 D7906	354	`e.crypto.des` is the standard block cipher, one block, in its own module
-D7907	375	block modes take the cipher as a value, not as a method on its type
+D7907	376	block modes take the cipher as a value, not as a method on its type
+D7908	503	Twofish is a block cipher module; XXTEA is its own call, not a `BlockCipher`
