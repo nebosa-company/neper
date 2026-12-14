@@ -1,5 +1,4 @@
 id	category	score	evidence_bytes	title	status
-L584	library	0.6	748	Crash stack traces: e.debug backtrace, symbolize and a crash handler	PARTIAL 2026-12-14: Windows done.
 L585	library	0	413	PDF writer: pictures, embedded Unicode fonts and links	Opened 2026-12-14 by a desktop-application gap review.
 L586	library	0	594	Reports: pictures, colours, rotation, columns, conditional styles, preview, print and PDF	Opened 2026-12-14 by a desktop-application gap review.
 L587	library	0	364	Data grid: value list filter on a column header	Opened 2026-12-14 by a desktop-application gap review.
@@ -464,3 +463,4 @@ L575	library	0	286	Crypto: Paillier additively homomorphic encryption	Checked op
 L583	library	0	847	XML: streaming SAX parser with callbacks	Checked open: e.fmt.xml.reader is pull-based and reads the whole source into the arena (16 MiB default, 1 GiB cap);
 L596	library	0	258	Toolbar and menu customisation by the user	Opened 2026-12-14 by a desktop-application gap review.
 L597	library	0	375	Reader for Delphi ClientDataSet binary files (.cds)	Opened 2026-12-14 by a desktop-application gap review.
+L598	library	0	210	Crash stack traces on aarch64 Linux	Opened 2026-12-14 when L584 closed.

@@ -4813,4 +4813,5 @@ D7909	515	one PKCS#1 v1.5 encoder, and MD5 reaches nothing else
 D7910	797	the desktop-application gaps are the queue head
 D7911	559	`--subsystem gui` sets one word of the PE header and one manifest field (T058)
 D7912	737	`--resources FILE` gives a Windows image its `.rsrc` section (T127)
-D7913	859	A crash reaches `e.debug` as one Windows exception the runtime raises (L584)
+D7913	860	A crash reaches `e.debug` as one Windows exception the runtime raises (L584)
+D7914	706	On x86-64 Linux a crash reaches `e.debug` as signals (L584)

@@ -1611,11 +1611,35 @@ text_io_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$text_io_written" = 'executable written' ]
 chmod +x "$test_build/text-io-selfhost"
 "$test_build/text-io-selfhost"
-# `e.log` and `e.debug`: the level gate, both sinks, a file read back, the empty backtrace.
+# `e.log` and `e.debug`: the level gate, both sinks, a file read back, a traced record.
 log_debug_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/log_debug/src/main.e" "$repo" x64 linux "$test_build/log-debug-selfhost")
 [ "$log_debug_written" = 'executable written' ]
 chmod +x "$test_build/log-debug-selfhost"
 "$test_build/log-debug-selfhost"
+# (L584) e.debug names the callers with file and line, also in a --strip build, and the handler
+# on_crash installs gets a trap's and an access violation's frames before the process ends.
+crash_source="$repo/tests/selfhost/fixtures/link/debug_crash/src/main.e"
+crash_path="$test_build/debug-crash-selfhost"
+for extra in '' --strip '--release --strip'; do
+    # shellcheck disable=SC2086
+    $test_build/neper-self emit-executable "$crash_source" "$repo" x64 linux "$crash_path" $extra > /dev/null
+    chmod +x "$crash_path"
+    # A release build inlines the small callers, which then have no frame.
+    if [ "$extra" != '--release --strip' ]; then "$crash_path"; fi
+    for mode in trap fault; do
+        expected=134
+        frames='main.overrun main.main'
+        if [ "$mode" = fault ]; then expected=139; frames='main.poke main.main'; fi
+        if [ "$extra" = '--release --strip' ]; then frames='main.'; fi
+        crash_status=0
+        crash_output=$("$crash_path" $mode 2>/dev/null) || crash_status=$?
+        [ "$crash_status" -eq "$expected" ]
+        case "$(printf '%s' "$crash_output" | tr '\n' ' ')" in
+            "$mode $frames"*) ;;
+            *) echo "the crash handler missed a $mode $extra: $crash_output" >&2; exit 1 ;;
+        esac
+    done
+done
 # `e.fmt.yaml`: every scalar and collection form, the writer read back, the typed codec, eight refusals.
 fmt_yaml_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_yaml/src/main.e" "$repo" x64 linux "$test_build/fmt-yaml-selfhost")
 [ "$fmt_yaml_written" = 'executable written' ]

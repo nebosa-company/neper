@@ -4,17 +4,6 @@
  "policy": "The first item is the only capability eligible for the next serial feature session. The desktop-application rows T058 to L595 stand first from 2026-12-14 (user decision, D7910), in the order given. The crypto rows L578-L582 stand first from 2026-12-14 (user decision, D7905), ahead of the CRAN-parity rows. The open CRAN-parity rows stand first from 2026-12-12 (user decision, D7900), ordered by score so the nearest-complete package is at the head (L453 first); the agent-tooling rows T108, T054, T078, T079, T109, T110, T080, T081, T089, T085, T114, T111, T115, T112 and T062 stood first under D7719/D7721 and keep their relative order behind the CRAN rows. NeperOS stage 1 is complete (C103 closed in D2142); NeperOS stage 2 (C104, the AVF/crosvm guest, D2143) is queued by the user's NeperOS priority (D2119/D2125) but is BLOCKED on a test environment -- crosvm or a Pixel, neither on this machine -- so it cannot advance here; until that is provisioned the next workable items are the NeperOS phone-shell milestone (C105-C114, D2148), which runs on QEMU, then the chart and visualization work (L069 on), to be finished before non-chart work, preserving relative order. Every item declares its model and thinking level. Keep a partial item in place; move it to work-done.jsonl only when its score reaches 1.",
  "items": [
   {
-   "id": "L584",
-   "category": "library",
-   "group": "Library",
-   "order": 2,
-   "title": "Crash stack traces: e.debug backtrace, symbolize and a crash handler",
-   "score": 0.6,
-   "model": "opus",
-   "thinking": "high",
-   "evidence": "PARTIAL 2026-12-14: Windows done. e.debug backtrace and symbolize name frames with file and line, also with --strip, and on_crash gets the frames of traps and access violations; debug_crash passes on x64-windows. Open: the same on Linux (walker variant, a crash notice from the ELF runtimes, fixture). Opened 2026-12-14 by a desktop-application gap review. Acceptance: backtrace returns the caller frames and symbolize names them from the D206 table (file and line where known), including in a --strip build; an installable handler gets access violations and traps with the frames so a program can write or send a report; fixtures on Windows and Linux. Checked open: lib/e/debug.e backtrace returns an empty slice and symbolize empty names. Size M."
-  },
-  {
    "id": "L585",
    "category": "library",
    "group": "Library",
@@ -5117,6 +5106,17 @@
    "model": "sonnet",
    "thinking": "high",
    "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: a .cds file opens with its field definitions and rows, checked against files with known contents. First try calling the 64-bit midas.dll that ships with Delphi's Windows 64-bit platform (Windows only, barely documented interface, check its redistribution terms); write a reader if that does not work. Size M."
+  },
+  {
+   "id": "L598",
+   "category": "library",
+   "group": "Library",
+   "order": 467,
+   "title": "Crash stack traces on aarch64 Linux",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Opened 2026-12-14 when L584 closed. Acceptance: debug_crash passes on aarch64-linux: lib/e/debug/host.linux.e reads the aarch64 ucontext and syscall numbers, and runtime_elf_a64.s sends the trap notice. Size S."
   }
  ]
 }

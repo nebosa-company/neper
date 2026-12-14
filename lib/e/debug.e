@@ -1,7 +1,8 @@
-// Stack frames and symbols, allocation-free (L584). Windows walks the frame-pointer chain and
-// reads the image's `.nepsym` table, which `--strip` keeps; elsewhere `backtrace` answers no
-// frames, `symbolize` empty names and line zero, and `on_crash` is `Unsupported`. A frame's
-// address is a return address, one byte past its call; an inlined function has no frame.
+// Stack frames and symbols, allocation-free (L584). Windows and x86-64 Linux walk the
+// frame-pointer chain and read the image's NEPS table, which `--strip` keeps; elsewhere
+// `backtrace` answers no frames, `symbolize` empty names and line zero, and `on_crash` is
+// `Unsupported`. A frame's address is a return address, one byte past its call; an inlined
+// function has no frame.
 use e.debug.frames
 
 type Frame = struct { address: usize, function: str, file: str, line: u32 }
@@ -19,15 +20,33 @@ fn framed(address: usize, lookup: usize) -> Frame {
 
 // The caller and its callers, innermost first.
 fn backtrace(dst: []Frame) -> []Frame {
-    var addresses: [33]usize = zero
+    var addresses: [36]usize = zero
     let found = frames.capture(addresses[..])
+    var at = 0usize
     var count = 0usize
-    // The first is this function's own site.
-    while count + 1usize < found && count < dst.len {
-        dst[count] = framed(addresses[count + 1usize], addresses[count + 1usize] - 1usize)
-        count += 1usize
+    while at < found && count < dst.len {
+        let frame = framed(addresses[at], addresses[at] - 1usize)
+        // The walk's own frames come first, however many inlining left of them, and on Linux
+        // the runtime's system call, which has no name.
+        if count != 0usize || (frame.function.len != 0usize && !own(frame.function)) {
+            dst[count] = frame
+            count += 1usize
+        }
+        at += 1usize
     }
     ret dst[0usize..count]
+}
+
+// Whether a symbol is `e.debug`'s: `e.debug.` begins it.
+fn own(name: str) -> bool {
+    let prefix = "e.debug."
+    if name.len < prefix.len { ret false }
+    var at = 0usize
+    while at < prefix.len {
+        if name[at] != prefix[at] { ret false }
+        at += 1usize
+    }
+    ret true
 }
 
 // What holds `address`. For a return address, ask for the byte before it: the call.

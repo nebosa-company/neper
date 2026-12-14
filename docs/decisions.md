@@ -53382,3 +53382,13 @@ the walk and the `.nepsym` lookup are Neper code in `lib/e/debug/frames.windows.
 through `ReadProcessMemory` so a broken frame chain ends the walk instead of faulting. Limits: an
 inlined function has no frame; a fault inside a foreign function that keeps no frame pointer loses
 the Neper function that called it; names are stored once, up to 512 of them in 16 KiB.
+
+## D7914 — On x86-64 Linux a crash reaches `e.debug` as signals (L584)
+
+An access violation is SIGSEGV, handled with `SA_RESETHAND` so that returning repeats the fault
+and the process ends as it would have. A trap is not a signal, so `neper_trap` queues a SIGURG to
+its own thread whose value names the site, frame and status; SIGURG is ignored where nothing
+handles it. `backtrace` signals its own thread to read the frame pointer. `--strip` leaves no
+section header, so the NEPS table is found by reading the loaded image for its signature. The
+shared walk is `e.debug.frames`; what differs by system is `e.debug.host`. A program that uses
+SIGURG or SIGSEGV for itself would need the handlers chained.

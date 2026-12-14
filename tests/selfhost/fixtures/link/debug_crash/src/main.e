@@ -6,12 +6,7 @@ use e.debug
 use e.io
 use e.mem
 use e.os
-
-type Cell = struct { value: u32 }
-
-// memmove of nothing answers its destination: a pointer to an address no page is at.
-@import("msvcrt", "memmove")
-extern fn pointer_to(destination: usize, source: usize, count: usize) -> *Cell
+use plat
 
 fn same(left: str, right: str) -> bool {
     if left.len != right.len { ret false }
@@ -76,7 +71,7 @@ fn overrun(index: usize) -> u8 {
 }
 
 fn poke() {
-    let cell = pointer_to(16usize, 0usize, 0usize)
+    let cell = plat.pointer_to(16usize, 0usize, 0usize)
     cell.value = 1u32
 }
 

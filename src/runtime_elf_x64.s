@@ -864,6 +864,33 @@ neper_trap:
     mov r13,QWORD PTR [r13]
     jmp .Ltrap_frame
 .Ltrap_exit:
+# (L584) The notice a crash handler takes: a SIGURG queued to this thread, its value the
+# trapping site, its frame and 134. With no handler the signal is ignored.
+    mov rax,QWORD PTR [rsp+48]
+    mov rcx,QWORD PTR [rsp+32]
+    sub rsp,176
+    mov QWORD PTR [rsp+128],rax
+    mov QWORD PTR [rsp+136],rcx
+    mov QWORD PTR [rsp+144],134
+    xor eax,eax
+    mov rdi,rsp
+    mov ecx,16
+    rep stosq
+    mov DWORD PTR [rsp],23
+    mov DWORD PTR [rsp+8],-1
+    lea rax,[rsp+128]
+    mov QWORD PTR [rsp+24],rax
+    mov eax,39
+    syscall
+    mov r8,rax
+    mov eax,186
+    syscall
+    mov rsi,rax
+    mov rdi,r8
+    mov edx,23
+    mov r10,rsp
+    mov eax,297
+    syscall
     mov edi,134
     mov eax,231
     syscall
