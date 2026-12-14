@@ -2838,6 +2838,11 @@ crypto_des_written=$($test_build/neper-self emit-executable "$repo/tests/selfhos
 [ "$crypto_des_written" = 'executable written' ]
 chmod +x "$test_build/crypto-des-selfhost"
 "$test_build/crypto-des-selfhost"
+# `e.crypto.modes`: seven block modes both ways over AES and Triple DES against Python cryptography, partial last blocks, refusals.
+crypto_modes_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/crypto_modes/src/main.e" "$repo" x64 linux "$test_build/crypto-modes-selfhost")
+[ "$crypto_modes_written" = 'executable written' ]
+chmod +x "$test_build/crypto-modes-selfhost"
+"$test_build/crypto-modes-selfhost"
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 fmt_avro_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_avro/src/main.e" "$repo" x64 linux "$test_build/fmt-avro-selfhost")
 [ "$fmt_avro_written" = 'executable written' ]

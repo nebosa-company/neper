@@ -3165,6 +3165,12 @@ $cryptoDesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtur
 if ($LASTEXITCODE -ne 0 -or $cryptoDesWritten -ne 'executable written') { throw 'crypto_des emission failed' }
 & $cryptoDesPath
 if ($LASTEXITCODE -ne 0) { throw "a crypto_des check failed: exit $LASTEXITCODE" }
+# `e.crypto.modes`: seven block modes both ways over AES and Triple DES against Python cryptography, partial last blocks, refusals.
+$cryptoModesPath = Join-Path $testBuild 'crypto-modes-selfhost.exe'
+$cryptoModesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\crypto_modes\src\main.e') $repo 'x64' 'windows' $cryptoModesPath
+if ($LASTEXITCODE -ne 0 -or $cryptoModesWritten -ne 'executable written') { throw 'crypto_modes emission failed' }
+& $cryptoModesPath
+if ($LASTEXITCODE -ne 0) { throw "a crypto_modes check failed: exit $LASTEXITCODE" }
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 $fmtAvroPath = Join-Path $testBuild 'fmt-avro-selfhost.exe'
 $fmtAvroWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_avro\src\main.e') $repo 'x64' 'windows' $fmtAvroPath

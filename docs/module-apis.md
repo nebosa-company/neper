@@ -11465,6 +11465,34 @@ DES and Triple DES (FIPS 46-3, SP 800-67) on one 8-byte block, in place, both
 directions; keys of 8, 16 or 24 bytes with parity bits ignored. Legacy, for reading
 old data, and not constant-time.
 
+### `e.crypto.modes`
+
+```neper
+error Invalid
+type BlockCipher[K: type] = struct { key: *const K, encrypt: fn(*const K, []u8), decrypt: fn(*const K, []u8), size: usize }
+fn valid(size: usize, iv_len: usize) -> bool
+fn whole(size: usize, length: usize) -> bool
+fn ecb_encrypt[K: type](c: *const BlockCipher[K], data: []u8) -> err
+fn ecb_decrypt[K: type](c: *const BlockCipher[K], data: []u8) -> err
+fn cbc_encrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn cbc_decrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn cfb_crypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8, decrypt: bool) -> err
+fn cfb_encrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn cfb_decrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn cfb8_crypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8, decrypt: bool) -> err
+fn cfb8_encrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn cfb8_decrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn ofb[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn ctr[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn pcbc_crypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8, decrypt: bool) -> err
+fn pcbc_encrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+fn pcbc_decrypt[K: type](c: *const BlockCipher[K], iv: []const u8, data: []u8) -> err
+```
+
+ECB, CBC, CFB, CFB-8, OFB, CTR and PCBC in place over any block cipher of 1 to 16
+bytes, given as an expanded key with its two block functions. No padding, streaming
+state or authentication.
+
 ### `e.crypto.cipher`
 
 ```neper
@@ -11493,6 +11521,7 @@ fn chacha20_block(key: [32]u8, counter: u32, nonce: [12]u8, out: []u8) -> err
 fn chacha20(key: [32]u8, counter: u32, nonce: [12]u8, data: []u8)
 fn hchacha20(key: [32]u8, nonce: [16]u8) -> [32]u8
 fn cbc(k: *const AesKey, iv: [16]u8, data: []u8, encrypt: bool) -> err
+fn block_cipher(k: *const AesKey) -> modes.BlockCipher[AesKey]
 ```
 
 AES over `aead`'s key schedule: `aes_key`, `aes_block`, `aes_block_decrypt` (the

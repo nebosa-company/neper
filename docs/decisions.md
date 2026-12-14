@@ -53328,3 +53328,9 @@ relative order behind them.
 FIPS bit order and tables written from the standard, not transliterated from LockBox's shuffles; the
 output is the same. Key parity bits are ignored (LockBox sets even parity, which changes no
 ciphertext). Modes belong to the generic modes module (L579), not here.
+
+## D7907 — block modes take the cipher as a value, not as a method on its type
+
+`modes.BlockCipher[K]` holds the expanded key, the two block functions and the block size, so any
+module's block functions plug in without naming conventions. CFB and CFB-8 decrypt need only the
+encrypt direction. `modes.ctr` wraps its counter; `cipher.ctr_at` keeps refusing the wrap itself.

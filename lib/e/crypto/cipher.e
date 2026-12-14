@@ -9,6 +9,7 @@
 // no secret-indexed lookup tables.
 
 use e.crypto.aead as aead
+use e.crypto.modes as modes
 use e.crypto.random as random
 
 error Invalid
@@ -95,71 +96,37 @@ fn aes_block_decrypt(k: *const AesKey, block: []u8) {
     }
 }
 
-// --- Modes
+// --- Modes: `e.crypto.modes` over the AES block.
+
+fn block_cipher(k: *const AesKey) -> modes.BlockCipher[AesKey] {
+    ret modes.BlockCipher[AesKey] { key: k, encrypt: aes_block, decrypt: aes_block_decrypt, size: 16usize }
+}
 
 fn ecb_encrypt(k: *const AesKey, data: []u8) -> err {
-    if data.len % 16usize != 0usize { ret Invalid }
-    var off = 0usize
-    while off < data.len {
-        aead.aes_encrypt_block(k, data[off..off + 16usize])
-        off += 16usize
-    }
+    let c = block_cipher(k)
+    if modes.ecb_encrypt[AesKey](&c, data) != ok { ret Invalid }
     ret ok
 }
 
 fn ecb_decrypt(k: *const AesKey, data: []u8) -> err {
-    if data.len % 16usize != 0usize { ret Invalid }
-    var off = 0usize
-    while off < data.len {
-        aes_block_decrypt(k, data[off..off + 16usize])
-        off += 16usize
-    }
+    let c = block_cipher(k)
+    if modes.ecb_decrypt[AesKey](&c, data) != ok { ret Invalid }
     ret ok
 }
 
 // CBC over whole blocks, in place; pad with `pad_pkcs7` first when the length is not
 // a multiple of sixteen.
 fn cbc_encrypt(k: *const AesKey, iv: [16]u8, data: []u8) -> err {
-    if data.len % 16usize != 0usize { ret Invalid }
-    var previous = iv
-    var off = 0usize
-    while off < data.len {
-        var i = 0usize
-        while i < 16usize {
-            data[off + i] = data[off + i] ^ previous[i]
-            i += 1usize
-        }
-        aead.aes_encrypt_block(k, data[off..off + 16usize])
-        i = 0usize
-        while i < 16usize {
-            previous[i] = data[off + i]
-            i += 1usize
-        }
-        off += 16usize
-    }
+    let c = block_cipher(k)
+    var first = iv
+    if modes.cbc_encrypt[AesKey](&c, first[0..], data) != ok { ret Invalid }
     ret ok
 }
 
 fn cbc_decrypt(k: *const AesKey, iv: [16]u8, data: []u8) -> err {
-    if data.len % 16usize != 0usize { ret Invalid }
-    var previous = iv
-    var off = 0usize
-    while off < data.len {
-        var cipher_block: [16]u8 = zero
-        var i = 0usize
-        while i < 16usize {
-            cipher_block[i] = data[off + i]
-            i += 1usize
-        }
-        aes_block_decrypt(k, data[off..off + 16usize])
-        i = 0usize
-        while i < 16usize {
-            data[off + i] = data[off + i] ^ previous[i]
-            i += 1usize
-        }
-        previous = cipher_block
-        off += 16usize
-    }
+    let c = block_cipher(k)
+    var first = iv
+    if modes.cbc_decrypt[AesKey](&c, first[0..], data) != ok { ret Invalid }
     ret ok
 }
 
@@ -190,25 +157,8 @@ fn ctr_at(k: *const AesKey, iv: [16]u8, block_index: u64, data: []u8) -> err {
         var last = counter
         if !counter_add(last[0..], u64(blocks - 1usize)) { ret Invalid }
     }
-    var off = 0usize
-    var i = 0usize
-    while off < data.len {
-        var keystream = counter
-        aead.aes_encrypt_block(k, keystream[0..])
-        i = 0usize
-        while i < 16usize && off + i < data.len {
-            data[off + i] = data[off + i] ^ keystream[i]
-            i += 1usize
-        }
-        // Increment the 128-bit counter.
-        i = 16usize
-        while i > 0usize {
-            i -= 1usize
-            counter[i] = counter[i] +% 1u8
-            if counter[i] != 0u8 { i = 0usize }
-        }
-        off += 16usize
-    }
+    let c = block_cipher(k)
+    if modes.ctr[AesKey](&c, counter[0..], data) != ok { ret Invalid }
     ret ok
 }
 
