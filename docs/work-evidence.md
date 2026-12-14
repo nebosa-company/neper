@@ -1852,6 +1852,10 @@ Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: wi
 
 Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: a cell longer than a page is split across pages with no text lost, in put_table callers including the grid export. Size S.
 
+### L603 — Locale sorting: the other scripts and built-in locales for every sorted language (0%)
+
+Opened 2026-12-14 from the limits of the locale sorting work (D7922). Acceptance: locale_compare orders Chinese, Japanese, Korean, Arabic, Hebrew, the Indian scripts and Thai as ICU does, with fixtures, instead of by character code; locale.locale accepts every language locale_compare tailors, Swedish and Polish among them, so locale.compare sorts them; both full suites pass with the sorting changes. Size L.
+
 ## Implemented
 
 ### C001 — Lexer over the closed token registry

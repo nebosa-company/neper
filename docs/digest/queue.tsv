@@ -461,3 +461,4 @@ L599	library	0	211	PDF writer: embed OpenType fonts with CFF outlines	Opened 202
 L600	library	0	259	PDF writer: shaped text (ligatures, Arabic, Indic, right to left)	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L601	library	0	171	Data grid: the print preview pages as the PDF export does	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L602	library	0	200	PDF tables: a row taller than the page continues on the next	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
+L603	library	0	410	Locale sorting: the other scripts and built-in locales for every sorted language	Opened 2026-12-14 from the limits of the locale sorting work (D7922).
