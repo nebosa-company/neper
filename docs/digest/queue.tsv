@@ -1,84 +1,5 @@
 id	category	score	evidence_bytes	title	status
 L589	library	0.9	885	Desktop apps with more than one window: waiting dialogs and tool windows	Opened 2026-12-14 by a desktop-application gap review.
-L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
-L370	library	0.93	3707	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
-L376	library	0.93	3295	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;
-L407	library	0.9	7380	stabledist and GeneralizedHyperbolic: heavy-tailed distribution families	WINDOWS COVERAGE 2026-11-23 (D7843): oracle_ghyp2 is now verified for ALL 2570 cases - the chunk logs together cover 2570 of 2570 with no gap (checked case by case, not by summing per-run counts) - af
-L454	library	0.9	5153	VIM: missing-value imputation	Partial.
-L434	library	0.9	898	qgraph: network estimation	Partial (2026-11-22, merged 731d89a22;
-L283	library	0.9	1494	CommonMark and GFM conformance with xml, latex and man renderers (commonmark)	Nearly complete (2026-11-23, D7811).
-L319	library	0.88	2311	nlme: gls, correlation structures and variance functions	Partial (2026-11-21, merged 6ddc62d0b;
-L517	library	0.88	1402	grf: generalized random forests	Partial (2026-11-21, merged 6ddc62d0b;
-L338	library	0.85	2292	robustbase: robust regression and scale	Partial (2026-11-22, merged 686357d41;
-L347	library	0.85	2062	locfit: local regression and likelihood	Partial (2026-11-22, merged 41f86e864;
-L438	library	0.85	1709	gss: smoothing spline ANOVA	Partial (2026-11-21, merged 6ddc62d0b;
-L349	library	0.85	6488	vegan: community ecology	Partial.
-L409	library	0.82	4309	arm: applied regression helpers	Partial (2026-11-21, merged 9e1b3e122;
-L367	library	0.8	2953	lpSolve, lpSolveAPI and clue: linear programming and cluster ensembles	Partial (2026-11-21, merged 9e1b3e122;
-L489	library	0.8	1684	osqp and clarabel: quadratic and conic solvers	Partial (2026-11-22, merged 731d89a22;
-L439	library	0.75	2269	MCMCpack: Bayesian MCMC for common models	Partial (2026-11-21, merged 6ddc62d0b;
-L393	library	0.7	1784	ordinal: cumulative link models	Partial (2026-11-21, merged 0de9a3a3a;
-L513	library	0.7	1001	Epi: epidemiology tools	Partial (2026-11-22, merged 731d89a22;
-L452	library	0.65	2551	TSA: time-series analysis toolkit	re-auditing every Acceptance entry (armasubsets, McLeod.Li, detectAO/IO, arimax, periodogram, cpgram, eacf, BIC table, tsdiag) against the queue evidence, and the rest of the earlier gap list.
-L307	library	0.6	1840	quantreg: quantile regression inference and algorithms	Partial (2026-11-22, merged 686357d41;
-L343	library	0.6	2132	deSolve: solver parity	Partial (2026-11-22, merged 25645e1ce;
-L360	library	0.6	1989	nleqslv, rootSolve, maxLik, bbmle: equation systems and likelihood maximisation	Partial (2026-11-22, merged 686357d41;
-L365	library	0.6	2327	ks: multivariate kernel density estimation	Partial (2026-11-22, merged 41f86e864;
-L415	library	0.6	1423	marginaleffects: predictions, slopes and comparisons	Partial (2026-11-21, merged b1d65869c;
-L436	library	0.6	2862	MatchIt: matching for causal inference	Partial (2026-11-22, merged 731d89a22;
-L366	library	0.6	2603	kernlab: kernel methods	Partial (2026-11-22, merged 41f86e864;
-L467	library	0.6	1691	hetGP: heteroskedastic Gaussian processes	Partial (2026-11-22, merged 25645e1ce;
-L490	library	0.6	1728	timereg: Aalen additive and Cox-Aalen hazard models	Partial (2026-11-22, merged 731d89a22;
-L375	library	0.6	2228	partykit: conditional inference trees and MOB	Partial (2026-11-21, merged 6ddc62d0b;
-L381	library	0.6	2324	ade4: multivariate analysis of ecological data	Partial (D7148 to D7152, D7158, D7160, D7161: as.dudi, dudi.pca, dudi.coa, dudi.acm with its correlation ratios, bca, wca, coinertia (main branch), procuste with rotations, dudi.fca, rlq and dudi.mix 
-L287	library	0.6	2165	YAML 1.1 scalar rules and libxml2 recovery conformance (yaml, xml2)	Partial (2026-11-21, merged 080899ea1).
-L481	library	0.55	2309	klaR: classification helpers	Partial.
-L350	library	0.55	3571	ape: phylogenetic trees	Partial.
-L488	library	0.5	1764	drc: dose-response models	Partial (2026-11-22, merged 686357d41;
-L368	library	0.5	1696	fixest: high-dimensional fixed-effects estimation	Partial (2026-11-22, merged 41f86e864;
-L369	library	0.5	1896	plm and AER: panel data and applied econometrics	Partial (2026-11-22, merged 41f86e864;
-L463	library	0.5	1758	actuar: actuarial science	Partial (2026-11-22, merged 41f86e864;
-L514	library	0.5	2263	copula: dependence models	Partial (2026-11-22, merged 41f86e864;
-L501	library	0.4	1980	randtoolbox and qrng: quasi-random generators	Partial.
-L416	library	0.4	2896	polspline: polynomial spline models	Partial (2026-11-22, merged 25645e1ce;
-L312	library	0.4	2208	psych: reliability, factor analysis and correlation tools	D7342: fa.parallel (principal components, resampled and simulated eigenvalues under set.seed) equal to psych.
-L318	library	0.4	2412	forecast: exact ARIMA, ETS, auto.arima, Box-Cox	Partial (2026-11-21, merged 080899ea1;
-L441	library	0.35	1116	msm and mstate: multi-state models	Partial (D7352).
-L353	library	0.34	2441	mgcv: generalized additive models	WINDOWS COVERAGE 2026-11-23 (D7841): oracle_mgcv_reml2 completed entire on x64-windows - all 106 cases, every chunk exit 0, 934 s - through scripts/run-sliced-fixtures.py with two-case chunks, so this
-L466	library	0.3	2928	EnvStats: environmental statistics	D6723: e.algo.stat.envstats has rosnerTest, tolIntNormK (one-sided content, Wald-Wolfowitz, expectation) and predIntNormK (one future mean, Bonferroni), equal to EnvStats on 1852 values on Windows (or
-L313	library	0.25	3056	emmeans: estimated marginal means and contrasts	WINDOWS COVERAGE 2026-11-23 (D7835): oracle_emmeanscontr completed entire on x64-windows - all 16365 cases, every chunk exit 0, 3241 s - through scripts/run-sliced-fixtures.py, after being a >700 s ti
-L339	library	0.24	1899	bayestestR, performance and parameters: model summary indices	D7705: performance check_outliers by the iqr method (the row flags) equal to performance.
-L361	library	0.2	1406	segmented and strucchange: breakpoints and structural change	Partial (D6613).
-L374	library	0.2	759	rms: regression modelling strategies	Partial (D6629).
-L398	library	0.2	2241	rugarch: the GARCH family	FAST RE-VERIFICATION 2026-11-23 (D7850): after rugarchpkg moved its 23 exp and 31 log sites to the fast 1-ulp variants, oracle_rugarch passes ALL 493 cases in 1337 s - about 2.7 s a case, against roug
-L442	library	0.2	1281	phangorn: phylogenetic inference	FULL GOLDEN VERIFIED ON WINDOWS 2026-11-23 (D7829): oracle_phangorn ran to completion in chunks - all 1791 cases, every chunk exit 0, 1358 s total - through scripts/run-sliced-fixtures.py, so the phan
-L518	library	0.2	552	tweedie: powers above 2 and the series beyond statmod	Partial (D7368): dtweedie_series for power above 2 (the Wright-type series with its reliability check) equal to tweedie on 59 values on Windows (oracle_gaussq;
-L382	library	0.18	958	VGAM: vector generalized linear and additive models	Started (D7625 to D7644: cumulative logit, probit and cloglog links with parallel slopes, the multinomial logit, the adjacent categories model (acat, parallel), the continuation-ratio models (sratio a
-L314	library	0.15	1107	lubridate and timeDate: date-time parsing, periods, business calendars	Partly done (D6059): e.time.lubridate has Easter, month arithmetic with the month-end rules, quarter, semester, decimal_date, epiweek, isoweek, floor_date and ceiling_date for dates, equal to lubridat
-L491	library	0.15	673	riskRegression: risk prediction scoring	Partial (D6642).
-L440	library	0.15	855	flexsurv and rstpm2: flexible parametric survival models	Partial (D6640).
-L341	library	0.15	785	multcomp: general linear hypotheses	Partial (D6631).
-L351	library	0.15	680	survey: design-based inference	Partial (D6626).
-L352	library	0.15	714	ncdf4: NetCDF and HDF5 files	Partial (D7701): e.fmt.netcdf reads netCDF classic CDF-1 and CDF-2 files (dimensions, variables, record variables) and gives every variable as doubles;
-L371	library	0.15	866	coin: conditional and permutation tests	Partial (D6625).
-L373	library	0.15	662	bnlearn: Bayesian network learning	Partial (D6630).
-L377	library	0.15	912	xgboost: gradient-boosted trees	Partial (D6632).
-L354	library	0.15	1868	lavaan: structural equation models	WINDOWS COVERAGE 2026-11-23 (D7840): oracle_lavaan_cfa completed entire on x64-windows - all 974 cases, every chunk exit 0, 2678 s - through scripts/run-sliced-fixtures.py with four-case chunks, so th
-L311	library	0.14	3155	survival remainder: coxph, survfit, survreg, survdiff, cox.zph	D7366: tmerge event() equal to survival.
-L515	library	0.14	741	unmarked: occupancy and abundance models	Started (D7651 to D7702: occu, the single-season occupancy model (with visit-level detection covariates and missing visits), pcount, the Poisson N-mixture model, and occuRN, the Royle-Nichols model, w
-L274	library	0.1	688	General linear mixed models (lme4)	Partial (D6878: e.algo.stat.lmerpkg has lmer with one random intercept, REML and ML, equal to lme4 on deviance, sigma, sigma_b, fixed effects and conditional modes at optimiser tolerance;
-L308	library	0.1	759	minqa and nloptr: derivative-free optimizers	Partly done (D6053): e.algo.stat.dfree.minimize_box (restarted Nelder-Mead in a box) reaches the nloptr BOBYQA optimum on 39 values and coordinates on Windows (oracle_dfree);
-L315	library	0.1	744	Matrix remainder: expm, condition numbers, sparse LU and QR, ordering	Partly done (D6060): e.algo.linalg.mexp has expm (Ward Pade 8) and the 1, I, F, M norms, equal to Matrix on 210 values on Windows (oracle_matrix);
-L316	library	0.1	1096	igraph: deterministic structure and community detection	Partly done (D6061, D7266: triad_census, which_mutual, bridges, edge_connectivity, vertex_connectivity, similarity invlogweighted, motifs of size 3 and dominator_tree equal igraph, 1612 values): e.alg
-L495	library	0.1	1653	mirt: item response theory	RESOLVED 2026-11-23 (D7849): oracle_mirt now passes ALL 112 cases - every chunk exit 0, 1990 s - after mirtpkg moved its hot-loop exp and log to the fast 1-ulp variants (math.exp64/math.log64);
-L275	library	0.08	982	Unicode collation, transliteration and encoding detection (stringi)	Partial (D7592): NFC, NFD, NFKC and NFKD equal stringi on 60 mixed-script strings (oracle_stringi, 480 cases;
-L320	library	0.05	917	sf: simple-features geometry, predicates and spherical geometry	Partly done (D6065): the planar convex hull, polygon area, point in polygon and Delaunay triangle count in e.algo.geom equal sf on 150 cases on Windows (oracle_sf);
-L284	library	0	777	Reverse-mode autodiff, NUTS adaptation and ADVI (rstan, StanHeaders)	Open.
-L285	library	0	614	Raster core and CRS reprojection (terra)	Open;
-L383	library	0	440	glmmTMB: generalized linear mixed models by Laplace approximation	DEFERRED 2026-11-23 by user decision until L274 (lme4, 0.1) and L284 (autodiff/NUTS, 0) land: this row needs both, so it is not schedulable before them and the dependency is recorded rather than left 
-L384	library	0	653	spatstat: point pattern analysis	DEFERRED 2026-11-23 by user decision with a NARROWED acceptance: ppp and owin objects plus the K, L and G functions are in scope;
-L576	library	0	605	sass: the SCSS subset that sass::sass and sass_layer compile	Checked open: lib/e/fmt/css parses and serialises CSS but there is no SCSS parser or compiler anywhere in lib/e.
-L577	library	0	526	vroom: parallel indexed delimited reader	Checked open: lib/e/fmt/csv parses delimited text sequentially;
 T079	tooling	0	235	Short forms forward every flag	Opened from the 2026-11-12 compiler review.
 T109	tooling	0	612	The context budget says what it counts: --budget is records, --bytes is bytes, and the skill asks for bytes	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 T110	tooling	0	579	A query subject resolves as the source spells it, and an unknown subject names its nearest matches	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
@@ -92,7 +13,6 @@ T115	tooling	0	801	lang-stats reads compressed Codex sessions and counts forked 
 T112	tooling	0	900	Agent-route adoption is scored on the measured numbers, not on what the docs mention	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 T062	tooling	0	875	Native `neper mcp` stdio server exposing symbol, diagnostics, references and AST-subtree tools	Opened 2026-11-03 from docs/llm-mcp-server.md:57 by the single-list audit;
 C287	library	0	933	e.gfx.cssvalue has no viewport-dynamic length unit, so min() over dvh does not resolve	Open.
-C104	compiler	0.75	4573	NeperOS stage 2: the kernel as an AVF guest on a Pixel (crosvm bring-up)	Opened by D2143 when C103 closed D2119 stage 1.
 C185	library	0.9	1111	macOS file and protocol associations, Finder-opened files and URLs (small bundles, application delegate)	Built and verified 2026-10-25 (D5217): shell.associate_file/associate_protocol write a bundle under ~/Library/Application Support/Neper/Associations (Info.plist with CFBundleDocumentTypes or CFBundleU
 C186	library	0.8	1116	macOS permissions: camera, microphone and location status and request	Built 2026-10-25 (D5218): permission_status reads AVCaptureDevice authorizationStatusForMediaType (camera, microphone) and CLLocationManager authorizationStatus (location);
 C187	library	0.5	1084	macOS biometrics (LocalAuthentication) and the photo picker (PHPicker)	Built 2026-10-25 (D5220): biometrics through LocalAuthentication, capabilities().biometrics is LAContext canEvaluatePolicy for Touch ID asked at every call (true only where enrolled), permission_statu
@@ -104,7 +24,6 @@ C192	library	0.2	1745	macOS verification on real hardware: what the CI runners c
 C193	compiler	0.95	1797	macOS GPU: a Metal backend for e.gpu (the Vulkan fixtures cannot run on a Mac)	Phase 1 done 2026-10-25 (D5231): e.gpu.metal, the runtime alone.
 C194	library	0.7	1037	macOS corpus: the fixtures that are only reported (extern_many, freestanding, os_syscall, x_tds_integrated, gpu_*)	Done 2026-10-25 (D5225): the Mac corpus asserts every fixture that can run on a Mac (1108 pass, 0 fail, 0 info) and skips seven with the reason a Mac has by nature, as SKIP lines counted apart in the 
 C195	library	0.7	1071	macOS shell polish: drag files and images out, session restore, Dock overlay image	session restore (restart_register) stays Unsupported, because a launchd job with KeepAlive starts at once and a Mac restores a program's windows through the system's own saved state, which is not a co
-C107	compiler	0.93	7073	NeperOS shell 3: the e.os surface on NeperOS (os.neperos.e)	Queued by D2148.
 C092	compiler	0.95	2360	M3-04: e.gpu runtime surface: Device, Queue, Buf[T], launch, sync, barrier	full-suite verification. The prior Windows suite reached its final function/type-renamed compiler image, which crashed with an access violation when compiling the original sources. Linux's bootstrap c
 C093	compiler	0.95	1118	M3-05: device selection: devices, DeviceInfo/DeviceKind/DeviceKey, open_id, info	Vulkan and CUDA enumeration, stable keys and `AmbiguousDevice`, memory capacity. PART (D4200): Vulkan device keys from deviceUUID with key_valid, open_id matching backend and all 16 bytes (NoDevice, A
 C094	compiler	0.95	657	M3-06: device-callable inference into the kernel-owning module's .em	PART (D4201): a second oracle pass flattens every kernel-reached plain function into Builder.device_entries so the kernel module's .em carries the device code;
@@ -124,9 +43,6 @@ T028	tooling	0.85	2807	Repeated diagnostics: fixtures and fingerprints for the c
 T029	tooling	0.85	1768	Rename fix for a local that collides with a module-scope name (E-NAME-0003)	lang-stats.py over transcripts written after D1678 showing E-NAME-0003 no longer the top repeated code. Follow-on (D1898): same measurement must include OpenCode rows; a Claude-only reading cannot clo
 C082	compiler	0.75	2079	Work-stealing pool, parallel parse and codegen	the front end runs in waves of eight workers (D321);
 C098	compiler	0.8	1555	AES-GCM at OpenSSL's speed: AES and carry-less multiply instructions for e.crypto.aead	e.crypto.aead's AES-GCM is portable Neper, a bitsliced AES (BearSSL's aes_ct64) and a GHASH from masked integer products (ghash_ctmul64), D1645.
-C150	compiler	0.85	1922	NeperOS storage remainder: per-app directories, Share, thumbnails, zip, external storage, large files	Split from C125 (D2382): the Files app is on the real filesystem with list, create, rename, move, copy, trash, search, recent and select, and hands a file to Document.
-C151	compiler	0.5	1653	NeperOS Dynamic, the server side: protocol, model, compile-and-repair, signing, many installed apps	Split from C124 (D2388): the device can verify, install, keep, ask about and launch a signed package and refuses what it did not declare.
-C152	compiler	0.75	1811	NeperOS Document remainder: PDF images and vectors, Office layout, pinch zoom, attachments	Split from C123 (D2394): Document shows the text of PDF, Word and PowerPoint files, rendered Markdown and highlighted code from the disk, with paging, find and text size.
 L048	library	0.9	1923	Reference drivers: k8s labels, AWS subset, SSH transport	SDK-call bodies, Lightsail list mapping, SSM/WinRM/local transports, consul/vault/etcd/docker and SFTP. PART (D3400): x.ssh.winrm, x.ssh.exec (SSM run, local argv) and the Lightsail list mapping in x.
 T126	tooling	0	1501	Attestation store: retained org-scoped build history, audit export, metered ingest	Opened by D7823 after the commercial review of docs/gtm/strategy.md: the first paid surface is the retained record, not the agent, so this row sits above T032's MCP share token and audit trail.
 T032	tooling	0	363	MCP server, share-token, and audit-trail service surface	Appdor services/mcp-server (stdio NDJSON plus HTTP JSON-RPC, caller-JWT RLS scoping), src/sharing share tokens (b64url payload plus HMAC, distinct from jwt.e), src/audit record taxonomy with CSV expor
@@ -150,30 +66,6 @@ T040	tooling	0.05	782	T2.1 understand and check: context, queries, provenance, d
 T041	tooling	0.15	1403	T2.2 edit and test evidence: plans, contracts, structured tests	test plans with identities and selection reasons, executed/cached/not-run evidence, structured expected/actual, setup/cancellation outcomes, output artifacts, change contract, flaky semantics, runtime
 T042	tooling	0.6	3058	T2.3+T2.4 trusted host: policy, verified receipts, durable tasks	the transport that serves handles, retention/reclamation, the host that runs obligations and observes effects, OS sandbox mediation, replay description. SUITE (run 19, seeded Windows, static gate and 
 L163	library	0.85	2144	Fast, small PNG encoding: dynamic Huffman, lazy matching and table CRC	Backlog from the chart benchmark (D2108, D2110).
-C153	compiler	0	760	NeperOS Camera remainder: the sensor feed, video files, flash and exposure hardware, the QR reader	Split from C122 (D2397): the Camera writes photos and straightened scans as PNG files in /DCIM that Photos lists, with focus ring, exposure steps and a timer.
-C154	compiler	0.85	2050	NeperOS Wallet remainder: encrypted storage, MRZ from an image, editing, camera scanning	Split from C121 (D2402): Wallet draws real QR and Code 128 symbols, validates its form with e.valid, and shows the newest Camera scan on a document.
-C155	compiler	0.5	1267	NeperOS SSH remainder: Secure credentials and Keychain, saved hosts, port forwarding, SFTP, keys	Split from C120 (D2406): the SSH app opens a live session (password login, host key confirmation for the run, a terminal grid).
-C156	compiler	0.75	1178	NeperOS Weather remainder: the current location and weather alerts	Split from C119 (D2408): Weather shows live Open-Meteo forecasts for places the user adds, kept in storage with the unit.
-C157	compiler	0.15	1126	NeperOS Call remainder: telephony and audio, shared contacts, voicemail, notifications	Split from C127 (D2409): the Call app keeps contacts as a vCard file with New, Edit and Delete.
-C158	compiler	0.7	2087	NeperOS Mail remainder: accounts, folders and threads, HTML and attachments, notifications	Split from C128 (D2413): Mail syncs the INBOX of a fixed test account over IMAP and sends over SMTP, on TLS, and marks read and deleted on the server.
-C159	compiler	0.7	2325	NeperOS Browser remainder: CSS layout, images, forms, cookies, storage and downloads	Split from C129 (D2415): the Browser fetches an address over HTTPS and shows its HTML as lines of text with links.
-C160	compiler	0.65	2142	NeperOS Maps remainder: map data, location, search and turn-by-turn navigation	Split from C130 (D2417): Maps routes over a small road graph with the library's Dijkstra and draws the way.
-C161	compiler	0.85	1104	NeperOS sensors remainder: a sensor server and drivers, the gyroscope, GPS and the location service	Split from C131 (D2420): the settings server serves a scripted magnetometer and accelerometer trace, the Compass computes its heading from it with calibration and the model's declination.
-C162	compiler	0.9	1067	NeperOS Level remainder: fast sensor stream, self-test, orientation modes, feedback	Split from C132 (D2421): Level filters the accelerometer and gyroscope of the sensor service with a complementary filter and keeps its calibration.
-C163	compiler	0.8	815	NeperOS Flashlight remainder: a finer timer, quick toggles, patterns, torch policy	Split from C133 (D2422): the Flashlight drives a simulated torch through the settings server.
-C164	compiler	0.55	1209	NeperOS Chat remainder: TLS, accounts and presence, history, files, encryption	Split from C134 (D2423): the Chat app talks to a loopback WebSocket server for the general room.
-C165	compiler	0	771	NeperOS Meet remainder: media transport, capture, codecs, screen sharing	Split from C135 (D2424): Meet signals over a WebSocket and shows the people and the speaker the server names.
-C166	compiler	0.4	956	NeperOS Recorder remainder: the microphone and speaker, transcription, background recording	Split from C136 (D2425): the Recorder keeps WAV files of a scripted microphone and plays their bytes back.
-C167	compiler	0.2	1171	NeperOS Translate remainder: a real model, more scripts and inputs, history and speech	Split from C137 (D2426): Translate asks a dictionary server for text outside its phrase book.
-C168	compiler	0.85	1600	NeperOS Steps remainder: background counting, history, profile, notifications	Split from C138 (D2427): Steps counts a walk with the library's pedometer from a scripted accelerometer stream and keeps today's total.
-C169	compiler	0.95	1005	NeperOS Blocks remainder: fast fall, held keys and drags, score board, sound	Split from C139 (D2428): Blocks has hold, ghost, kicks and a saved best score.
-C170	compiler	0.7	1527	NeperOS Secure remainder: HOTP, QR and export, clipboard and autofill, biometrics, breach check	Split from C140 (D2429): Secure has the encrypted vault, SHA-1/256/512 codes of 6 to 8 digits with their own period, and otpauth import from /otpauth.txt.
-C171	compiler	0.5	1748	NeperOS AI remainder: streaming, keys in Secure, conversations, files and tools	Split from C141 (D2430): AI sends a conversation to a provider and shows the answer.
-C172	compiler	0.75	1552	NeperOS Document remainder: PDF painting, zoom, tables, HTML view, spreadsheets	Split from C142 (D2431): Document reads the text of PDF, Word, PowerPoint and OpenDocument files and renders Markdown and highlighted code.
-C173	compiler	0.6	1456	NeperOS Dynamic step-one remainder: the scanner, the versioned app kit, removal	Split from C143 (D2432): packages are signed, verified, revocable and installed.
-C174	compiler	0.95	610	NeperOS Clock remainder: a background ringer with the app closed	Split from C145 (D2433): the Clock's alarms, timer and stopwatch persist in /clock.
-C175	compiler	0.8	901	NeperOS clipboard remainder: Paste in every field, a lifetime setting, clear on lock	Split from C148 (D2435): the clipboard holds text, Secure copies to it and AI pastes from it.
-C176	compiler	0.8	1192	NeperOS settings recipients remainder: audio, fingerprint, radios, battery	Split from C149 (D2436): notification permission is enforced at the status service.
 L164	library	0.95	2048	gRPC remainder: server side, deadlines and stubs from .proto descriptors	retries and backoff, gRPC over HTTP/3, a TLS dial helper, send-side compression wiring, stub generation (e.fmt.protobuf has no descriptor reader). PART (D3004-D3008): send-side compression (net_grpcco
 G001	library	0.7	859	e.data.table: typed columns, null bitmaps, string dictionary + heap, bulk load, journal	row compaction, a boxed Value accessor, u16 dictionary ids, the e.db cursor adapter, a Linux run, and the load/rank timings against the design targets (load <= 250 ms).
 G002	library	0.6	903	e.data.tableview sort: key derivation, stable radix, multi-key, comparer slow path	the parallel driver, cachegrind budget check, Date/Enum kinds, single-row repositioning, a Linux run.
@@ -192,7 +84,6 @@ L166	library	0.5	3496	Browser M1: e.ui.browser shows a static page (no JS)	every
 L167	library	0.35	5240	Browser M2: modern CSS layout	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P2+P3): 4 done, 21 partial, 16 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: the uncom
 L168	library	0.25	753	Browser M3: the real web without JavaScript	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P4): 1 done, 8 partial, 10 todo of 19; score is the mean with partial counted as half.
 L169	library	0.3	2236	Browser M4: JavaScript engine and DOM bindings	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P5+P6): 0 done, 26 partial, 15 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: script si
-L170	library	0.15	694	Browser M5: Dart parity reached, NeperOS Browser replaced	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P7+P9): 1 done, 4 partial, 19 todo of 24; score is the mean with partial counted as half.
 L171	library	0	771	Browser M6: beyond Vaper (gap items)	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P8): 0 done, 0 partial, 7 todo of 7; score is the mean with partial counted as half.
 C213	library	0	1648	e.ui in a browser: a real phone's virtual keyboard and IME	Android Chrome checked by hand (D5890, D5891: suggestion replacement, touch hold, drag selection, toolbar);
 L176	library	0	291	OpenGL 5: CGL context on macOS (GL 4.1 core, presentation only)	Design docs/opengl-plan.md, D5879, D5880.
@@ -415,7 +306,6 @@ T106	tooling	0	502	Linux verification batch: the rows marked Linux pending are r
 T107	tooling	0	598	Reconcile local master with origin and restore a push cadence	Opened 2026-11-19 from the improvement review (D7718).
 L545	library	0	732	Scope decision: a PDE and finite-element kernel and a quantum state-vector simulator	Opened 2026-11-19 from the improvement review (D7718).
 T113	tooling	0	542	llms.txt and the site link to a branch the repository has	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
-L546	library	0	724	An LLM client library lifted out of the NeperOS AI app	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 T116	tooling	0	1078	lang-stats reports tool failures per harness: rate by month, category, failing commands and repeats	Opened 2026-11-19 from the harness log analysis (D7720).
 T117	tooling	0	794	The agent routes bound tool output and rule out polling loops	Opened 2026-11-19 from the harness log analysis (D7720).
 T118	tooling	0	881	DeepSeek harness route: the skill in its form, commands in PowerShell, and a route check	Opened 2026-11-19 from the harness log analysis (D7721).
@@ -459,3 +349,113 @@ L600	library	0	259	PDF writer: shaped text (ligatures, Arabic, Indic, right to l
 L601	library	0	171	Data grid: the print preview pages as the PDF export does	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L602	library	0	200	PDF tables: a row taller than the page continues on the next	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L603	library	0	410	Locale sorting: the other scripts and built-in locales for every sorted language	Opened 2026-12-14 from the limits of the locale sorting work (D7922).
+L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
+L370	library	0.93	3707	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
+L376	library	0.93	3295	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;
+L407	library	0.9	7380	stabledist and GeneralizedHyperbolic: heavy-tailed distribution families	WINDOWS COVERAGE 2026-11-23 (D7843): oracle_ghyp2 is now verified for ALL 2570 cases - the chunk logs together cover 2570 of 2570 with no gap (checked case by case, not by summing per-run counts) - af
+L454	library	0.9	5153	VIM: missing-value imputation	Partial.
+L434	library	0.9	898	qgraph: network estimation	Partial (2026-11-22, merged 731d89a22;
+L283	library	0.9	1494	CommonMark and GFM conformance with xml, latex and man renderers (commonmark)	Nearly complete (2026-11-23, D7811).
+L319	library	0.88	2311	nlme: gls, correlation structures and variance functions	Partial (2026-11-21, merged 6ddc62d0b;
+L517	library	0.88	1402	grf: generalized random forests	Partial (2026-11-21, merged 6ddc62d0b;
+L338	library	0.85	2292	robustbase: robust regression and scale	Partial (2026-11-22, merged 686357d41;
+L347	library	0.85	2062	locfit: local regression and likelihood	Partial (2026-11-22, merged 41f86e864;
+L438	library	0.85	1709	gss: smoothing spline ANOVA	Partial (2026-11-21, merged 6ddc62d0b;
+L349	library	0.85	6488	vegan: community ecology	Partial.
+L409	library	0.82	4309	arm: applied regression helpers	Partial (2026-11-21, merged 9e1b3e122;
+L367	library	0.8	2953	lpSolve, lpSolveAPI and clue: linear programming and cluster ensembles	Partial (2026-11-21, merged 9e1b3e122;
+L489	library	0.8	1684	osqp and clarabel: quadratic and conic solvers	Partial (2026-11-22, merged 731d89a22;
+L439	library	0.75	2269	MCMCpack: Bayesian MCMC for common models	Partial (2026-11-21, merged 6ddc62d0b;
+L393	library	0.7	1784	ordinal: cumulative link models	Partial (2026-11-21, merged 0de9a3a3a;
+L513	library	0.7	1001	Epi: epidemiology tools	Partial (2026-11-22, merged 731d89a22;
+L452	library	0.65	2551	TSA: time-series analysis toolkit	re-auditing every Acceptance entry (armasubsets, McLeod.Li, detectAO/IO, arimax, periodogram, cpgram, eacf, BIC table, tsdiag) against the queue evidence, and the rest of the earlier gap list.
+L307	library	0.6	1840	quantreg: quantile regression inference and algorithms	Partial (2026-11-22, merged 686357d41;
+L343	library	0.6	2132	deSolve: solver parity	Partial (2026-11-22, merged 25645e1ce;
+L360	library	0.6	1989	nleqslv, rootSolve, maxLik, bbmle: equation systems and likelihood maximisation	Partial (2026-11-22, merged 686357d41;
+L365	library	0.6	2327	ks: multivariate kernel density estimation	Partial (2026-11-22, merged 41f86e864;
+L415	library	0.6	1423	marginaleffects: predictions, slopes and comparisons	Partial (2026-11-21, merged b1d65869c;
+L436	library	0.6	2862	MatchIt: matching for causal inference	Partial (2026-11-22, merged 731d89a22;
+L366	library	0.6	2603	kernlab: kernel methods	Partial (2026-11-22, merged 41f86e864;
+L467	library	0.6	1691	hetGP: heteroskedastic Gaussian processes	Partial (2026-11-22, merged 25645e1ce;
+L490	library	0.6	1728	timereg: Aalen additive and Cox-Aalen hazard models	Partial (2026-11-22, merged 731d89a22;
+L375	library	0.6	2228	partykit: conditional inference trees and MOB	Partial (2026-11-21, merged 6ddc62d0b;
+L381	library	0.6	2324	ade4: multivariate analysis of ecological data	Partial (D7148 to D7152, D7158, D7160, D7161: as.dudi, dudi.pca, dudi.coa, dudi.acm with its correlation ratios, bca, wca, coinertia (main branch), procuste with rotations, dudi.fca, rlq and dudi.mix 
+L287	library	0.6	2165	YAML 1.1 scalar rules and libxml2 recovery conformance (yaml, xml2)	Partial (2026-11-21, merged 080899ea1).
+L481	library	0.55	2309	klaR: classification helpers	Partial.
+L350	library	0.55	3571	ape: phylogenetic trees	Partial.
+L488	library	0.5	1764	drc: dose-response models	Partial (2026-11-22, merged 686357d41;
+L368	library	0.5	1696	fixest: high-dimensional fixed-effects estimation	Partial (2026-11-22, merged 41f86e864;
+L369	library	0.5	1896	plm and AER: panel data and applied econometrics	Partial (2026-11-22, merged 41f86e864;
+L463	library	0.5	1758	actuar: actuarial science	Partial (2026-11-22, merged 41f86e864;
+L514	library	0.5	2263	copula: dependence models	Partial (2026-11-22, merged 41f86e864;
+L501	library	0.4	1980	randtoolbox and qrng: quasi-random generators	Partial.
+L416	library	0.4	2896	polspline: polynomial spline models	Partial (2026-11-22, merged 25645e1ce;
+L312	library	0.4	2208	psych: reliability, factor analysis and correlation tools	D7342: fa.parallel (principal components, resampled and simulated eigenvalues under set.seed) equal to psych.
+L318	library	0.4	2412	forecast: exact ARIMA, ETS, auto.arima, Box-Cox	Partial (2026-11-21, merged 080899ea1;
+L441	library	0.35	1116	msm and mstate: multi-state models	Partial (D7352).
+L353	library	0.34	2441	mgcv: generalized additive models	WINDOWS COVERAGE 2026-11-23 (D7841): oracle_mgcv_reml2 completed entire on x64-windows - all 106 cases, every chunk exit 0, 934 s - through scripts/run-sliced-fixtures.py with two-case chunks, so this
+L466	library	0.3	2928	EnvStats: environmental statistics	D6723: e.algo.stat.envstats has rosnerTest, tolIntNormK (one-sided content, Wald-Wolfowitz, expectation) and predIntNormK (one future mean, Bonferroni), equal to EnvStats on 1852 values on Windows (or
+L313	library	0.25	3056	emmeans: estimated marginal means and contrasts	WINDOWS COVERAGE 2026-11-23 (D7835): oracle_emmeanscontr completed entire on x64-windows - all 16365 cases, every chunk exit 0, 3241 s - through scripts/run-sliced-fixtures.py, after being a >700 s ti
+L339	library	0.24	1899	bayestestR, performance and parameters: model summary indices	D7705: performance check_outliers by the iqr method (the row flags) equal to performance.
+L361	library	0.2	1406	segmented and strucchange: breakpoints and structural change	Partial (D6613).
+L374	library	0.2	759	rms: regression modelling strategies	Partial (D6629).
+L398	library	0.2	2241	rugarch: the GARCH family	FAST RE-VERIFICATION 2026-11-23 (D7850): after rugarchpkg moved its 23 exp and 31 log sites to the fast 1-ulp variants, oracle_rugarch passes ALL 493 cases in 1337 s - about 2.7 s a case, against roug
+L442	library	0.2	1281	phangorn: phylogenetic inference	FULL GOLDEN VERIFIED ON WINDOWS 2026-11-23 (D7829): oracle_phangorn ran to completion in chunks - all 1791 cases, every chunk exit 0, 1358 s total - through scripts/run-sliced-fixtures.py, so the phan
+L518	library	0.2	552	tweedie: powers above 2 and the series beyond statmod	Partial (D7368): dtweedie_series for power above 2 (the Wright-type series with its reliability check) equal to tweedie on 59 values on Windows (oracle_gaussq;
+L382	library	0.18	958	VGAM: vector generalized linear and additive models	Started (D7625 to D7644: cumulative logit, probit and cloglog links with parallel slopes, the multinomial logit, the adjacent categories model (acat, parallel), the continuation-ratio models (sratio a
+L314	library	0.15	1107	lubridate and timeDate: date-time parsing, periods, business calendars	Partly done (D6059): e.time.lubridate has Easter, month arithmetic with the month-end rules, quarter, semester, decimal_date, epiweek, isoweek, floor_date and ceiling_date for dates, equal to lubridat
+L491	library	0.15	673	riskRegression: risk prediction scoring	Partial (D6642).
+L440	library	0.15	855	flexsurv and rstpm2: flexible parametric survival models	Partial (D6640).
+L341	library	0.15	785	multcomp: general linear hypotheses	Partial (D6631).
+L351	library	0.15	680	survey: design-based inference	Partial (D6626).
+L352	library	0.15	714	ncdf4: NetCDF and HDF5 files	Partial (D7701): e.fmt.netcdf reads netCDF classic CDF-1 and CDF-2 files (dimensions, variables, record variables) and gives every variable as doubles;
+L371	library	0.15	866	coin: conditional and permutation tests	Partial (D6625).
+L373	library	0.15	662	bnlearn: Bayesian network learning	Partial (D6630).
+L377	library	0.15	912	xgboost: gradient-boosted trees	Partial (D6632).
+L354	library	0.15	1868	lavaan: structural equation models	WINDOWS COVERAGE 2026-11-23 (D7840): oracle_lavaan_cfa completed entire on x64-windows - all 974 cases, every chunk exit 0, 2678 s - through scripts/run-sliced-fixtures.py with four-case chunks, so th
+L311	library	0.14	3155	survival remainder: coxph, survfit, survreg, survdiff, cox.zph	D7366: tmerge event() equal to survival.
+L515	library	0.14	741	unmarked: occupancy and abundance models	Started (D7651 to D7702: occu, the single-season occupancy model (with visit-level detection covariates and missing visits), pcount, the Poisson N-mixture model, and occuRN, the Royle-Nichols model, w
+L274	library	0.1	688	General linear mixed models (lme4)	Partial (D6878: e.algo.stat.lmerpkg has lmer with one random intercept, REML and ML, equal to lme4 on deviance, sigma, sigma_b, fixed effects and conditional modes at optimiser tolerance;
+L308	library	0.1	759	minqa and nloptr: derivative-free optimizers	Partly done (D6053): e.algo.stat.dfree.minimize_box (restarted Nelder-Mead in a box) reaches the nloptr BOBYQA optimum on 39 values and coordinates on Windows (oracle_dfree);
+L315	library	0.1	744	Matrix remainder: expm, condition numbers, sparse LU and QR, ordering	Partly done (D6060): e.algo.linalg.mexp has expm (Ward Pade 8) and the 1, I, F, M norms, equal to Matrix on 210 values on Windows (oracle_matrix);
+L316	library	0.1	1096	igraph: deterministic structure and community detection	Partly done (D6061, D7266: triad_census, which_mutual, bridges, edge_connectivity, vertex_connectivity, similarity invlogweighted, motifs of size 3 and dominator_tree equal igraph, 1612 values): e.alg
+L495	library	0.1	1653	mirt: item response theory	RESOLVED 2026-11-23 (D7849): oracle_mirt now passes ALL 112 cases - every chunk exit 0, 1990 s - after mirtpkg moved its hot-loop exp and log to the fast 1-ulp variants (math.exp64/math.log64);
+L275	library	0.08	982	Unicode collation, transliteration and encoding detection (stringi)	Partial (D7592): NFC, NFD, NFKC and NFKD equal stringi on 60 mixed-script strings (oracle_stringi, 480 cases;
+L320	library	0.05	917	sf: simple-features geometry, predicates and spherical geometry	Partly done (D6065): the planar convex hull, polygon area, point in polygon and Delaunay triangle count in e.algo.geom equal sf on 150 cases on Windows (oracle_sf);
+L284	library	0	777	Reverse-mode autodiff, NUTS adaptation and ADVI (rstan, StanHeaders)	Open.
+L285	library	0	614	Raster core and CRS reprojection (terra)	Open;
+L383	library	0	440	glmmTMB: generalized linear mixed models by Laplace approximation	DEFERRED 2026-11-23 by user decision until L274 (lme4, 0.1) and L284 (autodiff/NUTS, 0) land: this row needs both, so it is not schedulable before them and the dependency is recorded rather than left 
+L384	library	0	653	spatstat: point pattern analysis	DEFERRED 2026-11-23 by user decision with a NARROWED acceptance: ppp and owin objects plus the K, L and G functions are in scope;
+L576	library	0	605	sass: the SCSS subset that sass::sass and sass_layer compile	Checked open: lib/e/fmt/css parses and serialises CSS but there is no SCSS parser or compiler anywhere in lib/e.
+L577	library	0	526	vroom: parallel indexed delimited reader	Checked open: lib/e/fmt/csv parses delimited text sequentially;
+C104	compiler	0.75	4573	NeperOS stage 2: the kernel as an AVF guest on a Pixel (crosvm bring-up)	Opened by D2143 when C103 closed D2119 stage 1.
+C107	compiler	0.93	7073	NeperOS shell 3: the e.os surface on NeperOS (os.neperos.e)	Queued by D2148.
+C150	compiler	0.85	1922	NeperOS storage remainder: per-app directories, Share, thumbnails, zip, external storage, large files	Split from C125 (D2382): the Files app is on the real filesystem with list, create, rename, move, copy, trash, search, recent and select, and hands a file to Document.
+C151	compiler	0.5	1653	NeperOS Dynamic, the server side: protocol, model, compile-and-repair, signing, many installed apps	Split from C124 (D2388): the device can verify, install, keep, ask about and launch a signed package and refuses what it did not declare.
+C152	compiler	0.75	1811	NeperOS Document remainder: PDF images and vectors, Office layout, pinch zoom, attachments	Split from C123 (D2394): Document shows the text of PDF, Word and PowerPoint files, rendered Markdown and highlighted code from the disk, with paging, find and text size.
+C153	compiler	0	760	NeperOS Camera remainder: the sensor feed, video files, flash and exposure hardware, the QR reader	Split from C122 (D2397): the Camera writes photos and straightened scans as PNG files in /DCIM that Photos lists, with focus ring, exposure steps and a timer.
+C154	compiler	0.85	2050	NeperOS Wallet remainder: encrypted storage, MRZ from an image, editing, camera scanning	Split from C121 (D2402): Wallet draws real QR and Code 128 symbols, validates its form with e.valid, and shows the newest Camera scan on a document.
+C155	compiler	0.5	1267	NeperOS SSH remainder: Secure credentials and Keychain, saved hosts, port forwarding, SFTP, keys	Split from C120 (D2406): the SSH app opens a live session (password login, host key confirmation for the run, a terminal grid).
+C156	compiler	0.75	1178	NeperOS Weather remainder: the current location and weather alerts	Split from C119 (D2408): Weather shows live Open-Meteo forecasts for places the user adds, kept in storage with the unit.
+C157	compiler	0.15	1126	NeperOS Call remainder: telephony and audio, shared contacts, voicemail, notifications	Split from C127 (D2409): the Call app keeps contacts as a vCard file with New, Edit and Delete.
+C158	compiler	0.7	2087	NeperOS Mail remainder: accounts, folders and threads, HTML and attachments, notifications	Split from C128 (D2413): Mail syncs the INBOX of a fixed test account over IMAP and sends over SMTP, on TLS, and marks read and deleted on the server.
+C159	compiler	0.7	2325	NeperOS Browser remainder: CSS layout, images, forms, cookies, storage and downloads	Split from C129 (D2415): the Browser fetches an address over HTTPS and shows its HTML as lines of text with links.
+C160	compiler	0.65	2142	NeperOS Maps remainder: map data, location, search and turn-by-turn navigation	Split from C130 (D2417): Maps routes over a small road graph with the library's Dijkstra and draws the way.
+C161	compiler	0.85	1104	NeperOS sensors remainder: a sensor server and drivers, the gyroscope, GPS and the location service	Split from C131 (D2420): the settings server serves a scripted magnetometer and accelerometer trace, the Compass computes its heading from it with calibration and the model's declination.
+C162	compiler	0.9	1067	NeperOS Level remainder: fast sensor stream, self-test, orientation modes, feedback	Split from C132 (D2421): Level filters the accelerometer and gyroscope of the sensor service with a complementary filter and keeps its calibration.
+C163	compiler	0.8	815	NeperOS Flashlight remainder: a finer timer, quick toggles, patterns, torch policy	Split from C133 (D2422): the Flashlight drives a simulated torch through the settings server.
+C164	compiler	0.55	1209	NeperOS Chat remainder: TLS, accounts and presence, history, files, encryption	Split from C134 (D2423): the Chat app talks to a loopback WebSocket server for the general room.
+C165	compiler	0	771	NeperOS Meet remainder: media transport, capture, codecs, screen sharing	Split from C135 (D2424): Meet signals over a WebSocket and shows the people and the speaker the server names.
+C166	compiler	0.4	956	NeperOS Recorder remainder: the microphone and speaker, transcription, background recording	Split from C136 (D2425): the Recorder keeps WAV files of a scripted microphone and plays their bytes back.
+C167	compiler	0.2	1171	NeperOS Translate remainder: a real model, more scripts and inputs, history and speech	Split from C137 (D2426): Translate asks a dictionary server for text outside its phrase book.
+C168	compiler	0.85	1600	NeperOS Steps remainder: background counting, history, profile, notifications	Split from C138 (D2427): Steps counts a walk with the library's pedometer from a scripted accelerometer stream and keeps today's total.
+C169	compiler	0.95	1005	NeperOS Blocks remainder: fast fall, held keys and drags, score board, sound	Split from C139 (D2428): Blocks has hold, ghost, kicks and a saved best score.
+C170	compiler	0.7	1527	NeperOS Secure remainder: HOTP, QR and export, clipboard and autofill, biometrics, breach check	Split from C140 (D2429): Secure has the encrypted vault, SHA-1/256/512 codes of 6 to 8 digits with their own period, and otpauth import from /otpauth.txt.
+C171	compiler	0.5	1748	NeperOS AI remainder: streaming, keys in Secure, conversations, files and tools	Split from C141 (D2430): AI sends a conversation to a provider and shows the answer.
+C172	compiler	0.75	1552	NeperOS Document remainder: PDF painting, zoom, tables, HTML view, spreadsheets	Split from C142 (D2431): Document reads the text of PDF, Word, PowerPoint and OpenDocument files and renders Markdown and highlighted code.
+C173	compiler	0.6	1456	NeperOS Dynamic step-one remainder: the scanner, the versioned app kit, removal	Split from C143 (D2432): packages are signed, verified, revocable and installed.
+C174	compiler	0.95	610	NeperOS Clock remainder: a background ringer with the app closed	Split from C145 (D2433): the Clock's alarms, timer and stopwatch persist in /clock.
+C175	compiler	0.8	901	NeperOS clipboard remainder: Paste in every field, a lifetime setting, clear on lock	Split from C148 (D2435): the clipboard holds text, Secure copies to it and AI pastes from it.
+C176	compiler	0.8	1192	NeperOS settings recipients remainder: audio, fingerprint, radios, battery	Split from C149 (D2436): notification permission is enforced at the status service.
+L170	library	0.15	694	Browser M5: Dart parity reached, NeperOS Browser replaced	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P7+P9): 1 done, 4 partial, 19 todo of 24; score is the mean with partial counted as half.
+L546	library	0	724	An LLM client library lifted out of the NeperOS AI app	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).

@@ -53508,3 +53508,9 @@ a misspelling shows; a number past the last group is empty, as `$9` is.
 
 A child window moves with its parent, which a dialog should and a tool window on another screen should not,
 so a tool window takes the floating level and hides while the program is not in front.
+
+## D7927 — CRAN-parity rows move to the back of the queue, NeperOS rows last
+
+User decision, 2026-12-14. The open CRAN-parity rows L453-L577 go behind everything else, keeping their
+order, and the NeperOS rows go after them: the rows titled NeperOS, L170 (replaces the NeperOS browser) and
+L546 (lifts the NeperOS AI client). This replaces the CRAN ordering of D7900.
