@@ -4799,7 +4799,10 @@ D7898	768	the static arena gate is re-pinned: one more MB on the 500k-line stati
 D7899	2455	the CRAN inventory and the work queue are one backlog, via a `queue` column
 D7900	1396	the open CRAN rows are the queue head, ordered by score
 D7901	1442	docs/tasks is committed again, and its README counts every category
-D7902	419	the browser is embedded in a Delphi host as a separate process, not a DLL
+D7902	420	the browser is embedded in a Delphi host as a separate process, not a DLL
+D7903	346	a `target=_blank` link asks the host to open it outside the application
 D7899	577	armnum's libm class carries a one-ulp bound so both hosts can pass
 D7900	822	armpolr compares the fit and the sign-robust draws, not the optimiser path
-D7901	665	the JS evaluator's depth guard fires before the Linux stack runs out
+D7901	666	the JS evaluator's depth guard fires before the Linux stack runs out
+D7904	1116	`--strip` leaves the debugger's data out of a shipped binary
+D7905	288	the crypto rows L578-L582 go to the head of the queue

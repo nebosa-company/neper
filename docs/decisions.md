@@ -53316,3 +53316,9 @@ Every PE and ELF image carried its DWARF and symbols, release builds included (D
 - **Not covered.** Mach-O builds its `__DWARF` segment into the layout and is unchanged; `link-em` takes no flags.
 
 **Evidence.** `run.ps1` builds `link/basic` with `--release --strip` and checks three sections, no symbols, no `.debug_info`, `.nepsym` present, and that it runs. Checked by hand: a bounds trap in a stripped Windows and Linux image prints the same file, line and frame as in a full one, and the compiler reproduces itself. The full suite was not run.
+
+## D7905 — the crypto rows L578-L582 go to the head of the queue
+
+User decision, 2026-12-14: DES/3DES, the generic block modes, public Blowfish, Twofish/XXTEA and
+SHA-1/SHA-224/MD5 RSA signing are worked before the CRAN-parity rows (D7900), which keep their
+relative order behind them.
