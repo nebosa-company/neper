@@ -1,8 +1,8 @@
 // `e.log` and `e.debug`: a logger over a capturing sink checking the level gate, the
 // record's message and fields, a stop at the first failing sink; the JSON lines sink
 // over a slice writer with every value kind and an escaped message; the console sink
-// over a real file read back; `write_with_backtrace` with the frames `debug` answers
-// today (none) and `symbolize` keeping the address. Every check has its own exit code.
+// over a real file read back; `write_with_backtrace` with the frames `debug` walks (none
+// where it has no walker) and `symbolize` keeping the address. Every check has its own exit code.
 use e.os
 use e.mem
 use e.io
@@ -128,7 +128,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if read_error != ok { os.exit(15) }
     let (first_line, rest, has_break) = str.split_once(contents, "\n")
     if !has_break || !str.ends_with(first_line, " INFO to file count=-7 who=neper") || first_line.len != 62usize { os.exit(16) }
-    if !str.ends_with(rest, " ERROR traced\n") || rest.len != 44usize { os.exit(17) }
+    let (second_line, _, has_second) = str.split_once(rest, "\n")
+    if !has_second || !str.ends_with(second_line, " ERROR traced") || second_line.len != 43usize { os.exit(17) }
     if fs.remove_file(a, "log-fixture.txt") != ok { os.exit(18) }
     let (long_file, long_open_error) = os.open(a, "log-long-fixture.txt", flags)
     if long_open_error != ok { os.exit(29) }
@@ -163,10 +164,10 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     if newlines != 1usize { os.exit(40) }
     if fs.remove_file(a, "log-escaped-fixture.txt") != ok { os.exit(41) }
-    // debug answers what it has: no frames, the address kept.
+    // On Windows the trace names this function; an address nothing holds keeps only itself.
     var scratch: [8]debug.Frame = zero
     let frames = debug.backtrace(scratch[0..])
-    if frames.len != 0usize { os.exit(19) }
+    if frames.len != 0usize && !str.ends_with(frames[0usize].function, ".main") { os.exit(19) }
     let frame = debug.symbolize(4096usize)
     if frame.address != 4096usize || frame.function.len != 0usize || frame.file.len != 0usize || frame.line != 0u32 { os.exit(20) }
     ret ok

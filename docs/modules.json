@@ -535,6 +535,7 @@
     "e.debug.dump",
     "e.net.auth",
     "e.debug.dump.host",
+    "e.debug.frames",
     "e.math.pkpd",
     "e.math.units",
     "e.algo.rules",
@@ -1989,7 +1990,9 @@
    "surface": "source",
    "milestone": null,
    "schedule": "later",
-   "direct_dependencies": [],
+   "direct_dependencies": [
+    "e.debug.frames"
+   ],
    "blocked_by": []
   },
   {
@@ -7939,6 +7942,17 @@
     "e.bytes",
     "e.os",
     "e.text.utf8"
+   ],
+   "blocked_by": []
+  },
+  {
+   "name": "e.debug.frames",
+   "layer": 4,
+   "surface": "source",
+   "milestone": null,
+   "schedule": "later",
+   "direct_dependencies": [
+    "e.mem"
    ],
    "blocked_by": []
   },

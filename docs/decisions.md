@@ -53371,3 +53371,14 @@ if it sat at address zero and `link_pe` adds its address to the data entries. An
 without the flag is byte for byte what it was. A build with it never takes the unchanged-image
 shortcut, because the files it names are not part of the image's key. Known ceilings: one icon
 group, US English only, and the manifest records neither the resources file nor its inputs.
+
+## D7913 — A crash reaches `e.debug` as one Windows exception the runtime raises (L584)
+
+`neper_trap` and the runtime's access-violation report each raise exception `0xE0004E43`, carrying
+the site, its frame and the coming exit status, after their own report and before `ExitProcess`.
+The runtime's first-chance handler resumes it, so a program with no handler ends as before;
+`e.debug.on_crash` installs a handler ahead of that one. No intrinsic or runtime word was added:
+the walk and the `.nepsym` lookup are Neper code in `lib/e/debug/frames.windows.e`, reading memory
+through `ReadProcessMemory` so a broken frame chain ends the walk instead of faulting. Limits: an
+inlined function has no frame; a fault inside a foreign function that keeps no frame pointer loses
+the Neper function that called it; names are stored once, up to 512 of them in 16 KiB.

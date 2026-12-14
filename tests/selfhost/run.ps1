@@ -396,6 +396,26 @@ $manyParamsExecutableWritten = & $compiler emit-executable (Join-Path $PSScriptR
 if ($LASTEXITCODE -ne 0 -or $manyParamsExecutableWritten -ne 'executable written') { throw 'many-parameter program did not emit a PE executable' }
 & $manyParamsExecutablePath
 if ($LASTEXITCODE -ne 0) { throw 'parameters past the sixteenth, or an argument-register cycle, arrived wrong' }
+# (L584) e.debug names the callers with file and line, also in a --strip build, and the handler
+# on_crash installs gets a trap's and an access violation's frames before the process ends.
+$crashSource = Join-Path $PSScriptRoot 'fixtures\link\debug_crash\src\main.e'
+$crashPath = Join-Path $testBuild 'debug-crash.exe'
+foreach ($extra in @(), @('--strip')) {
+    $null = & $compiler emit-executable $crashSource $repo 'x64' 'windows' $crashPath @extra
+    if ($LASTEXITCODE -ne 0) { throw "debug_crash did not build $extra" }
+    & $crashPath
+    if ($LASTEXITCODE -ne 0) { throw "debug_crash backtrace check $LASTEXITCODE failed $extra" }
+    $trapped = (& $crashPath trap 2>$null) -join ' '
+    if ($LASTEXITCODE -ne 134 -or $trapped -notmatch '^trap main\.overrun main\.main') { throw "the crash handler missed a trap $extra : $LASTEXITCODE $trapped" }
+    $faulted = (& $crashPath fault 2>$null) -join ' '
+    if ($LASTEXITCODE -ne 139 -or $faulted -notmatch '^fault main\.poke main\.main') { throw "the crash handler missed an access violation $extra : $LASTEXITCODE $faulted" }
+}
+# A release build inlines the small callers, which then have no frame; the handler still runs.
+$null = & $compiler emit-executable $crashSource $repo 'x64' 'windows' $crashPath --release --strip
+$trapped = (& $crashPath trap 2>$null) -join ' '
+if ($LASTEXITCODE -ne 134 -or $trapped -notmatch '^trap main\.') { throw "the crash handler missed a release trap: $LASTEXITCODE $trapped" }
+$faulted = (& $crashPath fault 2>$null) -join ' '
+if ($LASTEXITCODE -ne 139 -or $faulted -notmatch '^fault main\.') { throw "the crash handler missed a release access violation: $LASTEXITCODE $faulted" }
 $vectorRegistersExecutablePath = Join-Path $testBuild 'vector-registers-selfhost.exe'
 $vectorRegistersExecutableWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\vector_registers\src\main.e') $repo 'x64' 'windows' $vectorRegistersExecutablePath --release --cpu x64-v2
 if ($LASTEXITCODE -ne 0 -or $vectorRegistersExecutableWritten -ne 'executable written') { throw 'vector register program did not emit a PE executable' }

@@ -1,17 +1,57 @@
-// Stack frames and symbols, allocation-free. There is no symbol data in a neper
-// executable yet and no intrinsic to read the frame chain, so `backtrace` answers
-// no frames and `symbolize` an address with empty names and line zero -- the shape
-// the fence assigns to missing data, kept honest rather than guessed. When the
-// compiler emits a frame walk and a symbol table, both fill in here and no caller
-// changes.
+// Stack frames and symbols, allocation-free (L584). Windows walks the frame-pointer chain and
+// reads the image's `.nepsym` table, which `--strip` keeps; elsewhere `backtrace` answers no
+// frames, `symbolize` empty names and line zero, and `on_crash` is `Unsupported`. A frame's
+// address is a return address, one byte past its call; an inlined function has no frame.
+use e.debug.frames
+
 type Frame = struct { address: usize, function: str, file: str, line: u32 }
 
-fn backtrace(dst: []Frame) -> []Frame {
-    ret dst[0usize..0usize]
+// The handler's frames are its own for as long as it runs.
+type CrashHandler = union { function: fn(u32, []Frame), bits: usize }
+
+var crash_handler: CrashHandler
+var crash_frames: [32]Frame
+
+fn framed(address: usize, lookup: usize) -> Frame {
+    let (function, file, line) = frames.resolve(lookup)
+    ret Frame { address: address, function: function, file: file, line: line }
 }
 
+// The caller and its callers, innermost first.
+fn backtrace(dst: []Frame) -> []Frame {
+    var addresses: [33]usize = zero
+    let found = frames.capture(addresses[..])
+    var count = 0usize
+    // The first is this function's own site.
+    while count + 1usize < found && count < dst.len {
+        dst[count] = framed(addresses[count + 1usize], addresses[count + 1usize] - 1usize)
+        count += 1usize
+    }
+    ret dst[0usize..count]
+}
+
+// What holds `address`. For a return address, ask for the byte before it: the call.
 fn symbolize(address: usize) -> Frame {
-    ret Frame { address: address, function: "", file: "", line: 0u32 }
+    ret framed(address, address)
+}
+
+fn crash_relay(status: u32, addresses: []const usize) {
+    var count = 0usize
+    while count < addresses.len && count < 32usize {
+        crash_frames[count] = framed(addresses[count], addresses[count] - 1usize)
+        count += 1usize
+    }
+    if crash_handler.bits != 0usize { crash_handler.function(status, crash_frames[0usize..count]) }
+}
+
+// `handler` runs once when a checked trap or an access violation ends the program, after the
+// runtime's own report: `status` is the exit code to come (134 or 139, 137 for memory the
+// system refused) and `frames` the trapping function outward. It may write or send a report;
+// the process ends when it returns.
+fn on_crash(handler: fn(u32, []Frame)) -> err {
+    crash_handler.function = handler
+    if !frames.install(crash_relay) { ret Unsupported }
+    ret ok
 }
 
 

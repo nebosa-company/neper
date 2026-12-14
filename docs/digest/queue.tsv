@@ -1,5 +1,5 @@
 id	category	score	evidence_bytes	title	status
-L584	library	0	446	Crash stack traces: e.debug backtrace, symbolize and a crash handler	Opened 2026-12-14 by a desktop-application gap review.
+L584	library	0.6	748	Crash stack traces: e.debug backtrace, symbolize and a crash handler	PARTIAL 2026-12-14: Windows done.
 L585	library	0	413	PDF writer: pictures, embedded Unicode fonts and links	Opened 2026-12-14 by a desktop-application gap review.
 L586	library	0	594	Reports: pictures, colours, rotation, columns, conditional styles, preview, print and PDF	Opened 2026-12-14 by a desktop-application gap review.
 L587	library	0	364	Data grid: value list filter on a column header	Opened 2026-12-14 by a desktop-application gap review.

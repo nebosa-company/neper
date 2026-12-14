@@ -2,6 +2,7 @@ option casemap:none
 
 EXTERN main:PROC
 EXTERN __imp_AddVectoredExceptionHandler:QWORD
+EXTERN __imp_RaiseException:QWORD
 EXTERN __imp_CloseHandle:QWORD
 EXTERN __imp_CreateFileW:QWORD
 EXTERN __imp_CreateThread:QWORD
@@ -178,8 +179,14 @@ np_fault_handler PROC
     push rbx
     push rsi
     push rdi
-    sub rsp, 112
+    sub rsp, 128
+    mov rax, qword ptr [rcx+8]
+    mov qword ptr [rsp+112], rax
     mov rbx, qword ptr [rcx]
+; (L584) The runtime's own notice of a crash, raised below and by neper_trap for a handler
+; e.debug installed ahead of this one; it is resumed whether or not there was one.
+    cmp dword ptr [rbx], 0E0004E43h
+    je np_fault_resume
     cmp dword ptr [rbx], 0C0000005h
     jne np_fault_search
     mov rcx, qword ptr [rbx+40]
@@ -273,12 +280,30 @@ np_fault_digit:
     lea rdx, [rsp+80]
     mov r8d, 17
     call np_fault_write
+; (L584) The notice: the faulting instruction (one past it, as a return address reads), its
+; frame and the status the process is about to end with.
+    mov rax, qword ptr [rsp+112]
+    mov rcx, qword ptr [rax+0F8h]
+    inc rcx
+    mov qword ptr [rsp+32], rcx
+    mov rcx, qword ptr [rax+0A0h]
+    mov qword ptr [rsp+40], rcx
+    mov eax, dword ptr [rsp+104]
+    mov qword ptr [rsp+48], rax
+    mov ecx, 0E0004E43h
+    xor edx, edx
+    mov r8d, 3
+    lea r9, [rsp+32]
+    call qword ptr [__imp_RaiseException]
     mov ecx, dword ptr [rsp+104]
     call qword ptr [__imp_ExitProcess]
+np_fault_resume:
+    mov eax, 0FFFFFFFFh
+    jmp np_fault_done
 np_fault_search:
     xor eax, eax
 np_fault_done:
-    add rsp, 112
+    add rsp, 128
     pop rdi
     pop rsi
     pop rbx
@@ -1401,6 +1426,17 @@ trap_line_done:
     mov r13, [r13]
     jmp trap_frame
 trap_exit:
+; (L584) The notice a crash handler takes: the trapping site, its frame and 134.
+    mov rax, qword ptr [rsp+80]
+    mov qword ptr [rsp+32], rax
+    mov rax, qword ptr [rsp+64]
+    mov qword ptr [rsp+40], rax
+    mov qword ptr [rsp+48], 134
+    mov ecx, 0E0004E43h
+    xor edx, edx
+    mov r8d, 3
+    lea r9, [rsp+32]
+    call qword ptr [__imp_RaiseException]
     mov ecx, 134
     call qword ptr [__imp_ExitProcess]
     int 3
