@@ -4805,4 +4805,5 @@ D7899	577	armnum's libm class carries a one-ulp bound so both hosts can pass
 D7900	822	armpolr compares the fit and the sign-robust draws, not the optimiser path
 D7901	666	the JS evaluator's depth guard fires before the Linux stack runs out
 D7904	1116	`--strip` leaves the debugger's data out of a shipped binary
-D7905	288	the crypto rows L578-L582 go to the head of the queue
+D7905	289	the crypto rows L578-L582 go to the head of the queue
+D7906	353	`e.crypto.des` is the standard block cipher, one block, in its own module

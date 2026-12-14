@@ -11434,6 +11434,37 @@ fn table(a: *mem.Arena, spec: Table, limits: Constraints, cells: []const Cell) -
 Layout is a deterministic pure constraint solver. Scroll state, widget measurement
 and render-tree traversal remain in `e.ui.widget`.
 
+### `e.crypto.des`
+
+```neper
+error Invalid
+type Des = struct { k: [16]u64 }
+type TripleDes = struct { first: Des, second: Des, third: Des }
+fn permute(v: u64, table: str, width: u64) -> u64
+fn load(block: []const u8) -> u64
+fn store(block: []u8, v: u64)
+fn schedule(key: []const u8) -> Des
+fn des_key(key: []const u8) -> (Des, err)
+fn triple_des_key(key: []const u8) -> (TripleDes, err)
+fn feistel(half: u64, round_key: u64) -> u64
+fn crypt(k: *const Des, v: u64, decrypt: bool) -> u64
+fn des_encrypt_block(k: *const Des, block: []u8)
+fn des_decrypt_block(k: *const Des, block: []u8)
+fn triple_des_encrypt_block(k: *const TripleDes, block: []u8)
+fn triple_des_decrypt_block(k: *const TripleDes, block: []u8)
+fn pc1_table() -> str
+fn pc2_table() -> str
+fn ip_table() -> str
+fn fp_table() -> str
+fn e_table() -> str
+fn p_table() -> str
+fn s_boxes() -> str
+```
+
+DES and Triple DES (FIPS 46-3, SP 800-67) on one 8-byte block, in place, both
+directions; keys of 8, 16 or 24 bytes with parity bits ignored. Legacy, for reading
+old data, and not constant-time.
+
 ### `e.crypto.cipher`
 
 ```neper

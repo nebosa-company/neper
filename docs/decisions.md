@@ -53322,3 +53322,9 @@ Every PE and ELF image carried its DWARF and symbols, release builds included (D
 User decision, 2026-12-14: DES/3DES, the generic block modes, public Blowfish, Twofish/XXTEA and
 SHA-1/SHA-224/MD5 RSA signing are worked before the CRAN-parity rows (D7900), which keep their
 relative order behind them.
+
+## D7906 — `e.crypto.des` is the standard block cipher, one block, in its own module
+
+FIPS bit order and tables written from the standard, not transliterated from LockBox's shuffles; the
+output is the same. Key parity bits are ignored (LockBox sets even parity, which changes no
+ciphertext). Modes belong to the generic modes module (L579), not here.

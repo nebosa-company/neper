@@ -3159,6 +3159,12 @@ $cryptoCipherWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fix
 if ($LASTEXITCODE -ne 0 -or $cryptoCipherWritten -ne 'executable written') { throw 'crypto_cipher emission failed' }
 & $cryptoCipherPath
 if ($LASTEXITCODE -ne 0) { throw "a crypto_cipher check failed: exit $LASTEXITCODE" }
+# `e.crypto.des`: FIPS 81 and SP 800-67 vectors both ways, 500 chained rounds per key size against Python cryptography, refused key lengths.
+$cryptoDesPath = Join-Path $testBuild 'crypto-des-selfhost.exe'
+$cryptoDesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\crypto_des\src\main.e') $repo 'x64' 'windows' $cryptoDesPath
+if ($LASTEXITCODE -ne 0 -or $cryptoDesWritten -ne 'executable written') { throw 'crypto_des emission failed' }
+& $cryptoDesPath
+if ($LASTEXITCODE -ne 0) { throw "a crypto_des check failed: exit $LASTEXITCODE" }
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 $fmtAvroPath = Join-Path $testBuild 'fmt-avro-selfhost.exe'
 $fmtAvroWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\fmt_avro\src\main.e') $repo 'x64' 'windows' $fmtAvroPath

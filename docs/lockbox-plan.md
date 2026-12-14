@@ -22,8 +22,6 @@ Findings come from reading the source; nothing was run.
 
 | # | Algorithm | State today |
 |---|---|---|
-| 1 | DES | none |
-| 2 | 3DES, keying options 1 and 2 | none |
 | 3 | Blowfish (public, both directions) | private encrypt-only core inside `e.crypto.kdf` (bcrypt) |
 | 4 | Twofish 128/192/256 | none |
 | 5 | XXTEA (block of any word count) | none |

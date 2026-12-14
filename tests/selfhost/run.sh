@@ -2833,6 +2833,11 @@ crypto_cipher_written=$($test_build/neper-self emit-executable "$repo/tests/self
 [ "$crypto_cipher_written" = 'executable written' ]
 chmod +x "$test_build/crypto-cipher-selfhost"
 "$test_build/crypto-cipher-selfhost"
+# `e.crypto.des`: FIPS 81 and SP 800-67 vectors both ways, 500 chained rounds per key size against Python cryptography, refused key lengths.
+crypto_des_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/crypto_des/src/main.e" "$repo" x64 linux "$test_build/crypto-des-selfhost")
+[ "$crypto_des_written" = 'executable written' ]
+chmod +x "$test_build/crypto-des-selfhost"
+"$test_build/crypto-des-selfhost"
 # `e.fmt.avro`: zigzag vectors, a record resolved across promotions, dropped and defaulted fields and reordering to fastavro's bytes, union reindexing, `Mismatch` and `Malformed` (D875).
 fmt_avro_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/fmt_avro/src/main.e" "$repo" x64 linux "$test_build/fmt-avro-selfhost")
 [ "$fmt_avro_written" = 'executable written' ]

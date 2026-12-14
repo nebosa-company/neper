@@ -484,6 +484,7 @@
     "e.algo.query",
     "e.algo.smt",
     "e.crypto.cipher",
+    "e.crypto.des",
     "e.fmt.avro",
     "e.fmt.flatbuffers",
     "e.fmt.jwt",
@@ -1568,6 +1569,15 @@
     "e.crypto.aead",
     "e.crypto.random"
    ],
+   "blocked_by": []
+  },
+  {
+   "name": "e.crypto.des",
+   "layer": 2,
+   "surface": "source",
+   "milestone": null,
+   "schedule": "later",
+   "direct_dependencies": [],
    "blocked_by": []
   },
   {
