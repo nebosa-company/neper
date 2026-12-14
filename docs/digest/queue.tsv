@@ -14,48 +14,48 @@ L593	library	0	194	Local time zone offset	Opened 2026-12-14 by a desktop-applica
 L594	library	0	202	XML writing: indentation, declaration and CDATA	Opened 2026-12-14 by a desktop-application gap review.
 L595	library	0	190	Regex replacement by group name	Opened 2026-12-14 by a desktop-application gap review.
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
-L370	library	0.93	3032	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
-L376	library	0.93	2483	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;
+L370	library	0.93	3707	fields and interp: spatial smoothing and interpolation	Partial (2026-11-22, merged 25645e1ce;
+L376	library	0.93	3295	gam: backfitting generalized additive models	Partial (2026-11-21, merged 9e1b3e122;
 L407	library	0.9	7380	stabledist and GeneralizedHyperbolic: heavy-tailed distribution families	WINDOWS COVERAGE 2026-11-23 (D7843): oracle_ghyp2 is now verified for ALL 2570 cases - the chunk logs together cover 2570 of 2570 with no gap (checked case by case, not by summing per-run counts) - af
 L454	library	0.9	5153	VIM: missing-value imputation	Partial.
 L434	library	0.9	898	qgraph: network estimation	Partial (2026-11-22, merged 731d89a22;
 L283	library	0.9	1494	CommonMark and GFM conformance with xml, latex and man renderers (commonmark)	Nearly complete (2026-11-23, D7811).
-L319	library	0.88	2179	nlme: gls, correlation structures and variance functions	Partial (2026-11-21, merged 6ddc62d0b;
+L319	library	0.88	2311	nlme: gls, correlation structures and variance functions	Partial (2026-11-21, merged 6ddc62d0b;
 L517	library	0.88	1402	grf: generalized random forests	Partial (2026-11-21, merged 6ddc62d0b;
-L338	library	0.85	1951	robustbase: robust regression and scale	Partial (2026-11-22, merged 686357d41;
-L347	library	0.85	1739	locfit: local regression and likelihood	Partial (2026-11-22, merged 41f86e864;
-L438	library	0.85	1557	gss: smoothing spline ANOVA	Partial (2026-11-21, merged 6ddc62d0b;
+L338	library	0.85	2292	robustbase: robust regression and scale	Partial (2026-11-22, merged 686357d41;
+L347	library	0.85	2062	locfit: local regression and likelihood	Partial (2026-11-22, merged 41f86e864;
+L438	library	0.85	1709	gss: smoothing spline ANOVA	Partial (2026-11-21, merged 6ddc62d0b;
 L349	library	0.85	6488	vegan: community ecology	Partial.
-L409	library	0.82	3840	arm: applied regression helpers	Partial (2026-11-21, merged 9e1b3e122;
-L367	library	0.8	2224	lpSolve, lpSolveAPI and clue: linear programming and cluster ensembles	Partial (2026-11-21, merged 9e1b3e122;
-L489	library	0.8	1601	osqp and clarabel: quadratic and conic solvers	Partial (2026-11-22, merged 731d89a22;
-L439	library	0.75	2067	MCMCpack: Bayesian MCMC for common models	Partial (2026-11-21, merged 6ddc62d0b;
-L393	library	0.7	1655	ordinal: cumulative link models	Partial (2026-11-21, merged 0de9a3a3a;
+L409	library	0.82	4309	arm: applied regression helpers	Partial (2026-11-21, merged 9e1b3e122;
+L367	library	0.8	2953	lpSolve, lpSolveAPI and clue: linear programming and cluster ensembles	Partial (2026-11-21, merged 9e1b3e122;
+L489	library	0.8	1684	osqp and clarabel: quadratic and conic solvers	Partial (2026-11-22, merged 731d89a22;
+L439	library	0.75	2269	MCMCpack: Bayesian MCMC for common models	Partial (2026-11-21, merged 6ddc62d0b;
+L393	library	0.7	1784	ordinal: cumulative link models	Partial (2026-11-21, merged 0de9a3a3a;
 L513	library	0.7	1001	Epi: epidemiology tools	Partial (2026-11-22, merged 731d89a22;
-L452	library	0.65	2330	TSA: time-series analysis toolkit	Partial (2026-11-21, merged 0de9a3a3a;
-L307	library	0.6	1747	quantreg: quantile regression inference and algorithms	Partial (2026-11-22, merged 686357d41;
-L343	library	0.6	1680	deSolve: solver parity	Partial (2026-11-22, merged 25645e1ce;
-L360	library	0.6	1757	nleqslv, rootSolve, maxLik, bbmle: equation systems and likelihood maximisation	Partial (2026-11-22, merged 686357d41;
-L365	library	0.6	2044	ks: multivariate kernel density estimation	Partial (2026-11-22, merged 41f86e864;
-L415	library	0.6	1372	marginaleffects: predictions, slopes and comparisons	Partial (2026-11-21, merged b1d65869c;
-L436	library	0.6	1840	MatchIt: matching for causal inference	Partial (2026-11-22, merged 731d89a22;
-L366	library	0.6	1686	kernlab: kernel methods	Partial (2026-11-22, merged 41f86e864;
-L467	library	0.6	1595	hetGP: heteroskedastic Gaussian processes	Partial (2026-11-22, merged 25645e1ce;
-L490	library	0.6	1615	timereg: Aalen additive and Cox-Aalen hazard models	Partial (2026-11-22, merged 731d89a22;
-L375	library	0.6	1992	partykit: conditional inference trees and MOB	Partial (2026-11-21, merged 6ddc62d0b;
+L452	library	0.65	2551	TSA: time-series analysis toolkit	re-auditing every Acceptance entry (armasubsets, McLeod.Li, detectAO/IO, arimax, periodogram, cpgram, eacf, BIC table, tsdiag) against the queue evidence, and the rest of the earlier gap list.
+L307	library	0.6	1840	quantreg: quantile regression inference and algorithms	Partial (2026-11-22, merged 686357d41;
+L343	library	0.6	2132	deSolve: solver parity	Partial (2026-11-22, merged 25645e1ce;
+L360	library	0.6	1989	nleqslv, rootSolve, maxLik, bbmle: equation systems and likelihood maximisation	Partial (2026-11-22, merged 686357d41;
+L365	library	0.6	2327	ks: multivariate kernel density estimation	Partial (2026-11-22, merged 41f86e864;
+L415	library	0.6	1423	marginaleffects: predictions, slopes and comparisons	Partial (2026-11-21, merged b1d65869c;
+L436	library	0.6	2862	MatchIt: matching for causal inference	Partial (2026-11-22, merged 731d89a22;
+L366	library	0.6	2603	kernlab: kernel methods	Partial (2026-11-22, merged 41f86e864;
+L467	library	0.6	1691	hetGP: heteroskedastic Gaussian processes	Partial (2026-11-22, merged 25645e1ce;
+L490	library	0.6	1728	timereg: Aalen additive and Cox-Aalen hazard models	Partial (2026-11-22, merged 731d89a22;
+L375	library	0.6	2228	partykit: conditional inference trees and MOB	Partial (2026-11-21, merged 6ddc62d0b;
 L381	library	0.6	2324	ade4: multivariate analysis of ecological data	Partial (D7148 to D7152, D7158, D7160, D7161: as.dudi, dudi.pca, dudi.coa, dudi.acm with its correlation ratios, bca, wca, coinertia (main branch), procuste with rotations, dudi.fca, rlq and dudi.mix 
 L287	library	0.6	2165	YAML 1.1 scalar rules and libxml2 recovery conformance (yaml, xml2)	Partial (2026-11-21, merged 080899ea1).
 L481	library	0.55	2309	klaR: classification helpers	Partial.
 L350	library	0.55	3571	ape: phylogenetic trees	Partial.
-L488	library	0.5	1685	drc: dose-response models	Partial (2026-11-22, merged 686357d41;
-L368	library	0.5	1627	fixest: high-dimensional fixed-effects estimation	Partial (2026-11-22, merged 41f86e864;
-L369	library	0.5	1774	plm and AER: panel data and applied econometrics	Partial (2026-11-22, merged 41f86e864;
-L463	library	0.5	1615	actuar: actuarial science	Partial (2026-11-22, merged 41f86e864;
-L514	library	0.5	1657	copula: dependence models	Partial (2026-11-22, merged 41f86e864;
+L488	library	0.5	1764	drc: dose-response models	Partial (2026-11-22, merged 686357d41;
+L368	library	0.5	1696	fixest: high-dimensional fixed-effects estimation	Partial (2026-11-22, merged 41f86e864;
+L369	library	0.5	1896	plm and AER: panel data and applied econometrics	Partial (2026-11-22, merged 41f86e864;
+L463	library	0.5	1758	actuar: actuarial science	Partial (2026-11-22, merged 41f86e864;
+L514	library	0.5	2263	copula: dependence models	Partial (2026-11-22, merged 41f86e864;
 L501	library	0.4	1980	randtoolbox and qrng: quasi-random generators	Partial.
-L416	library	0.4	1836	polspline: polynomial spline models	Partial (2026-11-22, merged 25645e1ce;
+L416	library	0.4	2896	polspline: polynomial spline models	Partial (2026-11-22, merged 25645e1ce;
 L312	library	0.4	2208	psych: reliability, factor analysis and correlation tools	D7342: fa.parallel (principal components, resampled and simulated eigenvalues under set.seed) equal to psych.
-L318	library	0.4	1706	forecast: exact ARIMA, ETS, auto.arima, Box-Cox	Partial (2026-11-21, merged 080899ea1;
+L318	library	0.4	2412	forecast: exact ARIMA, ETS, auto.arima, Box-Cox	Partial (2026-11-21, merged 080899ea1;
 L441	library	0.35	1116	msm and mstate: multi-state models	Partial (D7352).
 L353	library	0.34	2441	mgcv: generalized additive models	WINDOWS COVERAGE 2026-11-23 (D7841): oracle_mgcv_reml2 completed entire on x64-windows - all 106 cases, every chunk exit 0, 934 s - through scripts/run-sliced-fixtures.py with two-case chunks, so this
 L466	library	0.3	2928	EnvStats: environmental statistics	D6723: e.algo.stat.envstats has rosnerTest, tolIntNormK (one-sided content, Wald-Wolfowitz, expectation) and predIntNormK (one future mean, Bonferroni), equal to EnvStats on 1852 values on Windows (or
@@ -435,7 +435,7 @@ T118	tooling	0	881	DeepSeek harness route: the skill in its form, commands in Po
 T119	tooling	0	632	Routed commands end with a status line, so a harness that logs no exit code still records a failure	Opened 2026-11-19 from the harness log analysis (D7721).
 T120	tooling	0	687	A time budget for agent-run commands: a foreground limit, background runs with a deadline, timeouts named	Opened 2026-11-19 from the harness log analysis (D7721).
 T121	tooling	0	558	Push local master to origin: after both suites pass, with foreign commits excluded	Opened 2026-11-19 from the handover fold.
-T122	tooling	0	383	CRAN-parity fixtures run on Linux in one bulk batch	Opened 2026-11-19 from the handover fold.
+T122	tooling	0	932	CRAN-parity fixtures run on Linux in one bulk batch	Opened 2026-11-19 from the handover fold.
 T123	tooling	0	316	Oracle JSON size: loo.json 34 MB and mclust.json 9 MB against the 1.5 MB guideline; slow fixtures decided	Opened 2026-11-19 from the handover fold.
 T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites since the last all-green at 097158768	Opened 2026-11-19 from the handover fold.
 T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
