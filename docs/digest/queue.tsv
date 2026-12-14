@@ -451,3 +451,4 @@ L572	library	0	250	Crypto: Camellia and ARIA block ciphers (RFC 3713, RFC 5794)	
 L573	library	0	272	Crypto: AEGIS-128L/256 and Deoxys-II AEADs (CAESAR winners)	Checked open: no aegis or deoxys function in lib/e/crypto/aead.e.
 L574	library	0	338	Crypto: X25519+ML-KEM hybrid KEM (TLS X25519MLKEM768)	Checked open: X25519 and ML-KEM exist separately, but no combined KEM function or TLS group code point.
 L575	library	0	286	Crypto: Paillier additively homomorphic encryption	Checked open: no paillier function in lib/e/crypto.
+L583	library	0	847	XML: streaming SAX parser with callbacks	Checked open: e.fmt.xml.reader is pull-based and reads the whole source into the arena (16 MiB default, 1 GiB cap);

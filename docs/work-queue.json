@@ -4974,6 +4974,17 @@
    "model": "sonnet",
    "thinking": "medium",
    "evidence": "Checked open: no paillier function in lib/e/crypto. Acceptance: 1024/2048-bit keygen, encrypt/decrypt, homomorphic add and scalar-multiply over the Paillier test vectors, probabilistic-encryption freshness, malformed-ciphertext refusal; noted as optional/advanced in the header. Size M."
+  },
+  {
+   "id": "L583",
+   "category": "library",
+   "group": "Library",
+   "order": 452,
+   "title": "XML: streaming SAX parser with callbacks",
+   "score": 0,
+   "model": "sonnet",
+   "thinking": "medium",
+   "evidence": "Checked open: e.fmt.xml.reader is pull-based and reads the whole source into the arena (16 MiB default, 1 GiB cap); nothing calls back. Acceptance: a parser that reads an io.Reader in chunks, in memory bounded by the largest token and the depth rather than the document size, and calls the caller's handlers (with a context pointer) for start/end document, XML declaration, start/end element with attributes, characters, comment and processing instruction; a handler's error stops the parse and is returned; same well-formedness refusals and limits as e.fmt.xml.reader; a fixture whose events match the reader's on the same inputs, including every chunk-boundary split, and one over a document larger than 16 MiB in a small arena. UTF-8 only. Model the event set on OXml's TSAXParser, written from the XML spec, not ported from its source. Size M."
   }
  ]
 }
