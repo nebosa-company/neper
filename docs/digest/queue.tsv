@@ -164,7 +164,6 @@ T098	tooling	0	207	Split `main.e` (15.5k) and `tool.e` (8.1k)	Opened from the 20
 T099	tooling	0	123	Split `check.e` (22k)	Opened from the 2026-11-12 compiler review.
 T101	tooling	0	616	Python oracle harness beside scripts/r_oracle	Opened 2026-11-19 from the improvement review (D7718).
 T102	tooling	0	549	Python-side gap table generated from the public function lists of NumPy, SciPy, SymPy and scikit-learn	Opened 2026-11-19 from the improvement review (D7718).
-T103	tooling	0	508	A needs field on queue rows: dependencies checked and shown, not written in prose	Opened 2026-11-19 from the improvement review (D7718).
 T104	tooling	0	572	Decision ids are unique: repair the duplicated headings and fail the digest on a new one	Opened 2026-11-19 from the improvement review (D7718).
 T105	tooling	0	482	Generated task files stop churning: untracked on purpose, or free of the queue position	Opened 2026-11-19 from the improvement review (D7718).
 T106	tooling	0	502	Linux verification batch: the rows marked Linux pending are run and carry their platforms as a field	Opened 2026-11-19 from the improvement review (D7718).
@@ -231,7 +230,6 @@ L166	library	0.5	3496	Browser M1: e.ui.browser shows a static page (no JS)	every
 L167	library	0.35	5240	Browser M2: modern CSS layout	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P2+P3): 4 done, 21 partial, 16 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: the uncom
 L168	library	0.25	753	Browser M3: the real web without JavaScript	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P4): 1 done, 8 partial, 10 todo of 19; score is the mean with partial counted as half.
 L169	library	0.3	2236	Browser M4: JavaScript engine and DOM bindings	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P5+P6): 0 done, 26 partial, 15 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: script si
-L171	library	0	771	Browser M6: beyond Vaper (gap items)	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P8): 0 done, 0 partial, 7 todo of 7; score is the mean with partial counted as half.
 C213	library	0	1648	e.ui in a browser: a real phone's virtual keyboard and IME	Android Chrome checked by hand (D5890, D5891: suggestion replacement, touch hold, drag selection, toolbar);
 L176	library	0	291	OpenGL 5: CGL context on macOS (GL 4.1 core, presentation only)	Design docs/opengl-plan.md, D5879, D5880.
 L183	library	0	532	Chart PDF: FlateDecode streams and multi-page reports; SVG font subsetting	Opened 2026-11-03 from docs/charts.md:1716 by the single-list audit.
@@ -290,6 +288,7 @@ L257	library	0	251	Sheet support code leaves the library	Opened from the 2026-11
 L258	library	0	234	Split `ui/control.e` by platform look	Opened from the 2026-11-13 library review.
 L259	library	0	165	Split the other large UI files	Opened from the 2026-11-13 library review.
 L521	library	0	560	N-d arrays: broadcasting, slicing, einsum and elementwise families over e.algo.linalg.tensor	Opened 2026-11-19 from the STEM gap sweep (D7717).
+T103	tooling	0	508	A needs field on queue rows: dependencies checked and shown, not written in prose	Opened 2026-11-19 from the improvement review (D7718).
 L522	library	0	827	Computer algebra depth in e.math.sym: simplify, expand, factor, limits, series, systems and ODEs	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L523	library	0	535	Boundary-value problems in e.math.ode: collocation and shooting	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L524	library	0	555	Generalized eigenproblem: QZ, symmetric-definite pencils and ordered forms	Opened 2026-11-19 from the STEM gap sweep (D7717).
@@ -388,20 +387,15 @@ L501	library	0.4	1980	randtoolbox and qrng: quasi-random generators	Partial.
 L416	library	0.4	2896	polspline: polynomial spline models	Partial (2026-11-22, merged 25645e1ce;
 L312	library	0.4	2208	psych: reliability, factor analysis and correlation tools	D7342: fa.parallel (principal components, resampled and simulated eigenvalues under set.seed) equal to psych.
 L318	library	0.4	2412	forecast: exact ARIMA, ETS, auto.arima, Box-Cox	Partial (2026-11-21, merged 080899ea1;
-L441	library	0.35	1116	msm and mstate: multi-state models	Partial (D7352).
 L353	library	0.34	2441	mgcv: generalized additive models	WINDOWS COVERAGE 2026-11-23 (D7841): oracle_mgcv_reml2 completed entire on x64-windows - all 106 cases, every chunk exit 0, 934 s - through scripts/run-sliced-fixtures.py with two-case chunks, so this
 L466	library	0.3	2928	EnvStats: environmental statistics	D6723: e.algo.stat.envstats has rosnerTest, tolIntNormK (one-sided content, Wald-Wolfowitz, expectation) and predIntNormK (one future mean, Bonferroni), equal to EnvStats on 1852 values on Windows (or
-L313	library	0.25	3056	emmeans: estimated marginal means and contrasts	WINDOWS COVERAGE 2026-11-23 (D7835): oracle_emmeanscontr completed entire on x64-windows - all 16365 cases, every chunk exit 0, 3241 s - through scripts/run-sliced-fixtures.py, after being a >700 s ti
 L339	library	0.24	1899	bayestestR, performance and parameters: model summary indices	D7705: performance check_outliers by the iqr method (the row flags) equal to performance.
 L361	library	0.2	1406	segmented and strucchange: breakpoints and structural change	Partial (D6613).
-L374	library	0.2	759	rms: regression modelling strategies	Partial (D6629).
 L398	library	0.2	2241	rugarch: the GARCH family	FAST RE-VERIFICATION 2026-11-23 (D7850): after rugarchpkg moved its 23 exp and 31 log sites to the fast 1-ulp variants, oracle_rugarch passes ALL 493 cases in 1337 s - about 2.7 s a case, against roug
 L442	library	0.2	1281	phangorn: phylogenetic inference	FULL GOLDEN VERIFIED ON WINDOWS 2026-11-23 (D7829): oracle_phangorn ran to completion in chunks - all 1791 cases, every chunk exit 0, 1358 s total - through scripts/run-sliced-fixtures.py, so the phan
 L518	library	0.2	552	tweedie: powers above 2 and the series beyond statmod	Partial (D7368): dtweedie_series for power above 2 (the Wright-type series with its reliability check) equal to tweedie on 59 values on Windows (oracle_gaussq;
 L382	library	0.18	958	VGAM: vector generalized linear and additive models	Started (D7625 to D7644: cumulative logit, probit and cloglog links with parallel slopes, the multinomial logit, the adjacent categories model (acat, parallel), the continuation-ratio models (sratio a
 L314	library	0.15	1107	lubridate and timeDate: date-time parsing, periods, business calendars	Partly done (D6059): e.time.lubridate has Easter, month arithmetic with the month-end rules, quarter, semester, decimal_date, epiweek, isoweek, floor_date and ceiling_date for dates, equal to lubridat
-L491	library	0.15	673	riskRegression: risk prediction scoring	Partial (D6642).
-L440	library	0.15	855	flexsurv and rstpm2: flexible parametric survival models	Partial (D6640).
 L341	library	0.15	785	multcomp: general linear hypotheses	Partial (D6631).
 L351	library	0.15	680	survey: design-based inference	Partial (D6626).
 L352	library	0.15	714	ncdf4: NetCDF and HDF5 files	Partial (D7701): e.fmt.netcdf reads netCDF classic CDF-1 and CDF-2 files (dimensions, variables, record variables) and gives every variable as doubles;
@@ -410,8 +404,13 @@ L373	library	0.15	662	bnlearn: Bayesian network learning	Partial (D6630).
 L377	library	0.15	912	xgboost: gradient-boosted trees	Partial (D6632).
 L354	library	0.15	1868	lavaan: structural equation models	WINDOWS COVERAGE 2026-11-23 (D7840): oracle_lavaan_cfa completed entire on x64-windows - all 974 cases, every chunk exit 0, 2678 s - through scripts/run-sliced-fixtures.py with four-case chunks, so th
 L311	library	0.14	3155	survival remainder: coxph, survfit, survreg, survdiff, cox.zph	D7366: tmerge event() equal to survival.
+L441	library	0.35	1116	msm and mstate: multi-state models	Partial (D7352).
+L374	library	0.2	759	rms: regression modelling strategies	Partial (D6629).
+L491	library	0.15	673	riskRegression: risk prediction scoring	Partial (D6642).
+L440	library	0.15	855	flexsurv and rstpm2: flexible parametric survival models	Partial (D6640).
 L515	library	0.14	741	unmarked: occupancy and abundance models	Started (D7651 to D7702: occu, the single-season occupancy model (with visit-level detection covariates and missing visits), pcount, the Poisson N-mixture model, and occuRN, the Royle-Nichols model, w
 L274	library	0.1	688	General linear mixed models (lme4)	Partial (D6878: e.algo.stat.lmerpkg has lmer with one random intercept, REML and ML, equal to lme4 on deviance, sigma, sigma_b, fixed effects and conditional modes at optimiser tolerance;
+L313	library	0.25	3056	emmeans: estimated marginal means and contrasts	WINDOWS COVERAGE 2026-11-23 (D7835): oracle_emmeanscontr completed entire on x64-windows - all 16365 cases, every chunk exit 0, 3241 s - through scripts/run-sliced-fixtures.py, after being a >700 s ti
 L308	library	0.1	759	minqa and nloptr: derivative-free optimizers	Partly done (D6053): e.algo.stat.dfree.minimize_box (restarted Nelder-Mead in a box) reaches the nloptr BOBYQA optimum on 39 values and coordinates on Windows (oracle_dfree);
 L315	library	0.1	744	Matrix remainder: expm, condition numbers, sparse LU and QR, ordering	Partly done (D6060): e.algo.linalg.mexp has expm (Ward Pade 8) and the 1, I, F, M norms, equal to Matrix on 210 values on Windows (oracle_matrix);
 L316	library	0.1	1096	igraph: deterministic structure and community detection	Partly done (D6061, D7266: triad_census, which_mutual, bridges, edge_connectivity, vertex_connectivity, similarity invlogweighted, motifs of size 3 and dominator_tree equal igraph, 1612 values): e.alg
@@ -454,6 +453,7 @@ C174	compiler	0.95	610	NeperOS Clock remainder: a background ringer with the app
 C175	compiler	0.8	901	NeperOS clipboard remainder: Paste in every field, a lifetime setting, clear on lock	Split from C148 (D2435): the clipboard holds text, Secure copies to it and AI pastes from it.
 C176	compiler	0.8	1192	NeperOS settings recipients remainder: audio, fingerprint, radios, battery	Split from C149 (D2436): notification permission is enforced at the status service.
 L170	library	0.15	694	Browser M5: Dart parity reached, NeperOS Browser replaced	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P7+P9): 1 done, 4 partial, 19 todo of 24; score is the mean with partial counted as half.
+L171	library	0	771	Browser M6: beyond Vaper (gap items)	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P8): 0 done, 0 partial, 7 todo of 7; score is the mean with partial counted as half.
 L546	library	0	724	An LLM client library lifted out of the NeperOS AI app	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
 C238	compiler	0	589	FreeBSD target: ELF with the FreeBSD identity, carry-flag syscalls, per-OS constant tables	Backlog only;
 C241	compiler	0	543	z/OS and CICS target: z/Architecture back end, GOFF linker output, EBCDIC literals, CICS bridge	Backlog only;

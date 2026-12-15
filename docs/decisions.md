@@ -53530,3 +53530,9 @@ library rows MTG Studio needs for a full migration (G001-G013, L165, L202, L065-
 other library rows, the CRAN-parity ones among them in their old order; then NeperOS (the NeperOS rows, L170, L546);
 the two excluded compiler rows last. This replaces D7910's desktop-application and D7905's crypto precedence, D7927's
 ordering, and the order the rows had.
+
+## D7930 — Rows that name a dependency stand behind it
+
+A scan of the queue for rows whose text says they follow, need or build on another open row found seven that stood
+ahead of it: T103 (L521), L171 (L170), L441, L374, L491 and L440 (L311), L313 (L274). Each now stands directly behind
+the row it needs, which moves L171 into the NeperOS rows and T103 into the library rows, ahead of D7929's tiers.
