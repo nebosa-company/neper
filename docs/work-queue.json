@@ -2160,10 +2160,7 @@
    "score": 0,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Opened 2026-11-03 from docs/animation-spec.md:235 by the single-list audit; not previously a queue row. Acceptance: Controller reports Status (Dismissed/Forward/Reverse/Completed), is driven forward/reverse/repeat with velocity, and supports time dilation; closed-form Spring (three regimes), Friction and Gravity simulations replace hand-written scroll overshoot. Spring done-times match an mpmath reference within 1 ms. Size L. Checked open: lib/e/ui/animation.e has no Status or Spring; animation-spec.md:722 test table; widget-plan P6-03/04 undelivered; no queue row",
-   "tags": [
-    "mtg-studio"
-   ]
+   "evidence": "Opened 2026-11-03 from docs/animation-spec.md:235 by the single-list audit; not previously a queue row. Acceptance: Controller reports Status (Dismissed/Forward/Reverse/Completed), is driven forward/reverse/repeat with velocity, and supports time dilation; closed-form Spring (three regimes), Friction and Gravity simulations replace hand-written scroll overshoot. Spring done-times match an mpmath reference within 1 ms. Size L. Checked open: lib/e/ui/animation.e has no Status or Spring; animation-spec.md:722 test table; widget-plan P6-03/04 undelivered; no queue row"
   },
   {
    "id": "L198",
@@ -2174,10 +2171,7 @@
    "score": 0,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Opened 2026-11-03 from docs/animation-plan.md:30 by the single-list audit; not previously a queue row. Acceptance: AnimatedValue, AnimatedOpacity, AnimatedLayout, AnimatedDecoration, AnimatedSwitcher and AnimatedCrossFade retarget smoothly when a property changes, and Fade/Scale/Rotation/Slide/Size transitions run compositor-only. Harness frame sampling shows start, mid and end values. Size L. Checked open: widget-plan P6-05/06 delivered lists empty; animation-plan.md says only loaders call e.ui.animation; no queue row",
-   "tags": [
-    "mtg-studio"
-   ]
+   "evidence": "Opened 2026-11-03 from docs/animation-plan.md:30 by the single-list audit; not previously a queue row. Acceptance: AnimatedValue, AnimatedOpacity, AnimatedLayout, AnimatedDecoration, AnimatedSwitcher and AnimatedCrossFade retarget smoothly when a property changes, and Fade/Scale/Rotation/Slide/Size transitions run compositor-only. Harness frame sampling shows start, mid and end values. Size L. Checked open: widget-plan P6-05/06 delivered lists empty; animation-plan.md says only loaders call e.ui.animation; no queue row"
   },
   {
    "id": "L199",
@@ -2188,10 +2182,7 @@
    "score": 0,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Opened 2026-11-03 from docs/animation-controls.md:389 by the single-list audit; not previously a queue row. Acceptance: Staggered and sequence groups, animated list/grid insert-remove-move in e.ui.collection, and Hero, shared-axis, fade-through, container-transform and predictive-back route transitions in e.ui.navigation. Headless fixtures sample intermediate frames and assert final layout equals the non-animated result. Size L. Checked open: widget-plan P6-07/08 undelivered; grep Hero/SharedAxis in lib/e/ui finds only scroll springs; no queue row",
-   "tags": [
-    "mtg-studio"
-   ]
+   "evidence": "Opened 2026-11-03 from docs/animation-controls.md:389 by the single-list audit; not previously a queue row. Acceptance: Staggered and sequence groups, animated list/grid insert-remove-move in e.ui.collection, and Hero, shared-axis, fade-through, container-transform and predictive-back route transitions in e.ui.navigation. Headless fixtures sample intermediate frames and assert final layout equals the non-animated result. Size L. Checked open: widget-plan P6-07/08 undelivered; grep Hero/SharedAxis in lib/e/ui finds only scroll springs; no queue row"
   },
   {
    "id": "L200",
