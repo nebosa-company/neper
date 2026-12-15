@@ -1109,7 +1109,7 @@ which also holds the view, the sort and group scratch and the thread stacks.
 Scroll frame (`ui_datagrid_scale`, 150,000 rows × 12 columns sorted by name, 1,500 px wide, 53 visible rows, built
 by `dg.build`; the second number adds one `testing.pump`, which lays the frame out and paints it on the CPU
 device): top of the view 9.3 ms (14.2 ms), middle 13.0 ms (19.9 ms), end 10.2 ms (16.1 ms), best of three.
-The build is **over the 4 ms target** by 2–3×.
+The build was **over the 4 ms target** by 2–3× (see D7948 below for the runtime fix and the new numbers).
 
 Where the frame build goes (middle of the view, timers in the library temporarily, wall clock): all of `dg.build` is
 `collection.table_with`; inside it the row loop is 95 % and building the cell nodes (`source.cell`) is 0.06 ms at one
@@ -1119,14 +1119,15 @@ ms; 3 rows: 0.5 ms) that is not in the cells but in `table_row_full`, and 99 % o
 element with `find_by_key`, a linear scan over every element slot of the runtime (16,384 in the fixture); 1,000 calls
 took 82 ms, 81 µs each, while `focus_look` is 0.09 µs. `match_element` scans from slot 0 for a free slot the same
 way, which is probably why a settle adds 4–8 ms to the build. Each extra column adds about 0.45 ms per frame
-(`source.cell` 0.05 ms, the cell wrapper and its column line the rest). Giving the runtime a key index (a bucket
-array and per-slot chain kept at the two places that set an element's key or live flag) would take the row's fixed
-cost to a few µs; the build would then be about 7 ms at twelve columns (an estimate: 13 ms less 53 × 110 µs, not run), still over 4 ms, so the cells and the
-wrappers need their own pass after it. Not done: it changes `lib/e/ui/widget.e`, which every UI fixture runs on.
+(`source.cell` 0.05 ms, the cell wrapper and its column line the rest). D7948 gave the runtime a key index (a bucket
+array and per-slot chain kept at the two places that set an element's key or live flag) and a free-slot hint for
+`match_element`. Measured again with the same fixture: build top 3.4 ms, middle 5.0 ms, end 4.0 ms (was 9.3, 13.0,
+10.2), build plus one `testing.pump` 8.6, 12.3 and 9.6 ms (was 14.2, 19.9, 16.1). The build is at the 4 ms target at
+the top and the end of the view and 25 % over in the middle; the settle is now the larger part and is unprofiled.
 
 Misses against §6.2: the load (generation is part of the number; a database read would add to it), the group +
-summary pass (11–15 ms against 8 ms; it includes the summary accumulation) and the frame build (9–13 ms against
-4 ms). The 150k pool costs 1.1–1.3× the 119k pool in every case. **Not measured:** parity against Delphi golden
+summary pass (11–15 ms against 8 ms; it includes the summary accumulation) and, by 25 %, the frame build in the
+middle of the view (5.0 ms against 4 ms, after D7948). The 150k pool costs 1.1–1.3× the 119k pool in every case. **Not measured:** parity against Delphi golden
 output (no golden dump or card database exists in the Neper tree or in `mtg.studio.src`, so order, group
 boundaries and the `*creature*` = 56,095 count cannot be compared), cachegrind instruction counts for these cases
 (only the sort has them, `scripts/cg-tableview.sh`), an unloaded-host wall clock, and the reference app's three

@@ -2874,6 +2874,12 @@ $uiInsetWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures
 if ($LASTEXITCODE -ne 0 -or $uiInsetWritten -ne 'executable written') { throw 'ui_datagrid_inset emission failed' }
 & $uiInsetPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_inset check failed: exit $LASTEXITCODE" }
+# the widget runtime's key index: lookups without a scan, slots reused after a retire, a shared key counted.
+$uiKeysPath = Join-Path $testBuild 'ui-widgetkeys-selfhost.exe'
+$uiKeysWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_widgetkeys\src\main.e') $repo 'x64' 'windows' $uiKeysPath --arena 256m
+if ($LASTEXITCODE -ne 0 -or $uiKeysWritten -ne 'executable written') { throw 'ui_widgetkeys emission failed' }
+& $uiKeysPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_widgetkeys check failed: exit $LASTEXITCODE" }
 # (L589) a main window, a tool window and a dialog: separate input, the owner held, closing together.
 $uiWindowsPath = Join-Path $testBuild 'ui-multiwindow-selfhost.exe'
 $uiWindowsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_multiwindow\src\main.e') $repo 'x64' 'windows' $uiWindowsPath

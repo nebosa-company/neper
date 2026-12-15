@@ -388,6 +388,9 @@ type State = struct {
     renderer: *scene.Renderer,
     limits: Limits,
     elements: []Element,
+    key_head: []u32,
+    key_next: []u32,
+    free_from: usize,
     focus_order: []u32,
     cells: []Cell,
     storage: []u8,
@@ -746,6 +749,22 @@ fn runtime(a: *mem.Arena, renderer: *scene.Renderer, limits: Limits) -> (Runtime
     if elements_error != ok { ret (zero, TooLarge) }
     let (focus_order, focus_order_error) = mem.alloc[u32](a, limits.max_elements)
     if focus_order_error != ok { ret (zero, TooLarge) }
+    var buckets = 16usize
+    while buckets < limits.max_elements * 2usize { buckets = buckets * 2usize }
+    let (key_head, key_head_error) = mem.alloc[u32](a, buckets)
+    if key_head_error != ok { ret (zero, TooLarge) }
+    let (key_next, key_next_error) = mem.alloc[u32](a, limits.max_elements)
+    if key_next_error != ok { ret (zero, TooLarge) }
+    var bucket_at = 0usize
+    while bucket_at < key_head.len {
+        key_head[bucket_at] = 0u32
+        bucket_at += 1usize
+    }
+    bucket_at = 0usize
+    while bucket_at < key_next.len {
+        key_next[bucket_at] = 0u32
+        bucket_at += 1usize
+    }
     let (cells, cells_error) = mem.alloc[Cell](a, limits.max_states)
     if cells_error != ok { ret (zero, TooLarge) }
     let (storage, storage_error) = mem.alloc[u8](a, limits.state_bytes + STATE_STORAGE_PADDING)
@@ -773,6 +792,9 @@ fn runtime(a: *mem.Arena, renderer: *scene.Renderer, limits: Limits) -> (Runtime
     s.renderer = renderer
     s.limits = limits
     s.elements = elements
+    s.key_head = key_head
+    s.key_next = key_next
+    s.free_from = 0usize
     s.focus_order = focus_order
     s.cells = cells
     s.storage = storage
@@ -1113,7 +1135,7 @@ fn match_element(s: *State, parent: usize, has_parent: bool, node: *const Node, 
         }
         index += 1usize
     }
-    var slot = 0usize
+    var slot = s.free_from
     while slot < s.elements.len && s.elements[slot].live { slot += 1usize }
     if slot >= s.elements.len { ret (0usize, TooLarge) }
     let e = &s.elements[slot]
@@ -1127,11 +1149,45 @@ fn match_element(s: *State, parent: usize, has_parent: bool, node: *const Node, 
     fresh.has_parent = has_parent
     fresh.enabled = true
     *e = fresh
+    key_link(s, slot)
+    s.free_from = slot + 1usize
     ret (slot, ok)
+}
+
+// The key index: `key_head` buckets chain the live elements by key through `key_next` (slot + 1, 0
+// ends a chain). Elements gain their key and their live flag in `match_element` and lose them in
+// `retire_element`, which are the only places that keep the index.
+fn key_bucket(s: *const State, key: Key) -> usize {
+    ret usize((key *% 11400714819323198485u64) >> 32u64) & (s.key_head.len - 1usize)
+}
+
+fn key_link(s: *State, slot: usize) {
+    let bucket = key_bucket(s, s.elements[slot].key)
+    s.key_next[slot] = s.key_head[bucket]
+    s.key_head[bucket] = u32(slot + 1usize)
+}
+
+fn key_unlink(s: *State, slot: usize) {
+    let bucket = key_bucket(s, s.elements[slot].key)
+    var at = usize(s.key_head[bucket])
+    if at == slot + 1usize {
+        s.key_head[bucket] = s.key_next[slot]
+        ret
+    }
+    while at != 0usize {
+        let next = usize(s.key_next[at - 1usize])
+        if next == slot + 1usize {
+            s.key_next[at - 1usize] = s.key_next[slot]
+            ret
+        }
+        at = next
+    }
 }
 
 fn retire_element(s: *State, index: usize) {
     let e = &s.elements[index]
+    if e.live { key_unlink(s, index) }
+    if index < s.free_from { s.free_from = index }
     var k = 0usize
     while k < e.state_count {
         retire_cell(s, usize(e.state_ids[k].slot))
@@ -6479,14 +6535,19 @@ fn space_activation(widget_runtime: *const Runtime) -> bool {
 fn find_by_key(s: *State, key: Key) -> (ElementId, usize) {
     var count = 0usize
     var found: ElementId = zero
-    var i = 0usize
-    while i < s.elements.len {
+    var lowest = s.elements.len
+    var at = usize(s.key_head[key_bucket(s, key)])
+    while at != 0usize {
+        let i = at - 1usize
         let e = &s.elements[i]
         if e.live && e.key == key {
-            if count == 0usize { found = ElementId { slot: u32(i), generation: e.generation } }
+            if i < lowest {
+                lowest = i
+                found = ElementId { slot: u32(i), generation: e.generation }
+            }
             count += 1usize
         }
-        i += 1usize
+        at = usize(s.key_next[i])
     }
     ret (found, count)
 }

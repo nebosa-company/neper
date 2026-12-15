@@ -2527,6 +2527,7 @@
     "ui_title_bar",
     "ui_transient",
     "ui_widget",
+    "ui_widgetkeys",
     "ui_window",
     "ui_windows_looks",
     "ui_workspace"
@@ -2739,6 +2740,7 @@
     "ui_title_bar",
     "ui_transient",
     "ui_widget",
+    "ui_widgetkeys",
     "ui_window",
     "ui_workspace",
     "wasm_irreducible",
@@ -3731,6 +3733,7 @@
     "ui_testing",
     "ui_title_bar",
     "ui_transient",
+    "ui_widgetkeys",
     "ui_window",
     "ui_workspace",
     "x_db_units",
@@ -4016,6 +4019,7 @@
     "ui_transient",
     "ui_tree_adapter",
     "ui_tree_adapter_unicode",
+    "ui_widgetkeys",
     "ui_workspace"
    ]
   },
@@ -4574,6 +4578,7 @@
     "ui_title_bar",
     "ui_transient",
     "ui_widget",
+    "ui_widgetkeys",
     "ui_workspace"
    ]
   },
@@ -4697,6 +4702,7 @@
     "ui_title_bar",
     "ui_transient",
     "ui_widget",
+    "ui_widgetkeys",
     "ui_windows_looks",
     "ui_workspace"
    ]
@@ -4801,6 +4807,7 @@
     "ui_testing",
     "ui_title_bar",
     "ui_transient",
+    "ui_widgetkeys",
     "ui_workspace"
    ]
   },
@@ -4933,6 +4940,7 @@
     "ui_tree_adapter",
     "ui_tree_adapter_unicode",
     "ui_widget",
+    "ui_widgetkeys",
     "ui_windows_looks",
     "ui_workspace"
    ]

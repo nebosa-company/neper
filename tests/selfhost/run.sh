@@ -2536,6 +2536,11 @@ ui_inset_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/
 [ "$ui_inset_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-inset-selfhost"
 "$test_build/ui-datagrid-inset-selfhost"
+# the widget runtime's key index: lookups without a scan, slots reused after a retire, a shared key counted.
+ui_keys_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_widgetkeys/src/main.e" "$repo" x64 linux "$test_build/ui-widgetkeys-selfhost" --arena 256m)
+[ "$ui_keys_written" = 'executable written' ]
+chmod +x "$test_build/ui-widgetkeys-selfhost"
+"$test_build/ui-widgetkeys-selfhost"
 # (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
 ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
 [ "$ui_windows_written" = 'executable written' ]
