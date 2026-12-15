@@ -11357,6 +11357,13 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
             v3_filter = made_filter
         }
         table_options.look = collection.TableLook { on: true, has_head_extra: grid.filter_visible, head_extra: v3_filter, head_extra_height: 26.0, bar_margin: bar_margin_of(grid), header_height: lk.header_height, pad: lk.pad, text_size: lk.text_size, header: lk.header, header_hover: lk.header_hover, header_line: header_rule_of(grid), even: lk.odd, odd: lk.even, selected: selected_fill, selected_line: selected_edge, line: lk.line, group: lk.group_row, kind_ctx: me, kind: row_kind, glyph: header_glyph, track: lk.track, thumb: lk.thumb, scroll_width: lk.scroll_width, focus_on: grid.multi && grid.has_selection, focus_key: row_key(grid, grid.selected_row), drag_label: drag_label, center_head: grid.center_flags[0usize..grid.specs.len], footer_fill: lk.footer_band, footer_extra: footer_extra(), also_sorted: grid.also_marks[0usize..grid.specs.len], detail_height: preview_detail_height(grid), head_text: grid.base_look.text_size, row_drag: true, row_drop: widget.Change[u64] { ctx: me, invoke: on_row_drop }, has_row_drop: grid.has_row_drop, header_hidden: grid.header_off, vertical_off: grid.lines == GridLines.Horizontal || grid.lines == GridLines.None, horizontal_on: grid.lines == GridLines.Both || grid.lines == GridLines.Horizontal, soft_lines: grid.look.group_flat, bar_top: bar_top_of(grid), dotted_focus: dotted_focus, focus_aware: false, selected_focus: lk.selected, tree_dots: false, cell_select: grid.cell_select, dialog_lines: grid.look.dialog_lines, foot_set: grid.look.foot_set, foot_drift: grid.look.foot_drift, foot_g1: grid.look.foot_g1, foot_g2: grid.look.foot_g2, foot_w1: grid.look.foot_w1, foot_w2: grid.look.foot_w2, top_edge_on: grid.look.idle_on && !grid.look.crisp, top_edge: lk.idle_top, plain_col: grid.look.plain_col, soft_a0: grid.look.soft_a0, soft_x0: grid.look.soft_x0, soft_slope: grid.look.soft_slope, top_fit: grid.look.nav_rule, head_press: chip_pressed_column(grid), group_current: current_group_entry(grid), group_solid: grid.look.group_solid, thumb_len: grid.look.thumb_len, thumb_top: grid.look.thumb_top, crisp: grid.look.crisp, cell_down: grid.look.cell_down, dialog_grid: grid.look.dialog_grid, hot_crisp: grid.look.hot_crisp }
+    } else if grid.filter_visible {
+        // DevExpress's FilterRow position (top): under the header, outside the scrolling rows
+        let (plain_filter, plain_filter_error) = filter_row(a, grid)
+        if plain_filter_error != ok { ret (zero, plain_filter_error) }
+        table_options.look.has_head_extra = true
+        table_options.look.head_extra = plain_filter
+        table_options.look.head_extra_height = 40.0
     }
     // group footers are taller: the list of the entries that are
     if has_extras(grid) && grid.look.on {
@@ -11398,7 +11405,7 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     let with_footer = grid.footer_visible && grid.g.specs.len != 0usize
     let with_bands = grid.bands.len != 0usize
     if with_footer { part_count += 1usize }
-    let separate_filter = grid.filter_visible && !grid.look.on
+    let separate_filter = false
     if separate_filter { part_count += 1usize }
     if with_bands { part_count += 1usize }
     let with_filter_panel = grid.look.on

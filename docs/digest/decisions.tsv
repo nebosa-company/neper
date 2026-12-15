@@ -4838,4 +4838,5 @@ D7934	738	A dictionary of up to 65,536 entries keeps u16 ids, and e.data.tablelo
 D7935	978	Date and Enum are storage aliases, strings rank in parallel, and sort keys are rebased
 D7936	2393	Relative-date and custom-function filter leaves, and chunked parallel filter evaluation
 D7937	2038	Date-part grouping, parallel group summaries and per-row summary upkeep, on one shared thread-job type
-D7938	2281	The search stage reads display text, gives highlight spans, and speaks the find-panel syntax
+D7938	2282	The search stage reads display text, gives highlight spans, and speaks the find-panel syntax
+D7939	1331	The plain grid puts its filter row under the header, as the v3 look does

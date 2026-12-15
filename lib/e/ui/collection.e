@@ -5131,7 +5131,7 @@ fn tabulated(a: *mem.Arena, key: widget.Key, t: *const control.Theme, label: str
         head = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), head_parts[0usize..2usize])
     }
     // (G012) A row under the header that is not part of the scrolling rows: v3's filter row.
-    if selection.look.on && selection.look.has_head_extra && !selection.look.header_hidden {
+    if selection.look.has_head_extra && !(selection.look.on && selection.look.header_hidden) {
         let (extra_parts, extra_parts_error) = mem.alloc[widget.Node](a, 2usize)
         if extra_parts_error != ok { ret (zero, TooLarge) }
         extra_parts[0usize] = head

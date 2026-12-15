@@ -535,6 +535,10 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if settle(&harness, root8, 8000000000i64) != ok { os.exit(101) }
     if testing.by_key(&harness, GRID_KEY + 2048u64 + 1u64).count == 0usize { os.exit(102) }
     if testing.by_key(&harness, GRID_KEY + 2048u64 + 2u64).count != 0usize { os.exit(103) }
+    // the filter row stands under the header, not above it
+    let (frow_head, frow_head_found) = bounds(&harness, &runtime, GRID_KEY + 1u64)
+    let (frow_field, frow_field_found) = bounds(&harness, &runtime, GRID_KEY + 2048u64 + 1u64)
+    if !frow_head_found || !frow_field_found || frow_field.y < frow_head.y + frow_head.height - 1.0 { os.exit(600) }
     if !tap_key(&harness, &runtime, GRID_KEY + 2048u64 + 1u64) { os.exit(104) }
     if testing.type_text(&harness, "rare") != ok { os.exit(105) }
     if app.filter_calls == 0usize || app.filter_spec != 1usize || app.filter_len != 4usize { os.exit(106) }
