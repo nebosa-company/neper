@@ -14,7 +14,6 @@ use e.os
 use e.str
 use e.time
 
-const ROWS: usize = 119117usize
 const C_NAME: usize = 0usize
 const C_COST: usize = 1usize
 const C_CMC: usize = 2usize
@@ -69,6 +68,12 @@ fn report(name: str, a: i64, b: i64, c: i64) {
 }
 
 fn main(a: *mem.Arena, args: []str) -> err {
+    var rows_total = 119117usize
+    if args.len > 1usize {
+        let (asked, asked_error) = str.parse_u64(args[1usize])
+        if asked_error == ok && asked > 1000u64 { rows_total = usize(asked) }
+    }
+    let arena_before = a.off
     var spec: [24]table.Spec = zero
     spec[0usize] = spec_of("Name", table.Kind.Str, 4194304usize, 0usize)
     spec[1usize] = spec_of("Cost", table.Kind.Dict, 16384usize, 1024usize)
@@ -97,7 +102,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
 
     // load: generate the pool, setting every cell of every row
     let load_start = now()
-    let (made, made_error) = table.create(a, spec[0..], ROWS)
+    let (made, made_error) = table.create(a, spec[0..], rows_total)
     check(made_error == ok, 1)
     let (tables, tables_error) = mem.alloc[table.Table](a, 1usize)
     check(tables_error == ok, 2)
@@ -114,7 +119,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var name_buf: [64]u8 = zero
     var text_buf: [200]u8 = zero
     var cell: [64]u8 = zero
-    while row < ROWS {
+    while row < rows_total {
         let (got, append_error) = table.append_row(t)
         check(append_error == ok && got == row, 3)
         // two printings of most cards: the name follows the card number, 60k distinct
@@ -219,7 +224,9 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     table.end_load(t)
     report("load", elapsed_ms(load_start), elapsed_ms(load_start), elapsed_ms(load_start))
-    check(table.row_count(t) == ROWS, 20)
+    check(table.row_count(t) == rows_total, 20)
+    note("rows", i64(rows_total), "")
+    note("table_bytes", i64(a.off - arena_before), "bytes")
 
     let (rows_view, view_error) = view.create(a, t)
     check(view_error == ok, 21)
@@ -329,7 +336,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         filter_at += 1usize
     }
     check(view.apply_filter(v, zero, false, &scratch) == ok, 50)
-    check(view.len(v) == ROWS, 51)
+    check(view.len(v) == rows_total, 51)
 
     // search: the dictionary hit, a within hit, a miss over the whole view
     var found_hits = 0usize
@@ -349,7 +356,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
             times[run] = elapsed_ms(started)
             check(find_error == ok, 60)
             if found { found_hits += 1usize }
-            if q == 2usize { check(!found, 61) } else { check(found && at_found < ROWS, 62) }
+            if q == 2usize { check(!found, 61) } else { check(found && at_found < rows_total, 62) }
             run += 1usize
         }
         var label = "search_begins"
@@ -392,8 +399,52 @@ fn main(a: *mem.Arena, args: []str) -> err {
         report(label, times[0usize], times[1usize], times[2usize])
         gcase += 1usize
     }
+    // the value list a filter drop-down opens: the distinct values of a dictionary column over the view
+    var vcase = 0usize
+    while vcase < 3usize {
+        var times: [3]i64 = zero
+        var run = 0usize
+        var column = C_EDITION
+        if vcase == 1usize { column = C_TYPE }
+        if vcase == 2usize { column = C_RARITY }
+        while run < 3usize {
+            mem.reset(&scratch, 0usize)
+            let (out, out_error) = mem.alloc[srch.Value](&scratch, 8192usize)
+            check(out_error == ok, 80)
+            let started = now()
+            let (listed, _nulls, list_error) = srch.value_list(v, column, view.rows(v), true, out, &scratch)
+            times[run] = elapsed_ms(started)
+            check(list_error == ok, 81)
+            if vcase == 2usize { check(listed == 7usize, 82) }
+            if vcase == 0usize { check(listed > 900usize && listed <= 1000usize, 83) }
+            run += 1usize
+        }
+        var label = "valuelist_edition"
+        if vcase == 1usize { label = "valuelist_type" }
+        if vcase == 2usize { label = "valuelist_rarity" }
+        report(label, times[0usize], times[1usize], times[2usize])
+        vcase += 1usize
+    }
+    let (peak, peak_error) = os.peak_memory()
+    if peak_error == ok { note("peak_working_set", i64(peak), "bytes") }
     os.exit(0)
     ret ok
+}
+
+fn note(name: str, value: i64, unit: str) {
+    var line: [96]u8 = zero
+    var out = mem.arena_from(line[0..])
+    let (builder, builder_error) = str.builder(&out, 90usize)
+    if builder_error != ok { ret }
+    var sb = builder
+    let _p1 = str.push(&sb, "bench ")
+    let _p2 = str.push(&sb, name)
+    let _p3 = str.push(&sb, " ")
+    let _p4 = str.push_i64(&sb, value)
+    let _p5 = str.push(&sb, " ")
+    let _p6 = str.push(&sb, unit)
+    let _p7 = str.push(&sb, "\n")
+    let _p8 = io.print(str.done(&sb))
 }
 
 fn now() -> time.Instant {

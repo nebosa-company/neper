@@ -2862,6 +2862,12 @@ $mtgBenchWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixture
 if ($LASTEXITCODE -ne 0 -or $mtgBenchWritten -ne 'executable written') { throw 'data_mtgbench emission failed' }
 & $mtgBenchPath | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "a data_mtgbench check failed: exit $LASTEXITCODE" }
+# one grid frame over 150,000 rows x 12 columns: the row the offset names is on screen at the top, middle and end.
+$uiScalePath = Join-Path $testBuild 'ui-datagrid-scale-selfhost.exe'
+$uiScaleWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_scale\src\main.e') $repo 'x64' 'windows' $uiScalePath --arena 1g
+if ($LASTEXITCODE -ne 0 -or $uiScaleWritten -ne 'executable written') { throw 'ui_datagrid_scale emission failed' }
+& $uiScalePath | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_scale check failed: exit $LASTEXITCODE" }
 # (L589) a main window, a tool window and a dialog: separate input, the owner held, closing together.
 $uiWindowsPath = Join-Path $testBuild 'ui-multiwindow-selfhost.exe'
 $uiWindowsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_multiwindow\src\main.e') $repo 'x64' 'windows' $uiWindowsPath

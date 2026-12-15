@@ -2526,6 +2526,11 @@ mtg_bench_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost
 [ "$mtg_bench_written" = 'executable written' ]
 chmod +x "$test_build/data-mtgbench-selfhost"
 "$test_build/data-mtgbench-selfhost" >/dev/null
+# one grid frame over 150,000 rows x 12 columns: the row the offset names is on screen at the top, middle and end.
+ui_scale_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_scale/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-scale-selfhost" --arena 1g)
+[ "$ui_scale_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-scale-selfhost"
+"$test_build/ui-datagrid-scale-selfhost" >/dev/null
 # (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
 ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
 [ "$ui_windows_written" = 'executable written' ]

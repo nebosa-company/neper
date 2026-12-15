@@ -1070,37 +1070,54 @@ placement, case folding, Like wildcards, custom orders).
 
 ---
 
-### 6.3 Measured Neper numbers (2026-12-15, 119,117 rows × 24 columns, x64-windows, 4 sort workers)
+### 6.3 Measured Neper numbers (2026-12-15, 24 columns, x64-windows, 4 sort workers)
 
-Fixture `data_mtgbench` (synthetic pool: 60k distinct long-tailed names, 1,000 editions, 7 rarities, 32 colour
-sets, 4–17-word rules text, 30 % null flavor). Data-layer time only (no painting), wall clock on a loaded
-host; each case run 3× from the unsorted/unfiltered view; **cold** = first run
-(builds the text ranks), **min** / **median** of the three. Counts of every filter and group are checked
-against the generator, so the fixture fails on a wrong answer, not on a slow one.
+Fixtures `data_mtgbench` (the data layer) and `ui_datagrid_scale` (one grid frame). The pool is synthetic: 60k
+distinct long-tailed names, 1,000 editions, 7 rarities, 32 colour sets, 4–17-word rules text, 30 % null flavor.
+Data-layer time only, wall clock on a loaded host; each case run 3× from the unsorted/unfiltered view;
+**cold** = first run (builds the text ranks), **min** of the three. `data_mtgbench` takes the row count as its
+first argument (default 119,117). Counts of every filter and group are checked against the generator, so a
+fixture fails on a wrong answer, not on a slow one.
 
-| Operation | cold ms | min ms | median ms | §6.1 Delphi min ms | §6.2 target |
-|---|---:|---:|---:|---:|---|
-| Load (generate + set 24 cells/row + end_load) | 331 | 331 | 331 | 1,495 (SQLite → cells) | ≤ 250 (read only; generating the rows is in the 331) |
-| Sort Name (heap string, folded) | 49.6 | 4.0 | 4.1 | 1,263 | ≤ 30 |
-| Sort CMC (integer) | 3.9 | 3.9 | 3.9 | 204 | ≤ 15 |
-| Sort Rarity (7 values) | 3.7 | 3.5 | 3.6 | 1,166 | ≤ 30 |
-| Sort Cost (dictionary) | 5.1 | 4.6 | 4.7 | 436 | ≤ 30 |
-| Sort Text (long strings) | 78.6 | 5.1 | 5.3 | 1,469 | — |
-| Sort Edition, CMC, Name (3-key) | 12.0 | 11.2 | 11.6 | 1,823 | ≤ 60 |
-| Filter Name contains `dragon` | 4.8 | 3.9 | 4.5 | 2,124 | ≤ 25 |
-| Filter Rarity = R (dictionary) | 2.2 | 1.8 | 2.1 | 1,797 | ≤ 5 |
-| Filter CMC > 5 | 2.4 | 2.2 | 2.3 | 1,807 | — |
-| Filter Type contains `creature` AND CMC > 3 | 4.2 | 4.2 | 4.2 | 2,030 | — |
-| Filter Edition in (2 values) | 1.9 | 1.8 | 1.9 | 2,791 | ≤ 5 |
-| Search "Card 12" (begins) | 0.03 | 0.007 | 0.007 | 44 | ≤ 1 |
-| Search "d 1234" (within) | 1.8 | 0.9 | 1.0 | 10 | — |
-| Search "zzzz" (miss, full scan) | 3.5 | 3.1 | 3.1 | 140 | — |
-| Group by Rarity + sum Price | 11.3 | 11.3 | 11.4 | 3,810 | ≤ 8 after sort |
-| Group by Edition + sum Price | 12.1 | 11.2 | 11.3 | 3,600 | ≤ 8 after sort |
+| Operation | 119,117 rows cold ms | min ms | 150,000 rows cold ms | min ms | §6.1 Delphi min ms | §6.2 target |
+|---|---:|---:|---:|---:|---:|---|
+| Load (generate + set 24 cells/row + end_load) | 385 | 385 | 414 | 414 | 1,495 (SQLite → cells) | ≤ 250 (read only; generating the rows is in this) |
+| Sort Name (heap string, folded) | 51.8 | 4.2 | 59.1 | 5.4 | 1,263 | ≤ 30 |
+| Sort CMC (integer) | 4.0 | 4.0 | 4.8 | 4.8 | 204 | ≤ 15 |
+| Sort Rarity (7 values) | 4.4 | 4.0 | 7.3 | 4.6 | 1,166 | ≤ 30 |
+| Sort Cost (dictionary) | 5.2 | 5.1 | 6.2 | 6.0 | 436 | ≤ 30 |
+| Sort Text (long strings) | 81.0 | 5.4 | 111.1 | 6.7 | 1,469 | — |
+| Sort Edition, CMC, Name (3-key) | 12.5 | 12.2 | 15.1 | 15.1 | 1,823 | ≤ 60 |
+| Filter Name contains `dragon` | 5.2 | 4.2 | 6.2 | 5.1 | 2,124 | ≤ 25 |
+| Filter Rarity = R (dictionary) | 1.8 | 1.7 | 2.4 | 2.2 | 1,797 | ≤ 5 |
+| Filter CMC > 5 | 2.2 | 2.1 | 2.9 | 2.7 | 1,807 | — |
+| Filter Type contains `creature` AND CMC > 3 | 3.9 | 3.1 | 5.0 | 4.9 | 2,030 | — |
+| Filter Edition in (2 values) | 1.5 | 1.5 | 2.1 | 1.9 | 2,791 | ≤ 5 |
+| Search "Card 12" (begins) | 0.03 | 0.008 | 0.03 | 0.011 | 44 | ≤ 1 |
+| Search "d 1234" (within) | 1.0 | 0.8 | 1.6 | 1.0 | 10 | — |
+| Search "zzzz" (miss, full scan) | 3.2 | 3.2 | 4.3 | 3.9 | 140 | — |
+| Group by Rarity + sum Price | 11.9 | 11.7 | 14.0 | 14.0 | 3,810 | ≤ 8 after sort |
+| Group by Edition + sum Price | 12.6 | 11.9 | 15.6 | 14.4 | 3,600 | ≤ 8 after sort |
+| Value list — Edition (1,000 values) | 1.1 | 1.1 | 1.3 | 1.3 | 215 | — |
+| Value list — Type (1,500 values) | 4.4 | 1.4 | 4.8 | 1.7 | — | — |
+| Value list — Rarity (7 values) | 1.0 | 1.0 | 1.3 | 1.3 | — | — |
 
-Misses against §6.2: the load (the number includes making the 119k rows, a database read is extra) and the
-group + summary pass (11 ms against 8 ms; it includes the summary accumulation). Not measured here: memory,
-a 150k scale, scroll-frame build, value-list build, and the parity comparison against Delphi golden output.
+Memory: the table (24 columns) takes **40.0 MB** at 119,117 rows and **42.6 MB** at 150,000 (target ≤ 60 MB; the
+§5.3 estimate was 30–45 MB; Delphi's whole process was 278 MB). The fixture's peak working set is 192 MB and 197 MB,
+which also holds the view, the sort and group scratch and the thread stacks.
+
+Scroll frame (`ui_datagrid_scale`, 150,000 rows × 12 columns sorted by name, 1,500 px wide, 53 visible rows, built
+by `dg.build`; the second number adds one `testing.pump`, which lays the frame out and paints it on the CPU
+device): top of the view 9.3 ms (14.2 ms), middle 13.0 ms (19.9 ms), end 10.2 ms (16.1 ms), best of three.
+The build is **over the 4 ms target** by 2–3×.
+
+Misses against §6.2: the load (generation is part of the number; a database read would add to it), the group +
+summary pass (11–15 ms against 8 ms; it includes the summary accumulation) and the frame build (9–13 ms against
+4 ms). The 150k pool costs 1.1–1.3× the 119k pool in every case. **Not measured:** parity against Delphi golden
+output (no golden dump or card database exists in the Neper tree or in `mtg.studio.src`, so order, group
+boundaries and the `*creature*` = 56,095 count cannot be compared), cachegrind instruction counts for these cases
+(only the sort has them, `scripts/cg-tableview.sh`), an unloaded-host wall clock, and the reference app's three
+views with editing.
 
 ## 7. MTG Studio → Neper mapping (acceptance checklist)
 
