@@ -2776,6 +2776,14 @@ $dataTableCompactWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 
 if ($LASTEXITCODE -ne 0 -or $dataTableCompactWritten -ne 'executable written') { throw 'data_tablecompact emission failed' }
 & $dataTableCompactPath
 if ($LASTEXITCODE -ne 0) { throw "a data_tablecompact check failed: exit $LASTEXITCODE" }
+# `e.data.tableload` (an e.db row reader into a table, every value kind and refusal) and the u16/u32 dictionary id widths (D7934).
+foreach ($name in 'tableload', 'tableids') {
+    $path = Join-Path $testBuild "data-$name-selfhost.exe"
+    $written = & $compiler emit-executable (Join-Path $PSScriptRoot "fixtures\link\data_$name\src\main.e") $repo 'x64' 'windows' $path --arena 128m
+    if ($LASTEXITCODE -ne 0 -or $written -ne 'executable written') { throw "data_$name emission failed" }
+    & $path
+    if ($LASTEXITCODE -ne 0) { throw "a data_$name check failed: exit $LASTEXITCODE" }
+}
 # `e.data.tableview`: the stable multi-key LSD sort over a 150,000-row `e.data.table`: dictionary ranks folded and exact, nulls first and last, 64-bit integers, floats, booleans, heap strings, three keys, key function, comparer, deleted rows and rank caches after an edit, each result checked against a reference ordering (D3906).
 $dataTableviewPath = Join-Path $testBuild 'data-tableview-selfhost.exe'
 $dataTableviewWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\data_tableview\src\main.e') $repo 'x64' 'windows' $dataTableviewPath --arena 256m

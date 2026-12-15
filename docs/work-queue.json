@@ -1984,20 +1984,6 @@
    "evidence": "Opened 2026-11-19 from the handover fold. Acceptance: the 212 docs/ui/looks/status.d overlays fold into status.json with an empty diff of every row's effective status; new overlay names are short; scripts/render_looks.py runs without render_looks_long.py (or the wrapper is deleted); docs/ui/looks-progress.html regenerated. Overlays apply in sorted filename order, later wins; per-round history stays in git."
   },
   {
-   "id": "G001",
-   "category": "library",
-   "group": "Library",
-   "order": 181,
-   "title": "e.data.table: typed columns, null bitmaps, string dictionary + heap, bulk load, journal",
-   "score": 0.8,
-   "model": "opus",
-   "thinking": "high",
-   "evidence": "Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: 150k × 24 load fixture; typed get/set round-trip; dictionary rank/fold correct; memory ≤ budget. PART (D3905): lib/e/data/table.e: typed I32/I64/F64/Bool columns, null bitmaps, Str heap and Dict (deduplicated, fold-order ranks via e.algo.sort), bulk load, tombstones, per-column version journal; tests/selfhost/fixtures/link/data_table: 150,000 x 24 loaded, every cell read back, ranks vs compare_fold, versions, capacity errors, 41 MiB (bound 45). PART (D7933): table.compact (tombstoned rows dropped, order kept, structure version moves) and table.Value with get_value/set_value (BadKind on a kind mismatch, null round-trip), fixture data_tablecompact (exits 10-51; the first run failed on a stale live bit). NOT DONE: u16 dictionary ids, the e.db cursor adapter, a Linux run, and the load/rank timings against the design targets (load <= 250 ms).",
-   "tags": [
-    "mtg-studio"
-   ]
-  },
-  {
    "id": "G002",
    "category": "library",
    "group": "Library",

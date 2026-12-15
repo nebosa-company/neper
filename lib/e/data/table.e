@@ -9,7 +9,7 @@
 //
 // Strings. `Str` is an offset/length pair into a byte heap: appending is a copy, replacing
 // a cell appends the new bytes and the old ones stay behind as `heap_wasted`. `Dict` stores
-// each distinct string once and keeps one `u32` id per row; ids are never reused or freed.
+// each distinct string once and keeps one id per row (`u16` up to 65,536 entries, else `u32`); ids are never reused or freed.
 // `ranks` gives every dictionary entry its dense position in ASCII upper-case-folded byte
 // order (`CompareStr(UpperCase(a), UpperCase(b))` of the Delphi grid): two entries have the
 // same rank exactly when they are equal ignoring ASCII case, so a case-insensitive
@@ -37,6 +37,7 @@ type Column = struct {
     starts: []u32,
     lens: []u32,
     ids: []u32,
+    ids16: []u16,
     heap: []u8,
     heap_len: usize,
     heap_wasted: usize,
@@ -71,6 +72,22 @@ const ALL_BITS: u64 = 18446744073709551615u64
 // `Str` offsets and lengths, dictionary entry offsets and lengths, and the
 // nonzero dictionary hash markers are all `u32`.
 const MAX_U32: usize = 4294967295usize
+
+// A dictionary of at most 65,536 entries keeps a `u16` id per row, a larger one `u32`.
+const MAX_U16_ENTRIES: usize = 65536usize
+
+fn id_get(c: *const Column, row: usize) -> u32 {
+    if c.ids16.len != 0usize { ret u32(c.ids16[row]) }
+    ret c.ids[row]
+}
+
+fn id_put(c: *Column, row: usize, id: u32) {
+    if c.ids16.len != 0usize {
+        c.ids16[row] = u16(id)
+    } else {
+        c.ids[row] = id
+    }
+}
 
 // ---- bit helpers -----------------------------------------------------------------
 
@@ -165,9 +182,15 @@ fn make_column(a: *mem.Arena, spec: Spec, rows: usize, tally: *Tally) -> (Column
         if e3 != ok { ret (c, e3) }
         c.heap = heap
     } else {
-        let (ids, e1) = take[u32](a, rows, tally)
-        if e1 != ok { ret (c, e1) }
-        c.ids = ids
+        if spec.dict_cap <= MAX_U16_ENTRIES {
+            let (ids16, e0) = take[u16](a, rows, tally)
+            if e0 != ok { ret (c, e0) }
+            c.ids16 = ids16
+        } else {
+            let (ids, e1) = take[u32](a, rows, tally)
+            if e1 != ok { ret (c, e1) }
+            c.ids = ids
+        }
         let (heap, e2) = take[u8](a, spec.heap_bytes, tally)
         if e2 != ok { ret (c, e2) }
         c.heap = heap
@@ -443,7 +466,7 @@ fn get_str(t: *const Table, col: usize, row: usize) -> str {
         let start = usize(c.starts[row])
         ret c.heap[start..start + usize(c.lens[row])]
     }
-    ret entry_text(c, c.ids[row])
+    ret entry_text(c, id_get(c, row))
 }
 
 fn entry_text(c: *const Column, id: u32) -> str {
@@ -467,7 +490,7 @@ fn set_str(t: *Table, col: usize, row: usize, s: str) -> err {
     } else {
         let (id, id_error) = intern(c, s)
         if id_error != ok { ret id_error }
-        c.ids[row] = id
+        id_put(c, row, id)
     }
     bit_set(c.nulls, row, false)
     touch(t, col)
@@ -514,7 +537,7 @@ fn dict_len(t: *const Table, col: usize) -> usize { ret t.columns[col].entry_cou
 fn dict_capacity(t: *const Table, col: usize) -> usize { ret t.columns[col].entry_starts.len }
 fn dict_str(t: *const Table, col: usize, id: u32) -> str { ret entry_text(&t.columns[col], id) }
 // The dictionary id of a row's cell (meaningless for a null cell).
-fn dict_id(t: *const Table, col: usize, row: usize) -> u32 { ret t.columns[col].ids[row] }
+fn dict_id(t: *const Table, col: usize, row: usize) -> u32 { ret id_get(&t.columns[col], row) }
 
 fn dict_find(t: *const Table, col: usize, s: str) -> (u32, bool) {
     let c = &t.columns[col]
@@ -584,7 +607,7 @@ fn ranks(t: *Table, col: usize, scratch: *mem.Arena) -> ([]const u32, err) {
 // The rank of a row's cell; `ranks` must have been called since the last dictionary growth.
 fn rank_of(t: *const Table, col: usize, row: usize) -> u32 {
     let c = &t.columns[col]
-    ret c.rank_of_entry[usize(c.ids[row])]
+    ret c.rank_of_entry[usize(id_get(c, row))]
 }
 
 // ---- boxed access and compaction -------------------------------------------------
@@ -639,7 +662,7 @@ fn compact(t: *Table) -> usize {
                     if c.kind == Kind.I32 { c.i32s[dst] = c.i32s[src] } else if c.kind == Kind.I64 { c.i64s[dst] = c.i64s[src] } else if c.kind == Kind.F64 { c.f64s[dst] = c.f64s[src] } else if c.kind == Kind.Bool { bit_set(c.bits, dst, bit_get(c.bits, src)) } else if c.kind == Kind.Str {
                         c.starts[dst] = c.starts[src]
                         c.lens[dst] = c.lens[src]
-                    } else { c.ids[dst] = c.ids[src] }
+                    } else { id_put(c, dst, id_get(c, src)) }
                     col += 1usize
                 }
             }

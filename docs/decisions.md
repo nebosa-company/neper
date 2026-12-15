@@ -53553,3 +53553,7 @@ rows, after the MTG Studio ones. This corrects D7931.
 ## D7933 — e.data.table compacts tombstones in place and offers a boxed Value
 
 G001 (MTG Studio prerequisite). `compact(t)` moves live rows down in order, clears the tail, and bumps the structure version, so a view rebuilds rather than repositions; dictionary ids and heaps are left alone (ids are never reused, a dropped `Str` cell counts as wasted heap). `Value` (kind, null, i, f, b, s) with `get_value`/`set_value` serves editors and the future cursor adapter; the typed accessors stay the hot path. A kind mismatch returns `BadKind`; an I32 outside 32 bits returns `Full`. Fixture: `data_tablecompact`, run on x64-windows only; Linux pending.
+
+## D7934 — A dictionary of up to 65,536 entries keeps u16 ids, and e.data.tableload feeds tables from e.db
+
+G001 closes. `e.data.table` stores a `u16` id per row when `dict_cap <= 65536` and `u32` above; `dict_id` still answers `u32`, so views are unchanged. `e.data.tableload.load(t, rows, scratch)` pairs reader columns with table columns by position and converts losslessly (I64 to I32 range checked, I64 to F64 or Bool, U64 to I64, Time to nanoseconds, Text to Str or Dict); a width or kind mismatch is `BadKind`, a range, capacity or heap overflow is `Full`, and the row being read is dropped. A separate module keeps `e.data.table` free of `e.db`. The 150,000 x 24 release load measured 215-220 ms including generating the rows.

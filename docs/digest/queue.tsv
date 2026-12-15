@@ -179,7 +179,6 @@ T122	tooling	0	932	CRAN-parity fixtures run on Linux in one bulk batch	Opened 20
 T123	tooling	0	316	Oracle JSON size: loo.json 34 MB and mclust.json 9 MB against the 1.5 MB guideline; slow fixtures decided	Opened 2026-11-19 from the handover fold.
 T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites since the last all-green at 097158768	Opened 2026-11-19 from the handover fold.
 T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
-G001	library	0.8	1081	e.data.table: typed columns, null bitmaps, string dictionary + heap, bulk load, journal	u16 dictionary ids, the e.db cursor adapter, a Linux run, and the load/rank timings against the design targets (load <= 250 ms).
 G002	library	0.6	903	e.data.tableview sort: key derivation, stable radix, multi-key, comparer slow path	the parallel driver, cachegrind budget check, Date/Enum kinds, single-row repositioning, a Linux run.
 G003	library	0.7	1097	filter tree compile + evaluate (dictionary fast path, narrowing, parallel)	parallel evaluation, relative-date operators, custom functions, the MTG 56,095 count (needs the real pool), a Linux run.
 G004	library	0.7	943	group + summary engine, expansion keyed by path, group summaries/footers	group footers, date-part grouping, parallel passes, incremental upkeep under edits, a Linux run.
