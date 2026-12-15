@@ -52,7 +52,13 @@ extra_args() {
 pass=0; fail=0; info=0; skipped=0
 # CORPUS_SHARD=i/n: run every n-th program from the i-th (0-based), so n jobs split the directory.
 shard=${CORPUS_SHARD:-0/1}; shard_n=${shard#*/}; shard_i=${shard%/*}; seen=-1
+after=${CORPUS_AFTER:-}
 for file in "$dir"/*; do
+  # CORPUS_AFTER=name: skip every program up to and including that one (to carry on from an interrupted run).
+  if [ -n "$after" ]; then
+    [ "$(basename "$file")" = "$after" ] && after=
+    continue
+  fi
   seen=$((seen+1))
   if [ $((seen % shard_n)) -ne "$shard_i" ]; then continue; fi
   name=$(basename "$file")
