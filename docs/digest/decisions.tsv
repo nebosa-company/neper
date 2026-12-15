@@ -4851,4 +4851,5 @@ D7947	1549	The selected-row edge and the sort triangle are probed; the frame bui
 D7948	1729	The widget runtime indexes elements by key
 D7949	1067	A narrow sorted Cupertino header gives up side padding, not its caption
 D7950	1176	The Missing Set Cards edition inks are lifted on the Windows Dark list
-D7951	1941	Reconciling a tree no longer scans its siblings quadratically
+D7951	1942	Reconciling a tree no longer scans its siblings quadratically
+D7952	1575	What is left of the grid frame and of L165 needs a design call or a reference
