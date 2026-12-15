@@ -4846,4 +4846,5 @@ D7942	2190	The saved layout names columns by title, so a changed column set read
 D7943	1884	The grid exports the grouped, summarised view from one line list
 D7944	1746	The card-pool benchmark is a fixture whose answers are checked, its times a table
 D7945	1473	The benchmark also measures memory, the 150k scale, value lists and one scrolled frame
-D7946	1342	The cell text inset is probed against the v3 recording, and the selected-row edge is found missing
+D7946	1343	The cell text inset is probed against the v3 recording, and the selected-row edge is found missing
+D7947	1548	The selected-row edge and the sort triangle are probed; the frame build's cost is one linear scan

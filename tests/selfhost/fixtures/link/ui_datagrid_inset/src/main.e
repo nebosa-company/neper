@@ -3,6 +3,8 @@
 // for a left-aligned "C" (the Type column; the v3 font's glyph bearing is part of it). The fixture
 // draws a name that starts with "C" in the measured look and reads the distance from the column's left
 // edge to the first dark pixel; the grid's font differs, so the tolerance is one logical pixel.
+// The same scene then probes P006 (a focused selected row's fill, foot pixel and top pixel against the
+// recording) and P008 (the sort triangle of the Windows profile, at the header's right edge).
 // Every check has its own exit.
 use e.data.table as table
 use e.data.tablegroup as grp
@@ -98,6 +100,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(runtime_error == ok, 26)
     var runtime = made_runtime
     let theme = control.Theme { tokens: &tokens, fonts: fonts, language: "", runtime: &runtime }
+    let tokens_windows = style.windows(.Light)
+    let theme_windows = control.Theme { tokens: &tokens_windows, fonts: fonts, language: "", runtime: &runtime }
     let (made_harness, harness_error) = testing.harness(a, &runtime, 600u32, 300u32, 1.0)
     check(harness_error == ok, 27)
     var harness = made_harness
@@ -127,6 +131,75 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     check(inked, 40)
     check(ink_x >= 3.0 && ink_x <= 5.0, 41)
+
+    // P006: a selected row of a grid with the focus is #A6D2FF with a darker 1 px edge at its foot; the
+    // recording (S01-v3-cardpool-150pct.png, x 700) has the fill (166, 210, 255), the foot pixel
+    // (126, 125, 123) and a gradient pixel (160, 198, 236) at the top, each read with a tolerance of 10
+    grid.has_selection = true
+    grid.selected_row = 0usize
+    mem.reset(&frame, 0usize)
+    let (root2, build2_error) = dg.build(&frame, &grid, &theme, 400.0)
+    check(build2_error == ok && settle(&harness, root2, 3000000000i64) == ok, 50)
+    let (shot2, shot2_error) = testing.snapshot(&harness, a)
+    check(shot2_error == ok, 51)
+    let found2 = testing.by_key(&harness, dg.row_key(&grid, 0usize))
+    let (row2, placed2) = widget.bounds_of(&runtime, found2.element)
+    check(found2.count == 1usize && placed2, 52)
+    var fill_seen = false
+    var foot_seen = false
+    var top_seen = false
+    var scan_y: f32 = -3.0
+    while scan_y < row2.height + 3.0 {
+        let at = px(row2.x + 100.0, row2.y + scan_y)
+        let r = i32(shot2.pixels[at])
+        let g = i32(shot2.pixels[at + 1usize])
+        let b = i32(shot2.pixels[at + 2usize])
+        if r == 166i32 && g == 210i32 && b == 255i32 { fill_seen = true }
+        if r > 116i32 && r < 136i32 && g > 115i32 && g < 135i32 && b > 113i32 && b < 141i32 { foot_seen = true }
+        if r > 150i32 && r < 170i32 && g > 188i32 && g < 208i32 && b > 226i32 && b < 246i32 { top_seen = true }
+        scan_y += 1.0
+    }
+    check(fill_seen, 60)
+    check(foot_seen, 61)
+    check(top_seen, 62)
+
+    // P008: a sorted header of the Windows profile carries its outlined sort triangle at the cell's right
+    // edge; the recording (same image, Name column: ink 12 x 13 px, 9 px from the column line, at 150 %)
+    // is 8 x 9 logical, 6 from the line. Read from the ink of the header (window pixels: the grid fills the window from its corner), one px of tolerance
+    grid.sort_column = 0usize
+    grid.descending = false
+    grid.has_selection = false
+    mem.reset(&frame, 0usize)
+    let (root3, build3_error) = dg.build(&frame, &grid, &theme_windows, 400.0)
+    check(build3_error == ok && settle(&harness, root3, 5000000000i64) == ok, 70)
+    let (shot3, shot3_error) = testing.snapshot(&harness, a)
+    check(shot3_error == ok, 71)
+    let found3 = testing.by_key(&harness, dg.row_key(&grid, 0usize))
+    let (row3, placed3) = widget.bounds_of(&runtime, found3.element)
+    check(found3.count == 1usize && placed3, 72)
+    var left_ink: f32 = 999.0
+    var right_ink: f32 = 0.0
+    var top_ink: f32 = 999.0
+    var bottom_ink: f32 = 0.0
+    var hy: f32 = 3.0
+    while hy < 17.0 {
+        var hx: f32 = 150.0
+        while hx < 198.0 {
+            let at = px(hx, hy)
+            if shot3.pixels[at] < 235u8 {
+                if hx < left_ink { left_ink = hx }
+                if hx > right_ink { right_ink = hx }
+                if hy < top_ink { top_ink = hy }
+                if hy > bottom_ink { bottom_ink = hy }
+            }
+            hx += 1.0
+        }
+        hy += 1.0
+    }
+    check(right_ink > 150.0, 73)
+    check(200.0 - right_ink >= 5.0 && 200.0 - right_ink <= 8.0, 74)
+    check(right_ink - left_ink >= 6.0 && right_ink - left_ink <= 8.0, 75)
+    check(bottom_ink - top_ink >= 7.0 && bottom_ink - top_ink <= 9.0, 76)
     os.exit(0)
     ret ok
 }

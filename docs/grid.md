@@ -1111,6 +1111,19 @@ by `dg.build`; the second number adds one `testing.pump`, which lays the frame o
 device): top of the view 9.3 ms (14.2 ms), middle 13.0 ms (19.9 ms), end 10.2 ms (16.1 ms), best of three.
 The build is **over the 4 ms target** by 2–3×.
 
+Where the frame build goes (middle of the view, timers in the library temporarily, wall clock): all of `dg.build` is
+`collection.table_with`; inside it the row loop is 95 % and building the cell nodes (`source.cell`) is 0.06 ms at one
+column and 3.1 ms at twelve. The rest of a row's cost is a fixed **about 110 µs per row** (53 rows, one column: 6.4
+ms; 3 rows: 0.5 ms) that is not in the cells but in `table_row_full`, and 99 % of that is one call,
+`control.control_state`, which asks `widget.interaction` for the row's hover, press and focus. `interaction` finds the
+element with `find_by_key`, a linear scan over every element slot of the runtime (16,384 in the fixture); 1,000 calls
+took 82 ms, 81 µs each, while `focus_look` is 0.09 µs. `match_element` scans from slot 0 for a free slot the same
+way, which is probably why a settle adds 4–8 ms to the build. Each extra column adds about 0.45 ms per frame
+(`source.cell` 0.05 ms, the cell wrapper and its column line the rest). Giving the runtime a key index (a bucket
+array and per-slot chain kept at the two places that set an element's key or live flag) would take the row's fixed
+cost to a few µs; the build would then be about 7 ms at twelve columns (an estimate: 13 ms less 53 × 110 µs, not run), still over 4 ms, so the cells and the
+wrappers need their own pass after it. Not done: it changes `lib/e/ui/widget.e`, which every UI fixture runs on.
+
 Misses against §6.2: the load (generation is part of the number; a database read would add to it), the group +
 summary pass (11–15 ms against 8 ms; it includes the summary accumulation) and the frame build (9–13 ms against
 4 ms). The 150k pool costs 1.1–1.3× the 119k pool in every case. **Not measured:** parity against Delphi golden
