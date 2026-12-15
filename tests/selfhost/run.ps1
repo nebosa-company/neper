@@ -2856,6 +2856,12 @@ $uiExportWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixture
 if ($LASTEXITCODE -ne 0 -or $uiExportWritten -ne 'executable written') { throw 'ui_datagrid_export emission failed' }
 & $uiExportPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_export check failed: exit $LASTEXITCODE" }
+# the card-pool benchmark: 119,117 x 24 synthetic pool, sorts, filters, search, groups, counts checked.
+$mtgBenchPath = Join-Path $testBuild 'data-mtgbench-selfhost.exe'
+$mtgBenchWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\data_mtgbench\src\main.e') $repo 'x64' 'windows' $mtgBenchPath --arena 1g
+if ($LASTEXITCODE -ne 0 -or $mtgBenchWritten -ne 'executable written') { throw 'data_mtgbench emission failed' }
+& $mtgBenchPath | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "a data_mtgbench check failed: exit $LASTEXITCODE" }
 # (L589) a main window, a tool window and a dialog: separate input, the owner held, closing together.
 $uiWindowsPath = Join-Path $testBuild 'ui-multiwindow-selfhost.exe'
 $uiWindowsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_multiwindow\src\main.e') $repo 'x64' 'windows' $uiWindowsPath

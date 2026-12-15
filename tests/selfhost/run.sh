@@ -2521,6 +2521,11 @@ ui_export_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost
 [ "$ui_export_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-export-selfhost"
 "$test_build/ui-datagrid-export-selfhost"
+# the card-pool benchmark: 119,117 x 24 synthetic pool, sorts, filters, search, groups, counts checked.
+mtg_bench_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/data_mtgbench/src/main.e" "$repo" x64 linux "$test_build/data-mtgbench-selfhost" --arena 1g)
+[ "$mtg_bench_written" = 'executable written' ]
+chmod +x "$test_build/data-mtgbench-selfhost"
+"$test_build/data-mtgbench-selfhost" >/dev/null
 # (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
 ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
 [ "$ui_windows_written" = 'executable written' ]

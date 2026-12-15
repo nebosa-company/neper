@@ -690,7 +690,7 @@ fn locate(v: *const View, column: ColumnId, text: str, mode: SearchMode, from: u
 ## 6. Performance budget and how to prove it
 
 The Delphi baseline is **measured** (§6.1); the Neper targets (§6.2) are **design goals, not measurements** —
-there is no Neper benchmark yet.
+there is no Neper benchmark yet (the first measured numbers are in §6.3).
 
 **Baseline harness (added to the Delphi source, not yet compiled).** Admin ▸ Debug… ▸ tab **Grid baseline** ▸
 *Compute grid baseline…* runs `TMainForm.RunGridBaseline` (`main.vcl.form.pas`) against the live card-pool view
@@ -1069,6 +1069,38 @@ summaries against golden output captured from the Delphi grid on the same datase
 placement, case folding, Like wildcards, custom orders).
 
 ---
+
+### 6.3 Measured Neper numbers (2026-12-15, 119,117 rows × 24 columns, x64-windows, 4 sort workers)
+
+Fixture `data_mtgbench` (synthetic pool: 60k distinct long-tailed names, 1,000 editions, 7 rarities, 32 colour
+sets, 4–17-word rules text, 30 % null flavor). Data-layer time only (no painting), wall clock on a loaded
+host; each case run 3× from the unsorted/unfiltered view; **cold** = first run
+(builds the text ranks), **min** / **median** of the three. Counts of every filter and group are checked
+against the generator, so the fixture fails on a wrong answer, not on a slow one.
+
+| Operation | cold ms | min ms | median ms | §6.1 Delphi min ms | §6.2 target |
+|---|---:|---:|---:|---:|---|
+| Load (generate + set 24 cells/row + end_load) | 331 | 331 | 331 | 1,495 (SQLite → cells) | ≤ 250 (read only; generating the rows is in the 331) |
+| Sort Name (heap string, folded) | 49.6 | 4.0 | 4.1 | 1,263 | ≤ 30 |
+| Sort CMC (integer) | 3.9 | 3.9 | 3.9 | 204 | ≤ 15 |
+| Sort Rarity (7 values) | 3.7 | 3.5 | 3.6 | 1,166 | ≤ 30 |
+| Sort Cost (dictionary) | 5.1 | 4.6 | 4.7 | 436 | ≤ 30 |
+| Sort Text (long strings) | 78.6 | 5.1 | 5.3 | 1,469 | — |
+| Sort Edition, CMC, Name (3-key) | 12.0 | 11.2 | 11.6 | 1,823 | ≤ 60 |
+| Filter Name contains `dragon` | 4.8 | 3.9 | 4.5 | 2,124 | ≤ 25 |
+| Filter Rarity = R (dictionary) | 2.2 | 1.8 | 2.1 | 1,797 | ≤ 5 |
+| Filter CMC > 5 | 2.4 | 2.2 | 2.3 | 1,807 | — |
+| Filter Type contains `creature` AND CMC > 3 | 4.2 | 4.2 | 4.2 | 2,030 | — |
+| Filter Edition in (2 values) | 1.9 | 1.8 | 1.9 | 2,791 | ≤ 5 |
+| Search "Card 12" (begins) | 0.03 | 0.007 | 0.007 | 44 | ≤ 1 |
+| Search "d 1234" (within) | 1.8 | 0.9 | 1.0 | 10 | — |
+| Search "zzzz" (miss, full scan) | 3.5 | 3.1 | 3.1 | 140 | — |
+| Group by Rarity + sum Price | 11.3 | 11.3 | 11.4 | 3,810 | ≤ 8 after sort |
+| Group by Edition + sum Price | 12.1 | 11.2 | 11.3 | 3,600 | ≤ 8 after sort |
+
+Misses against §6.2: the load (the number includes making the 119k rows, a database read is extra) and the
+group + summary pass (11 ms against 8 ms; it includes the summary accumulation). Not measured here: memory,
+a 150k scale, scroll-frame build, value-list build, and the parity comparison against Delphi golden output.
 
 ## 7. MTG Studio → Neper mapping (acceptance checklist)
 

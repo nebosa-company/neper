@@ -3572,6 +3572,7 @@
     "concurrent_queue_map",
     "crypto_sign_wide",
     "crypto_x509",
+    "data_mtgbench",
     "data_tablefilterdate",
     "data_tablegroupdate",
     "data_tableload",
@@ -4973,6 +4974,7 @@
    "delivered": 56,
    "pending": [],
    "fixtures": [
+    "data_mtgbench",
     "data_table",
     "data_tablecompact",
     "data_tablefilter",
@@ -5006,6 +5008,7 @@
    "delivered": 42,
    "pending": [],
    "fixtures": [
+    "data_mtgbench",
     "data_tablefilter",
     "data_tablefilterdate",
     "data_tablegroup",
@@ -5033,6 +5036,7 @@
    "delivered": 40,
    "pending": [],
    "fixtures": [
+    "data_mtgbench",
     "data_tablegroup",
     "data_tablegroupdate",
     "ui_datagrid",
@@ -5051,6 +5055,7 @@
    "delivered": 16,
    "pending": [],
    "fixtures": [
+    "data_mtgbench",
     "data_tablesearch",
     "data_tablesearchmore"
    ]

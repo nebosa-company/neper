@@ -4843,4 +4843,5 @@ D7939	1332	The plain grid puts its filter row under the header, as the v3 look d
 D7940	1984	The grid keeps its edit history and pastes tab-separated text
 D7941	2028	Expression rules read the row's own columns, and card cells are widget nodes the application asks for
 D7942	2190	The saved layout names columns by title, so a changed column set reads it back correctly
-D7943	1883	The grid exports the grouped, summarised view from one line list
+D7943	1884	The grid exports the grouped, summarised view from one line list
+D7944	1745	The card-pool benchmark is a fixture whose answers are checked, its times a table
