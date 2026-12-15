@@ -4834,4 +4834,5 @@ D7930	405	Rows that name a dependency stand behind it
 D7931	529	Rows MTG Studio needs for its move from Delphi are tagged and filterable
 D7932	371	The editor, viewer and tree controls are not MTG Studio prerequisites
 D7933	651	e.data.table compacts tombstones in place and offers a boxed Value
-D7934	737	A dictionary of up to 65,536 entries keeps u16 ids, and e.data.tableload feeds tables from e.db
+D7934	738	A dictionary of up to 65,536 entries keeps u16 ids, and e.data.tableload feeds tables from e.db
+D7935	977	Date and Enum are storage aliases, strings rank in parallel, and sort keys are rebased

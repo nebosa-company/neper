@@ -20,7 +20,13 @@
 use e.mem
 use e.algo.sort
 
-type Kind = enum u8 { I32, I64, F64, Bool, Str, Dict }
+// `Date` is microseconds since the epoch in the 64-bit storage and `Enum` an ordinal in the
+// 32-bit storage: the same typed accessors, the same ordering, a different meaning for the
+// grid (formatting, filter choices). `is_i32`/`is_i64` say which storage a kind uses.
+type Kind = enum u8 { I32, I64, F64, Bool, Str, Dict, Date, Enum }
+
+fn is_i32(k: Kind) -> bool { ret k == Kind.I32 || k == Kind.Enum }
+fn is_i64(k: Kind) -> bool { ret k == Kind.I64 || k == Kind.Date }
 
 // One column to create. `heap_bytes` funds a `Str` heap or the distinct strings of a
 // `Dict`; `dict_cap` is the number of distinct strings a `Dict` may hold.
@@ -155,11 +161,11 @@ fn make_column(a: *mem.Arena, spec: Spec, rows: usize, tally: *Tally) -> (Column
     let (nulls, nulls_error) = take[u64](a, words_for(rows), tally)
     if nulls_error != ok { ret (c, nulls_error) }
     c.nulls = nulls
-    if spec.kind == Kind.I32 {
+    if is_i32(spec.kind) {
         let (items, e) = take[i32](a, rows, tally)
         if e != ok { ret (c, e) }
         c.i32s = items
-    } else if spec.kind == Kind.I64 {
+    } else if is_i64(spec.kind) {
         let (items, e) = take[i64](a, rows, tally)
         if e != ok { ret (c, e) }
         c.i64s = items
@@ -624,7 +630,7 @@ fn get_value(t: *const Table, col: usize, row: usize) -> Value {
         v.null = true
         ret v
     }
-    if c.kind == Kind.I32 { v.i = i64(c.i32s[row]) } else if c.kind == Kind.I64 { v.i = c.i64s[row] } else if c.kind == Kind.F64 { v.f = c.f64s[row] } else if c.kind == Kind.Bool { v.b = bit_get(c.bits, row) } else { v.s = get_str(t, col, row) }
+    if is_i32(c.kind) { v.i = i64(c.i32s[row]) } else if is_i64(c.kind) { v.i = c.i64s[row] } else if c.kind == Kind.F64 { v.f = c.f64s[row] } else if c.kind == Kind.Bool { v.b = bit_get(c.bits, row) } else { v.s = get_str(t, col, row) }
     ret v
 }
 
@@ -637,10 +643,10 @@ fn set_value(t: *Table, col: usize, row: usize, v: Value) -> err {
         set_null(t, col, row)
         ret ok
     }
-    if kind == Kind.I32 {
+    if is_i32(kind) {
         if v.i < -2147483648i64 || v.i > 2147483647i64 { ret Full }
         set_i32(t, col, row, i32(v.i))
-    } else if kind == Kind.I64 { set_i64(t, col, row, v.i) } else if kind == Kind.F64 { set_f64(t, col, row, v.f) } else if kind == Kind.Bool { set_bool(t, col, row, v.b) } else { ret set_str(t, col, row, v.s) }
+    } else if is_i64(kind) { set_i64(t, col, row, v.i) } else if kind == Kind.F64 { set_f64(t, col, row, v.f) } else if kind == Kind.Bool { set_bool(t, col, row, v.b) } else { ret set_str(t, col, row, v.s) }
     ret ok
 }
 
@@ -659,7 +665,7 @@ fn compact(t: *Table) -> usize {
                 while col < t.columns.len {
                     let c = &t.columns[col]
                     bit_set(c.nulls, dst, bit_get(c.nulls, src))
-                    if c.kind == Kind.I32 { c.i32s[dst] = c.i32s[src] } else if c.kind == Kind.I64 { c.i64s[dst] = c.i64s[src] } else if c.kind == Kind.F64 { c.f64s[dst] = c.f64s[src] } else if c.kind == Kind.Bool { bit_set(c.bits, dst, bit_get(c.bits, src)) } else if c.kind == Kind.Str {
+                    if is_i32(c.kind) { c.i32s[dst] = c.i32s[src] } else if is_i64(c.kind) { c.i64s[dst] = c.i64s[src] } else if c.kind == Kind.F64 { c.f64s[dst] = c.f64s[src] } else if c.kind == Kind.Bool { bit_set(c.bits, dst, bit_get(c.bits, src)) } else if c.kind == Kind.Str {
                         c.starts[dst] = c.starts[src]
                         c.lens[dst] = c.lens[src]
                     } else { id_put(c, dst, id_get(c, src)) }

@@ -304,8 +304,8 @@
    "module": "e.crypto.sign",
    "milestone": null,
    "schedule": "later",
-   "catalogue": 228,
-   "delivered": 225,
+   "catalogue": 229,
+   "delivered": 226,
    "pending": [
     "dsa_beta",
     "dsa_gamma1",
@@ -532,7 +532,8 @@
    "delivered": 8,
    "pending": [],
    "fixtures": [
-    "fmt_jpeg"
+    "fmt_jpeg",
+    "pdf_write_media"
    ]
   },
   {
@@ -721,7 +722,11 @@
     "fmt_png_quant",
     "gfx_chart_png",
     "gfx_vision",
-    "text_cleartype_oracle"
+    "pdf_write_media",
+    "text_cleartype_oracle",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
+    "ui_report_media"
    ]
   },
   {
@@ -935,6 +940,7 @@
     "oracle_octave",
     "oracle_xls",
     "os_shell",
+    "pdf_write_media",
     "store",
     "test_snapshot",
     "text_cffhint_bounds",
@@ -946,10 +952,13 @@
     "ui_activation",
     "ui_browser",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_drag_drop",
     "ui_file_access",
     "ui_html_view",
     "ui_print",
+    "ui_report_media",
     "ui_selection3_v2",
     "ui_shell_ops",
     "ui_taskbar",
@@ -1323,6 +1332,7 @@
     "ui_content_v2",
     "ui_core",
     "ui_datagrid",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_edit",
     "ui_entry",
@@ -1939,6 +1949,7 @@
     "gfx_paint_plan",
     "gfx_phash256",
     "gfx_scene",
+    "pdf_write_media",
     "text_cleartype_oracle",
     "ui_actions_v2",
     "ui_asset",
@@ -1960,6 +1971,8 @@
     "ui_content3_v2",
     "ui_content_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_flow",
     "ui_focus_ring",
     "ui_gallery",
@@ -1978,6 +1991,7 @@
     "ui_pickers2_v2",
     "ui_pickers3_v2",
     "ui_pickers_v2",
+    "ui_report_media",
     "ui_ribbon",
     "ui_ripple_v2",
     "ui_selection2_v2",
@@ -2196,6 +2210,7 @@
     "ui_inputs_v2",
     "ui_layout_adapters",
     "ui_manipulation",
+    "ui_multiwindow",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
     "ui_navigation4_v2",
@@ -2431,6 +2446,8 @@
     "ui_content3_v2",
     "ui_content_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_edit",
     "ui_entry",
@@ -2636,6 +2653,8 @@
     "ui_content3_v2",
     "ui_content_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_drag_drop",
     "ui_edit",
@@ -3058,6 +3077,7 @@
     "net",
     "net_cursor_bounds",
     "net_fetch_cert",
+    "net_fetch_proxy",
     "net_ftp",
     "net_grpctls",
     "net_http",
@@ -3086,6 +3106,7 @@
     "misc_gaps",
     "net_fetch_cert",
     "net_fetch_filter",
+    "net_fetch_proxy",
     "net_h2client",
     "net_http",
     "net_http_pool",
@@ -3114,6 +3135,7 @@
    "pending": [],
    "fixtures": [
     "net_fetch_cert",
+    "net_fetch_proxy",
     "net_ftp",
     "net_grpctls",
     "net_imap",
@@ -3169,7 +3191,8 @@
    "delivered": 17,
    "pending": [],
    "fixtures": [
-    "proc_output"
+    "proc_output",
+    "x_microsoft_desktop"
    ]
   },
   {
@@ -3355,6 +3378,7 @@
    "pending": [],
    "fixtures": [
     "gfx_chart_locale",
+    "text_collate_locales",
     "text_locale"
    ]
   },
@@ -3437,6 +3461,8 @@
     "ui_content3_v2",
     "ui_content_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_edit",
     "ui_entry",
@@ -3539,6 +3565,7 @@
     "concurrent_queue_map",
     "crypto_sign_wide",
     "crypto_x509",
+    "data_tableload",
     "db",
     "gfx_chart_date_axis",
     "gfx_chart_locale",
@@ -3548,6 +3575,7 @@
     "mediator",
     "misc_gaps",
     "net",
+    "net_fetch_proxy",
     "net_ftp",
     "net_grpctls",
     "net_imap",
@@ -3578,6 +3606,7 @@
     "time_calendars_persian_uq",
     "time_chinese",
     "time_cron",
+    "time_local",
     "time_pattern",
     "time_pattern_locales",
     "time_recur",
@@ -3608,6 +3637,8 @@
     "ui_content3_v2",
     "ui_content_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_drag_drop",
     "ui_entry",
@@ -3628,6 +3659,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_multiwindow",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -3680,6 +3712,7 @@
     "ui_workspace",
     "x_db_units",
     "x_duckdb",
+    "x_microsoft_desktop",
     "x_mysql",
     "x_odbc",
     "x_openssl",
@@ -3707,6 +3740,17 @@
     "ui_schedule_exceptions",
     "ui_schedule_month",
     "ui_schedule_zones"
+   ]
+  },
+  {
+   "module": "e.time.local",
+   "milestone": null,
+   "schedule": "later",
+   "catalogue": 0,
+   "delivered": 0,
+   "pending": [],
+   "fixtures": [
+    "time_local"
    ]
   },
   {
@@ -3887,6 +3931,8 @@
     "ui_content_v2",
     "ui_control_oom",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_entry",
     "ui_feedback",
@@ -4038,7 +4084,9 @@
    "delivered": 54,
    "pending": [],
    "fixtures": [
-    "ui_datagrid"
+    "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values"
    ]
   },
   {
@@ -4247,6 +4295,7 @@
     "ui_notification",
     "ui_permissions",
     "ui_print",
+    "ui_report_media",
     "ui_shell_ops",
     "ui_taskbar",
     "ui_tray"
@@ -4270,12 +4319,24 @@
     "ui_exchange_model",
     "ui_file_access",
     "ui_lifecycle",
+    "ui_multiwindow",
     "ui_notification",
     "ui_permissions",
     "ui_print",
     "ui_shell_ops",
     "ui_taskbar",
     "ui_tray"
+   ]
+  },
+  {
+   "module": "e.ui.multiwindow",
+   "milestone": null,
+   "schedule": "later",
+   "catalogue": 0,
+   "delivered": 0,
+   "pending": [],
+   "fixtures": [
+    "ui_multiwindow"
    ]
   },
   {
@@ -4317,6 +4378,7 @@
     "ui_content",
     "ui_content2_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
     "ui_desktop",
     "ui_edit",
     "ui_entry",
@@ -4511,6 +4573,8 @@
     "ui_control_oom",
     "ui_core",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_drag_drop",
     "ui_edit",
@@ -4534,6 +4598,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_multiwindow",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -4621,6 +4686,8 @@
     "ui_content3_v2",
     "ui_content_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_entry",
     "ui_feedback",
@@ -4734,6 +4801,8 @@
     "ui_content3_v2",
     "ui_content_v2",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_desktop",
     "ui_drag_drop",
     "ui_edit",
@@ -4758,6 +4827,7 @@
     "ui_manipulation",
     "ui_markdown_view",
     "ui_markdown_view_window",
+    "ui_multiwindow",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -4827,6 +4897,7 @@
     "ui_edit",
     "ui_gesture",
     "ui_host",
+    "ui_multiwindow",
     "ui_overlay",
     "ui_scroll",
     "ui_semantics",
@@ -4866,17 +4937,25 @@
    "module": "e.data.table",
    "milestone": null,
    "schedule": "later",
-   "catalogue": 50,
-   "delivered": 50,
+   "catalogue": 56,
+   "delivered": 56,
    "pending": [],
    "fixtures": [
     "data_table",
+    "data_tablecompact",
     "data_tablefilter",
     "data_tablegroup",
+    "data_tableids",
+    "data_tablekinds",
+    "data_tableload",
+    "data_tablepar",
     "data_tablerow",
     "data_tablesearch",
     "data_tableview",
+    "data_tableviewcg",
     "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values",
     "ui_gridrules"
    ]
   },
@@ -4884,16 +4963,21 @@
    "module": "e.data.tableview",
    "milestone": null,
    "schedule": "later",
-   "catalogue": 36,
-   "delivered": 36,
+   "catalogue": 37,
+   "delivered": 37,
    "pending": [],
    "fixtures": [
     "data_tablefilter",
     "data_tablegroup",
+    "data_tablekinds",
+    "data_tablepar",
     "data_tablerow",
     "data_tablesearch",
     "data_tableview",
-    "ui_datagrid"
+    "data_tableviewcg",
+    "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values"
    ]
   },
   {
@@ -4905,7 +4989,9 @@
    "pending": [],
    "fixtures": [
     "data_tablegroup",
-    "ui_datagrid"
+    "ui_datagrid",
+    "ui_datagrid_editors",
+    "ui_datagrid_values"
    ]
   },
   {
@@ -4917,6 +5003,28 @@
    "pending": [],
    "fixtures": [
     "data_tablesearch"
+   ]
+  },
+  {
+   "module": "e.data.tableload",
+   "milestone": null,
+   "schedule": "later",
+   "catalogue": 2,
+   "delivered": 2,
+   "pending": [],
+   "fixtures": [
+    "data_tableload"
+   ]
+  },
+  {
+   "module": "e.algo.psort",
+   "milestone": null,
+   "schedule": "later",
+   "catalogue": 2,
+   "delivered": 2,
+   "pending": [],
+   "fixtures": [
+    "data_tablepar"
    ]
   }
  ]

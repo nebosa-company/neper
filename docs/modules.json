@@ -557,7 +557,9 @@
     "e.data.table",
     "e.data.tableview",
     "e.data.tablegroup",
-    "e.data.tablesearch"
+    "e.data.tablesearch",
+    "e.data.tableload",
+    "e.algo.psort"
    ]
   },
   {
@@ -8115,6 +8117,7 @@
    "milestone": null,
    "schedule": "later",
    "direct_dependencies": [
+    "e.algo.psort",
     "e.algo.sort",
     "e.data.table",
     "e.mem"
@@ -8146,6 +8149,31 @@
     "e.data.table",
     "e.data.tableview",
     "e.mem"
+   ],
+   "blocked_by": []
+  },
+  {
+   "name": "e.data.tableload",
+   "layer": 2,
+   "surface": "partial",
+   "milestone": null,
+   "schedule": "later",
+   "direct_dependencies": [
+    "e.data.table",
+    "e.db"
+   ],
+   "blocked_by": []
+  },
+  {
+   "name": "e.algo.psort",
+   "layer": 2,
+   "surface": "partial",
+   "milestone": null,
+   "schedule": "later",
+   "direct_dependencies": [
+    "e.algo.sort",
+    "e.mem",
+    "e.thread"
    ],
    "blocked_by": []
   },

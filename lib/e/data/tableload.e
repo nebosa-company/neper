@@ -15,9 +15,9 @@ fn put(t: *table.Table, col: usize, row: usize, v: db.Value) -> err {
         if kind != table.Kind.Bool { ret table.BadKind }
         table.set_bool(t, col, row, b)
     case .I64 as i:
-        if kind == table.Kind.I64 {
+        if table.is_i64(kind) {
             table.set_i64(t, col, row, i)
-        } else if kind == table.Kind.I32 {
+        } else if table.is_i32(kind) {
             if i < -2147483648i64 || i > 2147483647i64 { ret table.Full }
             table.set_i32(t, col, row, i32(i))
         } else if kind == table.Kind.F64 {
@@ -26,7 +26,7 @@ fn put(t: *table.Table, col: usize, row: usize, v: db.Value) -> err {
             table.set_bool(t, col, row, i != 0i64)
         } else { ret table.BadKind }
     case .U64 as u:
-        if kind != table.Kind.I64 { ret table.BadKind }
+        if !table.is_i64(kind) { ret table.BadKind }
         if u > 9223372036854775807u64 { ret table.Full }
         table.set_i64(t, col, row, i64(u))
     case .F64 as f:
@@ -36,7 +36,7 @@ fn put(t: *table.Table, col: usize, row: usize, v: db.Value) -> err {
         if kind != table.Kind.Str && kind != table.Kind.Dict { ret table.BadKind }
         ret table.set_str(t, col, row, s)
     case .Time as stamp:
-        if kind != table.Kind.I64 { ret table.BadKind }
+        if !table.is_i64(kind) { ret table.BadKind }
         table.set_i64(t, col, row, stamp.nanos)
     default:
         ret table.BadKind

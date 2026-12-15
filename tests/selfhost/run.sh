@@ -2467,6 +2467,13 @@ data_tablesearch_written=$($test_build/neper-self emit-executable "$repo/tests/s
 [ "$data_tablesearch_written" = 'executable written' ]
 chmod +x "$test_build/data-tablesearch-selfhost"
 "$test_build/data-tablesearch-selfhost"
+# `e.data.table` compaction and Value (D7933), `e.data.tableload` from an e.db reader and the u16/u32 dictionary ids (D7934), Date and Enum columns and the parallel sort (D7935).
+for name in tablecompact tableload tableids tablekinds tablepar; do
+    written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/data_$name/src/main.e" "$repo" x64 linux "$test_build/data-$name-selfhost" --arena 768m)
+    [ "$written" = 'executable written' ]
+    chmod +x "$test_build/data-$name-selfhost"
+    "$test_build/data-$name-selfhost"
+done
 # `e.data.tableview` single-row reposition and refilter over 150,000 rows against a full apply_sort / apply_filter: nullable int, float, folded and exact dictionary, heap string, three keys, key function, comparer, a filtered view (D3916).
 data_tablerow_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/data_tablerow/src/main.e" "$repo" x64 linux "$test_build/data-tablerow-selfhost" --arena 768m)
 [ "$data_tablerow_written" = 'executable written' ]

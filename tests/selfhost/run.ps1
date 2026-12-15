@@ -2776,8 +2776,8 @@ $dataTableCompactWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 
 if ($LASTEXITCODE -ne 0 -or $dataTableCompactWritten -ne 'executable written') { throw 'data_tablecompact emission failed' }
 & $dataTableCompactPath
 if ($LASTEXITCODE -ne 0) { throw "a data_tablecompact check failed: exit $LASTEXITCODE" }
-# `e.data.tableload` (an e.db row reader into a table, every value kind and refusal) and the u16/u32 dictionary id widths (D7934).
-foreach ($name in 'tableload', 'tableids') {
+# `e.data.tableload` (an e.db row reader into a table, every value kind and refusal), the u16/u32 dictionary id widths (D7934), Date and Enum columns through the view and the parallel sort (D7935).
+foreach ($name in 'tableload', 'tableids', 'tablekinds', 'tablepar') {
     $path = Join-Path $testBuild "data-$name-selfhost.exe"
     $written = & $compiler emit-executable (Join-Path $PSScriptRoot "fixtures\link\data_$name\src\main.e") $repo 'x64' 'windows' $path --arena 128m
     if ($LASTEXITCODE -ne 0 -or $written -ne 'executable written') { throw "data_$name emission failed" }

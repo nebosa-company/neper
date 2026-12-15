@@ -1915,7 +1915,8 @@ A generic object pool with idle eviction (commons-pool2 shape) as a state machin
 ### `e.data.table`
 
 ```neper
-type Kind = enum u8 { I32, I64, F64, Bool, Str, Dict }
+type Kind = enum u8 { I32, I64, F64, Bool, Str, Dict, Date, Enum }
+type Value = struct { kind: Kind, null: bool, i: i64, f: f64, b: bool, s: str }
 type Spec = struct { name: str, kind: Kind, heap_bytes: usize, dict_cap: usize }
 type Column = struct { name: str, kind: Kind, nulls: []u64, i32s: []i32, i64s: []i64, f64s: []f64, bits: []u64, starts: []u32, lens: []u32, ids: []u32, heap: []u8, heap_len: usize, heap_wasted: usize, entry_starts: []u32, entry_lens: []u32, entry_count: usize, hashes: []u32, rank_of_entry: []u32, ranks_valid: bool, version: u64 }
 type Table = struct { columns: []Column, capacity_rows: usize, row_total: usize, live: []u64, deleted: usize, version: u64, structure: u64, loading: bool, bytes: usize }
@@ -1966,6 +1967,11 @@ fn heap_wasted(t: *const Table, col: usize) -> usize
 fn compare_fold(x: str, y: str) -> i32
 fn ranks(t: *Table, col: usize, scratch: *mem.Arena) -> ([]const u32, err)
 fn rank_of(t: *const Table, col: usize, row: usize) -> u32
+fn is_i32(k: Kind) -> bool
+fn is_i64(k: Kind) -> bool
+fn get_value(t: *const Table, col: usize, row: usize) -> Value
+fn set_value(t: *Table, col: usize, row: usize, v: Value) -> err
+fn compact(t: *Table) -> usize
 ```
 
 A columnar record store for the data grid (`docs/grid.md` §5.3): typed contiguous columns over a
@@ -1976,7 +1982,12 @@ declared at `create`; `Full` answers an `append_row` or `set_str` past it. Writi
 its null bit. `ranks` gives every dictionary entry its dense position in ASCII upper-case-folded
 byte order (the order of `CompareStr(UpperCase(a), UpperCase(b))`); entries have the same rank
 exactly when they are equal ignoring ASCII case. Replacing a `Str` cell leaves its old bytes in
-the heap (`heap_wasted`). Single writer; row compaction and a boxed value accessor are not here.
+the heap (`heap_wasted`). Single writer. `Date` (microseconds since the epoch) and `Enum` (an ordinal)
+share the 64-bit and 32-bit integer storage and accessors (`is_i64`, `is_i32`). A dictionary of at most
+65,536 entries keeps a `u16` id per row, a larger one `u32`. `get_value`/`set_value` are the boxed
+accessor for generic code (`BadKind` on a kind mismatch, `Full` for an `I32` outside 32 bits); the typed
+accessors stay the hot path. `compact` drops tombstoned rows, keeps the live ones in order and moves
+`structure_version`, so every view rebuilds.
 
 ### `e.data.tableview`
 
@@ -1995,6 +2006,7 @@ fn rows(v: *const View) -> []const u32
 fn len(v: *const View) -> usize
 fn row_at(v: *const View, position: usize) -> usize
 fn apply_sort(v: *View, keys: []const Key, scratch: *mem.Arena) -> err
+fn set_workers(v: *View, workers: usize)
 
 type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Like, NotLike, Contains, NotContains, Begins, Ends, Between, NotBetween, In, NotIn, Null, NotNull }
 type OperandKind = enum u8 { Int, Real, Text }
@@ -2121,6 +2133,35 @@ search costs O(entries + distance). `value_list` gives the dictionary entries in
 their row counts in fold order and the number of null cells; `merge_fold` joins entries that differ only
 in ASCII case. `BadColumn` answers a numeric column or one out of range; `TooSmall` an `out` that is
 too short (the values that fit are written).
+
+### `e.algo.psort`
+
+```neper
+error Failed
+
+fn sort_u32(a: *mem.Arena, items: []u32, ctx: *void, cmp: fn(*void, u32, u32) -> i32, workers: usize) -> err
+```
+
+A parallel stable sort of `u32` items (row numbers, dictionary ids) under a caller comparer: one chunk
+per worker sorted on its own thread, then pairwise merge levels, each merge on its own thread; the
+answer equals the sequential stable sort for every worker count. `cmp` runs on several threads at once
+and may only read. Under 4,096 items or with fewer than two workers it sorts on the calling thread.
+`Failed` answers a worker that ran out of arena. Threads are started per level, not pooled.
+
+### `e.data.tableload`
+
+```neper
+fn put(t: *table.Table, col: usize, row: usize, v: db.Value) -> err
+fn load(t: *table.Table, rows: *db.Rows, scratch: []db.Value) -> (usize, err)
+```
+
+The bulk loader of the grid (`docs/grid.md` §5.3): an `e.db` row reader into an `e.data.table`.
+Columns pair by position; a value converts to its column's kind where that is lossless (`Null` to a
+null cell, `Bool` to Bool, `I64` to I32 range checked, I64, F64 or Bool, `U64` to I64, `F64` to F64,
+`Text` to Str or Dict, `Time` to nanoseconds in an I64 or Date column). `load` replaces the table's rows
+and answers how many it loaded; `scratch` holds one `db.Value` per column. A width or kind mismatch
+answers `BadKind`; a range, capacity or heap overflow answers `Full`; either drops the row being read and
+keeps the rows before it.
 
 ### `e.ui.datagrid`
 

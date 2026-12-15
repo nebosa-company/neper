@@ -23,6 +23,7 @@
 
 use e.mem
 use e.algo.sort
+use e.algo.psort
 use e.data.table as table
 
 type KeyMode = enum u8 { Column, KeyFn, Compare }
@@ -59,7 +60,8 @@ type View = struct {
     next_matched: []u64,
     shown: []u32,
     shown_total: usize,
-    filtered: bool
+    filtered: bool,
+    workers: usize
 }
 
 const SIGN64: u64 = 9223372036854775808u64
@@ -202,7 +204,15 @@ fn compare_text(c: *TextCtx, x: u32, y: u32) -> i32 {
 }
 
 // Dense ranks of `n` strings (dictionary entries, or the rows of a Str column) into `out`.
-fn rank_texts(c: *TextCtx, n: usize, out: []u32, scratch: *mem.Arena) -> err {
+fn compare_text_void(ctx: *void, x: u32, y: u32) -> i32 { ret compare_text(mem.cast[*TextCtx](ctx), x, y) }
+
+// Threads used to rank strings (the one sort here that is a comparison sort); 1 sorts on the
+// calling thread. Row-key radix passes and user comparers stay on the calling thread.
+fn set_workers(v: *View, workers: usize) {
+    if workers < 1usize { v.workers = 1usize } else { v.workers = workers }
+}
+
+fn rank_texts(c: *TextCtx, n: usize, out: []u32, scratch: *mem.Arena, workers: usize) -> err {
     if n == 0usize { ret ok }
     let marker = mem.mark(scratch)
     let (ids, ids_error) = mem.alloc[u32](scratch, n)
@@ -212,7 +222,7 @@ fn rank_texts(c: *TextCtx, n: usize, out: []u32, scratch: *mem.Arena) -> err {
         ids[at] = u32(at)
         at += 1usize
     }
-    let sort_error = sort.stable_in_place_by[u32, TextCtx](scratch, ids, c, compare_text)
+    let sort_error = psort.sort_u32(scratch, ids, mem.cast[*void](c), compare_text_void, workers)
     if sort_error != ok { ret sort_error }
     var rank = 0u32
     at = 0usize
@@ -235,7 +245,7 @@ fn ensure_text_ranks(v: *View, col: usize, fold: bool, scratch: *mem.Arena) -> e
     let structure = table.structure_version(v.t)
     if cache.valid && cache.version == version && cache.structure == structure && cache.fold == fold && cache.size == n { ret ok }
     var c = TextCtx { t: v.t, col: col, dict: is_dict, fold: fold }
-    try rank_texts(&c, n, cache.ranks, scratch)
+    try rank_texts(&c, n, cache.ranks, scratch, v.workers)
     cache.version = version
     cache.structure = structure
     cache.fold = fold
@@ -270,15 +280,16 @@ fn derive_column(v: *View, col: usize, fold: bool, scratch: *mem.Arena) -> (Deri
             cached = true
         }
     }
+    var least = ALL64
     var at = 0usize
     while at < v.total {
         let row = usize(v.order_rows[at])
         var key = 0u64
         if table.is_null(v.t, col, row) {
             out.any_null = true
-        } else if kind == table.Kind.I32 {
+        } else if table.is_i32(kind) {
             key = u64(mem.bitcast[u32](table.get_i32(v.t, col, row))) ^ SIGN32
-        } else if kind == table.Kind.I64 {
+        } else if table.is_i64(kind) {
             key = mem.bitcast[u64](table.get_i64(v.t, col, row)) ^ SIGN64
         } else if kind == table.Kind.F64 {
             let bits = mem.bitcast[u64](table.get_f64(v.t, col, row))
@@ -293,7 +304,19 @@ fn derive_column(v: *View, col: usize, fold: bool, scratch: *mem.Arena) -> (Deri
         }
         v.keys[row] = key
         if key > out.max { out.max = key }
+        if !table.is_null(v.t, col, row) && key < least { least = key }
         at += 1usize
+    }
+    // Rebase on the smallest key so a column whose values span a small range sorts in as
+    // few radix passes as that range needs, not as the sign-biased 32 or 64 bits.
+    if least != ALL64 && least != 0u64 {
+        at = 0usize
+        while at < v.total {
+            let row = usize(v.order_rows[at])
+            if !table.is_null(v.t, col, row) { v.keys[row] = v.keys[row] - least }
+            at += 1usize
+        }
+        out.max = out.max - least
     }
     ret (out, ok)
 }
@@ -772,8 +795,8 @@ fn eval_leaf(v: *const View, c: *const Compiled, index: usize, row: usize) -> bo
     let kind = table.column_kind(v.t, l.column)
     if kind == table.Kind.Dict { ret c.accept[index].entries[usize(table.dict_id(v.t, l.column, row))] }
     if kind == table.Kind.Str { ret text_verdict(l, table.get_str(v.t, l.column, row)) }
-    if kind == table.Kind.I32 { ret number_verdict(l, true, i64(table.get_i32(v.t, l.column, row)), 0.0f64) }
-    if kind == table.Kind.I64 { ret number_verdict(l, true, table.get_i64(v.t, l.column, row), 0.0f64) }
+    if table.is_i32(kind) { ret number_verdict(l, true, i64(table.get_i32(v.t, l.column, row)), 0.0f64) }
+    if table.is_i64(kind) { ret number_verdict(l, true, table.get_i64(v.t, l.column, row), 0.0f64) }
     if kind == table.Kind.Bool {
         var as_int = 0i64
         if table.get_bool(v.t, l.column, row) { as_int = 1i64 }
@@ -905,9 +928,9 @@ fn compare_by_column(v: *const View, key: Key, prep: KeyPrep, x: usize, y: usize
         if xn && yn { c = 0i32 } else if xn { c = -1i32 } else { c = 1i32 }
     } else {
         let kind = table.column_kind(t, key.column)
-        if kind == table.Kind.I32 {
+        if table.is_i32(kind) {
             c = three_way_int(i64(table.get_i32(t, key.column, x)), i64(table.get_i32(t, key.column, y)))
-        } else if kind == table.Kind.I64 {
+        } else if table.is_i64(kind) {
             c = three_way_int(table.get_i64(t, key.column, x), table.get_i64(t, key.column, y))
         } else if kind == table.Kind.F64 {
             c = three_way_real(table.get_f64(t, key.column, x), table.get_f64(t, key.column, y))

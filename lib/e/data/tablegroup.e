@@ -113,8 +113,8 @@ fn same_key(t: *const table.Table, k: *const LevelKey, x: usize, y: usize) -> bo
     let xn = table.is_null(t, k.column, x)
     let yn = table.is_null(t, k.column, y)
     if xn || yn { ret xn && yn }
-    if k.kind == table.Kind.I32 { ret table.get_i32(t, k.column, x) == table.get_i32(t, k.column, y) }
-    if k.kind == table.Kind.I64 { ret table.get_i64(t, k.column, x) == table.get_i64(t, k.column, y) }
+    if table.is_i32(k.kind) { ret table.get_i32(t, k.column, x) == table.get_i32(t, k.column, y) }
+    if table.is_i64(k.kind) { ret table.get_i64(t, k.column, x) == table.get_i64(t, k.column, y) }
     if k.kind == table.Kind.F64 { ret table.get_f64(t, k.column, x) == table.get_f64(t, k.column, y) }
     if k.kind == table.Kind.Bool { ret table.get_bool(t, k.column, x) == table.get_bool(t, k.column, y) }
     if k.kind == table.Kind.Dict {
@@ -138,8 +138,8 @@ fn same_key(t: *const table.Table, k: *const LevelKey, x: usize, y: usize) -> bo
 // A stable identity of the cell's value for a path: folded text, or the value bits.
 fn key_hash(t: *const table.Table, k: *const LevelKey, row: usize) -> u64 {
     if table.is_null(t, k.column, row) { ret 7919u64 }
-    if k.kind == table.Kind.I32 { ret mix(u64(mem.bitcast[u32](table.get_i32(t, k.column, row)))) }
-    if k.kind == table.Kind.I64 { ret mix(mem.bitcast[u64](table.get_i64(t, k.column, row))) }
+    if table.is_i32(k.kind) { ret mix(u64(mem.bitcast[u32](table.get_i32(t, k.column, row)))) }
+    if table.is_i64(k.kind) { ret mix(mem.bitcast[u64](table.get_i64(t, k.column, row))) }
     if k.kind == table.Kind.F64 { ret mix(mem.bitcast[u64](table.get_f64(t, k.column, row))) }
     if k.kind == table.Kind.Bool {
         if table.get_bool(t, k.column, row) { ret 3u64 }
@@ -469,8 +469,8 @@ fn group_key_row(g: *const Grouping, group: usize) -> usize { ret usize(g.groups
 // ---- summaries -------------------------------------------------------------------
 
 fn cell_number(t: *const table.Table, column: usize, kind: table.Kind, row: usize) -> f64 {
-    if kind == table.Kind.I32 { ret f64(table.get_i32(t, column, row)) }
-    if kind == table.Kind.I64 { ret f64(table.get_i64(t, column, row)) }
+    if table.is_i32(kind) { ret f64(table.get_i32(t, column, row)) }
+    if table.is_i64(kind) { ret f64(table.get_i64(t, column, row)) }
     if kind == table.Kind.F64 { ret table.get_f64(t, column, row) }
     if kind == table.Kind.Bool {
         if table.get_bool(t, column, row) { ret 1.0f64 }
