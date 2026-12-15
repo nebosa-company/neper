@@ -2147,6 +2147,16 @@ error TooSmall
 
 fn find(v: *const view.View, rows: []const u32, column: usize, text: str, mode: Mode, fold: bool, start: usize, forward: bool, wrap: bool, scratch: *mem.Arena) -> (usize, bool, err)
 fn value_list(v: *view.View, column: usize, rows: []const u32, merge_fold: bool, out: []Value, scratch: *mem.Arena) -> (usize, usize, err)
+type Display = struct { f: fn(*void, usize, usize, *mem.Arena) -> str, ctx: *void }
+type Term = struct { text: str, negate: bool, column: str }
+type PanelColumn = struct { column: usize, name: str }
+fn plain_display(ctx: *void, column: usize, row: usize, scratch: *mem.Arena) -> str
+fn find_display(v: *const view.View, rows: []const u32, column: usize, text: str, mode: Mode, fold: bool, start: usize, forward: bool, wrap: bool, d: Display, scratch: *mem.Arena) -> (usize, bool, err)
+fn match_span(hay: str, needle: str, mode: Mode, fold: bool, from: usize) -> (usize, bool)
+fn text_equal(x: str, y: str) -> bool
+fn parse_query(query: str, out: []Term) -> (usize, err)
+fn panel_collect(v: *const view.View, rows: []const u32, columns: []const PanelColumn, d: Display, query: str, fold: bool, out: []u32, scratch: *mem.Arena) -> (usize, err)
+fn find_panel(v: *const view.View, rows: []const u32, columns: []const PanelColumn, d: Display, query: str, fold: bool, start: usize, forward: bool, wrap: bool, scratch: *mem.Arena) -> (usize, bool, err)
 ```
 
 The incremental search and the filter popup's value list of the grid (`docs/grid.md` §5.4, steps 5-6).
@@ -2158,6 +2168,16 @@ search costs O(entries + distance). `value_list` gives the dictionary entries in
 their row counts in fold order and the number of null cells; `merge_fold` joins entries that differ only
 in ASCII case. `BadColumn` answers a numeric column or one out of range; `TooSmall` an `out` that is
 too short (the values that fit are written).
+
+`find_display` is `find` over the display text of a column of any kind through a `Display` (the
+grid passes its own cell formatter; `plain_display` writes integers and enums in decimal, booleans
+as true/false, floats shortest, dates as YYYY-MM-DD); null cells never match. `match_span` gives
+the byte offset of the first match at or after `from` for painting a highlight (walk with
+`from = start + needle.len`). The find panel: `parse_query` splits a query into `Term`s (words,
+"quoted phrases", a leading `-` excludes, `name:` restricts to the `PanelColumn` of that name,
+ASCII-folded); `panel_collect` lists the rows of `rows` where every positive term is in some
+eligible cell and no negated term is in any, and `find_panel` is the first such position from a
+start; a `name:` that is not a searched column answers `BadColumn`.
 
 ### `e.algo.psort`
 

@@ -2017,10 +2017,10 @@
    "group": "Library",
    "order": 185,
    "title": "search / locate / value list",
-   "score": 0.7,
+   "score": 0.9,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: begins-with and within; next/prev with wrap; value list = dictionary. PART (D3909): lib/e/data/tablesearch.e: find (begins/within, fold or exact, forward/backward, wrap) over any display order with a per-entry verdict on dictionary columns, value_list (dictionary counts in fold order, merged case variants, nulls, filtered rows only); tests/selfhost/fixtures/link/data_tablesearch against brute force, four mutations caught; measured full-scan miss 2.3 ms (dictionary) / 8.4 ms (heap string), value list 1.4 ms at 150,000 rows. NOT DONE: search on numeric display text, binary search of a sorted dictionary, match highlighting, find-panel syntax, a Linux run.",
+   "evidence": "Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: begins-with and within; next/prev with wrap; value list = dictionary. PART (D3909): lib/e/data/tablesearch.e: find (begins/within, fold or exact, forward/backward, wrap) over any display order with a per-entry verdict on dictionary columns, value_list (dictionary counts in fold order, merged case variants, nulls, filtered rows only); tests/selfhost/fixtures/link/data_tablesearch against brute force, four mutations caught; measured full-scan miss 2.3 ms (dictionary) / 8.4 ms (heap string), value list 1.4 ms at 150,000 rows. D7938: find_display over any column's display text (Display callback, plain_display), match_span highlight offsets, find-panel syntax (parse_query, panel_collect, find_panel: words, phrases, -exclusion, name: restriction); tests/selfhost/fixtures/link/data_tablesearchmore (reference builds each cell text itself, five mutations caught); data_tablesearch and the new fixture pass on x64-windows and as Linux executables in WSL. Binary search of a sorted dictionary is not built (ranks are not cached; D7938). NOT DONE: painting the highlight and a find-panel box in e.ui.datagrid, macOS run.",
    "tags": [
     "mtg-studio"
    ]

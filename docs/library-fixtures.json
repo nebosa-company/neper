@@ -3568,6 +3568,7 @@
     "data_tablefilterdate",
     "data_tablegroupdate",
     "data_tableload",
+    "data_tablesearchmore",
     "db",
     "gfx_chart_date_axis",
     "gfx_chart_locale",
@@ -4955,6 +4956,7 @@
     "data_tablepar",
     "data_tablerow",
     "data_tablesearch",
+    "data_tablesearchmore",
     "data_tableview",
     "data_tableviewcg",
     "ui_datagrid",
@@ -4979,6 +4981,7 @@
     "data_tablepar",
     "data_tablerow",
     "data_tablesearch",
+    "data_tablesearchmore",
     "data_tableview",
     "data_tableviewcg",
     "ui_datagrid",
@@ -5005,11 +5008,12 @@
    "module": "e.data.tablesearch",
    "milestone": null,
    "schedule": "later",
-   "catalogue": 6,
-   "delivered": 6,
+   "catalogue": 16,
+   "delivered": 16,
    "pending": [],
    "fixtures": [
-    "data_tablesearch"
+    "data_tablesearch",
+    "data_tablesearchmore"
    ]
   },
   {

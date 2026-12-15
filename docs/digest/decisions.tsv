@@ -4837,4 +4837,5 @@ D7933	651	e.data.table compacts tombstones in place and offers a boxed Value
 D7934	738	A dictionary of up to 65,536 entries keeps u16 ids, and e.data.tableload feeds tables from e.db
 D7935	978	Date and Enum are storage aliases, strings rank in parallel, and sort keys are rebased
 D7936	2393	Relative-date and custom-function filter leaves, and chunked parallel filter evaluation
-D7937	2037	Date-part grouping, parallel group summaries and per-row summary upkeep, on one shared thread-job type
+D7937	2038	Date-part grouping, parallel group summaries and per-row summary upkeep, on one shared thread-job type
+D7938	2281	The search stage reads display text, gives highlight spans, and speaks the find-panel syntax

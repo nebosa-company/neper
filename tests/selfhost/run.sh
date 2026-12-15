@@ -2468,7 +2468,7 @@ data_tablesearch_written=$($test_build/neper-self emit-executable "$repo/tests/s
 chmod +x "$test_build/data-tablesearch-selfhost"
 "$test_build/data-tablesearch-selfhost"
 # `e.data.table` compaction and Value (D7933), `e.data.tableload` from an e.db reader and the u16/u32 dictionary ids (D7934), Date and Enum columns and the parallel sort (D7935).
-for name in tablecompact tableload tableids tablekinds tablepar tablefilterdate tablegroupdate; do
+for name in tablecompact tableload tableids tablekinds tablepar tablefilterdate tablegroupdate tablesearchmore; do
     written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/data_$name/src/main.e" "$repo" x64 linux "$test_build/data-$name-selfhost" --arena 768m)
     [ "$written" = 'executable written' ]
     chmod +x "$test_build/data-$name-selfhost"

@@ -181,7 +181,7 @@ T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites sin
 T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
 G003	library	0.95	1607	filter tree compile + evaluate (dictionary fast path, narrowing, parallel)	the MTG 56,095 count (needs the real 119,117-card pool, not readable from this tree), macOS run.
 G004	library	0.9	1381	group + summary engine, expansion keyed by path, group summaries/footers	parallel regroup pass, in-place group-boundary upkeep for key edits, macOS run.
-G005	library	0.7	889	search / locate / value list	search on numeric display text, binary search of a sorted dictionary, match highlighting, find-panel syntax, a Linux run.
+G005	library	0.9	1349	search / locate / value list	painting the highlight and a find-panel box in e.ui.datagrid, macOS run.
 G006	library	0.95	1380	e.ui.datagrid v1: bands, footer, group rows, filter row, navigator, indicator, preview, no-data	whole-frame golden images (the harness has no fonts; glyph goldens need a font decision), a column chooser window, the filter row below the header, a Linux run.
 G007	library	0.8	606	editing: cell kinds + editors + write-through + lock	D3916: tableview.reposition/refilter_row/row_matches (data_tablerow: 150k rows vs full apply_sort/apply_filter, every key kind, mutations caught);
 G008	library	0.7	563	custom painters + row style + conditional formatting rules	D3917: e.ui.gridrules (cell-is, text, blank, above/below, top/bottom with ties and percent, duplicate/unique, 2/3-colour scale, data bar, icon set;
