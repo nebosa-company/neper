@@ -1370,53 +1370,118 @@ fn export_escape(sb: *str.Builder, text: str, format: u8) -> err {
     ret ok
 }
 
-// The grid's shown columns and data rows (in the order and under the filter on screen; group rows
-// and footers are left out) as one text of the chosen format. `selected_only` keeps the selected
-// (multi-select) rows, or the current one.
-fn export_string(a: *mem.Arena, grid: *Grid, format: u8, selected_only: bool, limit: usize) -> (str, err) {
-    var cap = 4096usize
-    var rows_wanted = 0usize
-    let visible = grp.visible_len(grid.g)
-    var at = 0usize
-    while at < visible {
-        if !grp.visible_is_group(grid.g, at) { rows_wanted += 1usize }
-        at += 1usize
+const EXPORT_GROUPS: u32 = 1u32
+const EXPORT_SUMMARIES: u32 = 2u32
+
+const EXPORT_NO_CAPTIONS: u32 = 4u32
+
+const LINE_HEAD: u8 = 0u8
+const LINE_ROW: u8 = 1u8
+const LINE_GROUP: u8 = 2u8
+const LINE_TOTAL: u8 = 3u8
+
+fn export_cell(a: *mem.Arena, grid: *Grid, s: ColumnSpec, row: usize) -> str {
+    if s.kind == CellKind.Star {
+        if !table.is_null(grid.t, s.column, row) && table.get_bool(grid.t, s.column, row) { ret "Yes" }
+        ret ""
     }
-    if rows_wanted > limit { rows_wanted = limit }
-    cap += (rows_wanted + 2usize) * (grid.specs.len * 24usize + 64usize)
-    let (b, b_error) = str.builder(a, cap)
+    if s.kind == CellKind.Custom || s.kind == CellKind.Picture { ret "" }
+    let (shown, shown_error) = cell_text_of(a, grid, s, row)
+    if shown_error == ok { ret shown }
+    ret ""
+}
+
+// A group's label as the grid shows it: its key as the key column prints it ("(none)" for a null),
+// then the row count in parentheses.
+fn export_group_label(a: *mem.Arena, grid: *Grid, group: usize) -> (str, err) {
+    let level = grp.group_level(grid.g, group)
+    let key_column = grid.g.levels[level].column
+    let key_row = grp.group_key_row(grid.g, group)
+    var key = "(none)"
+    if !table.is_null(grid.t, key_column, key_row) {
+        var at = 0usize
+        key = ""
+        while at < grid.all.len {
+            if grid.all[at].column == key_column {
+                key = export_cell(a, grid, grid.all[at], key_row)
+                at = grid.all.len
+            } else {
+                at += 1usize
+            }
+        }
+    }
+    let (b, b_error) = str.builder(a, key.len + 24usize)
     if b_error != ok { ret ("", b_error) }
     var sb = b
-    if format == EXPORT_XML { if str.push(&sb, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<cards>\n") != ok { ret ("", control.TooLarge) } }
-    if format == EXPORT_HTML { if str.push(&sb, "<html><body><table border=\"1\">\n") != ok { ret ("", control.TooLarge) } }
-    // the header
-    var col = 0usize
-    var first = true
-    if format == EXPORT_HTML { if str.push(&sb, "<tr>") != ok { ret ("", control.TooLarge) } }
-    while col < grid.specs.len {
-        let s = grid.specs[col]
-        if s.kind != CellKind.Indicator && s.title.len != 0usize && format != EXPORT_XML {
-            if format == EXPORT_HTML {
-                if str.push(&sb, "<th>") != ok { ret ("", control.TooLarge) }
-            } else if !first {
-                if format == EXPORT_CSV { if str.push(&sb, ",") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, "\t") != ok { ret ("", control.TooLarge) } }
-            }
-            if format == EXPORT_CSV { if str.push(&sb, "\"") != ok { ret ("", control.TooLarge) } }
-            if export_escape(&sb, s.title, format) != ok { ret ("", control.TooLarge) }
-            if format == EXPORT_CSV { if str.push(&sb, "\"") != ok { ret ("", control.TooLarge) } }
-            if format == EXPORT_HTML { if str.push(&sb, "</th>") != ok { ret ("", control.TooLarge) } }
-            first = false
-        }
-        col += 1usize
+    if str.push(&sb, key) != ok || str.push(&sb, " (") != ok || str.push_usize(&sb, grp.group_count(grid.g, group)) != ok || str.push(&sb, ")") != ok { ret ("", control.TooLarge) }
+    ret (str.done(&sb), ok)
+}
+
+// The view as lines of text, one string per shown column: the header, then the data rows in view
+// order and under the filter on screen, and with `EXPORT_GROUPS` a line per group (its label in the
+// first column), with `EXPORT_SUMMARIES` the column summaries on the group lines and a closing line
+// of the whole view's. `selected_only` keeps the selected (multi-select) rows, or the current one,
+// and leaves groups out.
+fn export_lines(a: *mem.Arena, grid: *Grid, selected_only: bool, limit: usize, flags: u32) -> ([]const []const str, []const u8, usize, err) {
+    var wide = 0usize
+    var c = 0usize
+    while c < grid.specs.len {
+        if grid.specs[c].kind != CellKind.Indicator && grid.specs[c].title.len != 0usize { wide += 1usize }
+        c += 1usize
     }
-    if format == EXPORT_HTML { if str.push(&sb, "</tr>\n") != ok { ret ("", control.TooLarge) } } else if format != EXPORT_XML { if str.push(&sb, "\n") != ok { ret ("", control.TooLarge) } }
-    // the rows
+    let visible = grp.visible_len(grid.g)
+    let (lines, lines_error) = mem.alloc[[]const str](a, visible + 2usize)
+    if lines_error != ok { ret (zero, zero, 0usize, lines_error) }
+    let (kinds, kinds_error) = mem.alloc[u8](a, visible + 2usize)
+    if kinds_error != ok { ret (zero, zero, 0usize, kinds_error) }
+    let with_groups = (flags & EXPORT_GROUPS) != 0u32 && !selected_only
+    let with_sums = (flags & EXPORT_SUMMARIES) != 0u32 && !selected_only
+    var n = 0usize
+    let (head, head_error) = mem.alloc[str](a, wide)
+    if head_error != ok { ret (zero, zero, 0usize, head_error) }
+    var out = 0usize
+    c = 0usize
+    while c < grid.specs.len {
+        if grid.specs[c].kind != CellKind.Indicator && grid.specs[c].title.len != 0usize {
+            head[out] = grid.specs[c].title
+            out += 1usize
+        }
+        c += 1usize
+    }
+    lines[0usize] = head[0usize..wide]
+    kinds[0usize] = LINE_HEAD
+    n = 1usize
     var written = 0usize
-    var cell_store: [256]u8 = zero
-    var cell_scratch = mem.arena_from(cell_store[0usize..256usize])
-    at = 0usize
+    var at = 0usize
+    var any_sum = false
     while at < visible && written < limit {
-        if !grp.visible_is_group(grid.g, at) {
+        let is_group = grp.visible_is_group(grid.g, at)
+        if is_group && !grp.visible_is_footer(grid.g, at) && with_groups {
+            let group = grp.visible_group(grid.g, at)
+            let (cells, cells_error) = mem.alloc[str](a, wide)
+            if cells_error != ok { ret (zero, zero, 0usize, cells_error) }
+            out = 0usize
+            c = 0usize
+            while c < grid.specs.len {
+                let s = grid.specs[c]
+                if s.kind != CellKind.Indicator && s.title.len != 0usize {
+                    cells[out] = ""
+                    if out == 0usize {
+                        let (label, label_error) = export_group_label(a, grid, group)
+                        if label_error != ok { ret (zero, zero, 0usize, label_error) }
+                        cells[out] = label
+                    } else if with_sums && s.summary >= 0 && usize(s.summary) < grid.g.specs.len {
+                        let (shown, shown_error) = summary_text(a, s, grp.group_summary(grid.g, group, usize(s.summary)))
+                        if shown_error == ok { cells[out] = shown }
+                    }
+                    out += 1usize
+                }
+                c += 1usize
+            }
+            lines[n] = cells[0usize..wide]
+            kinds[n] = LINE_GROUP
+            n += 1usize
+        } else if !is_group {
             let row = grp.visible_row(grid.g, at)
             var keep = true
             if selected_only {
@@ -1425,57 +1490,171 @@ fn export_string(a: *mem.Arena, grid: *Grid, format: u8, selected_only: bool, li
                 if !grid.multi && grid.has_selection && grid.selected_row == row { keep = true }
             }
             if keep {
-                if format == EXPORT_XML { if str.push(&sb, "  <card>") != ok { ret ("", control.TooLarge) } }
-                if format == EXPORT_HTML { if str.push(&sb, "<tr>") != ok { ret ("", control.TooLarge) } }
-                first = true
-                col = 0usize
-                while col < grid.specs.len {
-                    let s = grid.specs[col]
+                let (cells, cells_error) = mem.alloc[str](a, wide)
+                if cells_error != ok { ret (zero, zero, 0usize, cells_error) }
+                out = 0usize
+                c = 0usize
+                while c < grid.specs.len {
+                    let s = grid.specs[c]
                     if s.kind != CellKind.Indicator && s.title.len != 0usize {
-                        // a cell that draws a picture has no text of its own: an empty field
-                        var text = ""
-                        if s.kind == CellKind.Star {
-                            if !table.is_null(grid.t, s.column, row) && table.get_bool(grid.t, s.column, row) { text = "Yes" }
-                        } else if s.kind != CellKind.Custom && s.kind != CellKind.Picture {
-                            // the text of a number is built in a scratch of its own: the output builder
-                            // grows in place and nothing else may be allocated from its arena meanwhile
-                            mem.reset(&cell_scratch, 0usize)
-                            let (shown_text, text_error) = cell_text_of(&cell_scratch, grid, s, row)
-                            if text_error == ok { text = shown_text }
-                        }
-                        if format == EXPORT_XML {
-                            if str.push(&sb, "<field name=\"") != ok { ret ("", control.TooLarge) }
-                            if export_escape(&sb, s.title, format) != ok { ret ("", control.TooLarge) }
-                            if str.push(&sb, "\">") != ok { ret ("", control.TooLarge) }
-                            if export_escape(&sb, text, format) != ok { ret ("", control.TooLarge) }
-                            if str.push(&sb, "</field>") != ok { ret ("", control.TooLarge) }
-                        } else {
-                            if format == EXPORT_HTML {
-                                if str.push(&sb, "<td>") != ok { ret ("", control.TooLarge) }
-                            } else if !first {
-                                if format == EXPORT_CSV { if str.push(&sb, ",") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, "\t") != ok { ret ("", control.TooLarge) } }
-                            }
-                            if format == EXPORT_CSV { if str.push(&sb, "\"") != ok { ret ("", control.TooLarge) } }
-                            if export_escape(&sb, text, format) != ok { ret ("", control.TooLarge) }
-                            if format == EXPORT_CSV { if str.push(&sb, "\"") != ok { ret ("", control.TooLarge) } }
-                            if format == EXPORT_HTML { if str.push(&sb, "</td>") != ok { ret ("", control.TooLarge) } }
-                        }
-                        first = false
+                        cells[out] = export_cell(a, grid, s, row)
+                        out += 1usize
                     }
-                    col += 1usize
+                    c += 1usize
                 }
-                var row_end = "\n"
-                if format == EXPORT_XML { row_end = "</card>\n" }
-                if format == EXPORT_HTML { row_end = "</tr>\n" }
-                if str.push(&sb, row_end) != ok { ret ("", control.TooLarge) }
+                lines[n] = cells[0usize..wide]
+                kinds[n] = LINE_ROW
+                n += 1usize
                 written += 1usize
             }
         }
         at += 1usize
     }
+    if with_sums {
+        let (cells, cells_error) = mem.alloc[str](a, wide)
+        if cells_error != ok { ret (zero, zero, 0usize, cells_error) }
+        out = 0usize
+        c = 0usize
+        while c < grid.specs.len {
+            let s = grid.specs[c]
+            if s.kind != CellKind.Indicator && s.title.len != 0usize {
+                cells[out] = ""
+                if s.summary >= 0 && usize(s.summary) < grid.g.specs.len {
+                    let (shown, shown_error) = summary_text(a, s, grp.footer_summary(grid.g, usize(s.summary)))
+                    if shown_error == ok {
+                        cells[out] = shown
+                        any_sum = true
+                    }
+                }
+                out += 1usize
+            }
+            c += 1usize
+        }
+        if any_sum {
+            lines[n] = cells[0usize..wide]
+            kinds[n] = LINE_TOTAL
+            n += 1usize
+        }
+    }
+    ret (lines[0usize..n], kinds[0usize..n], wide, ok)
+}
+
+fn push_sep(sb: *str.Builder, format: u8) -> err {
+    if format == EXPORT_CSV { ret str.push(sb, ",") }
+    ret str.push(sb, "\t")
+}
+
+// The view as one text of the chosen format (CSV, plain text, XML, HTML): the header and the data
+// rows, and with `flags` the group lines and the summaries (see `export_lines`).
+fn export_view(a: *mem.Arena, grid: *Grid, format: u8, selected_only: bool, limit: usize, flags: u32) -> (str, err) {
+    let (lines, kinds, wide, lines_error) = export_lines(a, grid, selected_only, limit, flags)
+    if lines_error != ok { ret ("", lines_error) }
+    var cap = 256usize
+    var li = 0usize
+    while li < lines.len {
+        cap += 64usize
+        var ci = 0usize
+        while ci < lines[li].len {
+            cap += lines[li][ci].len * 5usize + 48usize + lines[0usize][ci].len * 2usize
+            ci += 1usize
+        }
+        li += 1usize
+    }
+    let (b, b_error) = str.builder(a, cap)
+    if b_error != ok { ret ("", b_error) }
+    var sb = b
+    if format == EXPORT_XML { if str.push(&sb, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<cards>\n") != ok { ret ("", control.TooLarge) } }
+    if format == EXPORT_HTML { if str.push(&sb, "<html><body><table border=\"1\">\n") != ok { ret ("", control.TooLarge) } }
+    li = 0usize
+    while li < lines.len {
+        let kind = kinds[li]
+        if kind == LINE_HEAD && (flags & EXPORT_NO_CAPTIONS) != 0u32 && format != EXPORT_HTML {
+            li += 1usize
+            continue
+        }
+        if format == EXPORT_XML {
+            if kind != LINE_HEAD {
+                var open = "  <card>"
+                var close = "</card>\n"
+                if kind == LINE_GROUP { open = "  <group>" }
+                if kind == LINE_GROUP { close = "</group>\n" }
+                if kind == LINE_TOTAL { open = "  <total>" }
+                if kind == LINE_TOTAL { close = "</total>\n" }
+                if str.push(&sb, open) != ok { ret ("", control.TooLarge) }
+                var xi = 0usize
+                while xi < wide {
+                    if kind == LINE_ROW || lines[li][xi].len != 0usize {
+                        if str.push(&sb, "<field name=\"") != ok || export_escape(&sb, lines[0usize][xi], format) != ok || str.push(&sb, "\">") != ok { ret ("", control.TooLarge) }
+                        if export_escape(&sb, lines[li][xi], format) != ok || str.push(&sb, "</field>") != ok { ret ("", control.TooLarge) }
+                    }
+                    xi += 1usize
+                }
+                if str.push(&sb, close) != ok { ret ("", control.TooLarge) }
+            }
+        } else {
+            if format == EXPORT_HTML {
+                var tr = "<tr>"
+                if kind == LINE_GROUP { tr = "<tr class=\"group\">" }
+                if kind == LINE_TOTAL { tr = "<tr class=\"total\">" }
+                if str.push(&sb, tr) != ok { ret ("", control.TooLarge) }
+            }
+            var k = 0usize
+            while k < wide {
+                if format == EXPORT_HTML {
+                    var open = "<td>"
+                    var close = "</td>"
+                    if kind == LINE_HEAD { open = "<th>" }
+                    if kind == LINE_HEAD { close = "</th>" }
+                    if str.push(&sb, open) != ok { ret ("", control.TooLarge) }
+                    if export_escape(&sb, lines[li][k], format) != ok || str.push(&sb, close) != ok { ret ("", control.TooLarge) }
+                } else {
+                    if k != 0usize { if push_sep(&sb, format) != ok { ret ("", control.TooLarge) } }
+                    if format == EXPORT_CSV { if str.push(&sb, "\"") != ok { ret ("", control.TooLarge) } }
+                    if export_escape(&sb, lines[li][k], format) != ok { ret ("", control.TooLarge) }
+                    if format == EXPORT_CSV { if str.push(&sb, "\"") != ok { ret ("", control.TooLarge) } }
+                }
+                k += 1usize
+            }
+            var end = "\n"
+            if format == EXPORT_HTML { end = "</tr>\n" }
+            if str.push(&sb, end) != ok { ret ("", control.TooLarge) }
+        }
+        li += 1usize
+    }
     if format == EXPORT_XML { if str.push(&sb, "</cards>\n") != ok { ret ("", control.TooLarge) } }
     if format == EXPORT_HTML { if str.push(&sb, "</table></body></html>\n") != ok { ret ("", control.TooLarge) } }
     ret (str.done(&sb), ok)
+}
+
+// The storage rows of the selection in view order (the marked rows, or the current one): what a
+// card clipboard or an in-app drag carries, for the application to map to its own ids.
+fn selected_rows(a: *mem.Arena, grid: *const Grid) -> ([]usize, err) {
+    let visible = grp.visible_len(grid.g)
+    let (rows, rows_error) = mem.alloc[usize](a, visible + 1usize)
+    if rows_error != ok { ret (zero, rows_error) }
+    var n = 0usize
+    var at = 0usize
+    while at < visible {
+        if !grp.visible_is_group(grid.g, at) {
+            let row = grp.visible_row(grid.g, at)
+            var keep = false
+            if grid.multi && is_marked(grid, row) { keep = true }
+            if !grid.multi && grid.has_selection && grid.selected_row == row { keep = true }
+            if keep {
+                rows[n] = row
+                n += 1usize
+            }
+        }
+        at += 1usize
+    }
+    ret (rows[0usize..n], ok)
+}
+
+// The grid's shown columns and data rows (group lines and summaries left out) as one text of the
+// chosen format. `selected_only` keeps the selected (multi-select) rows, or the current one.
+fn export_string(a: *mem.Arena, grid: *Grid, format: u8, selected_only: bool, limit: usize) -> (str, err) {
+    let (text, text_error) = export_view(a, grid, format, selected_only, limit, 0u32)
+    ret (text, text_error)
 }
 
 // `text` with the control characters XML cannot hold (all below a space but tab and the line breaks)
@@ -1589,7 +1768,14 @@ fn export_rows(a: *mem.Arena, grid: *Grid, limit: usize) -> ([]const []const str
 
 // Export > Excel (v3 ExportGridToXLSX): one sheet, the header row bold, numbers as numbers.
 fn export_xlsx(a: *mem.Arena, grid: *Grid, limit: usize) -> ([]u8, err) {
-    let (rows, wide, rows_error) = export_rows(a, grid, limit)
+    let (book_bytes, book_error) = export_xlsx_view(a, grid, limit, 0u32)
+    ret (book_bytes, book_error)
+}
+
+// The same sheet with the group lines and summaries `flags` ask for (see `export_lines`); a group
+// or summary line's text is kept as text, a data cell's number becomes a number.
+fn export_xlsx_view(a: *mem.Arena, grid: *Grid, limit: usize, flags: u32) -> ([]u8, err) {
+    let (rows, kinds, wide, rows_error) = export_lines(a, grid, false, limit, flags)
     if rows_error != ok { ret (zero, rows_error) }
     let (grid_cells, grid_error) = mem.alloc[[]const xlsx.Cell](a, rows.len)
     if grid_error != ok { ret (zero, grid_error) }
@@ -1599,9 +1785,11 @@ fn export_xlsx(a: *mem.Arena, grid: *Grid, limit: usize) -> ([]u8, err) {
         if cells_error != ok { ret (zero, cells_error) }
         var k = 0usize
         while k < wide {
-            cells[k] = xlsx.text_cell(rows[r][k])
-            if r != 0usize && rows[r][k].len != 0usize {
-                let (number, number_error) = str.parse_f64(rows[r][k])
+            let (clean, clean_error) = xml_clean(a, rows[r][k])
+            if clean_error != ok { ret (zero, clean_error) }
+            cells[k] = xlsx.text_cell(clean)
+            if kinds[r] == LINE_ROW && clean.len != 0usize {
+                let (number, number_error) = str.parse_f64(clean)
                 if number_error == ok { cells[k] = xlsx.number_cell(number) }
             }
             k += 1usize

@@ -4098,6 +4098,7 @@
    "fixtures": [
     "ui_datagrid",
     "ui_datagrid_editors",
+    "ui_datagrid_export",
     "ui_datagrid_layout",
     "ui_datagrid_undo",
     "ui_datagrid_values"
@@ -4989,6 +4990,7 @@
     "data_tableviewcg",
     "ui_datagrid",
     "ui_datagrid_editors",
+    "ui_datagrid_export",
     "ui_datagrid_layout",
     "ui_datagrid_undo",
     "ui_datagrid_values",
@@ -5017,6 +5019,7 @@
     "data_tableviewcg",
     "ui_datagrid",
     "ui_datagrid_editors",
+    "ui_datagrid_export",
     "ui_datagrid_layout",
     "ui_datagrid_undo",
     "ui_datagrid_values"
@@ -5034,6 +5037,7 @@
     "data_tablegroupdate",
     "ui_datagrid",
     "ui_datagrid_editors",
+    "ui_datagrid_export",
     "ui_datagrid_layout",
     "ui_datagrid_undo",
     "ui_datagrid_values"

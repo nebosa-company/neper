@@ -2850,6 +2850,12 @@ $uiLayoutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixture
 if ($LASTEXITCODE -ne 0 -or $uiLayoutWritten -ne 'executable written') { throw 'ui_datagrid_layout emission failed' }
 & $uiLayoutPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_layout check failed: exit $LASTEXITCODE" }
+# the grid's export of the grouped, summarised view: CSV, text, XML, HTML, the sheet, copy without captions.
+$uiExportPath = Join-Path $testBuild 'ui-datagrid-export-selfhost.exe'
+$uiExportWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_export\src\main.e') $repo 'x64' 'windows' $uiExportPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiExportWritten -ne 'executable written') { throw 'ui_datagrid_export emission failed' }
+& $uiExportPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_export check failed: exit $LASTEXITCODE" }
 # (L589) a main window, a tool window and a dialog: separate input, the owner held, closing together.
 $uiWindowsPath = Join-Path $testBuild 'ui-multiwindow-selfhost.exe'
 $uiWindowsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_multiwindow\src\main.e') $repo 'x64' 'windows' $uiWindowsPath

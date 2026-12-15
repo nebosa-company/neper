@@ -2313,7 +2313,13 @@ grid whose columns were added, removed or reordered since the save reads it back
 its own look and stands after the listed ones, what names a gone column is dropped, and unknown lines are skipped. A
 layout is a whole state: the sort, filters and lists it does not mention are cleared. Version 1 text (by position) still
 loads; any other version, or text without the version line, is `BadLayout`. A title shared by several columns goes to
-them in turn for the column lines and to the first for sort, filter and list lines. A grid owns the widget keys from `key` to
+them in turn for the column lines and to the first for sort, filter and list lines. `export_view(a, grid, format, selected_only, limit, flags)`
+writes the view as CSV, text, XML or HTML: the header and the data rows in view order under the filter on screen (a collapsed
+group's rows are left out), and with `EXPORT_GROUPS` a line per group (`Key (count)` in the first column), with
+`EXPORT_SUMMARIES` the column summaries on those lines and a closing line of the whole view's, with `EXPORT_NO_CAPTIONS` no header
+(copy without captions); `selected_only` keeps the selected rows and no group lines. `export_string` is the flat form,
+`export_xlsx_view` the same lines as a sheet (`export_xlsx` flat), `selected_rows` the storage rows of the selection for a card
+payload. A grid owns the widget keys from `key` to
 `key + KEY_BASE + row capacity + group capacity` (the table's own header cells use the keys just
 above `key`; the filter fields use `key + FILTER_KEY + spec`). `set_rules` attaches an `e.ui.gridrules` rule set (`clear_rules` detaches it): each data cell asks it for
 its look by the column's table column and the storage row, and draws the ink, bold, a fill, a data bar

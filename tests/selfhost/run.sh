@@ -2516,6 +2516,11 @@ ui_layout_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost
 [ "$ui_layout_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-layout-selfhost"
 "$test_build/ui-datagrid-layout-selfhost"
+# the grid's export of the grouped, summarised view: CSV, text, XML, HTML, the sheet, copy without captions.
+ui_export_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_export/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-export-selfhost" --arena 768m)
+[ "$ui_export_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-export-selfhost"
+"$test_build/ui-datagrid-export-selfhost"
 # (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
 ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
 [ "$ui_windows_written" = 'executable written' ]
