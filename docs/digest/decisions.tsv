@@ -4840,4 +4840,5 @@ D7936	2393	Relative-date and custom-function filter leaves, and chunked parallel
 D7937	2038	Date-part grouping, parallel group summaries and per-row summary upkeep, on one shared thread-job type
 D7938	2282	The search stage reads display text, gives highlight spans, and speaks the find-panel syntax
 D7939	1332	The plain grid puts its filter row under the header, as the v3 look does
-D7940	1983	The grid keeps its edit history and pastes tab-separated text
+D7940	1984	The grid keeps its edit history and pastes tab-separated text
+D7941	2027	Expression rules read the row's own columns, and card cells are widget nodes the application asks for

@@ -17,12 +17,13 @@
 // ponytail: statistics are over every live row, not the filtered view (DevExpress agrees).
 
 use e.mem
+use e.str
 use e.algo.sort
 use e.data.table as table
 use e.gfx.paint
 use e.ui.style
 
-type Kind = enum u8 { CellIs, Text, Blank, Above, Below, Top, Bottom, Duplicate, Unique, Scale, Bar, Icons }
+type Kind = enum u8 { CellIs, Text, Blank, Above, Below, Top, Bottom, Duplicate, Unique, Scale, Bar, Icons, Expr }
 type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Between, Contains, Begins, Ends }
 
 type Rule = struct {
@@ -65,7 +66,9 @@ type Rule = struct {
     has_neg: bool,
     neg: paint.Color,
     show_axis: bool,
-    axis: paint.Color
+    axis: paint.Color,
+    prog: []ExprNode,
+    root: usize
 }
 
 // The look of one cell. `bar` is the filled fraction 0..1 of a data bar (0 for none); `icon`
@@ -120,7 +123,298 @@ error BadRule
 
 fn rule(column: usize, kind: Kind) -> Rule {
     let none = paint.rgba(0.0, 0.0, 0.0, 0.0)
-    ret Rule { column: column, kind: kind, op: Op.Eq, a: 0.0, b: 0.0, text: "", fold: true, count: 10usize, percent: false, ink: .Text, has_ink: false, fill: none, has_fill: false, bold: false, whole_row: false, low: none, mid: none, high: none, three: false, buckets: 3u8, bar_only: false, stop: false, has_min: false, min_value: 0.0, has_max: false, max_value: 0.0, min_pct: false, max_pct: false, min_ptile: false, max_ptile: false, has_ignore: false, ignore_above: 0.0, bar_solid: false, bar_border: false, bar_rtl: false, bar_axis: 0u8, has_neg: false, neg: none, show_axis: false, axis: paint.rgba(0.0, 0.0, 0.0, 1.0) }
+    ret Rule { column: column, kind: kind, op: Op.Eq, a: 0.0, b: 0.0, text: "", fold: true, count: 10usize, percent: false, ink: .Text, has_ink: false, fill: none, has_fill: false, bold: false, whole_row: false, low: none, mid: none, high: none, three: false, buckets: 3u8, bar_only: false, stop: false, has_min: false, min_value: 0.0, has_max: false, max_value: 0.0, min_pct: false, max_pct: false, min_ptile: false, max_ptile: false, has_ignore: false, ignore_above: 0.0, bar_solid: false, bar_border: false, bar_rtl: false, bar_axis: 0u8, has_neg: false, neg: none, show_axis: false, axis: paint.rgba(0.0, 0.0, 0.0, 1.0), prog: zero, root: 0usize }
+}
+
+// ---- expression rules ------------------------------------------------------------------------
+//
+// formula  = or ; or = and { "or" and } ; and = not { "and" not } ; not = "not" not | compare
+// compare  = sum [ (= <> != < <= > >= | contains | begins | ends) sum | "is" ["not"] "null" ]
+// sum      = term { (+ | -) term } ; term = atom { (* | /) atom }
+// atom     = number | 'text' | true | false | [Column] | ( formula ) | - atom
+// A comparison with a null cell is false (`is null` asks), a text against a number is false, text
+// operators fold case, a division by zero is a null.
+
+type ExprNode = struct { op: u8, l: i32, r: i32, num: f64, text: str, col: usize }
+
+const X_NUM: u8 = 1u8
+const X_TEXT: u8 = 2u8
+const X_COL: u8 = 3u8
+const X_ADD: u8 = 10u8
+const X_SUB: u8 = 11u8
+const X_MUL: u8 = 12u8
+const X_DIV: u8 = 13u8
+const X_NEG: u8 = 14u8
+const X_EQ: u8 = 20u8
+const X_NE: u8 = 21u8
+const X_LT: u8 = 22u8
+const X_LE: u8 = 23u8
+const X_GT: u8 = 24u8
+const X_GE: u8 = 25u8
+const X_HAS: u8 = 26u8
+const X_BEGIN: u8 = 27u8
+const X_END: u8 = 28u8
+const X_AND: u8 = 30u8
+const X_OR: u8 = 31u8
+const X_NOT: u8 = 32u8
+const X_NULL: u8 = 33u8
+const X_FULL: u8 = 34u8
+
+type Parser = struct { src: str, at: usize, nodes: []ExprNode, n: usize, t: *const table.Table, bad: bool }
+
+// A value of the formula: 0 null, 1 number, 2 text.
+type Val = struct { kind: u8, num: f64, text: str }
+
+fn expression(column: usize, text: str) -> Rule {
+    var r = rule(column, Kind.Expr)
+    r.text = text
+    ret r
+}
+
+fn blank_at(p: *Parser) {
+    while p.at < p.src.len && (p.src[p.at] == 32u8 || p.src[p.at] == 9u8 || p.src[p.at] == 10u8 || p.src[p.at] == 13u8) { p.at += 1usize }
+}
+
+fn word_char(b: u8) -> bool { ret (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8) || (b >= 48u8 && b <= 57u8) || b == 95u8 }
+
+// Takes the keyword `w` (any case) when it stands as a whole word.
+fn take_word(p: *Parser, w: str) -> bool {
+    blank_at(p)
+    if p.at + w.len > p.src.len { ret false }
+    if !same_at(p.src, p.at, w, true) { ret false }
+    if p.at + w.len < p.src.len && word_char(p.src[p.at + w.len]) { ret false }
+    p.at += w.len
+    ret true
+}
+
+fn take_sign(p: *Parser, w: str) -> bool {
+    blank_at(p)
+    if p.at + w.len > p.src.len || !same_at(p.src, p.at, w, false) { ret false }
+    p.at += w.len
+    ret true
+}
+
+fn put(p: *Parser, n: ExprNode) -> i32 {
+    if p.n >= p.nodes.len {
+        p.bad = true
+        ret 0i32
+    }
+    p.nodes[p.n] = n
+    p.n += 1usize
+    ret i32(p.n - 1usize)
+}
+
+fn node(op: u8, l: i32, r: i32) -> ExprNode { ret ExprNode { op: op, l: l, r: r, num: 0.0, text: "", col: 0usize } }
+
+fn parse_or(p: *Parser) -> i32 {
+    var left = parse_and(p)
+    while !p.bad && take_word(p, "or") {
+        let right = parse_and(p)
+        left = put(p, node(X_OR, left, right))
+    }
+    ret left
+}
+
+fn parse_and(p: *Parser) -> i32 {
+    var left = parse_not(p)
+    while !p.bad && take_word(p, "and") {
+        let right = parse_not(p)
+        left = put(p, node(X_AND, left, right))
+    }
+    ret left
+}
+
+fn parse_not(p: *Parser) -> i32 {
+    if take_word(p, "not") {
+        let inner = parse_not(p)
+        ret put(p, node(X_NOT, inner, 0i32))
+    }
+    ret parse_compare(p)
+}
+
+fn parse_compare(p: *Parser) -> i32 {
+    let left = parse_sum(p)
+    if p.bad { ret 0i32 }
+    var op = 0u8
+    if take_sign(p, "<>") || take_sign(p, "!=") { op = X_NE } else if take_sign(p, "<=") { op = X_LE } else if take_sign(p, ">=") { op = X_GE } else if take_sign(p, "<") { op = X_LT } else if take_sign(p, ">") { op = X_GT } else if take_sign(p, "=") { op = X_EQ } else if take_word(p, "contains") { op = X_HAS } else if take_word(p, "begins") { op = X_BEGIN } else if take_word(p, "ends") { op = X_END } else if take_word(p, "is") {
+        var kind = X_NULL
+        if take_word(p, "not") { kind = X_FULL }
+        if !take_word(p, "null") {
+            p.bad = true
+            ret 0i32
+        }
+        ret put(p, node(kind, left, 0i32))
+    }
+    if op == 0u8 { ret left }
+    let right = parse_sum(p)
+    ret put(p, node(op, left, right))
+}
+
+fn parse_sum(p: *Parser) -> i32 {
+    var left = parse_term(p)
+    while !p.bad {
+        var op = 0u8
+        if take_sign(p, "+") { op = X_ADD } else if take_sign(p, "-") { op = X_SUB }
+        if op == 0u8 { break }
+        let right = parse_term(p)
+        left = put(p, node(op, left, right))
+    }
+    ret left
+}
+
+fn parse_term(p: *Parser) -> i32 {
+    var left = parse_atom(p)
+    while !p.bad {
+        var op = 0u8
+        if take_sign(p, "*") { op = X_MUL } else if take_sign(p, "/") { op = X_DIV }
+        if op == 0u8 { break }
+        let right = parse_atom(p)
+        left = put(p, node(op, left, right))
+    }
+    ret left
+}
+
+fn parse_atom(p: *Parser) -> i32 {
+    blank_at(p)
+    if p.bad || p.at >= p.src.len {
+        p.bad = true
+        ret 0i32
+    }
+    let c = p.src[p.at]
+    if take_sign(p, "(") {
+        let inner = parse_or(p)
+        if !take_sign(p, ")") { p.bad = true }
+        ret inner
+    }
+    if take_sign(p, "-") {
+        let inner = parse_atom(p)
+        ret put(p, node(X_NEG, inner, 0i32))
+    }
+    if c == 91u8 {
+        let start = p.at + 1usize
+        var stop = start
+        while stop < p.src.len && p.src[stop] != 93u8 { stop += 1usize }
+        if stop >= p.src.len {
+            p.bad = true
+            ret 0i32
+        }
+        var col = 0usize
+        var found = false
+        while col < table.column_count(p.t) && !found {
+            if text_hit(table.column_name(p.t, col), p.src[start..stop], Op.Eq, true) { found = true } else { col += 1usize }
+        }
+        if !found {
+            p.bad = true
+            ret 0i32
+        }
+        p.at = stop + 1usize
+        var n = node(X_COL, 0i32, 0i32)
+        n.col = col
+        ret put(p, n)
+    }
+    if c == 39u8 {
+        let start = p.at + 1usize
+        var stop = start
+        while stop < p.src.len && p.src[stop] != 39u8 { stop += 1usize }
+        if stop >= p.src.len {
+            p.bad = true
+            ret 0i32
+        }
+        p.at = stop + 1usize
+        var n = node(X_TEXT, 0i32, 0i32)
+        n.text = p.src[start..stop]
+        ret put(p, n)
+    }
+    if take_word(p, "true") {
+        var n = node(X_NUM, 0i32, 0i32)
+        n.num = 1.0
+        ret put(p, n)
+    }
+    if take_word(p, "false") { ret put(p, node(X_NUM, 0i32, 0i32)) }
+    if (c >= 48u8 && c <= 57u8) || c == 46u8 {
+        var stop = p.at
+        while stop < p.src.len && ((p.src[stop] >= 48u8 && p.src[stop] <= 57u8) || p.src[stop] == 46u8) { stop += 1usize }
+        let (v, parse_error) = str.parse_f64(p.src[p.at..stop])
+        if parse_error != ok {
+            p.bad = true
+            ret 0i32
+        }
+        p.at = stop
+        var n = node(X_NUM, 0i32, 0i32)
+        n.num = v
+        ret put(p, n)
+    }
+    p.bad = true
+    ret 0i32
+}
+
+// Compiles the rule's formula into `nodes`; false when it does not parse.
+fn compile(t: *const table.Table, text: str, nodes: []ExprNode) -> (usize, bool) {
+    var p = Parser { src: text, at: 0usize, nodes: nodes, n: 0usize, t: t, bad: false }
+    let root = parse_or(&p)
+    blank_at(&p)
+    if p.bad || p.at != p.src.len || p.n == 0usize { ret (0usize, false) }
+    ret (usize(root), true)
+}
+
+fn value_of(t: *const table.Table, prog: []const ExprNode, i: usize, row: usize) -> Val {
+    let n = prog[i]
+    if n.op == X_NUM { ret Val { kind: 1u8, num: n.num, text: "" } }
+    if n.op == X_TEXT { ret Val { kind: 2u8, num: 0.0, text: n.text } }
+    if n.op == X_COL {
+        if table.is_null(t, n.col, row) { ret Val { kind: 0u8, num: 0.0, text: "" } }
+        let kind = table.column_kind(t, n.col)
+        if is_text(kind) { ret Val { kind: 2u8, num: 0.0, text: table.get_str(t, n.col, row) } }
+        if is_numeric(kind) { ret Val { kind: 1u8, num: number(t, n.col, kind, row), text: "" } }
+        ret Val { kind: 0u8, num: 0.0, text: "" }
+    }
+    if n.op == X_NEG {
+        let v = value_of(t, prog, usize(n.l), row)
+        if v.kind != 1u8 { ret Val { kind: 0u8, num: 0.0, text: "" } }
+        ret Val { kind: 1u8, num: 0.0 - v.num, text: "" }
+    }
+    if n.op >= X_ADD && n.op <= X_DIV {
+        let x = value_of(t, prog, usize(n.l), row)
+        let y = value_of(t, prog, usize(n.r), row)
+        if x.kind != 1u8 || y.kind != 1u8 { ret Val { kind: 0u8, num: 0.0, text: "" } }
+        if n.op == X_ADD { ret Val { kind: 1u8, num: x.num + y.num, text: "" } }
+        if n.op == X_SUB { ret Val { kind: 1u8, num: x.num - y.num, text: "" } }
+        if n.op == X_MUL { ret Val { kind: 1u8, num: x.num * y.num, text: "" } }
+        if y.num == 0.0 { ret Val { kind: 0u8, num: 0.0, text: "" } }
+        ret Val { kind: 1u8, num: x.num / y.num, text: "" }
+    }
+    ret Val { kind: 0u8, num: 0.0, text: "" }
+}
+
+fn truth(t: *const table.Table, prog: []const ExprNode, i: usize, row: usize) -> bool {
+    let n = prog[i]
+    if n.op == X_AND { ret truth(t, prog, usize(n.l), row) && truth(t, prog, usize(n.r), row) }
+    if n.op == X_OR { ret truth(t, prog, usize(n.l), row) || truth(t, prog, usize(n.r), row) }
+    if n.op == X_NOT { ret !truth(t, prog, usize(n.l), row) }
+    if n.op == X_NULL { ret value_of(t, prog, usize(n.l), row).kind == 0u8 }
+    if n.op == X_FULL { ret value_of(t, prog, usize(n.l), row).kind != 0u8 }
+    if n.op >= X_EQ && n.op <= X_END {
+        let x = value_of(t, prog, usize(n.l), row)
+        let y = value_of(t, prog, usize(n.r), row)
+        if x.kind == 0u8 || y.kind == 0u8 || x.kind != y.kind { ret false }
+        if x.kind == 2u8 {
+            if n.op == X_EQ { ret text_hit(x.text, y.text, Op.Eq, true) }
+            if n.op == X_NE { ret text_hit(x.text, y.text, Op.Ne, true) }
+            if n.op == X_HAS { ret text_hit(x.text, y.text, Op.Contains, true) }
+            if n.op == X_BEGIN { ret text_hit(x.text, y.text, Op.Begins, true) }
+            if n.op == X_END { ret text_hit(x.text, y.text, Op.Ends, true) }
+            ret false
+        }
+        if n.op == X_EQ { ret x.num == y.num }
+        if n.op == X_NE { ret x.num != y.num }
+        if n.op == X_LT { ret x.num < y.num }
+        if n.op == X_LE { ret x.num <= y.num }
+        if n.op == X_GT { ret x.num > y.num }
+        if n.op == X_GE { ret x.num >= y.num }
+        ret false
+    }
+    let v = value_of(t, prog, i, row)
+    ret v.kind == 1u8 && v.num != 0.0
 }
 
 fn create(a: *mem.Arena, t: *const table.Table, capacity: usize) -> (Rules, err) {
@@ -251,8 +545,17 @@ fn add(a: *mem.Arena, rs: *Rules, r: Rule) -> (usize, err) {
         if entries_error != ok { ret (0usize, entries_error) }
         stat.entries = entries
     }
+    var held = r
+    if r.kind == Kind.Expr {
+        let (nodes, nodes_error) = mem.alloc[ExprNode](a, r.text.len + 1usize)
+        if nodes_error != ok { ret (0usize, nodes_error) }
+        let (root, parsed) = compile(t, r.text, nodes)
+        if !parsed { ret (0usize, BadRule) }
+        held.prog = nodes
+        held.root = root
+    }
     let at = rs.total
-    rs.rules[at] = r
+    rs.rules[at] = held
     rs.stats[at] = stat
     rs.total += 1usize
     ret (at, ok)
@@ -307,6 +610,7 @@ fn build_stat(rs: *Rules, scratch: *mem.Arena, index: usize) -> err {
     let t = rs.t
     let r = rs.rules[index]
     let s = &rs.stats[index]
+    if r.kind == Kind.Expr { ret ok }
     let kind = table.column_kind(t, r.column)
     let rows = table.row_count(t)
     if kind == table.Kind.Dict && s.entries.len != 0usize {
@@ -429,6 +733,7 @@ fn holds(rs: *const Rules, i: usize, row: usize) -> bool {
     let t = rs.t
     let r = &rs.rules[i]
     let s = &rs.stats[i]
+    if r.kind == Kind.Expr { ret truth(t, r.prog, r.root, row) }
     let kind = table.column_kind(t, r.column)
     let null = table.is_null(t, r.column, row)
     if r.kind == Kind.Blank { ret null }

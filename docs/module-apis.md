@@ -2414,7 +2414,7 @@ The Windows look of the vertical grid (Deck Properties): `node` paints the frame
 ### `e.ui.gridrules`
 
 ```neper
-type Kind = enum u8 { CellIs, Text, Blank, Above, Below, Top, Bottom, Duplicate, Unique, Scale, Bar, Icons }
+type Kind = enum u8 { CellIs, Text, Blank, Above, Below, Top, Bottom, Duplicate, Unique, Scale, Bar, Icons, Expr }
 type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Between, Contains, Begins, Ends }
 type Rule = struct { column: usize, kind: Kind, op: Op, a: f64, b: f64, text: str, fold: bool, count: usize, percent: bool, ink: style.ColorRole, has_ink: bool, fill: paint.Color, has_fill: bool, bold: bool, whole_row: bool, low: paint.Color, mid: paint.Color, high: paint.Color, three: bool, buckets: u8 }
 type Format = struct { has_ink: bool, ink: style.ColorRole, has_fill: bool, fill: paint.Color, bold: bool, has_bar: bool, bar: f32, bar_color: paint.Color, icon: u8, buckets: u8 }
@@ -2426,6 +2426,7 @@ error BadColumn
 error BadRule
 
 fn rule(column: usize, kind: Kind) -> Rule
+fn expression(column: usize, text: str) -> Rule
 fn create(a: *mem.Arena, t: *const table.Table, capacity: usize) -> (Rules, err)
 fn count(rs: *const Rules) -> usize
 fn add(a: *mem.Arena, rs: *Rules, r: Rule) -> (usize, err)
@@ -2446,6 +2447,24 @@ ranges. Text matching is ASCII upper-case folded unless `fold` is false. `add` a
 statistics over the table's live rows and only for rules whose column or row set changed; `format` answers the look
 of one cell and takes, field by field, the first rule that sets the field; a `whole_row` rule formats every cell of
 the row it holds for. Statistics are not recomputed by `format`, so call `refresh` after the table changes.
+`expression(column, text)` is a rule whose condition is a formula over the row's own columns: `[Column]` (any case),
+numbers, `'text'`, `true` / `false`, `+ - * /`, `= <> != < <= > >=`, `contains` / `begins` / `ends` (case folded),
+`is null` / `is not null`, `and` / `or` / `not` and parentheses; `add` refuses a formula that does not parse or names
+no column with `BadRule`. A comparison with a null cell is false, a text against a number is false, a division by zero
+is null, and the formula is read per cell so an edit shows without `refresh`.
+
+### `e.ui.gridcards`
+
+```neper
+fn legality_cell(a: *mem.Arena, t: *const control.Theme, letters: str, states: []const u8) -> (widget.Node, err)
+fn foil_name_cell(a: *mem.Arena, t: *const control.Theme, name: str, foil: bool, symbol: scene.TextureId, has_symbol: bool) -> (widget.Node, err)
+```
+
+Card cells for the data grid's `custom_cell` event (MTG Studio's legality letters and foil symbol). `legality_cell`
+is a strip with one letter chip per byte of `letters`, coloured by that format's state in `states` (`LEGAL`,
+`REPRINT`, `BANNED`, `RESTRICTED`; `NONE` leaves an empty place so the letters line up between rows).
+`foil_name_cell` is the name followed by the application's foil picture for a foil card, or an "F" chip when the
+application has none.
 
 ### `e.data.slot_map`
 
