@@ -2838,6 +2838,12 @@ Push-Location $repo
 $uiEditorsExit = $LASTEXITCODE
 Pop-Location
 if ($uiEditorsExit -ne 0) { throw "a ui_datagrid_editors check failed: exit $uiEditorsExit" }
+# the grid's edit history (undo, redo) and its paste of tab-separated text.
+$uiUndoPath = Join-Path $testBuild 'ui-datagrid-undo-selfhost.exe'
+$uiUndoWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_undo\src\main.e') $repo 'x64' 'windows' $uiUndoPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiUndoWritten -ne 'executable written') { throw 'ui_datagrid_undo emission failed' }
+& $uiUndoPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_undo check failed: exit $LASTEXITCODE" }
 # (L589) a main window, a tool window and a dialog: separate input, the owner held, closing together.
 $uiWindowsPath = Join-Path $testBuild 'ui-multiwindow-selfhost.exe'
 $uiWindowsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_multiwindow\src\main.e') $repo 'x64' 'windows' $uiWindowsPath

@@ -2256,6 +2256,12 @@ fn cancel_edit(grid: *Grid)
 fn commit_edit(grid: *Grid) -> err
 fn begin_batch(grid: *Grid)
 fn end_batch(grid: *Grid) -> err
+fn enable_undo(grid: *Grid, a: *mem.Arena, depth: usize) -> err
+fn can_undo(grid: *const Grid) -> bool
+fn can_redo(grid: *const Grid) -> bool
+fn undo_edit(grid: *Grid) -> (bool, err)
+fn redo_edit(grid: *Grid) -> (bool, err)
+fn paste_text(grid: *Grid, position: usize, spec: usize, text: str) -> (usize, err)
 fn column_width(grid: *const Grid, spec: usize) -> f32
 fn resize_column(grid: *Grid, spec: usize, width: f32)
 fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err)

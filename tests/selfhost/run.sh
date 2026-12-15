@@ -2499,6 +2499,11 @@ ui_editors_written=$($test_build/neper-self emit-executable "$repo/tests/selfhos
 [ "$ui_editors_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-editors-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-editors-selfhost")
+# the grid's edit history (undo, redo) and its paste of tab-separated text.
+ui_undo_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_undo/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-undo-selfhost" --arena 768m)
+[ "$ui_undo_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-undo-selfhost"
+"$test_build/ui-datagrid-undo-selfhost"
 # (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
 ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
 [ "$ui_windows_written" = 'executable written' ]

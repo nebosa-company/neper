@@ -78,6 +78,7 @@ use e.gfx.geometry
 use e.gfx.scene
 use e.ui.layout as ui_layout
 use e.ui.overlay
+use e.ui.undo
 use e.ui.style
 use e.ui.winsetpic
 use e.ui.looks_x85
@@ -107,6 +108,12 @@ type Nav = enum u8 { First, Prev, Next, Last, PrevPage, NextPage }
 // shows on group rows and in the footer (`summary` < 0: none); `filter` asks for a field in the
 // filter row.
 type ColumnSpec = struct { title: str, width: f32, column: usize, kind: CellKind, decimals: u8, summary: i32, summary_kind: grp.SummaryKind, filter: bool, editable: bool, choice: bool }
+
+const HIST_TEXT: usize = 64usize
+
+// One committed edit as the history keeps it: the table row, the column (as `specs` lists it) and
+// the cell's text before and after.
+type EditRec = struct { row: usize, spec: usize, old: [HIST_TEXT]u8, old_len: usize, new: [HIST_TEXT]u8, new_len: usize }
 
 type Events = struct {
     ctx: *void,
@@ -378,6 +385,12 @@ cust_rgb: u32,
     edit_invalid: bool,
     edit_old: [64]u8,
     edit_old_len: usize,
+    hist_on: bool,
+    hist: undo.Stack,
+    hist_rec: []EditRec,
+    hist_out: []undo.Command,
+    hist_next: usize,
+    replaying: bool,
     select_open: bool,
     batch_depth: usize,
     batch_count: usize,
@@ -6976,15 +6989,6 @@ fn navigate(grid: *Grid, kind: Nav) -> err {
 
 // ---- editing ---------------------------------------------------------------------
 
-// The text a cell is edited as: the value without decoration (no currency sign).
-fn edit_text_of(grid: *const Grid, spec: usize, row: usize) -> str {
-    let s = grid.specs[spec]
-    if table.is_null(grid.t, s.column, row) { ret "" }
-    let kind = table.column_kind(grid.t, s.column)
-    if kind == table.Kind.Str || kind == table.Kind.Dict { ret table.get_str(grid.t, s.column, row) }
-    ret ""
-}
-
 fn copy_edit(grid: *Grid, text: str) {
     var at = 0usize
     while at < text.len && at < EDIT_TEXT {
@@ -6992,6 +6996,28 @@ fn copy_edit(grid: *Grid, text: str) {
         at += 1usize
     }
     grid.edit_len = at
+}
+
+// The text a cell is edited as, whatever its kind: what the editor holds and what a history entry keeps.
+fn edit_string(a: *mem.Arena, grid: *const Grid, s: ColumnSpec, row: usize) -> (str, err) {
+    if table.is_null(grid.t, s.column, row) { ret ("", ok) }
+    let kind = table.column_kind(grid.t, s.column)
+    if kind == table.Kind.Str || kind == table.Kind.Dict { ret (table.get_str(grid.t, s.column, row), ok) }
+    let (b, b_error) = str.builder(a, 40usize)
+    if b_error != ok { ret ("", b_error) }
+    var sb = b
+    if kind == table.Kind.Bool {
+        if table.get_bool(grid.t, s.column, row) { ret ("yes", ok) }
+        ret ("no", ok)
+    }
+    var value = 0.0f64
+    if kind == table.Kind.I32 { value = f64(table.get_i32(grid.t, s.column, row)) }
+    if kind == table.Kind.I64 { value = f64(table.get_i64(grid.t, s.column, row)) }
+    if kind == table.Kind.F64 { value = table.get_f64(grid.t, s.column, row) }
+    var places = s.decimals
+    if s.kind == CellKind.Int { places = 0u8 }
+    if str.push_f64_fixed(&sb, value, places) != ok { ret ("", control.TooLarge) }
+    ret (str.done(&sb), ok)
 }
 
 // Starts editing a cell: the editor holds the cell's text. `NotEditable` for a column that is
@@ -7003,29 +7029,9 @@ fn begin_edit(grid: *Grid, row: usize, spec_index: usize) -> err {
     let s = grid.specs[spec]
     var scratch = mem.arena_from(grid.edit_scratch[0usize..160usize])
     let a = &scratch
-    var text = edit_text_of(grid, spec, row)
+    let (text, text_error) = edit_string(a, grid, s, row)
+    if text_error != ok { ret text_error }
     let kind = table.column_kind(grid.t, s.column)
-    if !table.is_null(grid.t, s.column, row) && kind != table.Kind.Str && kind != table.Kind.Dict {
-        let (b, b_error) = str.builder(a, 40usize)
-        if b_error != ok { ret b_error }
-        var sb = b
-        var value = 0.0f64
-        if kind == table.Kind.I32 { value = f64(table.get_i32(grid.t, s.column, row)) }
-        if kind == table.Kind.I64 { value = f64(table.get_i64(grid.t, s.column, row)) }
-        if kind == table.Kind.F64 { value = table.get_f64(grid.t, s.column, row) }
-        if kind == table.Kind.Bool {
-            if table.get_bool(grid.t, s.column, row) { value = 1.0f64 }
-            if str.push(&sb, "no") != ok { ret control.TooLarge }
-            text = "no"
-            if value != 0.0f64 { text = "yes" }
-        } else if s.kind == CellKind.Int {
-            if str.push_f64_fixed(&sb, value, 0u8) != ok { ret control.TooLarge }
-            text = str.done(&sb)
-        } else {
-            if str.push_f64_fixed(&sb, value, s.decimals) != ok { ret control.TooLarge }
-            text = str.done(&sb)
-        }
-    }
     if kind == table.Kind.Bool {
         // a boolean has no editor: the tap flips it
         let was = table.get_bool(grid.t, s.column, row) && !table.is_null(grid.t, s.column, row)
@@ -7063,26 +7069,188 @@ fn begin_edit(grid: *Grid, row: usize, spec_index: usize) -> err {
 
 // The events of a written cell: held back inside a batch.
 fn raise_edit(grid: *Grid, row: usize, shown_spec: usize, old: str, new: str) -> err {
+    ret raise_origin(grid, row, grid.origin[shown_spec], old, new)
+}
+
+fn raise_origin(grid: *Grid, row: usize, spec: usize, old: str, new: str) -> err {
+    if grid.hist_on && !grid.replaying { record_edit(grid, row, spec, old, new) }
     if grid.batch_depth > 0usize {
         grid.batch_count += 1usize
         ret ok
     }
-    let spec = grid.origin[shown_spec]
     try grid.events.value_changed(grid.events.ctx, row, spec, old, new)
     ret grid.events.cell_edited(grid.events.ctx, row, spec)
 }
 
-// Events of edits between these two are held back; `end_batch` raises one `batch_done`.
-fn begin_batch(grid: *Grid) { grid.batch_depth += 1usize }
+// Events of edits between these two are held back; `end_batch` raises one `batch_done`. With the
+// history on, the edits between them are one undo step.
+fn begin_batch(grid: *Grid) {
+    if grid.hist_on && !grid.replaying && grid.batch_depth == 0usize {
+        let opened = undo.begin_group(&grid.hist)
+    }
+    grid.batch_depth += 1usize
+}
 
 fn end_batch(grid: *Grid) -> err {
     if grid.batch_depth == 0usize { ret ok }
     grid.batch_depth -= 1usize
     if grid.batch_depth > 0usize { ret ok }
+    if grid.hist_on && !grid.replaying {
+        let closed = undo.end_group(&grid.hist)
+    }
     let count = grid.batch_count
     grid.batch_count = 0usize
     if count == 0usize { ret ok }
     ret grid.events.batch_done(grid.events.ctx, count)
+}
+
+// ---- edit history and paste -------------------------------------------------------
+
+error HistoryOff
+
+// Starts keeping the committed edits, `depth` of them (a paste of n cells is n entries). A cell
+// text over HIST_TEXT bytes empties the history instead of being recorded.
+fn enable_undo(grid: *Grid, a: *mem.Arena, depth: usize) -> err {
+    if depth == 0usize { ret HistoryOff }
+    let (items, items_error) = mem.alloc[undo.Command](a, depth)
+    if items_error != ok { ret items_error }
+    let (out, out_error) = mem.alloc[undo.Command](a, depth)
+    if out_error != ok { ret out_error }
+    let (recs, recs_error) = mem.alloc[EditRec](a, depth)
+    if recs_error != ok { ret recs_error }
+    grid.hist = undo.stack(items)
+    grid.hist_out = out
+    grid.hist_rec = recs
+    grid.hist_next = 0usize
+    grid.hist_on = true
+    ret ok
+}
+
+fn can_undo(grid: *const Grid) -> bool { ret grid.hist_on && undo.can_undo(&grid.hist) }
+
+fn can_redo(grid: *const Grid) -> bool { ret grid.hist_on && undo.can_redo(&grid.hist) }
+
+fn record_edit(grid: *Grid, row: usize, spec: usize, old: str, new: str) {
+    if old.len > HIST_TEXT || new.len > HIST_TEXT {
+        undo.clear(&grid.hist)
+        ret
+    }
+    let slot = grid.hist_next % grid.hist_rec.len
+    grid.hist_next += 1usize
+    let rec = &grid.hist_rec[slot]
+    rec.row = row
+    rec.spec = spec
+    mem.copy[u8](rec.old[0usize..old.len], old)
+    rec.old_len = old.len
+    mem.copy[u8](rec.new[0usize..new.len], new)
+    rec.new_len = new.len
+    let pushed = undo.push(&grid.hist, undo.Command { kind: 1u32, a: i64(slot), b: 0i64, group: 0u32 })
+}
+
+// Writes one entry's cell back (`backwards`) or forward again and tells the application.
+fn replay_edit(grid: *Grid, c: undo.Command, backwards: bool) -> err {
+    let rec = &grid.hist_rec[usize(c.a)]
+    var into: str = rec.new[0usize..rec.new_len]
+    var was: str = rec.old[0usize..rec.old_len]
+    if backwards {
+        into = rec.old[0usize..rec.old_len]
+        was = rec.new[0usize..rec.new_len]
+    }
+    if !write_cell(grid, grid.all[rec.spec], rec.row, into) { ret ok }
+    ret raise_origin(grid, rec.row, rec.spec, was, into)
+}
+
+fn replay_group(grid: *Grid, n: usize, backwards: bool) -> err {
+    if n > 1usize { begin_batch(grid) }
+    var failed: err = ok
+    var at = 0usize
+    while at < n {
+        let e = replay_edit(grid, grid.hist_out[at], backwards)
+        if e != ok { failed = e }
+        at += 1usize
+    }
+    var ended: err = ok
+    if n > 1usize { ended = end_batch(grid) }
+    if failed != ok { ret failed }
+    ret ended
+}
+
+// Takes back the latest edit, or the latest paste or batch as one step. False when there is none.
+fn undo_edit(grid: *Grid) -> (bool, err) {
+    if !can_undo(grid) { ret (false, ok) }
+    let (n, group_error) = undo.undo_group(&grid.hist, grid.hist_out)
+    if group_error != ok { ret (false, group_error) }
+    grid.replaying = true
+    let done = replay_group(grid, n, true)
+    grid.replaying = false
+    if done != ok { ret (false, done) }
+    ret (true, ok)
+}
+
+fn redo_edit(grid: *Grid) -> (bool, err) {
+    if !can_redo(grid) { ret (false, ok) }
+    let (n, group_error) = undo.redo_group(&grid.hist, grid.hist_out)
+    if group_error != ok { ret (false, group_error) }
+    grid.replaying = true
+    let done = replay_group(grid, n, false)
+    grid.replaying = false
+    if done != ok { ret (false, done) }
+    ret (true, ok)
+}
+
+// Pastes tab-separated text (quoted cells may hold tabs and line breaks) with its first cell at the
+// visible row `position` and the shown column `spec`. A cell that cannot be written is skipped: a
+// column that is not editable, a locked row, text that does not parse, or a place past the last row
+// or column. Answers how many cells were written; they are one batch and one undo step.
+fn paste_text(grid: *Grid, position: usize, spec: usize, text: str) -> (usize, err) {
+    if grid.read_only { ret (0usize, NotEditable) }
+    var room: [512]u8 = zero
+    var written = 0usize
+    var r = 0usize
+    var c = 0usize
+    var at = 0usize
+    begin_batch(grid)
+    var failed: err = ok
+    var last_tab = text.len > 0usize && text[text.len - 1usize] == 9u8
+    while at < text.len || last_tab {
+        var span = ""
+        var next = text.len
+        var row_end = true
+        if at < text.len {
+            let (cut, after, ended) = collection.paste_cell_span(text, at)
+            span = cut
+            next = after
+            row_end = ended
+        } else {
+            last_tab = false
+        }
+        let cell = collection.unquote_cell(span, room[0..])
+        let shown = spec + c
+        let visible = position + r
+        if shown < grid.specs.len && visible < grp.visible_len(grid.g) && grid.specs[shown].editable {
+            let row = grp.visible_row(grid.g, visible)
+            let origin_spec = grid.origin[shown]
+            if grid.events.can_edit(grid.events.ctx, row, origin_spec) {
+                var scratch = mem.arena_from(grid.edit_scratch[0usize..160usize])
+                let (was, was_error) = edit_string(&scratch, grid, grid.specs[shown], row)
+                if was_error == ok && write_cell(grid, grid.specs[shown], row, cell) {
+                    let e = raise_origin(grid, row, origin_spec, was, cell)
+                    if e != ok { failed = e }
+                    written += 1usize
+                }
+            }
+        }
+        at = next
+        c += 1usize
+        if row_end {
+            r += 1usize
+            c = 0usize
+        }
+        if at >= text.len && !last_tab { break }
+    }
+    let ended_batch = end_batch(grid)
+    if failed != ok { ret (written, failed) }
+    ret (written, ended_batch)
 }
 
 fn cancel_edit(grid: *Grid) {
@@ -7096,6 +7264,40 @@ fn truthy(text: str) -> (bool, bool) {
     if c == 121u8 || c == 89u8 || c == 116u8 || c == 84u8 || c == 49u8 { ret (true, true) }
     if c == 110u8 || c == 78u8 || c == 102u8 || c == 70u8 || c == 48u8 { ret (false, true) }
     ret (false, false)
+}
+
+// Parses `text` by the column's kind and writes the cell; an empty text is null. False when the text
+// does not parse or a dictionary is full: nothing is written then.
+fn write_cell(grid: *Grid, s: ColumnSpec, row: usize, text: str) -> bool {
+    let kind = table.column_kind(grid.t, s.column)
+    if text.len == 0usize {
+        table.set_null(grid.t, s.column, row)
+        ret true
+    }
+    if kind == table.Kind.Str || kind == table.Kind.Dict { ret table.set_str(grid.t, s.column, row, text) == ok }
+    if kind == table.Kind.Bool {
+        let (value, good) = truthy(text)
+        if !good { ret false }
+        table.set_bool(grid.t, s.column, row, value)
+        ret true
+    }
+    if kind == table.Kind.F64 {
+        var digits = text
+        if digits[0usize] == 36u8 && digits.len > 1usize { digits = digits[1usize..] }
+        let (value, parse_error) = str.parse_f64(digits)
+        if parse_error != ok { ret false }
+        table.set_f64(grid.t, s.column, row, value)
+        ret true
+    }
+    let (value, parse_error) = str.parse_i64(text)
+    if parse_error != ok { ret false }
+    if kind == table.Kind.I32 {
+        if value < -2147483648i64 || value > 2147483647i64 { ret false }
+        table.set_i32(grid.t, s.column, row, i32(value))
+        ret true
+    }
+    table.set_i64(grid.t, s.column, row, value)
+    ret true
 }
 
 // Parses the editor's text by the column's kind and writes the cell. An empty text is null.
@@ -7123,42 +7325,7 @@ fn commit_edit(grid: *Grid) -> err {
         copy_edit(grid, room[0usize..n])
     }
     let text = grid.edit_text[0usize..grid.edit_len]
-    let kind = table.column_kind(grid.t, s.column)
-    var done = false
-    if text.len == 0usize {
-        table.set_null(grid.t, s.column, row)
-        done = true
-    } else if kind == table.Kind.Str || kind == table.Kind.Dict {
-        if table.set_str(grid.t, s.column, row, text) == ok { done = true }
-    } else if kind == table.Kind.Bool {
-        let (value, good) = truthy(text)
-        if good {
-            table.set_bool(grid.t, s.column, row, value)
-            done = true
-        }
-    } else if kind == table.Kind.F64 {
-        var digits = text
-        if digits[0usize] == 36u8 && digits.len > 1usize { digits = digits[1usize..] }
-        let (value, parse_error) = str.parse_f64(digits)
-        if parse_error == ok {
-            table.set_f64(grid.t, s.column, row, value)
-            done = true
-        }
-    } else {
-        let (value, parse_error) = str.parse_i64(text)
-        if parse_error == ok {
-            if kind == table.Kind.I32 {
-                if value >= -2147483648i64 && value <= 2147483647i64 {
-                    table.set_i32(grid.t, s.column, row, i32(value))
-                    done = true
-                }
-            } else {
-                table.set_i64(grid.t, s.column, row, value)
-                done = true
-            }
-        }
-    }
-    if !done {
+    if !write_cell(grid, s, row, text) {
         grid.edit_invalid = true
         ret ok
     }
