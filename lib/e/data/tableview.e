@@ -952,18 +952,45 @@ const MIN_PARALLEL_FILTER: usize = 8192usize
 const MAX_FILTER_WORKERS: usize = 64usize
 const FILTER_STACK: usize = 262144usize
 
-type FilterJob = struct {
+type RangeJob = struct { work: fn(*void, usize, usize), ctx: *void, low: usize, high: usize }
+
+fn range_work(j: *RangeJob) { j.work(j.ctx, j.low, j.high) }
+
+// Runs `work(ctx, low, high)` over [0, total) cut into at most `workers` contiguous chunks,
+// one thread each, and joins them. The one thread-job type of the grid modules: a second
+// `spawn_all` instance costs the compiler enough arena to push the datagrid fixtures over.
+fn run_ranges(scratch: *mem.Arena, total: usize, workers: usize, work: fn(*void, usize, usize), ctx: *void) -> err {
+    var count = workers
+    if count > MAX_FILTER_WORKERS { count = MAX_FILTER_WORKERS }
+    if count < 1usize { count = 1usize }
+    let (jobs, jobs_error) = mem.alloc[RangeJob](scratch, count)
+    if jobs_error != ok { ret jobs_error }
+    let chunk = (total + count - 1usize) / count
+    var made = 0usize
+    var low = 0usize
+    while low < total {
+        var high = low + chunk
+        if high > total { high = total }
+        jobs[made] = RangeJob { work: work, ctx: ctx, low: low, high: high }
+        made += 1usize
+        low = high
+    }
+    let (group, start_error) = thread.spawn_all[RangeJob](scratch, range_work, jobs[0usize..made], FILTER_STACK)
+    if start_error != ok { ret start_error }
+    ret thread.join_all(group)
+}
+
+type FilterCtx = struct {
     v: *const View,
     c: *const Compiled,
     verdicts: []u8,
-    narrowing: bool,
-    low: usize,
-    high: usize
+    narrowing: bool
 }
 
-fn filter_work(j: *FilterJob) {
-    var at = j.low
-    while at < j.high {
+fn filter_range(ctx: *void, low: usize, high: usize) {
+    let j = mem.cast[*FilterCtx](ctx)
+    var at = low
+    while at < high {
         let row = usize(j.v.order_rows[at])
         var pass = false
         if !j.narrowing || bit_is_set(j.v.matched, row) { pass = eval_node(j.v, j.c, 0usize, row) }
@@ -975,26 +1002,11 @@ fn filter_work(j: *FilterJob) {
 // One verdict byte per display position, computed by `v.workers` threads over contiguous
 // chunks (each writes only its own bytes, and the table and view are only read).
 fn evaluate_parallel(v: *const View, c: *const Compiled, narrowing: bool, scratch: *mem.Arena) -> ([]u8, err) {
-    var count = v.workers
-    if count > MAX_FILTER_WORKERS { count = MAX_FILTER_WORKERS }
     let (verdicts, verdicts_error) = mem.alloc[u8](scratch, v.total)
     if verdicts_error != ok { ret (verdicts, verdicts_error) }
-    let (jobs, jobs_error) = mem.alloc[FilterJob](scratch, count)
-    if jobs_error != ok { ret (verdicts, jobs_error) }
-    let chunk = (v.total + count - 1usize) / count
-    var made = 0usize
-    var low = 0usize
-    while low < v.total {
-        var high = low + chunk
-        if high > v.total { high = v.total }
-        jobs[made] = FilterJob { v: v, c: c, verdicts: verdicts, narrowing: narrowing, low: low, high: high }
-        made += 1usize
-        low = high
-    }
-    let (group, start_error) = thread.spawn_all[FilterJob](scratch, filter_work, jobs[0usize..made], FILTER_STACK)
-    if start_error != ok { ret (verdicts, start_error) }
-    let joined = thread.join_all(group)
-    ret (verdicts, joined)
+    var ctx = FilterCtx { v: v, c: c, verdicts: verdicts, narrowing: narrowing }
+    let ran = run_ranges(scratch, v.total, v.workers, filter_range, mem.cast[*void](&ctx))
+    ret (verdicts, ran)
 }
 
 // Filters the display order by the tree rooted at nodes[0]. The rows that pass keep their

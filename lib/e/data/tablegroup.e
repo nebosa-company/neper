@@ -23,6 +23,7 @@
 // ponytail: sums are f64 (exact to 2^53); a single thread.
 
 use e.mem
+use e.time
 use e.algo.sort
 use e.data.table as table
 use e.data.tableview as view
@@ -38,6 +39,11 @@ type GroupLevel = struct { column: usize, descending: bool, fold: bool }
 
 type Group = struct { level: u32, first: u32, count: u32, parent: u32, key_row: u32, path: u64, expanded: bool }
 
+// A group level over a Date column may group by a part of the date instead of the instant:
+// the calendar day, the year-and-month, the year, the month of the year (1-12) or the day of
+// the week (0 Sunday .. 6 Saturday). Null cells are a group of their own.
+type DatePart = enum u8 { None, Day, Month, Year, MonthOfYear, DayOfWeek }
+
 type SummaryKind = enum u8 { Rows, Values, Sum, Min, Max, Avg }
 
 // What to accumulate: the cells of one column.
@@ -49,6 +55,7 @@ type Grouping = struct {
     v: *view.View,
     t: *table.Table,
     levels: [4]GroupLevel,
+    parts: [4]DatePart,
     level_count: usize,
     order: []u32,
     spare: []u32,
@@ -107,12 +114,41 @@ fn create(a: *mem.Arena, v: *view.View, group_capacity: usize) -> (Grouping, err
 
 // ---- keys ------------------------------------------------------------------------
 
-type LevelKey = struct { column: usize, kind: table.Kind, fold: bool, ranks: []const u32 }
+type LevelKey = struct { column: usize, kind: table.Kind, fold: bool, ranks: []const u32, part: DatePart }
+
+fn floor_div(x: i64, y: i64) -> i64 {
+    var q = x / y
+    if x % y != 0i64 && ((x < 0i64) != (y < 0i64)) { q -= 1i64 }
+    ret q
+}
+
+const MICROS_PER_DAY: i64 = 86400000000i64
+
+// The value of `part` for a non-null Date cell.
+fn part_value(t: *const table.Table, column: usize, row: usize, part: DatePart) -> i64 {
+    let day = floor_div(table.get_i64(t, column, row), MICROS_PER_DAY)
+    if part == DatePart.Day { ret day }
+    if part == DatePart.DayOfWeek { ret day + 4i64 - floor_div(day + 4i64, 7i64) * 7i64 }
+    let (year, month, of_month) = time.civil_from_days(day)
+    if part == DatePart.Year { ret year }
+    if part == DatePart.MonthOfYear { ret month }
+    ret year * 12i64 + month - 1i64
+}
+
+type PartCtx = struct { t: *const table.Table, column: usize, part: DatePart }
+
+// The sort key of a part: nulls first, then the part value (shifted to be positive).
+fn part_key(ctx: *void, row: usize) -> u64 {
+    let c = mem.cast[*PartCtx](ctx)
+    if table.is_null(c.t, c.column, row) { ret 0u64 }
+    ret u64(part_value(c.t, c.column, row, c.part) + 1099511627776i64)
+}
 
 fn same_key(t: *const table.Table, k: *const LevelKey, x: usize, y: usize) -> bool {
     let xn = table.is_null(t, k.column, x)
     let yn = table.is_null(t, k.column, y)
     if xn || yn { ret xn && yn }
+    if k.part != DatePart.None { ret part_value(t, k.column, x, k.part) == part_value(t, k.column, y, k.part) }
     if table.is_i32(k.kind) { ret table.get_i32(t, k.column, x) == table.get_i32(t, k.column, y) }
     if table.is_i64(k.kind) { ret table.get_i64(t, k.column, x) == table.get_i64(t, k.column, y) }
     if k.kind == table.Kind.F64 { ret table.get_f64(t, k.column, x) == table.get_f64(t, k.column, y) }
@@ -138,6 +174,7 @@ fn same_key(t: *const table.Table, k: *const LevelKey, x: usize, y: usize) -> bo
 // A stable identity of the cell's value for a path: folded text, or the value bits.
 fn key_hash(t: *const table.Table, k: *const LevelKey, row: usize) -> u64 {
     if table.is_null(t, k.column, row) { ret 7919u64 }
+    if k.part != DatePart.None { ret mix(mem.bitcast[u64](part_value(t, k.column, row, k.part))) }
     if table.is_i32(k.kind) { ret mix(u64(mem.bitcast[u32](table.get_i32(t, k.column, row)))) }
     if table.is_i64(k.kind) { ret mix(mem.bitcast[u64](table.get_i64(t, k.column, row))) }
     if k.kind == table.Kind.F64 { ret mix(mem.bitcast[u64](table.get_f64(t, k.column, row))) }
@@ -308,7 +345,20 @@ fn group_error_level(levels: []const GroupLevel, columns: usize) -> bool {
 
 // Sorts the view by `levels` then `keys`, takes its displayed rows and groups them.
 fn group_by(g: *Grouping, levels: []const GroupLevel, keys: []const view.Key, scratch: *mem.Arena) -> err {
-    if levels.len > MAX_LEVELS || group_error_level(levels, table.column_count(g.t)) { ret BadLevel }
+    var none: [4]DatePart = zero
+    if levels.len > MAX_LEVELS { ret BadLevel }
+    ret date_group_by(g, levels, none[0usize..levels.len], keys, scratch)
+}
+
+// `group_by` with a date part per level (`DatePart.None` groups by the cell itself); a part
+// on a column that is not a Date answers `BadLevel`.
+fn date_group_by(g: *Grouping, levels: []const GroupLevel, parts: []const DatePart, keys: []const view.Key, scratch: *mem.Arena) -> err {
+    if levels.len > MAX_LEVELS || parts.len != levels.len || group_error_level(levels, table.column_count(g.t)) { ret BadLevel }
+    var check = 0usize
+    while check < levels.len {
+        if parts[check] != DatePart.None && table.column_kind(g.t, levels[check].column) != table.Kind.Date { ret BadLevel }
+        check += 1usize
+    }
     let marker = mem.mark(scratch)
     let total_keys = levels.len + keys.len
     if total_keys != 0usize {
@@ -317,9 +367,19 @@ fn group_by(g: *Grouping, levels: []const GroupLevel, keys: []const view.Key, sc
             mem.reset(scratch, marker)
             ret all_error
         }
+        let (ctxs, ctxs_error) = mem.alloc[PartCtx](scratch, levels.len + 1usize)
+        if ctxs_error != ok {
+            mem.reset(scratch, marker)
+            ret ctxs_error
+        }
         var at = 0usize
         while at < levels.len {
-            all[at] = view.column_key(levels[at].column, levels[at].descending, levels[at].fold)
+            if parts[at] == DatePart.None {
+                all[at] = view.column_key(levels[at].column, levels[at].descending, levels[at].fold)
+            } else {
+                ctxs[at] = PartCtx { t: g.t, column: levels[at].column, part: parts[at] }
+                all[at] = view.fn_key(part_key, mem.cast[*void](&ctxs[at]), levels[at].descending)
+            }
             at += 1usize
         }
         at = 0usize
@@ -338,6 +398,7 @@ fn group_by(g: *Grouping, levels: []const GroupLevel, keys: []const view.Key, sc
     var at = 0usize
     while at < levels.len {
         g.levels[at] = levels[at]
+        g.parts[at] = parts[at]
         at += 1usize
     }
     ret refresh(g, scratch)
@@ -366,14 +427,14 @@ fn regroup(g: *Grouping, scratch: *mem.Arena) -> err {
     g.group_total = 0usize
     if g.level_count == 0usize {
         build_visible(g)
-        restore_summaries(g, prior_specs, prior_sums)
+        restore_summaries(g, prior_specs, prior_sums, scratch)
         ret ok
     }
     var keys: [4]LevelKey = zero
     var level = 0usize
     while level < g.level_count {
         let column = g.levels[level].column
-        keys[level] = LevelKey { column: column, kind: table.column_kind(g.t, column), fold: g.levels[level].fold, ranks: zero }
+        keys[level] = LevelKey { column: column, kind: table.column_kind(g.t, column), fold: g.levels[level].fold, ranks: zero, part: g.parts[level] }
         if keys[level].kind == table.Kind.Dict && keys[level].fold {
             let (rank_slice, rank_error) = table.ranks(g.t, column, scratch)
             if rank_error != ok { ret rank_error }
@@ -436,18 +497,18 @@ fn regroup(g: *Grouping, scratch: *mem.Arena) -> err {
         }
     }
     build_visible(g)
-    restore_summaries(g, prior_specs, prior_sums)
+    restore_summaries(g, prior_specs, prior_sums, scratch)
     ret ok
 }
 
 // A retained summary allocation may be larger than the current grouping after a
 // filter. Recompute it in that case; a larger grouping must apply summaries again.
-fn restore_summaries(g: *Grouping, specs: []SummarySpec, sums: []Summary) {
+fn restore_summaries(g: *Grouping, specs: []SummarySpec, sums: []Summary, scratch: *mem.Arena) {
     if specs.len == 0usize { ret }
     if (g.group_total + 1usize) * specs.len > sums.len { ret }
     g.specs = specs
     g.sums = sums
-    fill_summaries(g)
+    fill_summaries(g, scratch)
 }
 
 // ---- group accessors -------------------------------------------------------------
@@ -465,6 +526,15 @@ fn group_parent(g: *const Grouping, group: usize) -> (usize, bool) {
 
 // A storage row whose cell in the group's column is the group's key (to read the key's text).
 fn group_key_row(g: *const Grouping, group: usize) -> usize { ret usize(g.groups[group].key_row) }
+
+// The date part value (year, 1-12 month, 0-6 weekday, day number, year*12+month-1) a group
+// of a date-part level stands for; 0 for a group of a plain level or of null dates.
+fn group_part_value(g: *const Grouping, group: usize) -> i64 {
+    let part = g.parts[usize(g.groups[group].level)]
+    let row = usize(g.groups[group].key_row)
+    if part == DatePart.None || table.is_null(g.t, g.levels[usize(g.groups[group].level)].column, row) { ret 0i64 }
+    ret part_value(g.t, g.levels[usize(g.groups[group].level)].column, row, part)
+}
 
 // ---- summaries -------------------------------------------------------------------
 
@@ -501,10 +571,11 @@ fn accumulate(g: *const Grouping, column: usize, first: usize, count: usize) -> 
     ret s
 }
 
-fn fill_summaries(g: *Grouping) {
+const MIN_PARALLEL_GROUPS: usize = 256usize
+fn fill_groups(g: *Grouping, low: usize, high: usize) {
     let per = g.specs.len
-    var gi = 0usize
-    while gi < g.group_total {
+    var gi = low
+    while gi < high {
         var si = 0usize
         while si < per {
             g.sums[gi * per + si] = accumulate(g, g.specs[si].column, usize(g.groups[gi].first), usize(g.groups[gi].count))
@@ -512,6 +583,28 @@ fn fill_summaries(g: *Grouping) {
         }
         gi += 1usize
     }
+}
+
+fn sum_range(ctx: *void, low: usize, high: usize) { fill_groups(mem.cast[*Grouping](ctx), low, high) }
+
+// Fills the summaries of the groups on one thread, or on the view's workers over contiguous
+// runs of groups (each group is summed by one thread, so the totals are those of the
+// sequential pass).
+fn fill_group_range(g: *Grouping, scratch: *mem.Arena) {
+    if g.v.workers < 2usize || g.group_total < MIN_PARALLEL_GROUPS {
+        fill_groups(g, 0usize, g.group_total)
+        ret
+    }
+    let marker = mem.mark(scratch)
+    if view.run_ranges(scratch, g.group_total, g.v.workers, sum_range, mem.cast[*void](g)) != ok {
+        fill_groups(g, 0usize, g.group_total)
+    }
+    mem.reset(scratch, marker)
+}
+
+fn fill_summaries(g: *Grouping, scratch: *mem.Arena) {
+    let per = g.specs.len
+    fill_group_range(g, scratch)
     var si = 0usize
     while si < per {
         g.sums[g.group_total * per + si] = accumulate(g, g.specs[si].column, 0usize, g.total_rows)
@@ -543,8 +636,48 @@ fn apply_summaries(g: *Grouping, specs: []const SummarySpec, store: *mem.Arena) 
     if sums_error != ok { ret sums_error }
     g.specs = copied
     g.sums = sums
-    fill_summaries(g)
+    fill_summaries(g, store)
     ret ok
+}
+
+// After a cell of `row` changed in a column no group level or sort key reads (a summarised
+// value): recomputes the summaries of the groups holding the row, and the footer, and nothing
+// else. False when the row is not displayed. An edit of a group or sort column goes through
+// `view.reposition` and `refresh` instead.
+//
+// ponytail: the row is found by a scan of the order, then the groups by a scan of the group
+// array; both are linear but touch no cell, a dictionary or a sort.
+fn row_value_changed(g: *Grouping, row: usize) -> bool {
+    var position = g.total_rows
+    var at = 0usize
+    while at < g.total_rows {
+        if usize(g.order[at]) == row {
+            position = at
+            break
+        }
+        at += 1usize
+    }
+    if position == g.total_rows { ret false }
+    let per = g.specs.len
+    if per == 0usize { ret true }
+    var gi = 0usize
+    while gi < g.group_total {
+        let first = usize(g.groups[gi].first)
+        if first <= position && position < first + usize(g.groups[gi].count) {
+            var si = 0usize
+            while si < per {
+                g.sums[gi * per + si] = accumulate(g, g.specs[si].column, first, usize(g.groups[gi].count))
+                si += 1usize
+            }
+        }
+        gi += 1usize
+    }
+    var fi = 0usize
+    while fi < per {
+        g.sums[g.group_total * per + fi] = accumulate(g, g.specs[fi].column, 0usize, g.total_rows)
+        fi += 1usize
+    }
+    ret true
 }
 
 fn group_summary(g: *const Grouping, group: usize, spec: usize) -> Summary { ret g.sums[group * g.specs.len + spec] }
@@ -652,6 +785,6 @@ fn sort_groups_by_summary(g: *Grouping, level: usize, spec: usize, kind: Summary
 // Regroups after a block move and recomputes the summaries into the same storage.
 fn regroup_keep_sums(g: *Grouping, old_total: usize, per: usize, scratch: *mem.Arena) -> err {
     try regroup(g, scratch)
-    if per != 0usize && g.group_total == old_total { fill_summaries(g) }
+    if per != 0usize && g.group_total == old_total { fill_summaries(g, scratch) }
     ret ok
 }

@@ -2007,6 +2007,7 @@ fn len(v: *const View) -> usize
 fn row_at(v: *const View, position: usize) -> usize
 fn apply_sort(v: *View, keys: []const Key, scratch: *mem.Arena) -> err
 fn set_workers(v: *View, workers: usize)
+fn run_ranges(scratch: *mem.Arena, total: usize, workers: usize, work: fn(*void, usize, usize), ctx: *void) -> err
 
 type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Like, NotLike, Contains, NotContains, Begins, Ends, Between, NotBetween, In, NotIn, Null, NotNull, Rel, Custom }
 type Rel = enum u8 { Yesterday, Today, Tomorrow, LastNDays, Last7Days, Last14Days, Last30Days, LastWeek, LastTwoWeeks, LastMonth, LastYear, InPast, ThisWeek, ThisMonth, ThisYear, NextNDays, Next7Days, Next14Days, Next30Days, NextWeek, NextTwoWeeks, NextMonth, NextYear, InFuture }
@@ -2078,17 +2079,19 @@ const HEADER_BIT: u32 = 2147483648u32
 const MAX_TOGGLED: usize = 4096usize
 
 type GroupLevel = struct { column: usize, descending: bool, fold: bool }
+type DatePart = enum u8 { None, Day, Month, Year, MonthOfYear, DayOfWeek }
 type Group = struct { level: u32, first: u32, count: u32, parent: u32, key_row: u32, path: u64, expanded: bool }
 type SummaryKind = enum u8 { Rows, Values, Sum, Min, Max, Avg }
 type SummarySpec = struct { column: usize }
 type Summary = struct { rows: usize, values: usize, sum: f64, min: f64, max: f64 }
-type Grouping = struct { v: *view.View, t: *table.Table, levels: [4]GroupLevel, level_count: usize, order: []u32, spare: []u32, total_rows: usize, groups: []Group, group_total: usize, visible: []u32, visible_total: usize, toggled: []u64, toggled_count: usize, default_expanded: bool, specs: []SummarySpec, sums: []Summary }
+type Grouping = struct { v: *view.View, t: *table.Table, levels: [4]GroupLevel, parts: [4]DatePart, level_count: usize, order: []u32, spare: []u32, total_rows: usize, groups: []Group, group_total: usize, visible: []u32, visible_total: usize, toggled: []u64, toggled_count: usize, default_expanded: bool, specs: []SummarySpec, sums: []Summary }
 error TooManyGroups
 error TooManyToggles
 error BadLevel
 
 fn create(a: *mem.Arena, v: *view.View, group_capacity: usize) -> (Grouping, err)
 fn group_by(g: *Grouping, levels: []const GroupLevel, keys: []const view.Key, scratch: *mem.Arena) -> err
+fn date_group_by(g: *Grouping, levels: []const GroupLevel, parts: []const DatePart, keys: []const view.Key, scratch: *mem.Arena) -> err
 fn refresh(g: *Grouping, scratch: *mem.Arena) -> err
 fn set_expanded(g: *Grouping, group: usize, on: bool) -> err
 fn is_expanded(g: *const Grouping, group: usize) -> bool
@@ -2105,7 +2108,9 @@ fn group_first(g: *const Grouping, group: usize) -> usize
 fn group_count(g: *const Grouping, group: usize) -> usize
 fn group_parent(g: *const Grouping, group: usize) -> (usize, bool)
 fn group_key_row(g: *const Grouping, group: usize) -> usize
+fn group_part_value(g: *const Grouping, group: usize) -> i64
 fn apply_summaries(g: *Grouping, specs: []const SummarySpec, store: *mem.Arena) -> err
+fn row_value_changed(g: *Grouping, row: usize) -> bool
 fn group_summary(g: *const Grouping, group: usize, spec: usize) -> Summary
 fn footer_summary(g: *const Grouping, spec: usize) -> Summary
 fn summary_value(s: Summary, kind: SummaryKind) -> f64
@@ -2124,6 +2129,13 @@ the rows of an expanded bottom-level group. `apply_summaries` accumulates rows, 
 sum, min and max (f64) per group and for the footer into storage from `store`;
 `sort_groups_by_summary` orders the groups of a level within each parent by one of them, moving
 their rows with them. `TooManyGroups` answers more groups than the capacity given to `create`.
+`date_group_by` groups a Date column by a part of the instant (day, year-and-month, year, month of
+year, day of week; null dates are their own group) and `group_part_value` gives a group's part value;
+a part on another column kind answers `BadLevel`. With the view's `set_workers` above 1 and at least
+256 groups, `apply_summaries` fills groups on that many threads (`view.run_ranges`), with the same
+totals. `row_value_changed` recomputes only the groups holding one row, and the footer, after an
+edit of a summarised value; an edit of a group or sort column goes through `view.reposition` and
+`refresh`.
 
 ### `e.data.tablesearch`
 
