@@ -1,28 +1,5 @@
 id	category	score	evidence_bytes	title	status
-T079	tooling	0	235	Short forms forward every flag	Opened from the 2026-11-12 compiler review.
-T109	tooling	0	612	The context budget says what it counts: --budget is records, --bytes is bytes, and the skill asks for bytes	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
-T110	tooling	0	579	A query subject resolves as the source spells it, and an unknown subject names its nearest matches	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
-T080	tooling	0	385	Bounded, compact answers by default	Opened from the 2026-11-12 compiler review.
-T081	tooling	0	236	`check --digest`: keep-going text diagnostics with fixes	Opened from the 2026-11-12 compiler review.
-T089	tooling	0	259	Many errors per function, no cascades	Opened from the 2026-11-12 compiler review.
-T085	tooling	0	450	Every checker diagnostic kind has a registered code	Opened from the 2026-11-12 compiler review.
-T114	tooling	0	483	The card lists a standing only where it differs, under a size budget	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
-T111	tooling	0	1029	Claude Code integration: a project skill and hooks that enforce the agent routes	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
-T115	tooling	0	801	lang-stats reads compressed Codex sessions and counts forked history once	Opened 2026-11-19 from the harness log analysis (D7720).
-T112	tooling	0	900	Agent-route adoption is scored on the measured numbers, not on what the docs mention	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
-T062	tooling	0	875	Native `neper mcp` stdio server exposing symbol, diagnostics, references and AST-subtree tools	Opened 2026-11-03 from docs/llm-mcp-server.md:57 by the single-list audit;
-C287	library	0	933	e.gfx.cssvalue has no viewport-dynamic length unit, so min() over dvh does not resolve	Open.
-C185	library	0.9	1111	macOS file and protocol associations, Finder-opened files and URLs (small bundles, application delegate)	Built and verified 2026-10-25 (D5217): shell.associate_file/associate_protocol write a bundle under ~/Library/Application Support/Neper/Associations (Info.plist with CFBundleDocumentTypes or CFBundleU
-C186	library	0.8	1116	macOS permissions: camera, microphone and location status and request	Built 2026-10-25 (D5218): permission_status reads AVCaptureDevice authorizationStatusForMediaType (camera, microphone) and CLLocationManager authorizationStatus (location);
-C187	library	0.5	1084	macOS biometrics (LocalAuthentication) and the photo picker (PHPicker)	Built 2026-10-25 (D5220): biometrics through LocalAuthentication, capabilities().biometrics is LAContext canEvaluatePolicy for Touch ID asked at every call (true only where enrolled), permission_statu
-C188	library	0.7	964	macOS print dialogs: NSPrintPanel and the page setup panel over the PDF printer	Built 2026-10-25 (D5219): print_dialog runs NSPrintPanel modally over a copy of the shared NSPrintInfo with the page range preset to the caller's minimum and maximum, copies and range shown, and retur
-C189	library	0.4	1303	macOS notices through UNUserNotificationCenter: removal, replacement and actions	Built 2026-10-25 (D5221), the center path unverified: for a program with a bundle identifier (shell.bundled()), notice_publish and notice_update ask UNUserNotificationCenter for alert and sound author
-C190	library	0.75	2401	macOS window system: accessibility, input methods, close veto, live resize, Retina	a real input method composing Japanese, Chinese or Korean and its candidate window's place (C192); preedit display; focus, set-value and selection requests, tables, relations and live regions in the a
-C191	tooling	0.75	1277	macOS application bundles and distribution: a bundle command, icon, code signing, notarization	running a Developer ID signature and notarization, which need an Apple developer identity this repository does not have; a neper command that calls the script; Info.plist entitlements. Done when a not
-C192	library	0.2	1745	macOS verification on real hardware: what the CI runners cannot do	The checklist is a program, written 2026-10-25 (D5228) and compiled for both architectures but never run: tests/macos/manual/main.e.
 C193	compiler	0.95	1797	macOS GPU: a Metal backend for e.gpu (the Vulkan fixtures cannot run on a Mac)	Phase 1 done 2026-10-25 (D5231): e.gpu.metal, the runtime alone.
-C194	library	0.7	1037	macOS corpus: the fixtures that are only reported (extern_many, freestanding, os_syscall, x_tds_integrated, gpu_*)	Done 2026-10-25 (D5225): the Mac corpus asserts every fixture that can run on a Mac (1108 pass, 0 fail, 0 info) and skips seven with the reason a Mac has by nature, as SKIP lines counted apart in the 
-C195	library	0.7	1071	macOS shell polish: drag files and images out, session restore, Dock overlay image	session restore (restart_register) stays Unsupported, because a launchd job with KeepAlive starts at once and a Mac restores a program's windows through the system's own saved state, which is not a co
 C092	compiler	0.95	2360	M3-04: e.gpu runtime surface: Device, Queue, Buf[T], launch, sync, barrier	full-suite verification. The prior Windows suite reached its final function/type-renamed compiler image, which crashed with an access violation when compiling the original sources. Linux's bootstrap c
 C093	compiler	0.95	1118	M3-05: device selection: devices, DeviceInfo/DeviceKind/DeviceKey, open_id, info	Vulkan and CUDA enumeration, stable keys and `AmbiguousDevice`, memory capacity. PART (D4200): Vulkan device keys from deviceUUID with key_valid, open_id matching backend and all 16 bytes (NoDevice, A
 C094	compiler	0.95	657	M3-06: device-callable inference into the kernel-owning module's .em	PART (D4201): a second oracle pass flattens every kernel-reached plain function into Builder.device_entries so the kernel module's .em carries the device code;
@@ -30,143 +7,25 @@ C095	compiler	0.88	660	M3-07: GPU floating point: no contraction, math.fma only,
 C096	compiler	0.9	384	M3-08: determinism harness, the device-reached edit case	PART (D4201-D4202): gpu_device_edit edits a helper two modules from the kernel and requires main and lowhelp rebuilt, midhelp kept, hot image equal to clean, device equal to host, -j 1 and -j 3 --pert
 C083	compiler	0.95	1571	Determinism harness	the device-reached edit case that waits on M3 Placed after C096 (D1580): the one case left is C096's device-reached edit case, which the GPU line before it has to deliver first. The device-reached edi
 C088	compiler	0	403	Bootstrap frozen and deleted	bootstrap/neper.c still builds stage 0.
-T004	tooling	0.93	1775	run	streaming
-T011	tooling	0.95	1062	info	the spec table's other levels -- `x64-v4`, `aarch64-*`, `x86-*`, `sm_*` -- which the emitter does not produce
-T012	tooling	0.95	1043	v1 schema validation of emitted records	`python scripts/validate_stream.py` validates every committed golden against docs/schemas/neper-v1.schema.json, and both suites run it (D250): the 23 `.jsonl` streams under tests/conformance -- one re
-T016	tooling	0.95	1732	Conformance corpus accept/reject/format/tokens/parse/tools	the generated-code benchmark report section 9 asks for PART (D4302): the generated-code benchmark report section 9 asks for exists and runs in both suites over the reference corpus. Missing: a live mo
-T021	tooling	0.95	1982	Compiler hashes from the library	SHA-256, which is blocked -- the C bootstrap builds stage one on every suite run and refuses `lib/e/crypto/hash.e` with nineteen E-TYPE-0002s where a `u64` shifts by a `u32`, so that half waits on the
-T023	tooling	0.85	350	Generated-code benchmark corpus	benchmarks/llm_edit PART (D4302): benchmarks/llm_gen/report.py scores a candidates directory with parse-file, check-file, fmt --check, build and run against expected output, with repair rate and thres
-T026	tooling	0.85	3344	Agent workflow adoption: context-file before file reads, patch or plan-* before scripts	the measured movement of lang-stats ctx Ktk and script% on new sessions. PART (D4303): measured over 14/7/3 days: script share 6-8% (baseline 38%), ctx 459/448/377 Ktk, $/KB 0.674/0.600/0.439, turns/e
-T027	tooling	0.05	1482	H12 v1 precursor: held-out two-family evaluation on real tools	register the model families and versions, the held-out task ids and the OpenCode arm, archive baseline results, and run (needs provider access and budget).
-T028	tooling	0.85	2807	Repeated diagnostics: fixtures and fingerprints for the codes that recur across a repair	lang-stats.py's repeat% and 1-edit% over transcripts written after D1679. Snapshot 2026-10-03 (14d): repeat% Claude 59.5 (was 61.5), Codex 70.0; 1-edit% identical across harnesses (54.3/53.5), so land
-T029	tooling	0.85	1768	Rename fix for a local that collides with a module-scope name (E-NAME-0003)	lang-stats.py over transcripts written after D1678 showing E-NAME-0003 no longer the top repeated code. Follow-on (D1898): same measurement must include OpenCode rows; a Claude-only reading cannot clo
 C082	compiler	0.75	2079	Work-stealing pool, parallel parse and codegen	the front end runs in waves of eight workers (D321);
 C098	compiler	0.8	1555	AES-GCM at OpenSSL's speed: AES and carry-less multiply instructions for e.crypto.aead	e.crypto.aead's AES-GCM is portable Neper, a bitsliced AES (BearSSL's aes_ct64) and a GHASH from masked integer products (ghash_ctmul64), D1645.
-L048	library	0.9	1923	Reference drivers: k8s labels, AWS subset, SSH transport	SDK-call bodies, Lightsail list mapping, SSM/WinRM/local transports, consul/vault/etcd/docker and SFTP. PART (D3400): x.ssh.winrm, x.ssh.exec (SSM run, local argv) and the Lightsail list mapping in x.
-T126	tooling	0	1501	Attestation store: retained org-scoped build history, audit export, metered ingest	Opened by D7823 after the commercial review of docs/gtm/strategy.md: the first paid surface is the retained record, not the agent, so this row sits above T032's MCP share token and audit trail.
-T032	tooling	0	363	MCP server, share-token, and audit-trail service surface	Appdor services/mcp-server (stdio NDJSON plus HTTP JSON-RPC, caller-JWT RLS scoping), src/sharing share tokens (b64url payload plus HMAC, distinct from jwt.e), src/audit record taxonomy with CSV expor
-L054	library	0	474	HTTP fuzz and host-sweep helpers for authorized scanning	e.net.http plus e.fmt.html/xml and e.text.regex cover web-test transport and parsing, but the wfuzz/gobuster pattern (payload encoders, concurrent sweep runner, finding records) is rebuilt by every sc
-L055	library	0	428	Certificate issuance for authorized TLS-intercept testing (e.crypto.x509)	e.crypto.x509 parses and verifies only (parse/parse_pem/pool/verify_signature in lib/e/crypto/x509.e) -- the auto-CA plus forged-leaf half of the intercept-proxy story has no issuance path.
-L065	library	0.3	1150	Complete native code editor in e.ui.code_editor (CodeMirror 6 / JustCode parity)	PART (D3201): e.ui.code_editor model and engine only -- gap-buffer UTF-8 document with line index, atomic commit, multi-range selections, grapheme/word motion, undo/redo with coalescing, incremental t
-L066	library	0.9	1843	Safe structured Markdown viewer over e.fmt.markdown and e.ui.control	a window-level check, shaped-text measurement (fixed one-advance grid), tables. PART (D3304): GFM pipe tables in e.ui.markdown_view (Table/Row/Cell nodes, alignment, selected_text, rich_spans); ui_mar
-L067	library	0.9	2050	Refresh-stable explorer tree adapter over e.ui.collection	lazy loading, enumeration and mutation authorization with host services, locale collation beyond ASCII, a run against a real theme. PART (D3305): policy_unicode name order (NFD, lowering, base letters
-T033	tooling	0.9	1192	Project source metrics by language with snapshot deltas	reuse of a shared language registry (none exists), a Neper-native command.
-T034	tooling	0	1029	Reattachable harness journal and work-status panel	a tooling panel composed from existing collection/overlay controls and L066's safe viewer, reading persistent journal/status through a supplied adapter; timeline/detail/filter views, follow-tail, path
-T035	tooling	0.5	971	UI resource and command consistency audits	running it against a real registry manifest; the repository has no resource, translation or command catalogue to emit one.
-L098	library	0.98	1738	Equation (math typesetting) rendering in e.text	drawing and any pixel check, MathML, italic math letters, MATH-table constants, extensible-glyph assembly, cramped styles, align. PART (D3101): OpenType MATH constants, cramped styles, MathVariants/Gl
-L125	library	0.95	1866	SVG document rendering in e.gfx	text, <style> sheets, pattern/mask/marker, dashes and even-odd fills (need a scene change: FillPath/StrokePath carry neither), spread other than pad, radial focal point, preserveAspectRatio other than
-L135	library	0.95	989	Micro-slivers: s2, bincode-style codec, magic sniff, shell words, host lookups, signals, byte-unit, rational	the S2 codec (no reference), MAC addresses and wider host lookups (hostname, user, locale and zone only); signals and exact rationals already exist in e.os and e.algo.bignum. PART (D3301-D3302): e.fmt
-L136	library	0.8	1129	Terminal emulator engine in e.ui	PART (D3200): e.ui.terminal, a superset of e.text.terminal (C120) -- wide cells, DSR/DA replies, OSC titles, origin/insert/tab-stop modes, wrapped flags, DEC line drawing, 1049/47/1047 alt screen, sna
-L148	library	0.95	1410	Scheduler control: day, week and agenda views	month view, multi-day all-day bars, zones and DST, moving appointments, locale names, painting and pointer/keyboard model. PART (D3303): e.ui.schedule month view (build_month, +N more, hit_month, mont
-L150	library	0.99	1853	NodaTime-style dates: non-ISO calendars, patterns, maps	Persian, Coptic, Thai/Buddhist, Chinese and Umm al-Qura calendars; windows zone mapping beyond territory 001; non-English pattern names. PART (D2450): Coptic and Ethiopic calendars (time_calendars_afr
-T036	tooling	0.8	567	OpenCode harness skill and agent routing	a live OpenCode first-run smoke (static routing check only).
-T039	tooling	0.8	2390	T2.0 foundations: snapshots, cache identities, bounded transport	per-command schema versions and bounds, the versioned edit/fix schema with expected-source hashes, bounded run --json capture, H15/H16/H24 acceptance runs. ACCEPTANCE ROWS FOUND (D2319 follow-up): the
-T040	tooling	0.05	782	T2.1 understand and check: context, queries, provenance, diagnostics	every other T2.1 obligation (compiler-derived context beyond context-file, reusable queries, provenance, compiled guidance, unsafe enumeration, tiered checks, optimization explanations, causal diagnos
-T041	tooling	0.15	1403	T2.2 edit and test evidence: plans, contracts, structured tests	test plans with identities and selection reasons, executed/cached/not-run evidence, structured expected/actual, setup/cancellation outcomes, output artifacts, change contract, flaky semantics, runtime
-T042	tooling	0.6	3058	T2.3+T2.4 trusted host: policy, verified receipts, durable tasks	the transport that serves handles, retention/reclamation, the host that runs obligations and observes effects, OS sandbox mediation, replay description. SUITE (run 19, seeded Windows, static gate and 
-L163	library	0.85	2144	Fast, small PNG encoding: dynamic Huffman, lazy matching and table CRC	Backlog from the chart benchmark (D2108, D2110).
-L164	library	0.95	2048	gRPC remainder: server side, deadlines and stubs from .proto descriptors	retries and backoff, gRPC over HTTP/3, a TLS dial helper, send-side compression wiring, stub generation (e.fmt.protobuf has no descriptor reader). PART (D3004-D3008): send-side compression (net_grpcco
-G001	library	0.7	859	e.data.table: typed columns, null bitmaps, string dictionary + heap, bulk load, journal	row compaction, a boxed Value accessor, u16 dictionary ids, the e.db cursor adapter, a Linux run, and the load/rank timings against the design targets (load <= 250 ms).
-G002	library	0.6	903	e.data.tableview sort: key derivation, stable radix, multi-key, comparer slow path	the parallel driver, cachegrind budget check, Date/Enum kinds, single-row repositioning, a Linux run.
-G003	library	0.7	1097	filter tree compile + evaluate (dictionary fast path, narrowing, parallel)	parallel evaluation, relative-date operators, custom functions, the MTG 56,095 count (needs the real pool), a Linux run.
-G004	library	0.7	943	group + summary engine, expansion keyed by path, group summaries/footers	group footers, date-part grouping, parallel passes, incremental upkeep under edits, a Linux run.
-G005	library	0.7	889	search / locate / value list	search on numeric display text, binary search of a sorted dictionary, match highlighting, find-panel syntax, a Linux run.
-G006	library	0.95	1380	e.ui.datagrid v1: bands, footer, group rows, filter row, navigator, indicator, preview, no-data	whole-frame golden images (the harness has no fonts; glyph goldens need a font decision), a column chooser window, the filter row below the header, a Linux run.
-G007	library	0.8	606	editing: cell kinds + editors + write-through + lock	D3916: tableview.reposition/refilter_row/row_matches (data_tablerow: 150k rows vs full apply_sort/apply_filter, every key kind, mutations caught);
-G008	library	0.7	563	custom painters + row style + conditional formatting rules	D3917: e.ui.gridrules (cell-is, text, blank, above/below, top/bottom with ties and percent, duplicate/unique, 2/3-colour scale, data bar, icon set;
-G009	library	0	270	layout + filter persistence, customization panel, quick customization	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
-G010	library	0	286	export + clipboard (+ print hand-off)	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
-G011	library	0	298	MTG Studio reference app: card-pool/deck/collection views over a 150k fixture	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
-G012	library	0.85	4304	pixel-perfect parity with the v3 grid: reference recordings, state catalogue, metric tokens, visual and behavioural diff ledger	Requirement added by the owner 2026-10-13 (docs/grid.md section 1.1): the grid UI and behaviour must be a pixel-perfect equivalent of MTG Studio v3 (many visual inconsistencies in v5/cardgrid).
-L165	library	0.4	2865	UI looks: one widget set in a Windows (MTG Studio v3) look, then macOS/iOS and Android	any control at matched or ready, dark and high-contrast sheets beyond the button, Cupertino and Material. Handover fold 2026-11-19: the evidence above is audit 2; docs/ui/looks-progress.html is the tr
-L166	library	0.5	3496	Browser M1: e.ui.browser shows a static page (no JS)	everything except 0.1, most of 0.3, 0.6a, 1.1 to 1.3, 1.7 and 1.13a to 1.13d. PART (2026-10-16): 0.6a html5lib runner done (tests/browser/html5lib/run.sh) 1.1 to 1.3 done (D5124) 1.7 done (D5125, e.fm
-L167	library	0.35	5240	Browser M2: modern CSS layout	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P2+P3): 4 done, 21 partial, 16 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: the uncom
-L168	library	0.25	753	Browser M3: the real web without JavaScript	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P4): 1 done, 8 partial, 10 todo of 19; score is the mean with partial counted as half.
-L169	library	0.3	2236	Browser M4: JavaScript engine and DOM bindings	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P5+P6): 0 done, 26 partial, 15 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: script si
-L171	library	0	771	Browser M6: beyond Vaper (gap items)	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P8): 0 done, 0 partial, 7 todo of 7; score is the mean with partial counted as half.
-C213	library	0	1648	e.ui in a browser: a real phone's virtual keyboard and IME	Android Chrome checked by hand (D5890, D5891: suggestion replacement, touch hold, drag selection, toolbar);
-L176	library	0	291	OpenGL 5: CGL context on macOS (GL 4.1 core, presentation only)	Design docs/opengl-plan.md, D5879, D5880.
-T048	tooling	0	234	OpenGL verify 4 (verify-only): full suites for the shared compiler change	Verify-only turn, no edits.
 C219	compiler	0.9	1509	OpenGL 16: the Android target, executable form	Done 2026-10-27 (D5896, D5900): emit-executable ...
-T050	tooling	0	458	Regression test for the heap-backed device-lost path (D5949)	D5949 keeps a device lost after a failed Metal or OpenGL command, but no fixture makes dispatch_wait fail, so nothing fails if the sticky flag or the state_of check is removed.
 C224	compiler	0	488	x86-32 emitter: x86-windows and x86-linux targets	Opened 2026-11-03 from docs/roadmap.md:179 by the single-list audit;
 C225	compiler	0	536	aarch64-windows target: ARM64 PE emitter, linker and runtime	Opened 2026-11-03 from docs/roadmap.md:178 by the single-list audit;
 C226	compiler	0	508	PTX emitter and CUDA compute backend for e.gpu (.Cuda devices open and launch)	Opened 2026-11-03 from docs/roadmap.md:180 by the single-list audit;
 C227	compiler	0	466	PDB writer in the own PE linker (MSF, DBI, module, symbol and line streams)	Opened 2026-11-03 from docs/roadmap.md:183 by the single-list audit;
 C228	compiler	0	567	neper-format debug side table in .em (types, locals, scopes, variable locations)	Opened 2026-11-03 from docs/roadmap.md:185 by the single-list audit;
-T051	tooling	0	538	Native debug engine: process control, breakpoints, single-step, stack walking, location rendering	Opened 2026-11-03 from docs/roadmap.md:188 by the single-list audit;
-T052	tooling	0	450	`neper dap`: framed-JSON debug adapter plus VS Code and Zed extensions	Opened 2026-11-03 from docs/roadmap.md:190 by the single-list audit;
 C229	compiler	0	544	Optimiser depth: inlining heuristics, load/store forwarding and instruction scheduling	Opened 2026-11-03 from docs/roadmap.md:194 by the single-list audit;
 C230	compiler	0	463	Vector register class: pass Vec/Mask in xmm/ymm per spec section 5	Opened 2026-11-03 from docs/roadmap.md:196 by the single-list audit;
-T053	tooling	0	516	neper pacman CLI group and e.* namespace-reservation enforcement	Opened 2026-11-03 from docs/roadmap.md:363 by the single-list audit;
-T055	tooling	0	474	`neper eval EXPR`: fold a const initialiser and print it (comptime interpreter, no codegen)	Opened 2026-11-03 from docs/roadmap.md:440 by the single-list audit;
-T056	tooling	0	502	Rename the prose name for the standard library to `e.lib` across the docs	Opened 2026-11-03 from docs/roadmap.md:444 by the single-list audit;
 C231	compiler	0	540	Windows resources part 1: link a precompiled .res into a .rsrc section; os.resource(kind,name)	Opened 2026-11-03 from docs/roadmap.md:450 by the single-list audit;
-T057	tooling	0	524	Windows resources part 2: `neper rc FILE.rc -o FILE.res` compiler	Opened 2026-11-03 from docs/roadmap.md:456 by the single-list audit;
-T059	tooling	0	385	`neper run --watch`: rebuild and rerun on a source change using e.fs.watch	Opened 2026-11-03 from docs/roadmap.md:472 by the single-list audit;
-T060	tooling	0	446	TextMate grammar neper.tmLanguage.json generated from grammar.ebnf	Opened 2026-11-03 from docs/roadmap.md:475 by the single-list audit;
-L183	library	0	532	Chart PDF: FlateDecode streams and multi-page reports; SVG font subsetting	Opened 2026-11-03 from docs/charts.md:1716 by the single-list audit.
-L184	library	0	517	Chart widget: legends, multi-layer views, keyboard zoom/orbit, single-axis zoom, cross-chart filter state	Opened 2026-11-03 from docs/charts.md:1740 by the single-list audit;
-L185	library	0	638	Chart layout: automatic legend placement/wrapping, layout-aware margins, label and strip collision avoidance	Opened 2026-11-03 from docs/charts.md:929 by the single-list audit;
-L186	library	0	525	Chart label leader lines and optimising placement; curved labels for sunburst/pie	Opened 2026-11-03 from docs/charts.md:1771 by the single-list audit;
-L187	library	0	501	Chart downsampling and scene batching for very large series	Opened 2026-11-03 from docs/charts.md:1667 by the single-list audit;
-L188	library	0	494	Chart color accessibility: Machado anomalous-trichromacy tables and automatic marker shapes	Opened 2026-11-03 from docs/charts.md:1784 by the single-list audit;
-L189	library	0	576	Geographic charts: quantile and Jenks classes, TopoJSON reader, polygon clipping, antimeridian splitting	Opened 2026-11-03 from docs/charts.md:1751 by the single-list audit;
-L190	library	0	557	Gantt dependency links, CPM working calendars, leads/lags, resource levelling and duration uncertainty	Opened 2026-11-03 from docs/charts.md:1270 by the single-list audit;
-L191	library	0	643	Diagram auto-layout: flowchart, state machine, ER, org chart and dependency-graph routing	Opened 2026-11-03 from docs/charts.md:1319 by the single-list audit;
-L192	library	0	476	UML and decision diagram depth: sequence fragments, activation inference, BPMN gateways, influence diagrams	Opened 2026-11-03 from docs/charts.md:1332 by the single-list audit;
-L193	library	0	567	Chart statistics follow-ons: adaptive histogram bins, weighted counts, STL/multiplicative decomposition, robust fit	Opened 2026-11-03 from docs/charts.md:828 by the single-list audit;
-L194	library	0	510	Chart layout follow-ons: squarified treemap, streamgraph wiggle, Sankey/alluvial crossovers, word-cloud packing	Opened 2026-11-03 from docs/charts.md:998 by the single-list audit;
-L196	library	0	520	Motion framework: curves catalogue and tweens (P6-01, P6-02)	Opened 2026-11-03 from docs/animation-plan.md:1 by the single-list audit;
-L197	library	0	570	Motion framework: controller v2 and physics simulations (P6-03, P6-04)	Opened 2026-11-03 from docs/animation-spec.md:235 by the single-list audit;
-L198	library	0	524	Motion framework: implicit animations and explicit transitions (P6-05, P6-06)	Opened 2026-11-03 from docs/animation-plan.md:30 by the single-list audit;
-L199	library	0	553	Motion framework: choreography, animated list changes, shared-element and route transitions (P6-07, P6-08)	Opened 2026-11-03 from docs/animation-controls.md:389 by the single-list audit;
-L200	library	0	557	Motion framework: fake-clock testing, reduced-motion policy, migration of hand-rolled motion (P6-09)	Opened 2026-11-03 from docs/animation-spec.md:722 by the single-list audit;
-L201	library	0	563	Screen-reader bridge: value/name/live-region events, RangeValue and Selection/Table patterns, AT-SPI extents	Opened 2026-11-03 from docs/ux/accessibility-bridge.md:251 by the single-list audit;
-L202	library	0	1308	Build the unbuilt TcxGrid parity grids on e.ui.datagrid (prices, editions, messages, shortcuts, statistics, import)	Opened 2026-11-03 from docs/grid-parity/tcxgrid-plan.md:7 by the single-list audit;
-T061	tooling	0	530	Promote e.ui/e.gfx from experimental: multi-window keyboard-accessible app workload on three desktops	Opened 2026-11-03 from docs/ui-framework.md:283 by the single-list audit;
 C232	compiler	0	669	GP-09: lower simd.shuffle/interleave to punpck/pshufb so the Base16 codec stops using scalar lane loops	Opened 2026-11-03 from docs/gp-performance.md:29 by the single-list audit;
 C233	compiler	0	674	Direct argument-to-register call lowering in codegen_x64 (finish db-perf item 1 acceptance)	Opened 2026-11-03 from docs/db-perf-plan.md:60 by the single-list audit;
-T063	tooling	0	486	Add --no-trivia to `neper tokens` and `neper parse` (parser-core trivia suppression)	Opened 2026-11-03 from docs/llm-mcp-server.md:68 by the single-list audit;
-T064	tooling	0	733	H33: per-component token-pressure report over whole verified agent trajectories	Opened 2026-11-03 from docs/post-m2-llm-hardening.md:1289 by the single-list audit;
-T065	tooling	0	720	H43: performance-regression obligations with pre-registered statistics bound into receipts	Opened 2026-11-03 from docs/post-m2-llm-hardening.md:1549 by the single-list audit;
-T066	tooling	0	677	H45: export H34 receipts and H35 contracts into a signed release-provenance envelope	Opened 2026-11-03 from docs/post-m2-llm-hardening.md:1586 by the single-list audit;
-L203	library	0	585	GP-02/GP-03/GP-06 workloads: cross-platform CLI, parallel build executor, streaming parser with designs and oracles	Opened 2026-11-03 from docs/general-purpose-verification.md:147 by the single-list audit;
-L204	library	0	513	GP-07/GP-13 workloads: persistent bounded cache and binary format reader/writer	Opened 2026-11-03 from docs/general-purpose-verification.md:152 by the single-list audit;
-L205	library	0	519	GP-04 workload: long-running HTTP service with bounded steady-state memory and graceful shutdown	Opened 2026-11-03 from docs/general-purpose-verification.md:149 by the single-list audit;
-L206	library	0	534	GP-05/GP-08 workloads: e.db client over a C library and a plugin-style C ABI	Opened 2026-11-03 from docs/general-purpose-verification.md:150 by the single-list audit;
-L207	library	0	507	GP-11/GP-14 workloads: interactive terminal application and image/audio transform pipeline	Opened 2026-11-03 from docs/general-purpose-verification.md:156 by the single-list audit;
-L208	library	0	500	GP-12 workload: multi-package application with reproducible vendoring and clean-room rebuild	Opened 2026-11-03 from docs/general-purpose-verification.md:157 by the single-list audit;
 C234	compiler	0	690	Containers that hold obligated or borrowed values: failure-safe insert and dynamic retention checking	Opened 2026-11-03 from docs/m25-h01-ownership.md:389 by the single-list audit;
-L209	library	0.8	1168	Add e.algo.approx: vertex cover, knapsack FPTAS, LPT and greedy makespan, half-approx max-cut	Partial (D6650).
-L212	library	0.3	1001	Add classical MDS and Johnson-Lindenstrauss random projection to e.ml.reduce	Partial (D6649).
-L214	library	0	569	Add WireGuard packet framing over e.crypto.noise (MAC1/MAC2, TAI64N, cookie reply, transport messages)	Opened 2026-11-03 from scripts/algos/decisions-pending.md:743 by the single-list audit;
-L215	library	0	489	Harden e.dist.consensus: Raft pre-vote and config revert, Multi-Paxos accepted values, VR out-of-order	Opened 2026-11-03 from scripts/algos/decisions-pending.md:457 by the single-list audit;
-L216	library	0	524	Add a secure wipe primitive and apply a zeroization policy across e.crypto key-holding APIs	Opened 2026-11-03 from docs/algorithm-format-conformance.md:31 by the single-list audit;
-L217	library	0	635	Hostile-input, limit and differential sweep for compression/archive/media decoders (A0 matrix)	Opened 2026-11-03 from docs/algorithm-format-coverage.md:64 by the single-list audit;
-L218	library	0	571	Nesting, entity-expansion and limit tests for text parsers (json, xml, yaml, html, csv, ini, mail, mime, uri, protobuf)	Opened 2026-11-03 from docs/algorithm-format-coverage.md:53 by the single-list audit;
-L219	library	0	585	Crypto and statistics conformance evidence: vectors, nonce rules, NaN/inf contracts (A0 matrix)	Opened 2026-11-03 from docs/algorithm-format-conformance.md:26 by the single-list audit;
-T067	tooling	0	557	Regenerate the repo rewrite-coverage inventory against the delivered widget and module set	Opened 2026-11-03 from docs/rewrite-coverage-verification.md:10 by the single-list audit;
-T068	tooling	0	739	pacman P0: strict project.yaml parser, canonical project.lock writer, SemVer ranges and PubGrub resolver	Opened 2026-11-03 from docs/pacman.md:410 by the single-list audit;
-T069	tooling	0	554	pacman P1: immutable content-addressed cache, path dependencies, frozen/offline sync and virtual module map	Opened 2026-11-03 from docs/pacman.md:412 by the single-list audit;
-T070	tooling	0	549	pacman P2: signed registry client, Git adapter, mirrors, publish/yank, cache verify and GC	Opened 2026-11-03 from docs/pacman.md:415 by the single-list audit;
-T071	tooling	0	526	pacman P3: controlled generation tasks with hash, scratch execution, capability policy and source maps	Opened 2026-11-03 from docs/pacman.md:418 by the single-list audit;
-T072	tooling	0	506	Embed dependency-package assets and external runtime assets in pacman builds	Opened 2026-11-03 from docs/pacman.md:156 by the single-list audit;
-L220	library	0	672	Constant-time P-256 ECDSA, BIP-340, FFDHE, ML-DSA and RSA-PSS signing to replace the fail-closed stubs	Opened 2026-11-03 from docs/security-audit-2026-09-24.md:H3 by the single-list audit;
 C235	compiler	0	557	Contain module source selection to the project root: resolve symlinks and re-stat at open	Opened 2026-11-03 from docs/security-findings.md:407 by the single-list audit;
-L222	library	0	608	TLS 1.3 server and client with P-256/RSA credentials, client-certificate auth and PSK session resumption	Opened 2026-11-03 from docs/tls-p256-openrouter.md:40 by the single-list audit;
-T073	tooling	0	564	Android validation matrix: 4 KiB/16 KiB pages, API-level symbol resolution, APK upgrade and wrong-key rejection	Opened 2026-11-03 from docs/android-cross-compilation.md:64 by the single-list audit;
-L223	library	0	499	Apply safe-area insets in the Android counter app and edge-to-edge windows	Opened 2026-11-03 from docs/HANDOVER-OPENGL.md:40 by the single-list audit;
-T074	tooling	0	541	Get both full self-host suites green from a clean worktree, including the unreached NeperOS fixture rows	Opened 2026-11-03 from HANDOVER.md:40 by the single-list audit;
-T075	tooling	0	479	neper-tooling: make a comptime parameter a symbol and reference target in index and uses output	Opened 2026-11-03 from docs/tooling.md:293 by the single-list audit;
-L224	library	0.95	1871	Browser: ad and tracker blocking on every request	PART: e.net.fetch.Config.block_hosts and allow_hosts (from e.net.policy.parse_filter_list: ||host^ rules and @@||host^ exceptions) refuse any request that has a referrer (a subresource) to a listed ho
-L225	library	0	613	Triage and fix the open GitHub issues of nebosa-company/neper (687 on 2026-10-31)	Backlog only, nothing to start now.
 C236	compiler	0	574	Android target: Bionic ELF executables, then a NativeActivity APK built by Neper	Backlog only;
 C237	compiler	0	486	iOS target: signed arm64 Mach-O, UIKit through the Objective-C runtime, IPA packaging	Backlog only;
-C238	compiler	0	589	FreeBSD target: ELF with the FreeBSD identity, carry-flag syscalls, per-OS constant tables	Backlog only;
 C239	compiler	0	597	FreeRTOS target: Thumb-2 back end, relocatable ELF output, C shim for the kernel API	Backlog only;
 C240	compiler	0	595	Zephyr target: Neper as an out-of-tree Zephyr module with a C shim	Backlog only;
-C241	compiler	0	543	z/OS and CICS target: z/Architecture back end, GOFF linker output, EBCDIC literals, CICS bridge	Backlog only;
 C242	compiler	0	454	float/vector register class: allocate xmm registers, floats stop living in general registers as raw bits (x64 first, a64 after)	Opened from docs/compiler-optimizations.md.
 C243	compiler	0	338	Vec shuffle, interleave, pack and movemask selection so GP-09 stops using scalar lane loops	Opened from docs/compiler-optimizations.md.
 C244	compiler	0	396	scalar replacement of aggregates and copy elision (struct copy was 16% of all instructions, D930-D933)	Opened from docs/compiler-optimizations.md.
@@ -178,15 +37,10 @@ C249	compiler	0	452	register allocator: interval splitting, copy coalescing, loo
 C250	compiler	0	358	inliner cost model replacing the flat 40-instruction cap	Opened from docs/compiler-optimizations.md.
 C251	compiler	0	332	tail calls, switch lowering (jump tables, bit tests) and branch folding	Opened from docs/compiler-optimizations.md.
 C252	compiler	0	421	decide whether regions and value semantics guarantee non-aliasing, and emit noalias facts in NIR	Opened from docs/compiler-optimizations.md.
-C253	tooling	0	1031	a64 Linux CI job running the aarch64 differential check on an arm runner or under QEMU	Opened from docs/compiler-optimizations.md: CI has macos-14 for native macOS a64 but no Linux a64 job, so a64 codegen changes (C242, C243, C249) are checked only in WSL.
 C254	compiler	0	899	capacity limits name themselves: every fixed pool, arena and token table reports its own exhaustion	Opened from the weakness review: arena, bootstrap tokens and resolver tokens each filled up and the diagnostic blamed the change, and MAX_LOCALS 256 truncated silently.
 C255	compiler	0	738	generic deferral probe matrix: instances over instances at every site that can hold a deferred value	Opened from the weakness review: three generic-deferral bugs in a row (data.map, e.bytes, e.data.iter) and the D163 instance-over-instance case, each found by a module hitting it.
 C256	compiler	0	634	miscompile net: narrow-width and constant edge values through every call, return and store path, run against two back ends	Opened from the weakness review: unwidened narrow extern returns, negative narrow constants (lower_constant), uncleared mem.alloc under neper-self and a local shadowing a module-scope function each sh
 C257	compiler	0	618	extern call path: register arguments and caller-saved-only spills instead of stack slots and spill-all	Opened from the weakness review: extern calls cost about 15 ns over C (D1597) because arguments pass through stack slots and every live value is spilled.
-L228	library	0	687	WASI e.os surface so the WASM target runs e.fs, e.io, e.time and e.proc-free programs	Opened from the weakness review: the WASM design (D5213) and the browser engine are blocked on a missing WASI e.os;
-L229	library	0	613	operating-system accessibility preferences: reduced motion, high contrast, text scale, screen reader presence	Opened from the 2026-09-27 accessibility audit: the AT bridge (D1602-D1604) exists but OS preferences are unread.
-T076	tooling	0	1005	suite runner that finishes: bounded workers by free memory, per-fixture timeout, resumable, stderr tolerant	Opened from the weakness review: Windows suites hit the stderr trip and WSL crashes, WSL is short of RAM, and the Linux suite needs GitHub (linux-suite.yml).
-T077	tooling	0	658	land script for the shared tree: stage listed paths only, merge queue and decision rows by id, allocate D-numbers under a lock	Opened from the weakness review: peers' uncommitted decision rows and queue edits live in the same files, a peer commit swept hunks and a D-number, and landing needs foreign-commit checks before push.
 C258	compiler	0	1815	language: a local may shadow a module-scope function and a builtin type name (reopen D66's reserved set)	fixtures that shadow a module fn, a const, `i8`, `Vec` and `str` as a value name accept and format; a call through the shadowed name rejects E-NAME-0004; the card re-renders without those two traps; l
 C259	compiler	0	1558	language: cross-module pointer facts come from the declaration, never from the callee's body	D1677's warm and clean builds agree by a fixture; the alias-chain fixtures the walk alone accepted are annotated or moved to @unsafe; both suites pass.
 C260	compiler	0	1415	language: make the zero value total - every enum and union enum declares a member at 0	the section 7 table and rule rewrite, the declaration-time diagnostic naming the enum and the member it needs, accept fixtures for `= zero` and `try` over such an enum, a reject fixture for the declar
@@ -209,29 +63,10 @@ C313	compiler	0	169	Valid large literals are rejected as syntax errors	Opened fr
 C315	compiler	0	196	Type memo key ignores `in_shared` and `foreign`	Opened from the 2026-11-12 compiler review.
 C316	compiler	0	221	Identical-function folding trusts a 64-bit hash	Opened from the 2026-11-12 compiler review.
 C322	compiler	0	194	Module path segments are case-checked	Opened from the 2026-11-12 compiler review.
-T088	tooling	0	165	Float literals are range-checked by the checker	Opened from the 2026-11-12 compiler review.
-T091	tooling	0	154	Module errors have a span and a suggestion	Opened from the 2026-11-12 compiler review.
-T093	tooling	0	204	Probing never writes into the project	Opened from the 2026-11-12 compiler review.
-T094	tooling	0	183	Internal failures say where	Opened from the 2026-11-12 compiler review.
-T095	tooling	0	153	`uses-file` answers for constants and globals	Opened from the 2026-11-12 compiler review.
-T100	tooling	0	293	`check-fixture.sh` shows the error	Opened from the 2026-11-12 compiler review.
 C324	compiler	0	218	aarch64 ELF segment alignment is 4 KiB	Opened from the 2026-11-12 compiler review.
 C325	compiler	0	160	Host detection and positional arch	Opened from the 2026-11-12 compiler review.
 C331	compiler	0	200	A baseline that is one command	Opened from the 2026-11-12 compiler review.
 C339	compiler	0	261	Roadmap corrections	Opened from the 2026-11-12 compiler review.
-L230	library	0	214	A library line-coverage number	Opened from the 2026-11-13 library review.
-L231	library	0	132	The unreached-function list as a gate	Opened from the 2026-11-13 library review.
-L239	library	0	521	WAL replay swallows a failed delete	Opened from the 2026-11-13 library review.
-L247	library	0	156	`partial` means partial	Opened from the 2026-11-13 library review.
-L248	library	0	226	Every source module is in the plan	Opened from the 2026-11-13 library review.
-L260	library	0	147	Comments carry no history	Opened from the 2026-11-13 library review.
-T082	tooling	0	221	`neper fix`: apply a diagnostic's own fixes	Opened from the 2026-11-12 compiler review.
-T083	tooling	0	178	`neper explain CODE`	Opened from the 2026-11-12 compiler review.
-T084	tooling	0	232	`neper verify`: the whole repair loop in one call	Opened from the 2026-11-12 compiler review.
-T086	tooling	0	217	Syntax errors say what was wrong	Opened from the 2026-11-12 compiler review.
-T087	tooling	0	372	Declaration errors always have a location and a kind	Opened from the 2026-11-12 compiler review.
-T090	tooling	0	201	A failed block header does not cascade; all failures print	Opened from the 2026-11-12 compiler review.
-T092	tooling	0	137	Duplicate and shadow errors name the first site	Opened from the 2026-11-12 compiler review.
 C314	compiler	0	239	Safety facts are dropped silently at fixed limits	Opened from the 2026-11-12 compiler review.
 C317	compiler	0	326	NIR type verifier and allocation verifier	Opened from the 2026-11-12 compiler review.
 C318	compiler	0	245	a64 frames are not stack-probed	Opened from the 2026-11-12 compiler review.
@@ -246,6 +81,197 @@ C334	compiler	0	136	Back-end constant factors	Opened from the 2026-11-12 compile
 C335	compiler	0	202	Front-end constant factors	Opened from the 2026-11-12 compiler review.
 C336	compiler	0	247	x64 array indexing uses scaled addressing	Opened from the 2026-11-12 compiler review.
 C337	compiler	0	249	Spill slots are reused; short displacements	Opened from the 2026-11-12 compiler review.
+C323	compiler	0	364	One target record	Opened from the 2026-11-12 compiler review.
+C328	compiler	0	242	A shared instruction selector	Opened from the 2026-11-12 compiler review.
+C329	compiler	0	249	riscv64-linux as the proof of C323 and C328	Opened from the 2026-11-12 compiler review.
+C338	compiler	0	220	Promotion to values happens in NIR, before the optimisations	Opened from the 2026-11-12 compiler review.
+C330	compiler	0	246	Width axis for 32-bit targets	Opened from the 2026-11-12 compiler review.
+T109	tooling	0	612	The context budget says what it counts: --budget is records, --bytes is bytes, and the skill asks for bytes	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
+T110	tooling	0	579	A query subject resolves as the source spells it, and an unknown subject names its nearest matches	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
+T080	tooling	0	385	Bounded, compact answers by default	Opened from the 2026-11-12 compiler review.
+T081	tooling	0	236	`check --digest`: keep-going text diagnostics with fixes	Opened from the 2026-11-12 compiler review.
+T089	tooling	0	259	Many errors per function, no cascades	Opened from the 2026-11-12 compiler review.
+T085	tooling	0	450	Every checker diagnostic kind has a registered code	Opened from the 2026-11-12 compiler review.
+T114	tooling	0	483	The card lists a standing only where it differs, under a size budget	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
+T111	tooling	0	1029	Claude Code integration: a project skill and hooks that enforce the agent routes	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
+T115	tooling	0	801	lang-stats reads compressed Codex sessions and counts forked history once	Opened 2026-11-19 from the harness log analysis (D7720).
+T112	tooling	0	900	Agent-route adoption is scored on the measured numbers, not on what the docs mention	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
+T062	tooling	0	875	Native `neper mcp` stdio server exposing symbol, diagnostics, references and AST-subtree tools	Opened 2026-11-03 from docs/llm-mcp-server.md:57 by the single-list audit;
+C191	tooling	0.75	1277	macOS application bundles and distribution: a bundle command, icon, code signing, notarization	running a Developer ID signature and notarization, which need an Apple developer identity this repository does not have; a neper command that calls the script; Info.plist entitlements. Done when a not
+T004	tooling	0.93	1775	run	streaming
+T011	tooling	0.95	1062	info	the spec table's other levels -- `x64-v4`, `aarch64-*`, `x86-*`, `sm_*` -- which the emitter does not produce
+T012	tooling	0.95	1043	v1 schema validation of emitted records	`python scripts/validate_stream.py` validates every committed golden against docs/schemas/neper-v1.schema.json, and both suites run it (D250): the 23 `.jsonl` streams under tests/conformance -- one re
+T016	tooling	0.95	1732	Conformance corpus accept/reject/format/tokens/parse/tools	the generated-code benchmark report section 9 asks for PART (D4302): the generated-code benchmark report section 9 asks for exists and runs in both suites over the reference corpus. Missing: a live mo
+T021	tooling	0.95	1982	Compiler hashes from the library	SHA-256, which is blocked -- the C bootstrap builds stage one on every suite run and refuses `lib/e/crypto/hash.e` with nineteen E-TYPE-0002s where a `u64` shifts by a `u32`, so that half waits on the
+T023	tooling	0.85	350	Generated-code benchmark corpus	benchmarks/llm_edit PART (D4302): benchmarks/llm_gen/report.py scores a candidates directory with parse-file, check-file, fmt --check, build and run against expected output, with repair rate and thres
+T026	tooling	0.85	3344	Agent workflow adoption: context-file before file reads, patch or plan-* before scripts	the measured movement of lang-stats ctx Ktk and script% on new sessions. PART (D4303): measured over 14/7/3 days: script share 6-8% (baseline 38%), ctx 459/448/377 Ktk, $/KB 0.674/0.600/0.439, turns/e
+T027	tooling	0.05	1482	H12 v1 precursor: held-out two-family evaluation on real tools	register the model families and versions, the held-out task ids and the OpenCode arm, archive baseline results, and run (needs provider access and budget).
+T028	tooling	0.85	2807	Repeated diagnostics: fixtures and fingerprints for the codes that recur across a repair	lang-stats.py's repeat% and 1-edit% over transcripts written after D1679. Snapshot 2026-10-03 (14d): repeat% Claude 59.5 (was 61.5), Codex 70.0; 1-edit% identical across harnesses (54.3/53.5), so land
+T029	tooling	0.85	1768	Rename fix for a local that collides with a module-scope name (E-NAME-0003)	lang-stats.py over transcripts written after D1678 showing E-NAME-0003 no longer the top repeated code. Follow-on (D1898): same measurement must include OpenCode rows; a Claude-only reading cannot clo
+T126	tooling	0	1501	Attestation store: retained org-scoped build history, audit export, metered ingest	Opened by D7823 after the commercial review of docs/gtm/strategy.md: the first paid surface is the retained record, not the agent, so this row sits above T032's MCP share token and audit trail.
+T032	tooling	0	363	MCP server, share-token, and audit-trail service surface	Appdor services/mcp-server (stdio NDJSON plus HTTP JSON-RPC, caller-JWT RLS scoping), src/sharing share tokens (b64url payload plus HMAC, distinct from jwt.e), src/audit record taxonomy with CSV expor
+T033	tooling	0.9	1192	Project source metrics by language with snapshot deltas	reuse of a shared language registry (none exists), a Neper-native command.
+T034	tooling	0	1029	Reattachable harness journal and work-status panel	a tooling panel composed from existing collection/overlay controls and L066's safe viewer, reading persistent journal/status through a supplied adapter; timeline/detail/filter views, follow-tail, path
+T035	tooling	0.5	971	UI resource and command consistency audits	running it against a real registry manifest; the repository has no resource, translation or command catalogue to emit one.
+T036	tooling	0.8	567	OpenCode harness skill and agent routing	a live OpenCode first-run smoke (static routing check only).
+T039	tooling	0.8	2390	T2.0 foundations: snapshots, cache identities, bounded transport	per-command schema versions and bounds, the versioned edit/fix schema with expected-source hashes, bounded run --json capture, H15/H16/H24 acceptance runs. ACCEPTANCE ROWS FOUND (D2319 follow-up): the
+T040	tooling	0.05	782	T2.1 understand and check: context, queries, provenance, diagnostics	every other T2.1 obligation (compiler-derived context beyond context-file, reusable queries, provenance, compiled guidance, unsafe enumeration, tiered checks, optimization explanations, causal diagnos
+T041	tooling	0.15	1403	T2.2 edit and test evidence: plans, contracts, structured tests	test plans with identities and selection reasons, executed/cached/not-run evidence, structured expected/actual, setup/cancellation outcomes, output artifacts, change contract, flaky semantics, runtime
+T042	tooling	0.6	3058	T2.3+T2.4 trusted host: policy, verified receipts, durable tasks	the transport that serves handles, retention/reclamation, the host that runs obligations and observes effects, OS sandbox mediation, replay description. SUITE (run 19, seeded Windows, static gate and 
+T048	tooling	0	234	OpenGL verify 4 (verify-only): full suites for the shared compiler change	Verify-only turn, no edits.
+T050	tooling	0	458	Regression test for the heap-backed device-lost path (D5949)	D5949 keeps a device lost after a failed Metal or OpenGL command, but no fixture makes dispatch_wait fail, so nothing fails if the sticky flag or the state_of check is removed.
+T051	tooling	0	538	Native debug engine: process control, breakpoints, single-step, stack walking, location rendering	Opened 2026-11-03 from docs/roadmap.md:188 by the single-list audit;
+T052	tooling	0	450	`neper dap`: framed-JSON debug adapter plus VS Code and Zed extensions	Opened 2026-11-03 from docs/roadmap.md:190 by the single-list audit;
+T053	tooling	0	516	neper pacman CLI group and e.* namespace-reservation enforcement	Opened 2026-11-03 from docs/roadmap.md:363 by the single-list audit;
+T055	tooling	0	474	`neper eval EXPR`: fold a const initialiser and print it (comptime interpreter, no codegen)	Opened 2026-11-03 from docs/roadmap.md:440 by the single-list audit;
+T056	tooling	0	502	Rename the prose name for the standard library to `e.lib` across the docs	Opened 2026-11-03 from docs/roadmap.md:444 by the single-list audit;
+T057	tooling	0	524	Windows resources part 2: `neper rc FILE.rc -o FILE.res` compiler	Opened 2026-11-03 from docs/roadmap.md:456 by the single-list audit;
+T059	tooling	0	385	`neper run --watch`: rebuild and rerun on a source change using e.fs.watch	Opened 2026-11-03 from docs/roadmap.md:472 by the single-list audit;
+T060	tooling	0	446	TextMate grammar neper.tmLanguage.json generated from grammar.ebnf	Opened 2026-11-03 from docs/roadmap.md:475 by the single-list audit;
+T061	tooling	0	530	Promote e.ui/e.gfx from experimental: multi-window keyboard-accessible app workload on three desktops	Opened 2026-11-03 from docs/ui-framework.md:283 by the single-list audit;
+T063	tooling	0	486	Add --no-trivia to `neper tokens` and `neper parse` (parser-core trivia suppression)	Opened 2026-11-03 from docs/llm-mcp-server.md:68 by the single-list audit;
+T064	tooling	0	733	H33: per-component token-pressure report over whole verified agent trajectories	Opened 2026-11-03 from docs/post-m2-llm-hardening.md:1289 by the single-list audit;
+T065	tooling	0	720	H43: performance-regression obligations with pre-registered statistics bound into receipts	Opened 2026-11-03 from docs/post-m2-llm-hardening.md:1549 by the single-list audit;
+T066	tooling	0	677	H45: export H34 receipts and H35 contracts into a signed release-provenance envelope	Opened 2026-11-03 from docs/post-m2-llm-hardening.md:1586 by the single-list audit;
+T067	tooling	0	557	Regenerate the repo rewrite-coverage inventory against the delivered widget and module set	Opened 2026-11-03 from docs/rewrite-coverage-verification.md:10 by the single-list audit;
+T068	tooling	0	739	pacman P0: strict project.yaml parser, canonical project.lock writer, SemVer ranges and PubGrub resolver	Opened 2026-11-03 from docs/pacman.md:410 by the single-list audit;
+T069	tooling	0	554	pacman P1: immutable content-addressed cache, path dependencies, frozen/offline sync and virtual module map	Opened 2026-11-03 from docs/pacman.md:412 by the single-list audit;
+T070	tooling	0	549	pacman P2: signed registry client, Git adapter, mirrors, publish/yank, cache verify and GC	Opened 2026-11-03 from docs/pacman.md:415 by the single-list audit;
+T071	tooling	0	526	pacman P3: controlled generation tasks with hash, scratch execution, capability policy and source maps	Opened 2026-11-03 from docs/pacman.md:418 by the single-list audit;
+T072	tooling	0	506	Embed dependency-package assets and external runtime assets in pacman builds	Opened 2026-11-03 from docs/pacman.md:156 by the single-list audit;
+T073	tooling	0	564	Android validation matrix: 4 KiB/16 KiB pages, API-level symbol resolution, APK upgrade and wrong-key rejection	Opened 2026-11-03 from docs/android-cross-compilation.md:64 by the single-list audit;
+T074	tooling	0	541	Get both full self-host suites green from a clean worktree, including the unreached NeperOS fixture rows	Opened 2026-11-03 from HANDOVER.md:40 by the single-list audit;
+T075	tooling	0	479	neper-tooling: make a comptime parameter a symbol and reference target in index and uses output	Opened 2026-11-03 from docs/tooling.md:293 by the single-list audit;
+C253	tooling	0	1031	a64 Linux CI job running the aarch64 differential check on an arm runner or under QEMU	Opened from docs/compiler-optimizations.md: CI has macos-14 for native macOS a64 but no Linux a64 job, so a64 codegen changes (C242, C243, C249) are checked only in WSL.
+T076	tooling	0	1005	suite runner that finishes: bounded workers by free memory, per-fixture timeout, resumable, stderr tolerant	Opened from the weakness review: Windows suites hit the stderr trip and WSL crashes, WSL is short of RAM, and the Linux suite needs GitHub (linux-suite.yml).
+T077	tooling	0	658	land script for the shared tree: stage listed paths only, merge queue and decision rows by id, allocate D-numbers under a lock	Opened from the weakness review: peers' uncommitted decision rows and queue edits live in the same files, a peer commit swept hunks and a D-number, and landing needs foreign-commit checks before push.
+T088	tooling	0	165	Float literals are range-checked by the checker	Opened from the 2026-11-12 compiler review.
+T091	tooling	0	154	Module errors have a span and a suggestion	Opened from the 2026-11-12 compiler review.
+T093	tooling	0	204	Probing never writes into the project	Opened from the 2026-11-12 compiler review.
+T094	tooling	0	183	Internal failures say where	Opened from the 2026-11-12 compiler review.
+T095	tooling	0	153	`uses-file` answers for constants and globals	Opened from the 2026-11-12 compiler review.
+T100	tooling	0	293	`check-fixture.sh` shows the error	Opened from the 2026-11-12 compiler review.
+T082	tooling	0	221	`neper fix`: apply a diagnostic's own fixes	Opened from the 2026-11-12 compiler review.
+T083	tooling	0	178	`neper explain CODE`	Opened from the 2026-11-12 compiler review.
+T084	tooling	0	232	`neper verify`: the whole repair loop in one call	Opened from the 2026-11-12 compiler review.
+T086	tooling	0	217	Syntax errors say what was wrong	Opened from the 2026-11-12 compiler review.
+T087	tooling	0	372	Declaration errors always have a location and a kind	Opened from the 2026-11-12 compiler review.
+T090	tooling	0	201	A failed block header does not cascade; all failures print	Opened from the 2026-11-12 compiler review.
+T092	tooling	0	137	Duplicate and shadow errors name the first site	Opened from the 2026-11-12 compiler review.
+T096	tooling	0	164	A generated compiler map	Opened from the 2026-11-12 compiler review.
+T097	tooling	0	191	`plan-move-file`: move a function between modules	Opened from the 2026-11-12 compiler review.
+T098	tooling	0	207	Split `main.e` (15.5k) and `tool.e` (8.1k)	Opened from the 2026-11-12 compiler review.
+T099	tooling	0	123	Split `check.e` (22k)	Opened from the 2026-11-12 compiler review.
+T101	tooling	0	616	Python oracle harness beside scripts/r_oracle	Opened 2026-11-19 from the improvement review (D7718).
+T102	tooling	0	549	Python-side gap table generated from the public function lists of NumPy, SciPy, SymPy and scikit-learn	Opened 2026-11-19 from the improvement review (D7718).
+T103	tooling	0	508	A needs field on queue rows: dependencies checked and shown, not written in prose	Opened 2026-11-19 from the improvement review (D7718).
+T104	tooling	0	572	Decision ids are unique: repair the duplicated headings and fail the digest on a new one	Opened 2026-11-19 from the improvement review (D7718).
+T105	tooling	0	482	Generated task files stop churning: untracked on purpose, or free of the queue position	Opened 2026-11-19 from the improvement review (D7718).
+T106	tooling	0	502	Linux verification batch: the rows marked Linux pending are run and carry their platforms as a field	Opened 2026-11-19 from the improvement review (D7718).
+T107	tooling	0	598	Reconcile local master with origin and restore a push cadence	Opened 2026-11-19 from the improvement review (D7718).
+T113	tooling	0	542	llms.txt and the site link to a branch the repository has	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
+T116	tooling	0	1078	lang-stats reports tool failures per harness: rate by month, category, failing commands and repeats	Opened 2026-11-19 from the harness log analysis (D7720).
+T117	tooling	0	794	The agent routes bound tool output and rule out polling loops	Opened 2026-11-19 from the harness log analysis (D7720).
+T118	tooling	0	881	DeepSeek harness route: the skill in its form, commands in PowerShell, and a route check	Opened 2026-11-19 from the harness log analysis (D7721).
+T119	tooling	0	632	Routed commands end with a status line, so a harness that logs no exit code still records a failure	Opened 2026-11-19 from the harness log analysis (D7721).
+T120	tooling	0	687	A time budget for agent-run commands: a foreground limit, background runs with a deadline, timeouts named	Opened 2026-11-19 from the harness log analysis (D7721).
+T121	tooling	0	558	Push local master to origin: after both suites pass, with foreign commits excluded	Opened 2026-11-19 from the handover fold.
+T122	tooling	0	932	CRAN-parity fixtures run on Linux in one bulk batch	Opened 2026-11-19 from the handover fold.
+T123	tooling	0	316	Oracle JSON size: loo.json 34 MB and mclust.json 9 MB against the 1.5 MB guideline; slow fixtures decided	Opened 2026-11-19 from the handover fold.
+T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites since the last all-green at 097158768	Opened 2026-11-19 from the handover fold.
+T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
+L065	library	0.3	1150	Complete native code editor in e.ui.code_editor (CodeMirror 6 / JustCode parity)	PART (D3201): e.ui.code_editor model and engine only -- gap-buffer UTF-8 document with line index, atomic commit, multi-range selections, grapheme/word motion, undo/redo with coalescing, incremental t
+L066	library	0.9	1843	Safe structured Markdown viewer over e.fmt.markdown and e.ui.control	a window-level check, shaped-text measurement (fixed one-advance grid), tables. PART (D3304): GFM pipe tables in e.ui.markdown_view (Table/Row/Cell nodes, alignment, selected_text, rich_spans); ui_mar
+L067	library	0.9	2050	Refresh-stable explorer tree adapter over e.ui.collection	lazy loading, enumeration and mutation authorization with host services, locale collation beyond ASCII, a run against a real theme. PART (D3305): policy_unicode name order (NFD, lowering, base letters
+G001	library	0.7	859	e.data.table: typed columns, null bitmaps, string dictionary + heap, bulk load, journal	row compaction, a boxed Value accessor, u16 dictionary ids, the e.db cursor adapter, a Linux run, and the load/rank timings against the design targets (load <= 250 ms).
+G002	library	0.6	903	e.data.tableview sort: key derivation, stable radix, multi-key, comparer slow path	the parallel driver, cachegrind budget check, Date/Enum kinds, single-row repositioning, a Linux run.
+G003	library	0.7	1097	filter tree compile + evaluate (dictionary fast path, narrowing, parallel)	parallel evaluation, relative-date operators, custom functions, the MTG 56,095 count (needs the real pool), a Linux run.
+G004	library	0.7	943	group + summary engine, expansion keyed by path, group summaries/footers	group footers, date-part grouping, parallel passes, incremental upkeep under edits, a Linux run.
+G005	library	0.7	889	search / locate / value list	search on numeric display text, binary search of a sorted dictionary, match highlighting, find-panel syntax, a Linux run.
+G006	library	0.95	1380	e.ui.datagrid v1: bands, footer, group rows, filter row, navigator, indicator, preview, no-data	whole-frame golden images (the harness has no fonts; glyph goldens need a font decision), a column chooser window, the filter row below the header, a Linux run.
+G007	library	0.8	606	editing: cell kinds + editors + write-through + lock	D3916: tableview.reposition/refilter_row/row_matches (data_tablerow: 150k rows vs full apply_sort/apply_filter, every key kind, mutations caught);
+G008	library	0.7	563	custom painters + row style + conditional formatting rules	D3917: e.ui.gridrules (cell-is, text, blank, above/below, top/bottom with ties and percent, duplicate/unique, 2/3-colour scale, data bar, icon set;
+G009	library	0	270	layout + filter persistence, customization panel, quick customization	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
+G010	library	0	286	export + clipboard (+ print hand-off)	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
+G011	library	0	298	MTG Studio reference app: card-pool/deck/collection views over a 150k fixture	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
+G012	library	0.85	4304	pixel-perfect parity with the v3 grid: reference recordings, state catalogue, metric tokens, visual and behavioural diff ledger	Requirement added by the owner 2026-10-13 (docs/grid.md section 1.1): the grid UI and behaviour must be a pixel-perfect equivalent of MTG Studio v3 (many visual inconsistencies in v5/cardgrid).
+L165	library	0.4	2865	UI looks: one widget set in a Windows (MTG Studio v3) look, then macOS/iOS and Android	any control at matched or ready, dark and high-contrast sheets beyond the button, Cupertino and Material. Handover fold 2026-11-19: the evidence above is audit 2; docs/ui/looks-progress.html is the tr
+L196	library	0	520	Motion framework: curves catalogue and tweens (P6-01, P6-02)	Opened 2026-11-03 from docs/animation-plan.md:1 by the single-list audit;
+L197	library	0	570	Motion framework: controller v2 and physics simulations (P6-03, P6-04)	Opened 2026-11-03 from docs/animation-spec.md:235 by the single-list audit;
+L198	library	0	524	Motion framework: implicit animations and explicit transitions (P6-05, P6-06)	Opened 2026-11-03 from docs/animation-plan.md:30 by the single-list audit;
+L199	library	0	553	Motion framework: choreography, animated list changes, shared-element and route transitions (P6-07, P6-08)	Opened 2026-11-03 from docs/animation-controls.md:389 by the single-list audit;
+L200	library	0	557	Motion framework: fake-clock testing, reduced-motion policy, migration of hand-rolled motion (P6-09)	Opened 2026-11-03 from docs/animation-spec.md:722 by the single-list audit;
+L201	library	0	563	Screen-reader bridge: value/name/live-region events, RangeValue and Selection/Table patterns, AT-SPI extents	Opened 2026-11-03 from docs/ux/accessibility-bridge.md:251 by the single-list audit;
+L202	library	0	1308	Build the unbuilt TcxGrid parity grids on e.ui.datagrid (prices, editions, messages, shortcuts, statistics, import)	Opened 2026-11-03 from docs/grid-parity/tcxgrid-plan.md:7 by the single-list audit;
+L229	library	0	613	operating-system accessibility preferences: reduced motion, high contrast, text scale, screen reader presence	Opened from the 2026-09-27 accessibility audit: the AT bridge (D1602-D1604) exists but OS preferences are unread.
+G013	library	0	758	Grid parity leftovers: Data Bar style window, popups, Print Preview, report Designer and never-seen states	Opened 2026-11-19 from the handover fold.
+L596	library	0	258	Toolbar and menu customisation by the user	Opened 2026-12-14 by a desktop-application gap review.
+C287	library	0	933	e.gfx.cssvalue has no viewport-dynamic length unit, so min() over dvh does not resolve	Open.
+C185	library	0.9	1111	macOS file and protocol associations, Finder-opened files and URLs (small bundles, application delegate)	Built and verified 2026-10-25 (D5217): shell.associate_file/associate_protocol write a bundle under ~/Library/Application Support/Neper/Associations (Info.plist with CFBundleDocumentTypes or CFBundleU
+C186	library	0.8	1116	macOS permissions: camera, microphone and location status and request	Built 2026-10-25 (D5218): permission_status reads AVCaptureDevice authorizationStatusForMediaType (camera, microphone) and CLLocationManager authorizationStatus (location);
+C187	library	0.5	1084	macOS biometrics (LocalAuthentication) and the photo picker (PHPicker)	Built 2026-10-25 (D5220): biometrics through LocalAuthentication, capabilities().biometrics is LAContext canEvaluatePolicy for Touch ID asked at every call (true only where enrolled), permission_statu
+C188	library	0.7	964	macOS print dialogs: NSPrintPanel and the page setup panel over the PDF printer	Built 2026-10-25 (D5219): print_dialog runs NSPrintPanel modally over a copy of the shared NSPrintInfo with the page range preset to the caller's minimum and maximum, copies and range shown, and retur
+C189	library	0.4	1303	macOS notices through UNUserNotificationCenter: removal, replacement and actions	Built 2026-10-25 (D5221), the center path unverified: for a program with a bundle identifier (shell.bundled()), notice_publish and notice_update ask UNUserNotificationCenter for alert and sound author
+C190	library	0.75	2401	macOS window system: accessibility, input methods, close veto, live resize, Retina	a real input method composing Japanese, Chinese or Korean and its candidate window's place (C192); preedit display; focus, set-value and selection requests, tables, relations and live regions in the a
+C192	library	0.2	1745	macOS verification on real hardware: what the CI runners cannot do	The checklist is a program, written 2026-10-25 (D5228) and compiled for both architectures but never run: tests/macos/manual/main.e.
+C194	library	0.7	1037	macOS corpus: the fixtures that are only reported (extern_many, freestanding, os_syscall, x_tds_integrated, gpu_*)	Done 2026-10-25 (D5225): the Mac corpus asserts every fixture that can run on a Mac (1108 pass, 0 fail, 0 info) and skips seven with the reason a Mac has by nature, as SKIP lines counted apart in the 
+C195	library	0.7	1071	macOS shell polish: drag files and images out, session restore, Dock overlay image	session restore (restart_register) stays Unsupported, because a launchd job with KeepAlive starts at once and a Mac restores a program's windows through the system's own saved state, which is not a co
+L048	library	0.9	1923	Reference drivers: k8s labels, AWS subset, SSH transport	SDK-call bodies, Lightsail list mapping, SSM/WinRM/local transports, consul/vault/etcd/docker and SFTP. PART (D3400): x.ssh.winrm, x.ssh.exec (SSM run, local argv) and the Lightsail list mapping in x.
+L054	library	0	474	HTTP fuzz and host-sweep helpers for authorized scanning	e.net.http plus e.fmt.html/xml and e.text.regex cover web-test transport and parsing, but the wfuzz/gobuster pattern (payload encoders, concurrent sweep runner, finding records) is rebuilt by every sc
+L055	library	0	428	Certificate issuance for authorized TLS-intercept testing (e.crypto.x509)	e.crypto.x509 parses and verifies only (parse/parse_pem/pool/verify_signature in lib/e/crypto/x509.e) -- the auto-CA plus forged-leaf half of the intercept-proxy story has no issuance path.
+L098	library	0.98	1738	Equation (math typesetting) rendering in e.text	drawing and any pixel check, MathML, italic math letters, MATH-table constants, extensible-glyph assembly, cramped styles, align. PART (D3101): OpenType MATH constants, cramped styles, MathVariants/Gl
+L125	library	0.95	1866	SVG document rendering in e.gfx	text, <style> sheets, pattern/mask/marker, dashes and even-odd fills (need a scene change: FillPath/StrokePath carry neither), spread other than pad, radial focal point, preserveAspectRatio other than
+L135	library	0.95	989	Micro-slivers: s2, bincode-style codec, magic sniff, shell words, host lookups, signals, byte-unit, rational	the S2 codec (no reference), MAC addresses and wider host lookups (hostname, user, locale and zone only); signals and exact rationals already exist in e.os and e.algo.bignum. PART (D3301-D3302): e.fmt
+L136	library	0.8	1129	Terminal emulator engine in e.ui	PART (D3200): e.ui.terminal, a superset of e.text.terminal (C120) -- wide cells, DSR/DA replies, OSC titles, origin/insert/tab-stop modes, wrapped flags, DEC line drawing, 1049/47/1047 alt screen, sna
+L148	library	0.95	1410	Scheduler control: day, week and agenda views	month view, multi-day all-day bars, zones and DST, moving appointments, locale names, painting and pointer/keyboard model. PART (D3303): e.ui.schedule month view (build_month, +N more, hit_month, mont
+L150	library	0.99	1853	NodaTime-style dates: non-ISO calendars, patterns, maps	Persian, Coptic, Thai/Buddhist, Chinese and Umm al-Qura calendars; windows zone mapping beyond territory 001; non-English pattern names. PART (D2450): Coptic and Ethiopic calendars (time_calendars_afr
+L163	library	0.85	2144	Fast, small PNG encoding: dynamic Huffman, lazy matching and table CRC	Backlog from the chart benchmark (D2108, D2110).
+L164	library	0.95	2048	gRPC remainder: server side, deadlines and stubs from .proto descriptors	retries and backoff, gRPC over HTTP/3, a TLS dial helper, send-side compression wiring, stub generation (e.fmt.protobuf has no descriptor reader). PART (D3004-D3008): send-side compression (net_grpcco
+L166	library	0.5	3496	Browser M1: e.ui.browser shows a static page (no JS)	everything except 0.1, most of 0.3, 0.6a, 1.1 to 1.3, 1.7 and 1.13a to 1.13d. PART (2026-10-16): 0.6a html5lib runner done (tests/browser/html5lib/run.sh) 1.1 to 1.3 done (D5124) 1.7 done (D5125, e.fm
+L167	library	0.35	5240	Browser M2: modern CSS layout	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P2+P3): 4 done, 21 partial, 16 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: the uncom
+L168	library	0.25	753	Browser M3: the real web without JavaScript	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P4): 1 done, 8 partial, 10 todo of 19; score is the mean with partial counted as half.
+L169	library	0.3	2236	Browser M4: JavaScript engine and DOM bindings	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P5+P6): 0 done, 26 partial, 15 todo of 41; score is the mean with partial counted as half. Handover fold 2026-11-19: script si
+L171	library	0	771	Browser M6: beyond Vaper (gap items)	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P8): 0 done, 0 partial, 7 todo of 7; score is the mean with partial counted as half.
+C213	library	0	1648	e.ui in a browser: a real phone's virtual keyboard and IME	Android Chrome checked by hand (D5890, D5891: suggestion replacement, touch hold, drag selection, toolbar);
+L176	library	0	291	OpenGL 5: CGL context on macOS (GL 4.1 core, presentation only)	Design docs/opengl-plan.md, D5879, D5880.
+L183	library	0	532	Chart PDF: FlateDecode streams and multi-page reports; SVG font subsetting	Opened 2026-11-03 from docs/charts.md:1716 by the single-list audit.
+L184	library	0	517	Chart widget: legends, multi-layer views, keyboard zoom/orbit, single-axis zoom, cross-chart filter state	Opened 2026-11-03 from docs/charts.md:1740 by the single-list audit;
+L185	library	0	638	Chart layout: automatic legend placement/wrapping, layout-aware margins, label and strip collision avoidance	Opened 2026-11-03 from docs/charts.md:929 by the single-list audit;
+L186	library	0	525	Chart label leader lines and optimising placement; curved labels for sunburst/pie	Opened 2026-11-03 from docs/charts.md:1771 by the single-list audit;
+L187	library	0	501	Chart downsampling and scene batching for very large series	Opened 2026-11-03 from docs/charts.md:1667 by the single-list audit;
+L188	library	0	494	Chart color accessibility: Machado anomalous-trichromacy tables and automatic marker shapes	Opened 2026-11-03 from docs/charts.md:1784 by the single-list audit;
+L189	library	0	576	Geographic charts: quantile and Jenks classes, TopoJSON reader, polygon clipping, antimeridian splitting	Opened 2026-11-03 from docs/charts.md:1751 by the single-list audit;
+L190	library	0	557	Gantt dependency links, CPM working calendars, leads/lags, resource levelling and duration uncertainty	Opened 2026-11-03 from docs/charts.md:1270 by the single-list audit;
+L191	library	0	643	Diagram auto-layout: flowchart, state machine, ER, org chart and dependency-graph routing	Opened 2026-11-03 from docs/charts.md:1319 by the single-list audit;
+L192	library	0	476	UML and decision diagram depth: sequence fragments, activation inference, BPMN gateways, influence diagrams	Opened 2026-11-03 from docs/charts.md:1332 by the single-list audit;
+L193	library	0	567	Chart statistics follow-ons: adaptive histogram bins, weighted counts, STL/multiplicative decomposition, robust fit	Opened 2026-11-03 from docs/charts.md:828 by the single-list audit;
+L194	library	0	510	Chart layout follow-ons: squarified treemap, streamgraph wiggle, Sankey/alluvial crossovers, word-cloud packing	Opened 2026-11-03 from docs/charts.md:998 by the single-list audit;
+L203	library	0	585	GP-02/GP-03/GP-06 workloads: cross-platform CLI, parallel build executor, streaming parser with designs and oracles	Opened 2026-11-03 from docs/general-purpose-verification.md:147 by the single-list audit;
+L204	library	0	513	GP-07/GP-13 workloads: persistent bounded cache and binary format reader/writer	Opened 2026-11-03 from docs/general-purpose-verification.md:152 by the single-list audit;
+L205	library	0	519	GP-04 workload: long-running HTTP service with bounded steady-state memory and graceful shutdown	Opened 2026-11-03 from docs/general-purpose-verification.md:149 by the single-list audit;
+L206	library	0	534	GP-05/GP-08 workloads: e.db client over a C library and a plugin-style C ABI	Opened 2026-11-03 from docs/general-purpose-verification.md:150 by the single-list audit;
+L207	library	0	507	GP-11/GP-14 workloads: interactive terminal application and image/audio transform pipeline	Opened 2026-11-03 from docs/general-purpose-verification.md:156 by the single-list audit;
+L208	library	0	500	GP-12 workload: multi-package application with reproducible vendoring and clean-room rebuild	Opened 2026-11-03 from docs/general-purpose-verification.md:157 by the single-list audit;
+L209	library	0.8	1168	Add e.algo.approx: vertex cover, knapsack FPTAS, LPT and greedy makespan, half-approx max-cut	Partial (D6650).
+L212	library	0.3	1001	Add classical MDS and Johnson-Lindenstrauss random projection to e.ml.reduce	Partial (D6649).
+L214	library	0	569	Add WireGuard packet framing over e.crypto.noise (MAC1/MAC2, TAI64N, cookie reply, transport messages)	Opened 2026-11-03 from scripts/algos/decisions-pending.md:743 by the single-list audit;
+L215	library	0	489	Harden e.dist.consensus: Raft pre-vote and config revert, Multi-Paxos accepted values, VR out-of-order	Opened 2026-11-03 from scripts/algos/decisions-pending.md:457 by the single-list audit;
+L216	library	0	524	Add a secure wipe primitive and apply a zeroization policy across e.crypto key-holding APIs	Opened 2026-11-03 from docs/algorithm-format-conformance.md:31 by the single-list audit;
+L217	library	0	635	Hostile-input, limit and differential sweep for compression/archive/media decoders (A0 matrix)	Opened 2026-11-03 from docs/algorithm-format-coverage.md:64 by the single-list audit;
+L218	library	0	571	Nesting, entity-expansion and limit tests for text parsers (json, xml, yaml, html, csv, ini, mail, mime, uri, protobuf)	Opened 2026-11-03 from docs/algorithm-format-coverage.md:53 by the single-list audit;
+L219	library	0	585	Crypto and statistics conformance evidence: vectors, nonce rules, NaN/inf contracts (A0 matrix)	Opened 2026-11-03 from docs/algorithm-format-conformance.md:26 by the single-list audit;
+L220	library	0	672	Constant-time P-256 ECDSA, BIP-340, FFDHE, ML-DSA and RSA-PSS signing to replace the fail-closed stubs	Opened 2026-11-03 from docs/security-audit-2026-09-24.md:H3 by the single-list audit;
+L222	library	0	608	TLS 1.3 server and client with P-256/RSA credentials, client-certificate auth and PSK session resumption	Opened 2026-11-03 from docs/tls-p256-openrouter.md:40 by the single-list audit;
+L223	library	0	499	Apply safe-area insets in the Android counter app and edge-to-edge windows	Opened 2026-11-03 from docs/HANDOVER-OPENGL.md:40 by the single-list audit;
+L224	library	0.95	1871	Browser: ad and tracker blocking on every request	PART: e.net.fetch.Config.block_hosts and allow_hosts (from e.net.policy.parse_filter_list: ||host^ rules and @@||host^ exceptions) refuse any request that has a referrer (a subresource) to a listed ho
+L225	library	0	613	Triage and fix the open GitHub issues of nebosa-company/neper (687 on 2026-10-31)	Backlog only, nothing to start now.
+L228	library	0	687	WASI e.os surface so the WASM target runs e.fs, e.io, e.time and e.proc-free programs	Opened from the weakness review: the WASM design (D5213) and the browser engine are blocked on a missing WASI e.os;
+L230	library	0	214	A library line-coverage number	Opened from the 2026-11-13 library review.
+L231	library	0	132	The unreached-function list as a gate	Opened from the 2026-11-13 library review.
+L239	library	0	521	WAL replay swallows a failed delete	Opened from the 2026-11-13 library review.
+L247	library	0	156	`partial` means partial	Opened from the 2026-11-13 library review.
+L248	library	0	226	Every source module is in the plan	Opened from the 2026-11-13 library review.
+L260	library	0	147	Comments carry no history	Opened from the 2026-11-13 library review.
 L232	library	0	158	AV1 and mp4: test or leave the library	Opened from the 2026-11-13 library review.
 L233	library	0	169	Fuzz the parsers	Opened from the 2026-11-13 library review.
 L234	library	0	149	Conformance corpora	Opened from the 2026-11-13 library review.
@@ -260,18 +286,9 @@ L253	library	0.6	925	Declared ceilings become metadata	Partial (D6669).
 L254	library	0	229	Options that do nothing	Opened from the 2026-11-13 library review.
 L256	library	0	232	Generated blobs are assets	Opened from the 2026-11-13 library review.
 L262	library	0	200	Design-spec prose lives in one place	Opened from the 2026-11-13 library review.
-T096	tooling	0	164	A generated compiler map	Opened from the 2026-11-12 compiler review.
-T097	tooling	0	191	`plan-move-file`: move a function between modules	Opened from the 2026-11-12 compiler review.
-T098	tooling	0	207	Split `main.e` (15.5k) and `tool.e` (8.1k)	Opened from the 2026-11-12 compiler review.
-T099	tooling	0	123	Split `check.e` (22k)	Opened from the 2026-11-12 compiler review.
-C323	compiler	0	364	One target record	Opened from the 2026-11-12 compiler review.
-C328	compiler	0	242	A shared instruction selector	Opened from the 2026-11-12 compiler review.
-C329	compiler	0	249	riscv64-linux as the proof of C323 and C328	Opened from the 2026-11-12 compiler review.
-C338	compiler	0	220	Promotion to values happens in NIR, before the optimisations	Opened from the 2026-11-12 compiler review.
 L257	library	0	251	Sheet support code leaves the library	Opened from the 2026-11-13 library review.
 L258	library	0	234	Split `ui/control.e` by platform look	Opened from the 2026-11-13 library review.
 L259	library	0	165	Split the other large UI files	Opened from the 2026-11-13 library review.
-C330	compiler	0	246	Width axis for 32-bit targets	Opened from the 2026-11-12 compiler review.
 L521	library	0	560	N-d arrays: broadcasting, slicing, einsum and elementwise families over e.algo.linalg.tensor	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L522	library	0	827	Computer algebra depth in e.math.sym: simplify, expand, factor, limits, series, systems and ODEs	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L523	library	0	535	Boundary-value problems in e.math.ode: collocation and shooting	Opened 2026-11-19 from the STEM gap sweep (D7717).
@@ -294,28 +311,9 @@ L539	library	0	679	Geoscience formats: Shapefile, GeoPackage, GeoJSON, GRIB2, SE
 L540	library	0	533	Medical imaging formats: DICOM and NIfTI	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L541	library	0	479	Circuit simulation by modified nodal analysis and RF network parameters	Opened 2026-11-19 from the STEM gap sweep (D7717).
 L542	library	0	554	Digital modulation: PSK and QAM mapping, pulse shaping, OFDM and error-rate curves	Opened 2026-11-19 from the STEM gap sweep (D7717).
-T101	tooling	0	616	Python oracle harness beside scripts/r_oracle	Opened 2026-11-19 from the improvement review (D7718).
-T102	tooling	0	549	Python-side gap table generated from the public function lists of NumPy, SciPy, SymPy and scikit-learn	Opened 2026-11-19 from the improvement review (D7718).
 L543	library	0	755	One kernel per numerical primitive: Cholesky, eigen, SVD, inverse and Kalman defined once	Opened 2026-11-19 from the improvement review (D7718).
 L544	library	0	567	Capability-named index over the package-named statistics modules	Opened 2026-11-19 from the improvement review (D7718).
-T103	tooling	0	508	A needs field on queue rows: dependencies checked and shown, not written in prose	Opened 2026-11-19 from the improvement review (D7718).
-T104	tooling	0	572	Decision ids are unique: repair the duplicated headings and fail the digest on a new one	Opened 2026-11-19 from the improvement review (D7718).
-T105	tooling	0	482	Generated task files stop churning: untracked on purpose, or free of the queue position	Opened 2026-11-19 from the improvement review (D7718).
-T106	tooling	0	502	Linux verification batch: the rows marked Linux pending are run and carry their platforms as a field	Opened 2026-11-19 from the improvement review (D7718).
-T107	tooling	0	598	Reconcile local master with origin and restore a push cadence	Opened 2026-11-19 from the improvement review (D7718).
 L545	library	0	732	Scope decision: a PDE and finite-element kernel and a quantum state-vector simulator	Opened 2026-11-19 from the improvement review (D7718).
-T113	tooling	0	542	llms.txt and the site link to a branch the repository has	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
-T116	tooling	0	1078	lang-stats reports tool failures per harness: rate by month, category, failing commands and repeats	Opened 2026-11-19 from the harness log analysis (D7720).
-T117	tooling	0	794	The agent routes bound tool output and rule out polling loops	Opened 2026-11-19 from the harness log analysis (D7720).
-T118	tooling	0	881	DeepSeek harness route: the skill in its form, commands in PowerShell, and a route check	Opened 2026-11-19 from the harness log analysis (D7721).
-T119	tooling	0	632	Routed commands end with a status line, so a harness that logs no exit code still records a failure	Opened 2026-11-19 from the harness log analysis (D7721).
-T120	tooling	0	687	A time budget for agent-run commands: a foreground limit, background runs with a deadline, timeouts named	Opened 2026-11-19 from the harness log analysis (D7721).
-T121	tooling	0	558	Push local master to origin: after both suites pass, with foreign commits excluded	Opened 2026-11-19 from the handover fold.
-T122	tooling	0	932	CRAN-parity fixtures run on Linux in one bulk batch	Opened 2026-11-19 from the handover fold.
-T123	tooling	0	316	Oracle JSON size: loo.json 34 MB and mclust.json 9 MB against the 1.5 MB guideline; slow fixtures decided	Opened 2026-11-19 from the handover fold.
-T124	tooling	0	575	Re-verify master on the macOS corpus and both full suites since the last all-green at 097158768	Opened 2026-11-19 from the handover fold.
-T125	tooling	0	409	Looks status overlays consolidated into status.json; overlay names under the 260-character path limit	Opened 2026-11-19 from the handover fold.
-G013	library	0	758	Grid parity leftovers: Data Bar style window, popups, Print Preview, report Designer and never-seen states	Opened 2026-11-19 from the handover fold.
 L547	library	0	1901	Looks residual defects: Windows Light, stale committed assets, harness bugs and open rows	Opened 2026-11-19 from the handover fold;
 L554	library	0	436	Crypto: HPKE (RFC 9180) base mode over X25519, HKDF-SHA256 and AES-GCM/ChaCha20-Poly1305	Checked open: no hpke function in lib/e/crypto (X25519, HKDF, AES-GCM and ChaCha20-Poly1305 all exist).
 L555	library	0	286	Crypto: AES-CCM (NIST SP 800-38C) AEAD with 13-byte nonces and 4..16-byte tags	Checked open: no ccm function in lib/e/crypto/aead.e.
@@ -340,7 +338,6 @@ L573	library	0	272	Crypto: AEGIS-128L/256 and Deoxys-II AEADs (CAESAR winners)	C
 L574	library	0	338	Crypto: X25519+ML-KEM hybrid KEM (TLS X25519MLKEM768)	Checked open: X25519 and ML-KEM exist separately, but no combined KEM function or TLS group code point.
 L575	library	0	286	Crypto: Paillier additively homomorphic encryption	Checked open: no paillier function in lib/e/crypto.
 L583	library	0	847	XML: streaming SAX parser with callbacks	Checked open: e.fmt.xml.reader is pull-based and reads the whole source into the arena (16 MiB default, 1 GiB cap);
-L596	library	0	258	Toolbar and menu customisation by the user	Opened 2026-12-14 by a desktop-application gap review.
 L597	library	0	375	Reader for Delphi ClientDataSet binary files (.cds)	Opened 2026-12-14 by a desktop-application gap review.
 L598	library	0	210	Crash stack traces on aarch64 Linux	Opened 2026-12-14 when L584 closed.
 L599	library	0	211	PDF writer: embed OpenType fonts with CFF outlines	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
@@ -458,3 +455,5 @@ C175	compiler	0.8	901	NeperOS clipboard remainder: Paste in every field, a lifet
 C176	compiler	0.8	1192	NeperOS settings recipients remainder: audio, fingerprint, radios, battery	Split from C149 (D2436): notification permission is enforced at the status service.
 L170	library	0.15	694	Browser M5: Dart parity reached, NeperOS Browser replaced	all of it. Status 2026-11-03 (branch browser-conformance, tracker rows of P7+P9): 1 done, 4 partial, 19 todo of 24; score is the mean with partial counted as half.
 L546	library	0	724	An LLM client library lifted out of the NeperOS AI app	Opened 2026-11-19 from the tooling and LLM-integration review (D7719).
+C238	compiler	0	589	FreeBSD target: ELF with the FreeBSD identity, carry-flag syscalls, per-OS constant tables	Backlog only;
+C241	compiler	0	543	z/OS and CICS target: z/Architecture back end, GOFF linker output, EBCDIC literals, CICS bridge	Backlog only;

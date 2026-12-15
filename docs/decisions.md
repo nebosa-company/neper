@@ -53514,3 +53514,19 @@ so a tool window takes the floating level and hides while the program is not in 
 User decision, 2026-12-14. The open CRAN-parity rows L453-L577 go behind everything else, keeping their
 order, and the NeperOS rows go after them: the rows titled NeperOS, L170 (replaces the NeperOS browser) and
 L546 (lifts the NeperOS AI client). This replaces the CRAN ordering of D7900.
+
+## D7928 — Short forms forward every flag they do not read (T079)
+
+`build`, `run`, `check`, `fmt`, `index`, `dis`, `test` and `build-manifest` read twelve flags themselves; every other
+argument goes on to the long form as it stands, in order, so `--time`, `--arena`, `--only`, `--overlay` and
+`--absolute-paths` reach the command that takes them. A long form that takes flags and meets one nothing takes
+answers E-CLI-9999 naming it, exit 2, where it printed a usage line and exited 1. The sixteen-argument cap on
+trailing flags went, since a build with five overlay pairs passed it.
+
+## D7929 — The queue stands compiler, tooling, MTG Studio's library rows, other library, NeperOS
+
+User decision, 2026-12-15. Compiler rows first, without FreeBSD (C238) and z/OS-CICS (C241); then tooling; then the
+library rows MTG Studio needs for a full migration (G001-G013, L165, L202, L065-L067, L596, L196-L201, L229); then the
+other library rows, the CRAN-parity ones among them in their old order; then NeperOS (the NeperOS rows, L170, L546);
+the two excluded compiler rows last. This replaces D7910's desktop-application and D7905's crypto precedence, D7927's
+ordering, and the order the rows had.

@@ -9007,6 +9007,15 @@ sed -i 's/"duration_ms":[0-9]*/"duration_ms":0/g' "$test_build/conformance-tools
 cmp -s "$test_build/conformance-tools-test-only.jsonl" "$conformance_root/tools/test_only.expected.jsonl" || { echo "test --json --only differs from the conformance corpus" >&2; exit 1; }
 cmp -s "$test_build/conformance-tools-test-short.jsonl" "$conformance_root/tools/test.expected.jsonl" || { printf '%s
 ' "the short test spelling differs from the positional form" >&2; exit 1; }
+# The short forms forward every flag (T079): `test --only` runs the named tests, and a flag no command knows is refused by name.
+test_short_status=0
+"$repo/build/linux/short/neper-self-short" test "$conformance_root/tools/test.e" --only arithmetic_holds,reports_a_failure > "$test_build/conformance-tools-test-short.jsonl" || test_short_status=$?
+[ "$test_short_status" -eq 1 ]
+sed -i 's/"duration_ms":[0-9]*/"duration_ms":0/g' "$test_build/conformance-tools-test-short.jsonl"
+cmp -s "$test_build/conformance-tools-test-short.jsonl" "$conformance_root/tools/test_only.expected.jsonl" || { echo "the short test --only differs from the positional form" >&2; exit 1; }
+short_unknown_status=0
+short_unknown=$("$repo/build/linux/short/neper-self-short" check "$conformance_root/tools/test.e" --nope 2>&1) || short_unknown_status=$?
+[ "$short_unknown_status" -eq 2 ] && case "$short_unknown" in *--nope*) ;; *) false ;; esac || { echo "the short check with an unknown flag exited $short_unknown_status: $short_unknown" >&2; exit 1; }
 # `neper check` and `neper test` with no operand (D294): the project the current
 # directory is in, as the project forms, working under its `.neper/debug/<command>/`.
 check_short_status=0

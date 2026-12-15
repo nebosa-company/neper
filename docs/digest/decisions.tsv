@@ -4827,4 +4827,6 @@ D7923	549	The computer's UTC offset is e.time.local, not part of e.time (L593)
 D7924	370	XML layout never adds space inside an element that holds text (L594)
 D7925	356	Numbering only named groups is an Options field (L595)
 D7926	258	On macOS only a dialog is a child window (L589)
-D7927	370	CRAN-parity rows move to the back of the queue, NeperOS rows last
+D7927	371	CRAN-parity rows move to the back of the queue, NeperOS rows last
+D7928	587	Short forms forward every flag they do not read (T079)
+D7929	608	The queue stands compiler, tooling, MTG Studio's library rows, other library, NeperOS

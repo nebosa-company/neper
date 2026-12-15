@@ -9366,6 +9366,13 @@ if ($LASTEXITCODE -ne 1) { throw "the short test spelling exited $LASTEXITCODE, 
 if (-not (Test-Path -LiteralPath (Join-Path $repo '.neper\debug\test\nptest-runner.e'))) { throw 'the short test spelling did not work under .neper/debug/test/' }
 [IO.File]::WriteAllText($testShortActual, ([IO.File]::ReadAllText($testShortActual) -replace '"duration_ms":\d+', '"duration_ms":0' -replace '[^" (]*nptest-runner\.e', 'nptest-runner.e'), (New-Object Text.UTF8Encoding($false)))
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $testShortActual).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $conformanceRoot 'tools\test.expected.jsonl')).Hash) { throw 'the short test spelling differs from the positional form' }
+# The short forms forward every flag (T079): `test --only` runs the named tests, and a flag no command knows is refused by name.
+cmd /c "`"$shortCompiler`" test `"$(Join-Path $conformanceRoot 'tools\test.e')`" --only arithmetic_holds,reports_a_failure > `"$testShortActual`""
+if ($LASTEXITCODE -ne 1) { throw "the short test --only exited $LASTEXITCODE, expected 1" }
+[IO.File]::WriteAllText($testShortActual, ([IO.File]::ReadAllText($testShortActual) -replace '"duration_ms":\d+', '"duration_ms":0'), (New-Object Text.UTF8Encoding($false)))
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $testShortActual).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $conformanceRoot 'tools\test_only.expected.jsonl')).Hash) { throw 'the short test --only differs from the positional form' }
+$shortUnknown = cmd /c "`"$shortCompiler`" check `"$(Join-Path $conformanceRoot 'tools\test.e')`" --nope 2>&1"
+if ($LASTEXITCODE -ne 2 -or "$shortUnknown" -notmatch '--nope') { throw "the short check with an unknown flag exited $LASTEXITCODE: $shortUnknown" }
 # `neper check` and `neper test` with no operand (D294): the project the current
 # directory is in, as the project forms, working under its `.neper/debug/<command>/`.
 $checkShortActual = Join-Path $testBuild 'conformance-tools-check-project-short.jsonl'

@@ -948,13 +948,55 @@ fn flags_known(args: []str) -> bool {
                     if !same(args[at], "-j") && !decimal_ok(args[at + 1usize]) { ret false }
                     at += 1usize
                 } else {
-                    if !same(args[at], "--release") && !same(args[at], "--unchecked") && !same(args[at], "--incremental") && !same(args[at], "--json") && !same(args[at], "--time") && !same(args[at], "--stats") && !same(args[at], "--stats-full") && !same(args[at], "--summary") && !same(args[at], "--perturb") && !same(args[at], "--explain") && !same(args[at], "--fault-collision") && !same(args[at], "--chunked") && !same(args[at], "--att") && !same(args[at], "--shared-library") && !same(args[at], "--whole") && !same(args[at], "--strip") { ret false }
+                    if !bool_flag(args[at]) { ret false }
                 }
             }
         }
         at += 1usize
     }
     ret true
+}
+
+// The flags that stand alone after a command's operands.
+fn bool_flag(flag: str) -> bool {
+    ret same(flag, "--release") || same(flag, "--unchecked") || same(flag, "--incremental") || same(flag, "--json") || same(flag, "--time") || same(flag, "--stats") || same(flag, "--stats-full") || same(flag, "--summary") || same(flag, "--perturb") || same(flag, "--explain") || same(flag, "--fault-collision") || same(flag, "--chunked") || same(flag, "--att") || same(flag, "--shared-library") || same(flag, "--whole") || same(flag, "--strip")
+}
+
+// The first argument after a command's operands that nothing takes (T079): a flag no
+// command knows, or a word where a flag belongs; "" when every one is a flag or its value.
+fn unknown_argument(args: []str) -> str {
+    var at = 6usize
+    if same(args[1usize], "test-file") || same(args[1usize], "check-project") || same(args[1usize], "test-project") || same(args[1usize], "index-project") { at = 7usize }
+    while at < args.len {
+        let arg = args[at]
+        if same(arg, "--") { ret "" }
+        if takes_value(arg) || same(arg, "--path") || same(arg, "--project-path") || same(arg, "--only") || same(arg, "--retries") {
+            at += 2usize
+        } else {
+            if !bool_flag(arg) && !same(arg, "--absolute-paths") { ret arg }
+            at += 1usize
+        }
+    }
+    ret ""
+}
+
+// How many values follow a flag the short forms read themselves: 99 for a flag they do
+// not, which goes on to the long form as it stands (T079).
+fn short_flag_values(flag: str) -> usize {
+    if same(flag, "--target") || same(flag, "--triple") || same(flag, "-o") || same(flag, "--project") || same(flag, "--path") || same(flag, "-j") || same(flag, "--resources") || same(flag, "--subsystem") { ret 1usize }
+    if same(flag, "--release") || same(flag, "--threads") || same(flag, "--source-map") || same(flag, "--unchecked") || same(flag, "--strip") || same(flag, "--json") || same(flag, "--check") || same(flag, "--perturb") { ret 0usize }
+    ret 99usize
+}
+
+fn append_all(into: []str, count: usize, from: []str) -> usize {
+    var at = 0usize
+    var next = count
+    while at < from.len {
+        into[next] = from[at]
+        next += 1usize
+        at += 1usize
+    }
+    ret next
 }
 
 // `--resources FILE` (T127): the file's `icon` and `manifest` are paths, relative to the
@@ -1272,6 +1314,28 @@ fn stream_command_name(spelling: str) -> str {
     ret "info"
 }
 
+// E-CLI-9999 and exit 2 before any source is read: a record in the stream under `--json`.
+fn refuse_cli(args: []str, message: str) -> err {
+    var report = stderr_sink()
+    var json = false
+    var scan = 1usize
+    while scan < args.len {
+        if same(args[scan], "--json") { json = true }
+        scan += 1usize
+    }
+    if json {
+        report.json = true
+        report.file = os.stdout()
+        try write_all(&report, "{\"schema\":\"neper-stream\",\"version\":1,\"record\":\"header\",\"command\":\"")
+        try write_all(&report, stream_command_name(args[1usize]))
+        try write_all(&report, "\",\"tool_version\":\"0.1.0\",\"language_version\":\"0.1\",\"grammar_revision\":3}\n")
+    }
+    try emit_command_diagnostic(&report, "E-CLI-9999", message)
+    if json { try write_all(&report, "{\"record\":\"result\",\"ok\":false,\"exit_code\":2,\"data\":{\"diagnostics\":1}}\n") }
+    os.exit(2i32)
+    ret ok
+}
+
 fn dispatch_short_form(a: *mem.Arena, args: []str) -> err {
     // `--language-version MAJOR.MINOR` (section 1, D283) selects an advertised version;
     // the one advertised is 0.1, so a match is taken off the arguments and anything else
@@ -1280,23 +1344,7 @@ fn dispatch_short_form(a: *mem.Arena, args: []str) -> err {
     while at + 1usize < args.len {
         if same(args[at], "--language-version") {
             if !same(args[at + 1usize], "0.1") {
-                var report = stderr_sink()
-                var json = false
-                var scan = 1usize
-                while scan < args.len {
-                    if same(args[scan], "--json") { json = true }
-                    scan += 1usize
-                }
-                if json {
-                    report.json = true
-                    report.file = os.stdout()
-                    try write_all(&report, "{\"schema\":\"neper-stream\",\"version\":1,\"record\":\"header\",\"command\":\"")
-                    try write_all(&report, stream_command_name(args[1usize]))
-                    try write_all(&report, "\",\"tool_version\":\"0.1.0\",\"language_version\":\"0.1\",\"grammar_revision\":3}\n")
-                }
-                try emit_command_diagnostic(&report, "E-CLI-9999", "the language version is not advertised; `info --json` lists the profiles")
-                if json { try write_all(&report, "{\"record\":\"result\",\"ok\":false,\"exit_code\":2,\"data\":{\"diagnostics\":1}}\n") }
-                os.exit(2i32)
+                try refuse_cli(args, "the language version is not advertised; `info --json` lists the profiles")
                 ret ok
             }
             let (stripped, stripped_error) = mem.alloc[str](a, args.len)
@@ -1370,6 +1418,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
     var program_args_at = args.len
     var at = 3usize
     if project_form || (project_program && no_operand) { at = 2usize }
+    let flags_from = at
     while at < args.len {
         if same(args[at], "--") {
             program_args_at = at
@@ -1423,6 +1472,23 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
             at += 1usize
         }
     }
+    // What the short form does not read goes to the long form as it stands, for it to
+    // judge (T079): a flag it knows is taken, one it does not is refused by name.
+    let (extras, extras_error) = mem.alloc[str](a, args.len)
+    if extras_error != ok { ret (args, false, extras_error) }
+    var extra_count = 0usize
+    var scan = flags_from
+    while scan < program_args_at {
+        let values = short_flag_values(args[scan])
+        if values == 99usize {
+            extras[extra_count] = args[scan]
+            extra_count += 1usize
+            scan += 1usize
+        } else {
+            scan += values + 1usize
+        }
+    }
+    let extra = extras[0usize..extra_count]
     // `ARCH-OS` splits at its dash.
     var dash = 0usize
     while dash < triple.len && triple[dash] != 45u8 { dash += 1usize }
@@ -1512,6 +1578,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
             long_form[count] = "--perturb"
             count += 1usize
         }
+        count = append_all(long_form, count, extra)
         var program_at = program_args_at
         while program_at < args.len {
             long_form[count] = args[program_at]
@@ -1538,6 +1605,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
                 long_form[count] = "--json"
                 count += 1usize
             }
+            count = append_all(long_form, count, extra)
             ret (long_form[0usize..count], true, ok)
         }
         var leaf = "check"
@@ -1555,16 +1623,8 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
         long_form[count + 5usize] = project_workdir
         long_form[count + 6usize] = "--json"
         count += 7usize
-        // `index --all` (T009): the toolchain's library as well.
-        var all_at = 2usize
-        while is_index && all_at < args.len {
-            if same(args[all_at], "--all") {
-                long_form[count] = "--all"
-                count += 1usize
-                all_at = args.len
-            }
-            all_at += 1usize
-        }
+        // `index --all` (T009), the toolchain's library as well, goes on with the rest.
+        count = append_all(long_form, count, extra)
         ret (long_form[0usize..count], true, ok)
     }
     if is_fmt {
@@ -1589,6 +1649,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
             long_form[count + 1usize] = virtual_path
             count += 2usize
         }
+        count = append_all(long_form, count, extra)
         ret (long_form[0usize..count], true, ok)
     }
     if is_test {
@@ -1602,6 +1663,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
         long_form[count + 5usize] = workdir
         long_form[count + 6usize] = "--json"
         count += 7usize
+        count = append_all(long_form, count, extra)
         ret (long_form[0usize..count], true, ok)
     }
     if is_check { long_form[count] = "check-file" }
@@ -1623,6 +1685,7 @@ fn short_form(a: *mem.Arena, args: []str) -> ([]str, bool, err) {
         long_form[count + 1usize] = virtual_path
         count += 2usize
     }
+    count = append_all(long_form, count, extra)
     ret (long_form[0usize..count], true, ok)
 }
 
@@ -14924,7 +14987,7 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
     // `emit-executable ... --release`: section 11's release build, every debug-only
     // check left out and the release results in their place (D204), and the inliner
     // on (D211); `emit-em-all` takes it too, and `--incremental` with it in any order.
-    let trailing_flags = args.len >= 8usize && (args.len <= 16usize || has_dashdash(args)) && flags_known(args)
+    let trailing_flags = args.len >= 8usize && flags_known(args)
     let release_build = trailing_flags && (same(args[1usize], "emit-executable") || same(args[1usize], "emit-em-all") || same(args[1usize], "run") || same(args[1usize], "dis-file")) && has_flag(args, "--release")
     // `--unchecked` (D355, H03): every row of section 11's table but the always-on ones
     // left out of the whole image, an unsafe boundary the manifest records as
@@ -15780,6 +15843,16 @@ fn dispatch(a: *mem.Arena, args: []str) -> err {
         }
         try io.print("module nir ok\n")
         ret ok
+    }
+    // A command that takes flags, given one it does not know (T079): refused by name.
+    if args.len >= 7usize && (same(args[1usize], "check-file") || same(args[1usize], "test-file") || same(args[1usize], "index-file") || same(args[1usize], "dis-file") || same(args[1usize], "build-manifest-file") || same(args[1usize], "emit-executable") || same(args[1usize], "run") || same(args[1usize], "check-project") || same(args[1usize], "test-project") || same(args[1usize], "index-project")) {
+        let unknown = unknown_argument(args)
+        if unknown.len != 0usize {
+            let (named, named_error) = with_suffix(a, "the command does not take this argument: ", unknown)
+            if named_error != ok { ret named_error }
+            try refuse_cli(args, named)
+            ret ok
+        }
     }
     try stderr_text("error[E-CLI-9999]: usage: neper-self self-test | validate-em ARTIFACT | check-em-edge DEPENDENT TARGET | check-em-errors ARTIFACT... | manifest-em ARTIFACT... --json | link-em OUTPUT ARTIFACT... | scan|parse SOURCE | scan-file|parse-file PATH | project-file PATH ROOT MODULE | select-file ROOT SOURCE_ROOT MODULE ARCH OS PATH | graph-file PATH TOOLCHAIN_ROOT ARCH OS MODULE... | resolve-file|check-file|nir-file|codegen-file|object-file PATH TOOLCHAIN_ROOT ARCH OS | emit-object|emit-executable|emit-em|emit-em-all PATH TOOLCHAIN_ROOT ARCH OS OUTPUT [--release] [--incremental] [--arena SIZE] [-j N] [--perturb] [--inline-cap N] [--deadline MS] [--instances N] [--fault-write N] [--explain] [--json] [--time] [--stats|--stats-full] | run PATH TOOLCHAIN_ROOT ARCH OS OUTPUT [--release] [--arena SIZE] [-j N] [--capture N] [--deadline MS] [--subgroup-width 8|16|32|64] [--gpu-inventory FILE] --json [--time] [--stats|--stats-full] [-- ARGS...]\n")
     os.exit(1i32)
