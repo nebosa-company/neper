@@ -53549,3 +53549,7 @@ readiness page marks them and a checkbox, with no script, hides every other row.
 User decision, 2026-12-15. L065 (code editor), L066 (Markdown viewer) and L067 (explorer tree) are for the JustCode
 move, not MTG Studio's: they lose the `mtg-studio` tag (29 rows keep it) and stand at the head of the other library
 rows, after the MTG Studio ones. This corrects D7931.
+
+## D7933 — e.data.table compacts tombstones in place and offers a boxed Value
+
+G001 (MTG Studio prerequisite). `compact(t)` moves live rows down in order, clears the tail, and bumps the structure version, so a view rebuilds rather than repositions; dictionary ids and heaps are left alone (ids are never reused, a dropped `Str` cell counts as wasted heap). `Value` (kind, null, i, f, b, s) with `get_value`/`set_value` serves editors and the future cursor adapter; the typed accessors stay the hot path. A kind mismatch returns `BadKind`; an I32 outside 32 bits returns `Full`. Fixture: `data_tablecompact`, run on x64-windows only; Linux pending.

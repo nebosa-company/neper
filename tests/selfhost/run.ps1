@@ -2770,6 +2770,12 @@ $dataTableWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtur
 if ($LASTEXITCODE -ne 0 -or $dataTableWritten -ne 'executable written') { throw 'data_table emission failed' }
 & $dataTablePath
 if ($LASTEXITCODE -ne 0) { throw "a data_table check failed: exit $LASTEXITCODE" }
+# `e.data.table` row compaction and the boxed `Value` accessor (D7933).
+$dataTableCompactPath = Join-Path $testBuild 'data-tablecompact-selfhost.exe'
+$dataTableCompactWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\data_tablecompact\src\main.e') $repo 'x64' 'windows' $dataTableCompactPath --arena 128m
+if ($LASTEXITCODE -ne 0 -or $dataTableCompactWritten -ne 'executable written') { throw 'data_tablecompact emission failed' }
+& $dataTableCompactPath
+if ($LASTEXITCODE -ne 0) { throw "a data_tablecompact check failed: exit $LASTEXITCODE" }
 # `e.data.tableview`: the stable multi-key LSD sort over a 150,000-row `e.data.table`: dictionary ranks folded and exact, nulls first and last, 64-bit integers, floats, booleans, heap strings, three keys, key function, comparer, deleted rows and rank caches after an edit, each result checked against a reference ordering (D3906).
 $dataTableviewPath = Join-Path $testBuild 'data-tableview-selfhost.exe'
 $dataTableviewWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\data_tableview\src\main.e') $repo 'x64' 'windows' $dataTableviewPath --arena 256m

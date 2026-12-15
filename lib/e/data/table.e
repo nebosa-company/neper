@@ -15,7 +15,7 @@
 // same rank exactly when they are equal ignoring ASCII case, so a case-insensitive
 // equality or a sort over a column never touches a string per row.
 //
-// ponytail: single writer; row compaction and a boxed `Value` accessor are not here.
+// ponytail: single writer; `compact` invalidates every row number, so views rebuild.
 
 use e.mem
 use e.algo.sort
@@ -585,4 +585,89 @@ fn ranks(t: *Table, col: usize, scratch: *mem.Arena) -> ([]const u32, err) {
 fn rank_of(t: *const Table, col: usize, row: usize) -> u32 {
     let c = &t.columns[col]
     ret c.rank_of_entry[usize(c.ids[row])]
+}
+
+// ---- boxed access and compaction -------------------------------------------------
+
+// One cell as a value, for callers that do not know the column kind (an editor, a cursor
+// adapter). `i` carries I32 and I64, `f` F64, `b` Bool, `s` Str and Dict; a null cell has
+// `null` set and the rest zero. The typed accessors stay the hot path.
+type Value = struct { kind: Kind, null: bool, i: i64, f: f64, b: bool, s: str }
+
+fn get_value(t: *const Table, col: usize, row: usize) -> Value {
+    let c = &t.columns[col]
+    var v = Value { kind: c.kind, null: false, i: 0i64, f: 0.0, b: false, s: c.heap[0usize..0usize] }
+    if bit_get(c.nulls, row) {
+        v.null = true
+        ret v
+    }
+    if c.kind == Kind.I32 { v.i = i64(c.i32s[row]) } else if c.kind == Kind.I64 { v.i = c.i64s[row] } else if c.kind == Kind.F64 { v.f = c.f64s[row] } else if c.kind == Kind.Bool { v.b = bit_get(c.bits, row) } else { v.s = get_str(t, col, row) }
+    ret v
+}
+
+// Writes a Value; `BadKind` when its kind is not the column's, `Full` as `set_str` says.
+// An I32 outside 32 bits is refused with `Full` rather than truncated.
+fn set_value(t: *Table, col: usize, row: usize, v: Value) -> err {
+    let kind = t.columns[col].kind
+    if v.kind != kind { ret BadKind }
+    if v.null {
+        set_null(t, col, row)
+        ret ok
+    }
+    if kind == Kind.I32 {
+        if v.i < -2147483648i64 || v.i > 2147483647i64 { ret Full }
+        set_i32(t, col, row, i32(v.i))
+    } else if kind == Kind.I64 { set_i64(t, col, row, v.i) } else if kind == Kind.F64 { set_f64(t, col, row, v.f) } else if kind == Kind.Bool { set_bool(t, col, row, v.b) } else { ret set_str(t, col, row, v.s) }
+    ret ok
+}
+
+// Drops tombstoned rows, keeping the live ones in order, and returns how many went. Row
+// numbers change, so `structure_version` moves and every view must be rebuilt. Dictionary
+// ids and the heaps are untouched (ids are never reused; a replaced `Str` stays wasted).
+fn compact(t: *Table) -> usize {
+    if t.deleted == 0usize { ret 0usize }
+    var dst = 0usize
+    var src = 0usize
+    while src < t.row_total {
+        if bit_get(t.live, src) {
+            if dst != src {
+                bit_set(t.live, dst, true)
+                var col = 0usize
+                while col < t.columns.len {
+                    let c = &t.columns[col]
+                    bit_set(c.nulls, dst, bit_get(c.nulls, src))
+                    if c.kind == Kind.I32 { c.i32s[dst] = c.i32s[src] } else if c.kind == Kind.I64 { c.i64s[dst] = c.i64s[src] } else if c.kind == Kind.F64 { c.f64s[dst] = c.f64s[src] } else if c.kind == Kind.Bool { bit_set(c.bits, dst, bit_get(c.bits, src)) } else if c.kind == Kind.Str {
+                        c.starts[dst] = c.starts[src]
+                        c.lens[dst] = c.lens[src]
+                    } else { c.ids[dst] = c.ids[src] }
+                    col += 1usize
+                }
+            }
+            dst += 1usize
+        } else {
+            var col = 0usize
+            while col < t.columns.len {
+                let c = &t.columns[col]
+                if c.kind == Kind.Str && !bit_get(c.nulls, src) { c.heap_wasted += usize(c.lens[src]) }
+                col += 1usize
+            }
+        }
+        src += 1usize
+    }
+    let removed = t.row_total - dst
+    var row = dst
+    while row < t.row_total {
+        bit_set(t.live, row, false)
+        row += 1usize
+    }
+    t.row_total = dst
+    t.deleted = 0usize
+    t.structure += 1u64
+    t.version += 1u64
+    var col = 0usize
+    while col < t.columns.len {
+        t.columns[col].version = t.version
+        col += 1usize
+    }
+    ret removed
 }

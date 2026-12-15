@@ -4832,4 +4832,5 @@ D7928	587	Short forms forward every flag they do not read (T079)
 D7929	609	The queue stands compiler, tooling, MTG Studio's library rows, other library, NeperOS
 D7930	405	Rows that name a dependency stand behind it
 D7931	529	Rows MTG Studio needs for its move from Delphi are tagged and filterable
-D7932	370	The editor, viewer and tree controls are not MTG Studio prerequisites
+D7932	371	The editor, viewer and tree controls are not MTG Studio prerequisites
+D7933	650	e.data.table compacts tombstones in place and offers a boxed Value
