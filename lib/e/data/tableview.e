@@ -22,6 +22,8 @@
 // ponytail: one thread; chunked parallel passes are the next step if 150k rows are too slow.
 
 use e.mem
+use e.time
+use e.thread
 use e.algo.sort
 use e.algo.psort
 use e.data.table as table
@@ -61,7 +63,9 @@ type View = struct {
     shown: []u32,
     shown_total: usize,
     filtered: bool,
-    workers: usize
+    workers: usize,
+    today: i64,
+    week_start: i64
 }
 
 const SIGN64: u64 = 9223372036854775808u64
@@ -141,7 +145,15 @@ fn create(a: *mem.Arena, t: *table.Table) -> (View, err) {
         v.caches = caches
     }
     reset_order(&v)
+    v.week_start = 1i64
     ret (v, ok)
+}
+
+// The day (days since 1970-01-01) the relative-date operators count from, and the weekday
+// weeks start on (0 Sunday .. 6 Saturday). Views start at day 0 with Monday weeks.
+fn set_today(v: *View, day: i64, week_start: i64) {
+    v.today = day
+    v.week_start = week_start
 }
 
 // The live rows of the table in row order (no sort applied).
@@ -470,13 +482,26 @@ fn apply_sort(v: *View, keys: []const Key, scratch: *mem.Arena) -> err {
 // none) and `?` exactly one byte. A null cell matches only `Null` and the negative
 // operators (`Ne`, `NotLike`, `NotContains`, `NotBetween`, `NotIn`, `NotNull`).
 
-type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Like, NotLike, Contains, NotContains, Begins, Ends, Between, NotBetween, In, NotIn, Null, NotNull }
+type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Like, NotLike, Contains, NotContains, Begins, Ends, Between, NotBetween, In, NotIn, Null, NotNull, Rel, Custom }
+
+// The relative-date family, on a Date column, against the day set by `set_today`. A day is
+// counted whole: `Last7Days` is the seven days before today (today excluded), `NextNDays`
+// the days after it, `LastWeek` the calendar week before the current one (weeks start on
+// `set_today`'s week_start), `LastTwoWeeks` the two weeks before the current one. A null
+// cell matches none of them. `LastNDays`/`NextNDays` take their count from the leaf.
+type Rel = enum u8 { Yesterday, Today, Tomorrow, LastNDays, Last7Days, Last14Days, Last30Days, LastWeek, LastTwoWeeks, LastMonth, LastYear, InPast, ThisWeek, ThisMonth, ThisYear, NextNDays, Next7Days, Next14Days, Next30Days, NextWeek, NextTwoWeeks, NextMonth, NextYear, InFuture }
+
+const MICROS_PER_DAY: i64 = 86400000000i64
+const FAR_PAST: i64 = -9223372036854775807i64
+const FAR_FUTURE: i64 = 9223372036854775807i64
+
+fn no_pred(ctx: *void, row: usize) -> bool { ret true }
 
 type OperandKind = enum u8 { Int, Real, Text }
 
 type Operand = struct { kind: OperandKind, integer: i64, real: f64, text: str }
 
-type Leaf = struct { column: usize, op: Op, a: Operand, b: Operand, items: []const Operand, match_case: bool }
+type Leaf = struct { column: usize, op: Op, a: Operand, b: Operand, items: []const Operand, match_case: bool, rel: Rel, pred: fn(*void, usize) -> bool, ctx: *void }
 
 type NodeKind = enum u8 { Leaf, And, Or, NotAnd, NotOr }
 
@@ -489,7 +514,9 @@ error NotInView
 // Per node: for a leaf over a dictionary column, the verdict of each dictionary entry.
 type Accept = struct { entries: []bool }
 
-type Compiled = struct { nodes: []const Node, accept: []Accept }
+type Range = struct { low: i64, high: i64 }
+
+type Compiled = struct { nodes: []const Node, accept: []Accept, ranges: []Range, serial: bool }
 
 fn int_operand(value: i64) -> Operand {
     ret Operand { kind: OperandKind.Int, integer: value, real: 0.0f64, text: "" }
@@ -505,18 +532,18 @@ fn text_operand(value: str) -> Operand {
 
 // A leaf comparing `column` with one constant (or none for Null/NotNull).
 fn leaf_node(column: usize, op: Op, a: Operand) -> Node {
-    ret Node { kind: NodeKind.Leaf, leaf: Leaf { column: column, op: op, a: a, b: a, items: zero, match_case: false }, first: 0usize, count: 0usize }
+    ret Node { kind: NodeKind.Leaf, leaf: Leaf { column: column, op: op, a: a, b: a, items: zero, match_case: false, rel: Rel.Today, pred: no_pred, ctx: nil }, first: 0usize, count: 0usize }
 }
 
 // A leaf with two constants (Between, NotBetween).
 fn between_node(column: usize, op: Op, low: Operand, high: Operand) -> Node {
-    ret Node { kind: NodeKind.Leaf, leaf: Leaf { column: column, op: op, a: low, b: high, items: zero, match_case: false }, first: 0usize, count: 0usize }
+    ret Node { kind: NodeKind.Leaf, leaf: Leaf { column: column, op: op, a: low, b: high, items: zero, match_case: false, rel: Rel.Today, pred: no_pred, ctx: nil }, first: 0usize, count: 0usize }
 }
 
 // A leaf comparing `column` with a list of constants (In, NotIn).
 fn list_node(column: usize, op: Op, items: []const Operand) -> Node {
     let none = int_operand(0i64)
-    ret Node { kind: NodeKind.Leaf, leaf: Leaf { column: column, op: op, a: none, b: none, items: items, match_case: false }, first: 0usize, count: 0usize }
+    ret Node { kind: NodeKind.Leaf, leaf: Leaf { column: column, op: op, a: none, b: none, items: items, match_case: false, rel: Rel.Today, pred: no_pred, ctx: nil }, first: 0usize, count: 0usize }
 }
 
 // The same leaf, exact case.
@@ -529,7 +556,60 @@ fn match_case(n: Node) -> Node {
 // A group whose children are nodes[first .. first + count] of the same array.
 fn group_node(kind: NodeKind, first: usize, count: usize) -> Node {
     let none = int_operand(0i64)
-    ret Node { kind: kind, leaf: Leaf { column: 0usize, op: Op.Eq, a: none, b: none, items: zero, match_case: false }, first: first, count: count }
+    ret Node { kind: kind, leaf: Leaf { column: 0usize, op: Op.Eq, a: none, b: none, items: zero, match_case: false, rel: Rel.Today, pred: no_pred, ctx: nil }, first: first, count: count }
+}
+
+// A relative-date leaf on a Date column; `n` is the day count of LastNDays and NextNDays.
+fn relative_node(column: usize, rel: Rel, n: i64) -> Node {
+    var node = leaf_node(column, Op.Rel, int_operand(n))
+    node.leaf.rel = rel
+    ret node
+}
+
+// A leaf that asks `pred(ctx, row)` for each storage row. The predicate runs on the calling
+// thread only, so it may touch anything; a tree with one is not evaluated in parallel.
+fn custom_node(pred: fn(*void, usize) -> bool, ctx: *void) -> Node {
+    var node = leaf_node(0usize, Op.Custom, int_operand(0i64))
+    node.leaf.pred = pred
+    node.leaf.ctx = ctx
+    ret node
+}
+
+// ---- relative dates --------------------------------------------------------------
+
+fn floor_div(x: i64, y: i64) -> i64 {
+    var q = x / y
+    if x % y != 0i64 && ((x < 0i64) != (y < 0i64)) { q -= 1i64 }
+    ret q
+}
+
+// The first day of the week that holds `day` (day 0, 1970-01-01, was a Thursday).
+fn week_floor(day: i64, week_start: i64) -> i64 {
+    let weekday = day + 4i64 - floor_div(day + 4i64, 7i64) * 7i64
+    var back = weekday - week_start
+    if back < 0i64 { back += 7i64 }
+    ret day - back
+}
+
+fn month_first_day(today: i64, offset: i64) -> i64 {
+    let (year, month, day) = time.civil_from_days(today)
+    let index = year * 12i64 + month - 1i64 + offset
+    let shifted = floor_div(index, 12i64)
+    ret time.days_from_civil(shifted, index - shifted * 12i64 + 1i64, 1i64)
+}
+
+// The half-open range of microsecond values a relative operator accepts.
+fn relative_range(rel: Rel, n: i64, today: i64, week_start: i64) -> Range {
+    var low = today
+    var high = today + 1i64
+    let week = week_floor(today, week_start)
+    let (year, month, day) = time.civil_from_days(today)
+    if rel == Rel.Yesterday { low = today - 1i64 } else if rel == Rel.Tomorrow { low = today + 1i64 } else if rel == Rel.LastNDays { low = today - n } else if rel == Rel.Last7Days { low = today - 7i64 } else if rel == Rel.Last14Days { low = today - 14i64 } else if rel == Rel.Last30Days { low = today - 30i64 } else if rel == Rel.LastWeek { low = week - 7i64 } else if rel == Rel.LastTwoWeeks { low = week - 14i64 } else if rel == Rel.LastMonth { low = month_first_day(today, -1i64) } else if rel == Rel.LastYear { low = time.days_from_civil(year - 1i64, 1i64, 1i64) } else if rel == Rel.ThisWeek { low = week } else if rel == Rel.ThisMonth { low = month_first_day(today, 0i64) } else if rel == Rel.ThisYear { low = time.days_from_civil(year, 1i64, 1i64) } else if rel == Rel.NextNDays { low = today + 1i64 } else if rel == Rel.Next7Days { low = today + 1i64 } else if rel == Rel.Next14Days { low = today + 1i64 } else if rel == Rel.Next30Days { low = today + 1i64 } else if rel == Rel.NextWeek { low = week + 7i64 } else if rel == Rel.NextTwoWeeks { low = week + 7i64 } else if rel == Rel.NextMonth { low = month_first_day(today, 1i64) } else if rel == Rel.NextYear { low = time.days_from_civil(year + 1i64, 1i64, 1i64) } else if rel == Rel.InFuture { low = today + 1i64 }
+    if rel == Rel.Yesterday { high = today } else if rel == Rel.Tomorrow { high = today + 2i64 } else if rel == Rel.LastNDays || rel == Rel.Last7Days || rel == Rel.Last14Days || rel == Rel.Last30Days || rel == Rel.InPast { high = today } else if rel == Rel.LastWeek || rel == Rel.LastTwoWeeks { high = week } else if rel == Rel.LastMonth { high = month_first_day(today, 0i64) } else if rel == Rel.LastYear { high = time.days_from_civil(year, 1i64, 1i64) } else if rel == Rel.ThisWeek { high = week + 7i64 } else if rel == Rel.ThisMonth { high = month_first_day(today, 1i64) } else if rel == Rel.ThisYear { high = time.days_from_civil(year + 1i64, 1i64, 1i64) } else if rel == Rel.NextNDays { high = today + 1i64 + n } else if rel == Rel.Next7Days { high = today + 8i64 } else if rel == Rel.Next14Days { high = today + 15i64 } else if rel == Rel.Next30Days { high = today + 31i64 } else if rel == Rel.NextWeek { high = week + 14i64 } else if rel == Rel.NextTwoWeeks { high = week + 21i64 } else if rel == Rel.NextMonth { high = month_first_day(today, 2i64) } else if rel == Rel.NextYear { high = time.days_from_civil(year + 2i64, 1i64, 1i64) }
+    var out = Range { low: low * MICROS_PER_DAY, high: high * MICROS_PER_DAY }
+    if rel == Rel.InPast { out.low = FAR_PAST }
+    if rel == Rel.InFuture { out.high = FAR_FUTURE }
+    ret out
 }
 
 // ---- text operators --------------------------------------------------------------
@@ -717,10 +797,15 @@ fn text_op(op: Op) -> bool {
 // Checks the operands against the column kind and, for a dictionary column, evaluates the
 // operator once per entry.
 fn compile_leaf(v: *const View, l: *const Leaf, out: *Accept, scratch: *mem.Arena) -> err {
+    if l.op == Op.Custom { ret ok }
     if l.column >= table.column_count(v.t) { ret BadFilter }
     let kind = table.column_kind(v.t, l.column)
     let textual = kind == table.Kind.Str || kind == table.Kind.Dict
     if l.op == Op.Null || l.op == Op.NotNull { ret ok }
+    if l.op == Op.Rel {
+        if kind != table.Kind.Date { ret BadFilter }
+        ret ok
+    }
     if textual {
         if l.op == Op.In || l.op == Op.NotIn {
             var at = 0usize
@@ -762,13 +847,16 @@ fn compile_leaf(v: *const View, l: *const Leaf, out: *Accept, scratch: *mem.Aren
 }
 
 fn compile(v: *const View, nodes: []const Node, scratch: *mem.Arena) -> (Compiled, err) {
-    var c = Compiled { nodes: nodes, accept: zero }
+    var c = Compiled { nodes: nodes, accept: zero, ranges: zero, serial: false }
     if nodes.len == 0usize { ret (c, ok) }
     let (accept, accept_error) = mem.alloc[Accept](scratch, nodes.len)
     if accept_error != ok { ret (c, accept_error) }
+    let (ranges, ranges_error) = mem.alloc[Range](scratch, nodes.len)
+    if ranges_error != ok { ret (c, ranges_error) }
     var at = 0usize
     while at < nodes.len {
         accept[at] = Accept { entries: zero }
+        ranges[at] = Range { low: 0i64, high: 0i64 }
         at += 1usize
     }
     at = 0usize
@@ -776,6 +864,10 @@ fn compile(v: *const View, nodes: []const Node, scratch: *mem.Arena) -> (Compile
         if nodes[at].kind == NodeKind.Leaf {
             let leaf_error = compile_leaf(v, &nodes[at].leaf, &accept[at], scratch)
             if leaf_error != ok { ret (c, leaf_error) }
+            if nodes[at].leaf.op == Op.Custom { c.serial = true }
+            if nodes[at].leaf.op == Op.Rel {
+                ranges[at] = relative_range(nodes[at].leaf.rel, nodes[at].leaf.a.integer, v.today, v.week_start)
+            }
         } else if nodes[at].first > nodes.len || nodes[at].count > nodes.len - nodes[at].first || nodes[at].first <= at {
             // children come after their group: a cycle or an out-of-range run is refused
             ret (c, BadFilter)
@@ -783,12 +875,19 @@ fn compile(v: *const View, nodes: []const Node, scratch: *mem.Arena) -> (Compile
         at += 1usize
     }
     c.accept = accept
+    c.ranges = ranges
     ret (c, ok)
 }
 
 fn eval_leaf(v: *const View, c: *const Compiled, index: usize, row: usize) -> bool {
     let l = &c.nodes[index].leaf
+    if l.op == Op.Custom { ret l.pred(l.ctx, row) }
     let cell_null = table.is_null(v.t, l.column, row)
+    if l.op == Op.Rel {
+        if cell_null { ret false }
+        let stamp = table.get_i64(v.t, l.column, row)
+        ret stamp >= c.ranges[index].low && stamp < c.ranges[index].high
+    }
     if l.op == Op.Null { ret cell_null }
     if l.op == Op.NotNull { ret !cell_null }
     if cell_null { ret negative_op(l.op) }
@@ -849,6 +948,55 @@ fn bit_put(words: []u64, index: usize) {
     words[index >> 6usize] = words[index >> 6usize] | (1u64 << u64(index & 63usize))
 }
 
+const MIN_PARALLEL_FILTER: usize = 8192usize
+const MAX_FILTER_WORKERS: usize = 64usize
+const FILTER_STACK: usize = 262144usize
+
+type FilterJob = struct {
+    v: *const View,
+    c: *const Compiled,
+    verdicts: []u8,
+    narrowing: bool,
+    low: usize,
+    high: usize
+}
+
+fn filter_work(j: *FilterJob) {
+    var at = j.low
+    while at < j.high {
+        let row = usize(j.v.order_rows[at])
+        var pass = false
+        if !j.narrowing || bit_is_set(j.v.matched, row) { pass = eval_node(j.v, j.c, 0usize, row) }
+        if pass { j.verdicts[at] = 1u8 } else { j.verdicts[at] = 0u8 }
+        at += 1usize
+    }
+}
+
+// One verdict byte per display position, computed by `v.workers` threads over contiguous
+// chunks (each writes only its own bytes, and the table and view are only read).
+fn evaluate_parallel(v: *const View, c: *const Compiled, narrowing: bool, scratch: *mem.Arena) -> ([]u8, err) {
+    var count = v.workers
+    if count > MAX_FILTER_WORKERS { count = MAX_FILTER_WORKERS }
+    let (verdicts, verdicts_error) = mem.alloc[u8](scratch, v.total)
+    if verdicts_error != ok { ret (verdicts, verdicts_error) }
+    let (jobs, jobs_error) = mem.alloc[FilterJob](scratch, count)
+    if jobs_error != ok { ret (verdicts, jobs_error) }
+    let chunk = (v.total + count - 1usize) / count
+    var made = 0usize
+    var low = 0usize
+    while low < v.total {
+        var high = low + chunk
+        if high > v.total { high = v.total }
+        jobs[made] = FilterJob { v: v, c: c, verdicts: verdicts, narrowing: narrowing, low: low, high: high }
+        made += 1usize
+        low = high
+    }
+    let (group, start_error) = thread.spawn_all[FilterJob](scratch, filter_work, jobs[0usize..made], FILTER_STACK)
+    if start_error != ok { ret (verdicts, start_error) }
+    let joined = thread.join_all(group)
+    ret (verdicts, joined)
+}
+
 // Filters the display order by the tree rooted at nodes[0]. The rows that pass keep their
 // sort positions. With `refine` the new filter is taken to pass only rows the current one
 // passes (typing on in a filter box, AND-ing a condition): only those rows are evaluated.
@@ -873,10 +1021,25 @@ fn apply_filter(v: *View, nodes: []const Node, refine: bool, scratch: *mem.Arena
         v.next_matched[word] = 0u64
         word += 1usize
     }
+    var verdicts: []u8 = zero
+    var chunked = false
+    if !compiled.serial && v.workers > 1usize && v.total >= MIN_PARALLEL_FILTER {
+        let (found, found_error) = evaluate_parallel(v, &compiled, narrowing, scratch)
+        if found_error != ok {
+            mem.reset(scratch, marker)
+            ret found_error
+        }
+        verdicts = found
+        chunked = true
+    }
     while at < v.total {
         let row = v.order_rows[at]
         var pass = false
-        if !narrowing || bit_is_set(v.matched, usize(row)) { pass = eval_node(v, &compiled, 0usize, usize(row)) }
+        if chunked {
+            pass = verdicts[at] != 0u8
+        } else if !narrowing || bit_is_set(v.matched, usize(row)) {
+            pass = eval_node(v, &compiled, 0usize, usize(row))
+        }
         if pass {
             bit_put(v.next_matched, usize(row))
             v.shown[count_shown] = row

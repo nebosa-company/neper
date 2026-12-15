@@ -3565,6 +3565,7 @@
     "concurrent_queue_map",
     "crypto_sign_wide",
     "crypto_x509",
+    "data_tablefilterdate",
     "data_tableload",
     "db",
     "gfx_chart_date_axis",
@@ -4944,6 +4945,7 @@
     "data_table",
     "data_tablecompact",
     "data_tablefilter",
+    "data_tablefilterdate",
     "data_tablegroup",
     "data_tableids",
     "data_tablekinds",
@@ -4968,6 +4970,7 @@
    "pending": [],
    "fixtures": [
     "data_tablefilter",
+    "data_tablefilterdate",
     "data_tablegroup",
     "data_tablekinds",
     "data_tablepar",

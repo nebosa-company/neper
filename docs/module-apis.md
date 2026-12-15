@@ -1995,7 +1995,7 @@ accessors stay the hot path. `compact` drops tombstoned rows, keeps the live one
 type KeyMode = enum u8 { Column, KeyFn, Compare }
 type Key = struct { mode: KeyMode, column: usize, descending: bool, fold: bool, key_fn: fn(*void, usize) -> u64, compare: fn(*void, u32, u32) -> i32, ctx: *void }
 type Cache = struct { ranks: []u32, version: u64, structure: u64, fold: bool, size: usize, valid: bool }
-type View = struct { t: *table.Table, order_rows: []u32, spare: []u32, keys: []u64, caches: []Cache, total: usize, matched: []u64, next_matched: []u64, shown: []u32, shown_total: usize, filtered: bool }
+type View = struct { t: *table.Table, order_rows: []u32, spare: []u32, keys: []u64, caches: []Cache, total: usize, matched: []u64, next_matched: []u64, shown: []u32, shown_total: usize, filtered: bool, workers: usize, today: i64, week_start: i64 }
 
 fn column_key(col: usize, descending: bool, fold: bool) -> Key
 fn fn_key(f: fn(*void, usize) -> u64, ctx: *void, descending: bool) -> Key
@@ -2008,10 +2008,11 @@ fn row_at(v: *const View, position: usize) -> usize
 fn apply_sort(v: *View, keys: []const Key, scratch: *mem.Arena) -> err
 fn set_workers(v: *View, workers: usize)
 
-type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Like, NotLike, Contains, NotContains, Begins, Ends, Between, NotBetween, In, NotIn, Null, NotNull }
+type Op = enum u8 { Eq, Ne, Lt, Le, Gt, Ge, Like, NotLike, Contains, NotContains, Begins, Ends, Between, NotBetween, In, NotIn, Null, NotNull, Rel, Custom }
+type Rel = enum u8 { Yesterday, Today, Tomorrow, LastNDays, Last7Days, Last14Days, Last30Days, LastWeek, LastTwoWeeks, LastMonth, LastYear, InPast, ThisWeek, ThisMonth, ThisYear, NextNDays, Next7Days, Next14Days, Next30Days, NextWeek, NextTwoWeeks, NextMonth, NextYear, InFuture }
 type OperandKind = enum u8 { Int, Real, Text }
 type Operand = struct { kind: OperandKind, integer: i64, real: f64, text: str }
-type Leaf = struct { column: usize, op: Op, a: Operand, b: Operand, items: []const Operand, match_case: bool }
+type Leaf = struct { column: usize, op: Op, a: Operand, b: Operand, items: []const Operand, match_case: bool, rel: Rel, pred: fn(*void, usize) -> bool, ctx: *void }
 type NodeKind = enum u8 { Leaf, And, Or, NotAnd, NotOr }
 type Node = struct { kind: NodeKind, leaf: Leaf, first: usize, count: usize }
 error BadFilter
@@ -2026,6 +2027,9 @@ fn between_node(column: usize, op: Op, low: Operand, high: Operand) -> Node
 fn list_node(column: usize, op: Op, items: []const Operand) -> Node
 fn match_case(n: Node) -> Node
 fn group_node(kind: NodeKind, first: usize, count: usize) -> Node
+fn relative_node(column: usize, rel: Rel, n: i64) -> Node
+fn custom_node(pred: fn(*void, usize) -> bool, ctx: *void) -> Node
+fn set_today(v: *View, day: i64, week_start: i64)
 fn apply_filter(v: *View, nodes: []const Node, refine: bool, scratch: *mem.Arena) -> err
 fn clear_filter(v: *View)
 fn is_filtered(v: *const View) -> bool
@@ -2045,6 +2049,15 @@ negative operators (`Ne`, `NotLike`, `NotContains`, `NotBetween`, `NotIn`, `NotN
 the new tree is taken to pass only rows the current filter passes and only those are evaluated;
 an empty `nodes` clears. `BadFilter` answers a text operator on a number, a number operand on
 text, a column out of range and a malformed group, and changes nothing.
+
+`relative_node` filters a Date column by the 24 relative-date operators against the day given to
+`set_today` (days since 1970-01-01, plus the weekday weeks start on; views start at day 0 with
+Monday weeks): `Last7Days` is the seven days before today (today excluded), `NextNDays` the days
+after it, `LastWeek` the calendar week before this one, `LastTwoWeeks` the two weeks before this
+one; a null cell matches none, and a non-Date column answers `BadFilter`. `custom_node` asks
+`pred(ctx, row)` for each storage row on the calling thread. With `set_workers` above 1 and at
+least 8,192 display positions, a tree without a custom leaf is evaluated by that many threads over
+contiguous chunks, with the same answer as one thread.
 
 The display order of an `e.data.table`'s live rows (`docs/grid.md` §5.4); this increment is the
 sort stage. `apply_sort` is a stable LSD multi-key sort: keys are applied last to first, each a
