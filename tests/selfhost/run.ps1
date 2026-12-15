@@ -2844,6 +2844,12 @@ $uiUndoWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\
 if ($LASTEXITCODE -ne 0 -or $uiUndoWritten -ne 'executable written') { throw 'ui_datagrid_undo emission failed' }
 & $uiUndoPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_undo check failed: exit $LASTEXITCODE" }
+# a sorted macOS-look header keeps caption and chevron apart in a narrow column.
+$uiCupHeadPath = Join-Path $testBuild 'ui-gridcupertino-head-selfhost.exe'
+$uiCupHeadWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_gridcupertino_head\src\main.e') $repo 'x64' 'windows' $uiCupHeadPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiCupHeadWritten -ne 'executable written') { throw 'ui_gridcupertino_head emission failed' }
+& $uiCupHeadPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_gridcupertino_head check failed: exit $LASTEXITCODE" }
 # the grid's saved layout by column title: round trip, columns added, removed and reordered, version 1 text.
 $uiLayoutPath = Join-Path $testBuild 'ui-datagrid-layout-selfhost.exe'
 $uiLayoutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_layout\src\main.e') $repo 'x64' 'windows' $uiLayoutPath --arena 768m

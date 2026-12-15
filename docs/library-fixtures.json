@@ -727,6 +727,7 @@
     "ui_datagrid_editors",
     "ui_datagrid_values",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_report_media"
    ]
   },
@@ -960,6 +961,7 @@
     "ui_drag_drop",
     "ui_file_access",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_html_view",
     "ui_print",
     "ui_report_media",
@@ -1982,6 +1984,7 @@
     "ui_focus_ring",
     "ui_gallery",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_inputs2_v2",
     "ui_inputs3_v2",
     "ui_inputs_v2",
@@ -2469,6 +2472,7 @@
     "ui_gallery",
     "ui_gesture",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_host",
     "ui_html_view",
     "ui_inputs2_v2",
@@ -2681,6 +2685,7 @@
     "ui_gallery",
     "ui_gesture",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_host",
     "ui_html_view",
     "ui_inputs2_v2",
@@ -3490,6 +3495,7 @@
     "ui_focus_ring",
     "ui_form",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_html_view",
     "ui_inputs2_v2",
     "ui_inputs3_v2",
@@ -3675,6 +3681,7 @@
     "ui_gallery",
     "ui_gesture",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_inputs2_v2",
     "ui_inputs3_v2",
     "ui_inputs_v2",
@@ -3970,6 +3977,7 @@
     "ui_focus_ring",
     "ui_form",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_inputs2_v2",
     "ui_inputs3_v2",
     "ui_inputs_v2",
@@ -4121,7 +4129,8 @@
     "ui_datagrid_layout",
     "ui_datagrid_scale",
     "ui_datagrid_undo",
-    "ui_datagrid_values"
+    "ui_datagrid_values",
+    "ui_gridcupertino_head"
    ]
   },
   {
@@ -4133,7 +4142,8 @@
    "pending": [],
    "fixtures": [
     "ui_datagrid",
-    "ui_datagrid_inset"
+    "ui_datagrid_inset",
+    "ui_gridcupertino_head"
    ]
   },
   {
@@ -4640,6 +4650,7 @@
     "ui_gallery",
     "ui_gesture",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_gridrules",
     "ui_gridrules_expr",
     "ui_host",
@@ -4755,6 +4766,7 @@
     "ui_form",
     "ui_gallery",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_inputs2_v2",
     "ui_inputs3_v2",
     "ui_inputs_v2",
@@ -4877,6 +4889,7 @@
     "ui_gallery",
     "ui_gesture",
     "ui_gridcards",
+    "ui_gridcupertino_head",
     "ui_host",
     "ui_html_view",
     "ui_inputs2_v2",
@@ -5028,6 +5041,7 @@
     "ui_datagrid_scale",
     "ui_datagrid_undo",
     "ui_datagrid_values",
+    "ui_gridcupertino_head",
     "ui_gridrules",
     "ui_gridrules_expr"
    ]
@@ -5059,7 +5073,8 @@
     "ui_datagrid_layout",
     "ui_datagrid_scale",
     "ui_datagrid_undo",
-    "ui_datagrid_values"
+    "ui_datagrid_values",
+    "ui_gridcupertino_head"
    ]
   },
   {
@@ -5080,7 +5095,8 @@
     "ui_datagrid_layout",
     "ui_datagrid_scale",
     "ui_datagrid_undo",
-    "ui_datagrid_values"
+    "ui_datagrid_values",
+    "ui_gridcupertino_head"
    ]
   },
   {

@@ -2335,7 +2335,21 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
                 head_style.shadow = style.Shadow { offset: geometry.Point { x: 0.0, y: 0.0 }, color: paint.rgba(0.0, 0.0, 0.0, 0.0) }
             }
         }
-        let sides = style.Length { Px: pad }
+        var sides = style.Length { Px: pad }
+        if t.tokens.profile == .CupertinoLike && !look.on && b == 2usize {
+            // a sorted header too narrow for caption, gap and chevron gives up side padding (down to 2) before the two overlap
+            let (said, fit, said_base, said_error) = control.run_metrics_faced(a, t, caption, columns[i].title)
+            if said_error != ok { ret (zero, said_error) }
+            var shown = said
+            if fit > shown { shown = fit }
+            let need = shown + 4.0 + 9.0
+            let avail = columns[i].width - grip_here
+            if need + 2.0 * pad > avail {
+                var room = (avail - need) / 2.0
+                if room < 2.0 { room = 2.0 }
+                sides = style.Length { Px: room }
+            }
+        }
         let flat = style.Length { Px: 0.0 }
         head_style.padding = style.EdgeLengths { left: sides, top: flat, right: sides, bottom: flat }
         // looks4-e: the live capture's header captions stand a pixel lower

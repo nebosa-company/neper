@@ -4848,4 +4848,5 @@ D7944	1746	The card-pool benchmark is a fixture whose answers are checked, its t
 D7945	1473	The benchmark also measures memory, the 150k scale, value lists and one scrolled frame
 D7946	1343	The cell text inset is probed against the v3 recording, and the selected-row edge is found missing
 D7947	1549	The selected-row edge and the sort triangle are probed; the frame build's cost is one linear scan
-D7948	1728	The widget runtime indexes elements by key
+D7948	1729	The widget runtime indexes elements by key
+D7949	1066	A narrow sorted Cupertino header gives up side padding, not its caption

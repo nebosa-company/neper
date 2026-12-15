@@ -2511,6 +2511,11 @@ ui_undo_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$ui_undo_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-undo-selfhost"
 "$test_build/ui-datagrid-undo-selfhost"
+# a sorted macOS-look header keeps caption and chevron apart in a narrow column.
+ui_cuphead_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_gridcupertino_head/src/main.e" "$repo" x64 linux "$test_build/ui-gridcupertino-head-selfhost" --arena 768m)
+[ "$ui_cuphead_written" = 'executable written' ]
+chmod +x "$test_build/ui-gridcupertino-head-selfhost"
+"$test_build/ui-gridcupertino-head-selfhost"
 # the grid's saved layout by column title: round trip, columns added, removed and reordered, version 1 text.
 ui_layout_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_layout/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-layout-selfhost" --arena 768m)
 [ "$ui_layout_written" = 'executable written' ]
