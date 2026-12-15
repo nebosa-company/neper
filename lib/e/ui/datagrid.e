@@ -7675,73 +7675,282 @@ fn resize_column(grid: *Grid, spec: usize, width: f32) {
     relayout(grid)
 }
 
-// The layout as text: the version, the widths, the sort indicator, the two optional rows and
-// the filter texts. Written into `a`.
+fn push_text(sb: *str.Builder, s: str) -> err {
+    var c = 0usize
+    while c < s.len {
+        let b = s[c]
+        if b == 10u8 {
+            try str.push(sb, "\\n")
+        } else if b == 9u8 {
+            try str.push(sb, "\\t")
+        } else if b == 92u8 {
+            try str.push(sb, "\\\\")
+        } else {
+            try str.push_byte(sb, b)
+        }
+        c += 1usize
+    }
+    ret ok
+}
+
+fn lines_code(l: GridLines) -> usize {
+    if l == GridLines.Horizontal { ret 1usize }
+    if l == GridLines.Both { ret 2usize }
+    if l == GridLines.None { ret 3usize }
+    ret 0usize
+}
+
+fn lines_of(code: usize) -> GridLines {
+    if code == 1usize { ret GridLines.Horizontal }
+    if code == 2usize { ret GridLines.Both }
+    if code == 3usize { ret GridLines.None }
+    ret GridLines.Vertical
+}
+
+fn push_flag(sb: *str.Builder, name: str, on: bool) -> err {
+    try str.push(sb, "\n")
+    try str.push(sb, name)
+    if on { ret str.push(sb, "\t1") }
+    ret str.push(sb, "\t0")
+}
+
+fn push_dir(sb: *str.Builder, name: str, title: str, descending: bool) -> err {
+    try str.push(sb, "\n")
+    try str.push(sb, name)
+    try str.push(sb, "\t")
+    try push_text(sb, title)
+    if descending { ret str.push(sb, "\tdesc") }
+    ret str.push(sb, "\tasc")
+}
+
+// The layout as text, version 2: every column, filter and list is named by its title, so a grid
+// whose columns changed since the save reads it back onto the right ones. One line each, fields
+// separated by a tab, text escaped (`\n`, `\t`, `\\`). Written into `a`.
 fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
-    let (b, b_error) = str.builder(a, 512usize + grid.all.len * (FILTER_TEXT + 72usize) + grid.values.count * (VALUE_TEXT * 2usize + 32usize))
+    var cap = 1024usize + grid.values.count * (VALUE_TEXT * 2usize + 96usize)
+    var counted = 0usize
+    while counted < grid.all.len {
+        cap += grid.all[counted].title.len * 10usize + FILTER_TEXT * 2usize + 160usize
+        counted += 1usize
+    }
+    let (b, b_error) = str.builder(a, cap)
     if b_error != ok { ret ("", b_error) }
     var sb = b
-    if str.push(&sb, "datagrid 1\nwidths") != ok { ret ("", control.TooLarge) }
-    var at = 0usize
-    while at < grid.all.len {
-        if str.push(&sb, " ") != ok || str.push_f64_fixed(&sb, f64(grid.widths[at]), 1u8) != ok { ret ("", control.TooLarge) }
-        at += 1usize
+    if str.push(&sb, "datagrid 2") != ok { ret ("", control.TooLarge) }
+    var k = 0usize
+    while k < grid.order.len {
+        let spec = grid.order[k]
+        if str.push(&sb, "\ncol\t") != ok || push_text(&sb, grid.all[spec].title) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
+        if str.push_f64_fixed(&sb, f64(grid.widths[spec]), 1u8) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
+        if grid.hidden[spec] { if str.push(&sb, "1\t") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, "0\t") != ok { ret ("", control.TooLarge) } }
+        if str.push_usize(&sb, usize(grid.aligns[spec])) != ok { ret ("", control.TooLarge) }
+        k += 1usize
     }
-    if str.push(&sb, "\norder") != ok { ret ("", control.TooLarge) }
-    at = 0usize
-    while at < grid.order.len {
-        if str.push(&sb, " ") != ok || str.push_usize(&sb, grid.order[at]) != ok { ret ("", control.TooLarge) }
-        at += 1usize
+    if grid.sort_column < grid.all.len {
+        if push_dir(&sb, "sort", grid.all[grid.sort_column].title, grid.descending) != ok { ret ("", control.TooLarge) }
     }
-    if str.push(&sb, "\nhidden") != ok { ret ("", control.TooLarge) }
-    at = 0usize
-    while at < grid.hidden.len {
-        if grid.hidden[at] {
-            if str.push(&sb, " ") != ok || str.push_usize(&sb, at) != ok { ret ("", control.TooLarge) }
-        }
-        at += 1usize
-    }
-    if str.push(&sb, "\nsort ") != ok || str.push_usize(&sb, grid.sort_column) != ok { ret ("", control.TooLarge) }
-    if grid.descending { if str.push(&sb, " desc") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, " asc") != ok { ret ("", control.TooLarge) } }
     // the Shift+click sorts after the primary one
     var extra_at = 0usize
     while extra_at < grid.extra_count {
-        if str.push(&sb, "\nsortx ") != ok || str.push_usize(&sb, grid.extra_sort[extra_at]) != ok { ret ("", control.TooLarge) }
-        if grid.extra_desc[extra_at] { if str.push(&sb, " desc") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, " asc") != ok { ret ("", control.TooLarge) } }
+        if push_dir(&sb, "sortx", grid.all[grid.extra_sort[extra_at]].title, grid.extra_desc[extra_at]) != ok { ret ("", control.TooLarge) }
         extra_at += 1usize
     }
-    if grid.filter_visible { if str.push(&sb, "\nfilterrow 1") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, "\nfilterrow 0") != ok { ret ("", control.TooLarge) } }
-    if grid.navigator_visible { if str.push(&sb, "\nnavigator 1") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, "\nnavigator 0") != ok { ret ("", control.TooLarge) } }
-    at = 0usize
+    if push_flag(&sb, "filterrow", grid.filter_visible) != ok || push_flag(&sb, "navigator", grid.navigator_visible) != ok { ret ("", control.TooLarge) }
+    if push_flag(&sb, "footer", grid.footer_visible) != ok || push_flag(&sb, "groupbox", grid.group_box_visible) != ok || push_flag(&sb, "header", !grid.header_off) != ok { ret ("", control.TooLarge) }
+    if str.push(&sb, "\nlines\t") != ok || str.push_usize(&sb, lines_code(grid.lines)) != ok { ret ("", control.TooLarge) }
+    if str.push(&sb, "\nfillwidth\t") != ok || str.push_f64_fixed(&sb, f64(grid.fill_width), 1u8) != ok { ret ("", control.TooLarge) }
+    if grid.preview_on && grid.preview_spec < grid.all.len {
+        if str.push(&sb, "\npreview\t") != ok || push_text(&sb, grid.all[grid.preview_spec].title) != ok { ret ("", control.TooLarge) }
+    }
+    var at = 0usize
     while at < grid.all.len {
         if grid.filter_lens[at] != 0usize {
-            if str.push(&sb, "\nfilter ") != ok || str.push_usize(&sb, at) != ok || str.push(&sb, " ") != ok { ret ("", control.TooLarge) }
-            if str.push(&sb, grid.filter_text[at * FILTER_TEXT..at * FILTER_TEXT + grid.filter_lens[at]]) != ok { ret ("", control.TooLarge) }
+            if str.push(&sb, "\nfilter\t") != ok || push_text(&sb, grid.all[at].title) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
+            if push_text(&sb, grid.filter_text[at * FILTER_TEXT..at * FILTER_TEXT + grid.filter_lens[at]]) != ok { ret ("", control.TooLarge) }
         }
         at += 1usize
     }
-    // the value lists: `values <column>` for a list of ticked values, then `value <column> <text>` each
+    // the value lists: `values` for a list of ticked values, then `value` each
     at = 0usize
     while at < grid.all.len && at < 64usize {
         if (grid.values.include & value_bit(at)) != 0u64 {
-            if str.push(&sb, "\nvalues ") != ok || str.push_usize(&sb, at) != ok { ret ("", control.TooLarge) }
+            if str.push(&sb, "\nvalues\t") != ok || push_text(&sb, grid.all[at].title) != ok { ret ("", control.TooLarge) }
         }
         at += 1usize
     }
     at = 0usize
     while at < grid.values.count {
-        if str.push(&sb, "\nvalue ") != ok || str.push_usize(&sb, grid.values.spec[at]) != ok || str.push(&sb, " ") != ok { ret ("", control.TooLarge) }
-        let raw = stored_value(grid.values, at)
-        var c = 0usize
-        while c < raw.len {
-            // a line break or a backslash within a value is written as two bytes
-            if raw[c] == 10u8 { if str.push(&sb, "\\n") != ok { ret ("", control.TooLarge) } } else if raw[c] == 92u8 { if str.push(&sb, "\\\\") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, raw[c..c + 1usize]) != ok { ret ("", control.TooLarge) } }
-            c += 1usize
-        }
+        if str.push(&sb, "\nvalue\t") != ok || push_text(&sb, grid.all[grid.values.spec[at]].title) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
+        if push_text(&sb, stored_value(grid.values, at)) != ok { ret ("", control.TooLarge) }
         at += 1usize
     }
     if str.push(&sb, "\n") != ok { ret ("", control.TooLarge) }
     ret (str.done(&sb), ok)
+}
+
+// The next field of a line: text up to a tab (or the end), and what follows it.
+fn next_field(line: str) -> (str, str) {
+    var at = 0usize
+    while at < line.len && line[at] != 9u8 { at += 1usize }
+    if at >= line.len { ret (line, line[line.len..]) }
+    ret (line[0usize..at], line[at + 1usize..])
+}
+
+// `field` with its escapes undone, into `room` (what does not fit is cut).
+fn read_text(field: str, room: []u8) -> str {
+    var used = 0usize
+    var c = 0usize
+    while c < field.len && used < room.len {
+        var byte = field[c]
+        if byte == 92u8 && c + 1usize < field.len {
+            c += 1usize
+            byte = field[c]
+            if byte == 110u8 { byte = 10u8 }
+            if byte == 116u8 { byte = 9u8 }
+        }
+        room[used] = byte
+        used += 1usize
+        c += 1usize
+    }
+    ret room[0usize..used]
+}
+
+// The first column titled `title` that `claimed` has not taken.
+fn find_title(grid: *const Grid, title: str, claimed: []const bool) -> (usize, bool) {
+    var at = 0usize
+    while at < grid.all.len {
+        if (at >= claimed.len || !claimed[at]) && same_text(grid.all[at].title, title) { ret (at, true) }
+        at += 1usize
+    }
+    ret (0usize, false)
+}
+
+// Puts the columns in `fresh[0..listed]` first, in that order, then the others as they were.
+fn apply_order(grid: *Grid, fresh: []usize, listed_count: usize) {
+    var listed = listed_count
+    var chosen: [64]bool = zero
+    var j = 0usize
+    while j < listed {
+        chosen[fresh[j]] = true
+        j += 1usize
+    }
+    var k = 0usize
+    while k < grid.order.len && listed < grid.order.len && listed < 64usize {
+        if grid.order[k] < 64usize && !chosen[grid.order[k]] {
+            chosen[grid.order[k]] = true
+            fresh[listed] = grid.order[k]
+            listed += 1usize
+        }
+        k += 1usize
+    }
+    if listed == grid.order.len {
+        k = 0usize
+        while k < listed {
+            grid.order[k] = fresh[k]
+            k += 1usize
+        }
+    }
+    relayout(grid)
+}
+
+// Applies version 2 layout text onto the columns whose titles it names; what it names that the grid
+// does not have is dropped, and a column it does not name keeps its own look and stands after the
+// listed ones. A title shared by several columns goes to them in turn for `col` lines and to the
+// first one for the rest.
+fn load_layout_v2(grid: *Grid, text: str) -> err {
+    grid.extra_count = 0usize
+    grid.values.count = 0usize
+    grid.values.include = 0u64
+    grid.sort_column = grid.all.len
+    grid.descending = false
+    var clear = 0usize
+    while clear < grid.all.len {
+        grid.filter_lens[clear] = 0usize
+        clear += 1usize
+    }
+    var claimed: [64]bool = zero
+    var fresh: [64]usize = zero
+    var listed = 0usize
+    var room: [128]u8 = zero
+    var rest = text
+    var first = true
+    while rest.len > 0usize {
+        var end = 0usize
+        while end < rest.len && rest[end] != 10u8 { end += 1usize }
+        let line = rest[0usize..end]
+        if end < rest.len { rest = rest[end + 1usize..] } else { rest = rest[rest.len..] }
+        if first {
+            first = false
+            continue
+        }
+        let (head, tail) = next_field(line)
+        let (title_raw, after_title) = next_field(tail)
+        let title = read_text(title_raw, room[0..])
+        if same_text(head, "col") {
+            let (spec, found) = find_title(grid, title, claimed[0..])
+            if found && spec < 64usize {
+                claimed[spec] = true
+                let (width_text, after_width) = next_field(after_title)
+                let (hidden_text, after_hidden) = next_field(after_width)
+                let (width, width_error) = str.parse_f64(width_text)
+                if width_error == ok { resize_column(grid, spec, f32(width)) }
+                grid.hidden[spec] = same_text(hidden_text, "1")
+                let (align, align_error) = str.parse_u64(after_hidden)
+                if align_error == ok && align <= 3u64 { grid.aligns[spec] = u8(align) }
+                fresh[listed] = spec
+                listed += 1usize
+            }
+        } else if same_text(head, "sort") || same_text(head, "sortx") {
+            let (spec, found) = find_title(grid, title, claimed[0..0])
+            if found && same_text(head, "sort") {
+                grid.sort_column = spec
+                grid.descending = same_text(after_title, "desc")
+            } else if found && grid.extra_count < 4usize {
+                grid.extra_sort[grid.extra_count] = spec
+                grid.extra_desc[grid.extra_count] = same_text(after_title, "desc")
+                grid.extra_count += 1usize
+            }
+        } else if same_text(head, "filterrow") {
+            grid.filter_visible = same_text(title_raw, "1")
+        } else if same_text(head, "navigator") {
+            grid.navigator_visible = same_text(title_raw, "1")
+        } else if same_text(head, "footer") {
+            grid.footer_visible = same_text(title_raw, "1")
+        } else if same_text(head, "groupbox") {
+            grid.group_box_visible = same_text(title_raw, "1")
+        } else if same_text(head, "header") {
+            grid.header_off = !same_text(title_raw, "1")
+        } else if same_text(head, "lines") {
+            let (code, code_error) = str.parse_u64(title_raw)
+            if code_error == ok { grid.lines = lines_of(usize(code)) }
+        } else if same_text(head, "fillwidth") {
+            let (value, value_error) = str.parse_f64(title_raw)
+            if value_error == ok { grid.fill_width = f32(value) }
+        } else if same_text(head, "preview") {
+            let (spec, found) = find_title(grid, title, claimed[0..0])
+            if found { show_preview(grid, spec) }
+        } else if same_text(head, "filter") {
+            let (spec, found) = find_title(grid, title, claimed[0..0])
+            if found {
+                var value_room: [FILTER_TEXT]u8 = zero
+                let value = read_text(after_title, value_room[0..])
+                mem.copy[u8](grid.filter_text[spec * FILTER_TEXT..(spec + 1usize) * FILTER_TEXT], value)
+                grid.filter_lens[spec] = value.len
+            }
+        } else if same_text(head, "values") {
+            let (spec, found) = find_title(grid, title, claimed[0..0])
+            if found { grid.values.include = grid.values.include | value_bit(spec) }
+        } else if same_text(head, "value") {
+            let (spec, found) = find_title(grid, title, claimed[0..0])
+            if found {
+                var value_room: [48]u8 = zero
+                if store_value(grid.values, spec, read_text(after_title, value_room[0..])) != ok { ret BadLayout }
+            }
+        }
+    }
+    if first { ret BadLayout }
+    apply_order(grid, fresh[0..], listed)
+    ret ok
 }
 
 // The next token of a line: text up to a space (or the end), and what follows it.
@@ -7766,6 +7975,11 @@ fn same_text(x: str, y: str) -> bool {
 // does not have is ignored and a column the text does not mention keeps its width, so a layout
 // from an older or newer column set loads. `BadLayout` is a text without the version line.
 fn load_layout(grid: *Grid, text: str) -> err {
+    var line_end = 0usize
+    while line_end < text.len && text[line_end] != 10u8 { line_end += 1usize }
+    let (magic, version) = next_token(text[0usize..line_end])
+    if same_text(magic, "datagrid") && same_text(version, "2") { ret load_layout_v2(grid, text) }
+    if same_text(magic, "datagrid") && !same_text(version, "1") { ret BadLayout }
     grid.extra_count = 0usize
     grid.values.count = 0usize
     grid.values.include = 0u64
@@ -7846,23 +8060,7 @@ fn load_layout(grid: *Grid, text: str) -> err {
                 }
                 items = after
             }
-            var k = 0usize
-            while k < grid.order.len && listed < grid.order.len && listed < 64usize {
-                if grid.order[k] < 64usize && !chosen[grid.order[k]] {
-                    chosen[grid.order[k]] = true
-                    fresh[listed] = grid.order[k]
-                    listed += 1usize
-                }
-                k += 1usize
-            }
-            if listed == grid.order.len {
-                k = 0usize
-                while k < listed {
-                    grid.order[k] = fresh[k]
-                    k += 1usize
-                }
-            }
-            relayout(grid)
+            apply_order(grid, fresh[0..], listed)
         } else if same_text(head, "hidden") {
             var items = tail
             var k = 0usize

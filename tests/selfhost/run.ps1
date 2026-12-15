@@ -2844,6 +2844,12 @@ $uiUndoWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\
 if ($LASTEXITCODE -ne 0 -or $uiUndoWritten -ne 'executable written') { throw 'ui_datagrid_undo emission failed' }
 & $uiUndoPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_undo check failed: exit $LASTEXITCODE" }
+# the grid's saved layout by column title: round trip, columns added, removed and reordered, version 1 text.
+$uiLayoutPath = Join-Path $testBuild 'ui-datagrid-layout-selfhost.exe'
+$uiLayoutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_layout\src\main.e') $repo 'x64' 'windows' $uiLayoutPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiLayoutWritten -ne 'executable written') { throw 'ui_datagrid_layout emission failed' }
+& $uiLayoutPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_layout check failed: exit $LASTEXITCODE" }
 # (L589) a main window, a tool window and a dialog: separate input, the owner held, closing together.
 $uiWindowsPath = Join-Path $testBuild 'ui-multiwindow-selfhost.exe'
 $uiWindowsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_multiwindow\src\main.e') $repo 'x64' 'windows' $uiWindowsPath

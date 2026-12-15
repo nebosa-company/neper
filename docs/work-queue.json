@@ -2048,7 +2048,7 @@
    "score": 0.9,
    "model": "opus",
    "thinking": "high",
-   "evidence": "D3916: tableview.reposition/refilter_row/row_matches (data_tablerow: 150k rows vs full apply_sort/apply_filter, every key kind, mutations caught); datagrid bool toggle, select editor (choice), can_edit lock, value_changed old/new, begin_batch/end_batch (ui_datagrid section 13, exits 310-337). D7940: edit history and paste (e.ui.undo stack over per-edit records; enable_undo, undo_edit, redo_edit; paste_text of tab-separated text with quoted cells, one batch and one undo step, skipping locked, read-only, unparsable and out-of-range cells); ui_datagrid_undo passes, its lock, replay-batch and group mutations each fail with their own exit, ui_datagrid and ui_datagrid_values pass. Open: Ctrl+Z, Ctrl+Y and the navigator undo arrow are not wired to undo_edit, ui_datagrid_editors was not rebuilt after the change (machine out of commit memory), Linux run. Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: edit-then-commit fixtures incl. sort-key edit.",
+   "evidence": "D3916: tableview.reposition/refilter_row/row_matches (data_tablerow: 150k rows vs full apply_sort/apply_filter, every key kind, mutations caught); datagrid bool toggle, select editor (choice), can_edit lock, value_changed old/new, begin_batch/end_batch (ui_datagrid section 13, exits 310-337). D7940: edit history and paste (e.ui.undo stack over per-edit records; enable_undo, undo_edit, redo_edit; paste_text of tab-separated text with quoted cells, one batch and one undo step, skipping locked, read-only, unparsable and out-of-range cells); ui_datagrid_undo passes, its lock, replay-batch and group mutations each fail with their own exit, ui_datagrid and ui_datagrid_values pass. Open: Ctrl+Z, Ctrl+Y and the navigator undo arrow are not wired to undo_edit, ui_datagrid_editors passes after the change (rebuilt once the machine had memory again), Linux run. Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: edit-then-commit fixtures incl. sort-key edit.",
    "tags": [
     "mtg-studio"
    ]
@@ -2073,10 +2073,10 @@
    "group": "UI",
    "order": 189,
    "title": "layout + filter persistence, customization panel, quick customization",
-   "score": 0,
+   "score": 0.8,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: round-trip; unknown/new column tolerance.",
+   "evidence": "D7942: save_layout writes version 2, every column, sort, filter text, value list and the preview named by title (width, hidden, alignment, order, sort and Shift+sort, filter row, navigator, footer, group box, header, lines, fill width); load_layout_v2 maps onto the columns whose titles it names, a new column keeps its look and stands after the listed ones, a gone column's entries are dropped, version 1 (by position) still loads; ui_datagrid_layout passes (round trip, reordered/added/removed columns, whole-state reload, escapes), mutations caught (exit 31, 52, 72); ui_datagrid, ui_datagrid_values, ui_datagrid_editors pass. The customization panel (field chooser, hidden-column list) and the quick column list were delivered under G012 (D3958). Open: group levels (the application owns the grouping, so the layout cannot restore them), titles shared by several columns resolve to the first for sort and filter lines, Linux run. Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: round-trip; unknown/new column tolerance.",
    "tags": [
     "mtg-studio"
    ]

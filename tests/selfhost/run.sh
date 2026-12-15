@@ -2511,6 +2511,11 @@ ui_undo_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$ui_undo_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-undo-selfhost"
 "$test_build/ui-datagrid-undo-selfhost"
+# the grid's saved layout by column title: round trip, columns added, removed and reordered, version 1 text.
+ui_layout_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_layout/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-layout-selfhost" --arena 768m)
+[ "$ui_layout_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-layout-selfhost"
+"$test_build/ui-datagrid-layout-selfhost"
 # (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
 ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
 [ "$ui_windows_written" = 'executable written' ]

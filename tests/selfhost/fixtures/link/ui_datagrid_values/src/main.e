@@ -220,7 +220,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     grid.values.search_len = 0usize
     check(dg.select_all_values(a, grid, 2usize, false) == ok && dg.check_value(grid, 2usize, "1", true) == ok, 61)
     let (layout, layout_error) = dg.save_layout(a, grid)
-    check(layout_error == ok && str.contains(layout, "\nvalues 2") && str.contains(layout, "\nvalue 1 green"), 62)
+    check(layout_error == ok && str.contains(layout, "\nvalues\tQty") && str.contains(layout, "\nvalue\tColour\tgreen"), 62)
     let before = shown(app)
     let (second_grid, second_error) = dg.create(a, t, &groupings[0usize], specs[0..], events, GRID_KEY + 100000u64)
     check(second_error == ok, 63)

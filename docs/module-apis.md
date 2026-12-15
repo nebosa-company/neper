@@ -2305,10 +2305,15 @@ and `move_column` (and a header drag) change which columns show and in which ord
 index the application sees (events, `begin_edit`, `show_sort`, widths, filter texts, layout) is the
 index in the list given to `create`, never a display position (`display_of` answers where a spec
 shows). A header resize updates the column width (`column_width`, `resize_column`, not
-below 24 px). `save_layout` writes the widths, the column order and the hidden columns, the sort indicator, the
-filter row and navigator flags and the filter texts as small text; `load_layout` applies it, skipping lines it does not know,
-widths for columns the grid does not have and sorts out of range (`BadLayout` for text without the
-version line). A grid owns the widget keys from `key` to
+below 24 px). `save_layout` writes version 2 text, one line per fact with its fields tab-separated and every column,
+sort, filter text and value list named by its title: each column's width, hidden flag, alignment and place in the order,
+the sort and Shift+sorts, the filter row, navigator, footer, group box, header, grid lines and fill width, the preview
+column, the filter texts and the value lists. `load_layout` applies it onto the columns whose titles it names, so a
+grid whose columns were added, removed or reordered since the save reads it back onto the right ones: a new column keeps
+its own look and stands after the listed ones, what names a gone column is dropped, and unknown lines are skipped. A
+layout is a whole state: the sort, filters and lists it does not mention are cleared. Version 1 text (by position) still
+loads; any other version, or text without the version line, is `BadLayout`. A title shared by several columns goes to
+them in turn for the column lines and to the first for sort, filter and list lines. A grid owns the widget keys from `key` to
 `key + KEY_BASE + row capacity + group capacity` (the table's own header cells use the keys just
 above `key`; the filter fields use `key + FILTER_KEY + spec`). `set_rules` attaches an `e.ui.gridrules` rule set (`clear_rules` detaches it): each data cell asks it for
 its look by the column's table column and the storage row, and draws the ink, bold, a fill, a data bar
