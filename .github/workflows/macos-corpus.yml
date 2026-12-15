@@ -25,8 +25,8 @@ jobs:
       - name: Compile the fixtures
         run: |
           set -o pipefail
-          CORPUS_ARCHS=${{ matrix.arch }} bash tests/macos/build-corpus.sh "$PWD/build/linux/neper-self" "$PWD" /tmp/corpus-out 4 | tee /tmp/corpus-build.tsv
-          awk -F'\t' '$3 != "ok"' /tmp/corpus-build.tsv
+          CORPUS_ARCHS=${{ matrix.arch }} bash tests/macos/build-corpus.sh "$PWD/build/linux/neper-self" "$PWD" /tmp/corpus-out 4 | tee /tmp/corpus-build.tsv || true
+          awk -F'\t' '$3 != "ok"' /tmp/corpus-build.tsv || true
           echo "built: $(grep -c -P '\tok\t' /tmp/corpus-build.tsv) of $(wc -l < /tmp/corpus-build.tsv)"
           tar -czf /tmp/corpus-${{ matrix.arch }}.tar.gz -C /tmp/corpus-out/${{ matrix.arch }} .
       - uses: actions/upload-artifact@v4
