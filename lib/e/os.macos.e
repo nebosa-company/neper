@@ -2457,6 +2457,9 @@ fn poller_unregister(p: Poller, handle: Handle) -> err {
 }
 
 fn poller_modify(p: Poller, handle: Handle, token: usize, interest: PollInterest) -> err {
+    let state = mem.cast[*PollerState](p.state)
+    let known = poller_slot(state, u64(handle.raw))
+    if known >= state.flags.len { ret NotFound }
     let removed = poller_unregister(p, handle)
     if removed != ok { ret removed }
     ret poller_register(p, handle, token, interest)
