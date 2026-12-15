@@ -2850,6 +2850,18 @@ $uiCupHeadWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtur
 if ($LASTEXITCODE -ne 0 -or $uiCupHeadWritten -ne 'executable written') { throw 'ui_gridcupertino_head emission failed' }
 & $uiCupHeadPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_gridcupertino_head check failed: exit $LASTEXITCODE" }
+# the Missing Set Cards edition inks read at 4.5:1 on the Windows Dark list face.
+$uiDlgDarkPath = Join-Path $testBuild 'ui-dlggrid-dark-selfhost.exe'
+$uiDlgDarkWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_dlggrid_dark\src\main.e') $repo 'x64' 'windows' $uiDlgDarkPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiDlgDarkWritten -ne 'executable written') { throw 'ui_dlggrid_dark emission failed' }
+& $uiDlgDarkPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_dlggrid_dark check failed: exit $LASTEXITCODE" }
+# reconciling an unchanged tree of styled boxes stays in 1.5 ms for 800 nodes and still sees a changed style.
+$uiReconcilePath = Join-Path $testBuild 'ui-widgetreconcile-selfhost.exe'
+$uiReconcileWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_widgetreconcile\src\main.e') $repo 'x64' 'windows' $uiReconcilePath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiReconcileWritten -ne 'executable written') { throw 'ui_widgetreconcile emission failed' }
+& $uiReconcilePath
+if ($LASTEXITCODE -ne 0) { throw "a ui_widgetreconcile check failed: exit $LASTEXITCODE" }
 # the grid's saved layout by column title: round trip, columns added, removed and reordered, version 1 text.
 $uiLayoutPath = Join-Path $testBuild 'ui-datagrid-layout-selfhost.exe'
 $uiLayoutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_layout\src\main.e') $repo 'x64' 'windows' $uiLayoutPath --arena 768m

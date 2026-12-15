@@ -4849,4 +4849,6 @@ D7945	1473	The benchmark also measures memory, the 150k scale, value lists and o
 D7946	1343	The cell text inset is probed against the v3 recording, and the selected-row edge is found missing
 D7947	1549	The selected-row edge and the sort triangle are probed; the frame build's cost is one linear scan
 D7948	1729	The widget runtime indexes elements by key
-D7949	1066	A narrow sorted Cupertino header gives up side padding, not its caption
+D7949	1067	A narrow sorted Cupertino header gives up side padding, not its caption
+D7950	1176	The Missing Set Cards edition inks are lifted on the Windows Dark list
+D7951	1941	Reconciling a tree no longer scans its siblings quadratically

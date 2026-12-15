@@ -1123,7 +1123,17 @@ way, which is probably why a settle adds 4–8 ms to the build. Each extra colum
 array and per-slot chain kept at the two places that set an element's key or live flag) and a free-slot hint for
 `match_element`. Measured again with the same fixture: build top 3.4 ms, middle 5.0 ms, end 4.0 ms (was 9.3, 13.0,
 10.2), build plus one `testing.pump` 8.6, 12.3 and 9.6 ms (was 14.2, 19.9, 16.1). The build is at the 4 ms target at
-the top and the end of the view and 25 % over in the middle; the settle is now the larger part and is unprofiled.
+the top and the end of the view and 25 % over in the middle; the settle is now the larger part.
+
+D7951 profiled the settle (stage timers inside `widget.reconcile`, removed again): matching the built tree against the
+retained elements (`reconcile_node`) is 3.7 to 5.4 ms of it; measure, place and compile are 0.3 to 0.7 ms together and
+the raster pass about 0.3 ms. In an 800-box test tree (6 reconciles, 4,800 nodes) the time went to the duplicate-key check
+among siblings (3.9 ms, quadratic: 0.8 µs a node), `match_element` (3.3 ms, a scan of the old siblings for every new
+child, quadratic and cache-missing), the per-byte FNV hash of every style (0.6 ms) and `style.validate` (0.8 ms). D7951
+makes the first two linear (a stamped table past 16 siblings; the key index for a keyed child, the old child at its own
+position for an unkeyed one) and hashes eight bytes a step. Reconciling 800 unchanged styled boxes went from 2.05 to
+about 1.0 ms (the rest is the per-node cost below, and the sibling scans were the larger share of the gain); the grid's build plus pump is now 6.9, 10.4 and 8.0 ms (top, middle, end; was 8.4, 12.0, 9.5). What is
+left is a per-node cost of about 0.5 µs (validate, hash, the owner and measured stores) over some 7,000 nodes.
 
 Misses against §6.2: the load (generation is part of the number; a database read would add to it), the group +
 summary pass (11–15 ms against 8 ms; it includes the summary accumulation) and, by 25 %, the frame build in the

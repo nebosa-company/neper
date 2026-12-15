@@ -11,6 +11,7 @@ use e.mem
 use e.ui.control
 use e.ui.datagrid as dg
 use e.ui.looks
+use e.ui.looks_x85
 use e.ui.style
 use e.ui.widget
 
@@ -91,7 +92,7 @@ fn miss_ink(ctx: *void, row: usize) -> (paint.Color, bool) {
     if row == 2usize || row == 7usize || row == 9usize { rgb = 0x0000FFu32 }
     if row == 3usize { rgb = 0xD2691Eu32 }
     if row == 10usize { rgb = 0xFF7F50u32 }
-    ret (gl.rgb(rgb), true)
+    ret (looks_x85.lift_dark(gl.rgb(rgb)), true)
 }
 
 // looks5-e: the Sort Order cell of a column that is sorted carries v3's picture (artwork, not in this repo), so its

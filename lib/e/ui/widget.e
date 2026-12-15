@@ -391,6 +391,9 @@ type State = struct {
     key_head: []u32,
     key_next: []u32,
     free_from: usize,
+    dup_key: []u64,
+    dup_stamp: []u32,
+    dup_epoch: u32,
     focus_order: []u32,
     cells: []Cell,
     storage: []u8,
@@ -765,6 +768,15 @@ fn runtime(a: *mem.Arena, renderer: *scene.Renderer, limits: Limits) -> (Runtime
         key_next[bucket_at] = 0u32
         bucket_at += 1usize
     }
+    let (dup_key, dup_key_error) = mem.alloc[u64](a, buckets)
+    if dup_key_error != ok { ret (zero, TooLarge) }
+    let (dup_stamp, dup_stamp_error) = mem.alloc[u32](a, buckets)
+    if dup_stamp_error != ok { ret (zero, TooLarge) }
+    bucket_at = 0usize
+    while bucket_at < dup_stamp.len {
+        dup_stamp[bucket_at] = 0u32
+        bucket_at += 1usize
+    }
     let (cells, cells_error) = mem.alloc[Cell](a, limits.max_states)
     if cells_error != ok { ret (zero, TooLarge) }
     let (storage, storage_error) = mem.alloc[u8](a, limits.state_bytes + STATE_STORAGE_PADDING)
@@ -794,6 +806,8 @@ fn runtime(a: *mem.Arena, renderer: *scene.Renderer, limits: Limits) -> (Runtime
     s.elements = elements
     s.key_head = key_head
     s.key_next = key_next
+    s.dup_key = dup_key
+    s.dup_stamp = dup_stamp
     s.free_from = 0usize
     s.focus_order = focus_order
     s.cells = cells
@@ -1125,15 +1139,30 @@ fn close(widget_runtime: *Runtime) -> err {
 // An element for the node among `parent`'s previous children, or a new one.
 fn match_element(s: *State, parent: usize, has_parent: bool, node: *const Node, position: usize, old_children: []const u32) -> (usize, err) {
     let tag = kind_tag(node.kind)
-    var index = 0usize
-    while index < old_children.len {
-        let at = old_children[index]
-        let e = &s.elements[usize(at)]
-        if !e.visited && e.kind == tag {
-            if node.key != 0u64 && e.key == node.key { ret (usize(at), ok) }
-            if node.key == 0u64 && e.key == 0u64 && index == position { ret (usize(at), ok) }
+    if node.key == 0u64 {
+        // an unkeyed node takes the old child at its own position
+        if position < old_children.len {
+            let at = old_children[position]
+            let e = &s.elements[usize(at)]
+            if !e.visited && e.kind == tag && e.key == 0u64 { ret (usize(at), ok) }
         }
-        index += 1usize
+    } else if has_parent {
+        // a keyed node takes the unvisited old child of this parent that has its key, found through the key index
+        var chain = usize(s.key_head[key_bucket(s, node.key)])
+        while chain != 0usize {
+            let candidate = chain - 1usize
+            let e = &s.elements[candidate]
+            if e.live && e.key == node.key && e.has_parent && usize(e.parent) == parent && !e.visited && e.kind == tag { ret (candidate, ok) }
+            chain = usize(s.key_next[candidate])
+        }
+    } else {
+        var index = 0usize
+        while index < old_children.len {
+            let at = old_children[index]
+            let e = &s.elements[usize(at)]
+            if !e.visited && e.kind == tag && e.key == node.key { ret (usize(at), ok) }
+            index += 1usize
+        }
     }
     var slot = s.free_from
     while slot < s.elements.len && s.elements[slot].live { slot += 1usize }
@@ -1237,26 +1266,28 @@ fn copy_short(into: []u8, from: str, most: usize) -> usize {
 // slice -- since the build arena hands the same addresses to different frames.
 
 const FNV_OFFSET: u64 = 14695981039346656037u64
-const FNV_PRIME: u64 = 1099511628211u64
+
+const HASH_MIX: u64 = 11400714819323198485u64
+
+// One step per eight bytes: xor the word in, multiply by an odd constant, fold the high half down. The step is
+// a bijection of the word for a fixed state, so two inputs that differ in one word never collide.
+fn hash_u64(seed: u64, v: u64) -> u64 {
+    let h = (seed ^ v) *% HASH_MIX
+    ret h ^ (h >> 29u64)
+}
 
 fn hash_bytes(seed: u64, bytes: []const u8) -> u64 {
     var h = seed
     var i = 0usize
+    while i + 8usize <= bytes.len {
+        h = hash_u64(h, *mem.cast[*const u64](&bytes[i]))
+        i += 8usize
+    }
     while i < bytes.len {
-        h = (h ^ u64(bytes[i])) *% FNV_PRIME
+        h = hash_u64(h, u64(bytes[i]))
         i += 1usize
     }
-    ret h
-}
-
-fn hash_u64(seed: u64, v: u64) -> u64 {
-    var h = seed
-    var i = 0usize
-    while i < 8usize {
-        h = (h ^ ((v >> (u64(i) * 8u64)) & 255u64)) *% FNV_PRIME
-        i += 1usize
-    }
-    ret h
+    ret hash_u64(h, u64(bytes.len))
 }
 
 fn hash_f32(seed: u64, v: f32) -> u64 {
@@ -1596,17 +1627,46 @@ fn reconcile_node(s: *State, node: *const Node, parent: usize, has_parent: bool,
             e.wants_focus = ov.modal
         }
     }
-    // Duplicate nonzero keys among siblings are refused.
+    // Duplicate nonzero keys among siblings are refused: a short list is compared pairwise, a long one
+    // through a stamped table (one epoch per list, so nothing is cleared).
     var i = 0usize
-    while i < node.children.len {
-        if node.children[i].key != 0u64 {
-            var j = i + 1usize
-            while j < node.children.len {
-                if node.children[j].key == node.children[i].key { ret (0usize, DuplicateKey) }
-                j += 1usize
+    if node.children.len <= 16usize {
+        while i < node.children.len {
+            if node.children[i].key != 0u64 {
+                var j = i + 1usize
+                while j < node.children.len {
+                    if node.children[j].key == node.children[i].key { ret (0usize, DuplicateKey) }
+                    j += 1usize
+                }
             }
+            i += 1usize
         }
-        i += 1usize
+    } else {
+        s.dup_epoch += 1u32
+        if s.dup_epoch == 0u32 {
+            var clear = 0usize
+            while clear < s.dup_stamp.len {
+                s.dup_stamp[clear] = 0u32
+                clear += 1usize
+            }
+            s.dup_epoch = 1u32
+        }
+        let mask = s.dup_stamp.len - 1usize
+        while i < node.children.len {
+            let child_key = node.children[i].key
+            if child_key != 0u64 {
+                var at = usize((child_key *% 11400714819323198485u64) >> 32u64) & mask
+                var probes = 0usize
+                while s.dup_stamp[at] == s.dup_epoch && s.dup_key[at] != child_key && probes < s.dup_stamp.len {
+                    at = (at + 1usize) & mask
+                    probes += 1usize
+                }
+                if s.dup_stamp[at] == s.dup_epoch && s.dup_key[at] == child_key { ret (0usize, DuplicateKey) }
+                s.dup_stamp[at] = s.dup_epoch
+                s.dup_key[at] = child_key
+            }
+            i += 1usize
+        }
     }
     let previous_first = e.first_child
     let previous_has = e.has_child

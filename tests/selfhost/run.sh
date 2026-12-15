@@ -2516,6 +2516,16 @@ ui_cuphead_written=$($test_build/neper-self emit-executable "$repo/tests/selfhos
 [ "$ui_cuphead_written" = 'executable written' ]
 chmod +x "$test_build/ui-gridcupertino-head-selfhost"
 "$test_build/ui-gridcupertino-head-selfhost"
+# the Missing Set Cards edition inks read at 4.5:1 on the Windows Dark list face.
+ui_dlgdark_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_dlggrid_dark/src/main.e" "$repo" x64 linux "$test_build/ui-dlggrid-dark-selfhost" --arena 768m)
+[ "$ui_dlgdark_written" = 'executable written' ]
+chmod +x "$test_build/ui-dlggrid-dark-selfhost"
+"$test_build/ui-dlggrid-dark-selfhost"
+# reconciling an unchanged tree of styled boxes stays in 1.5 ms for 800 nodes and still sees a changed style.
+ui_reconcile_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_widgetreconcile/src/main.e" "$repo" x64 linux "$test_build/ui-widgetreconcile-selfhost" --arena 768m)
+[ "$ui_reconcile_written" = 'executable written' ]
+chmod +x "$test_build/ui-widgetreconcile-selfhost"
+"$test_build/ui-widgetreconcile-selfhost"
 # the grid's saved layout by column title: round trip, columns added, removed and reordered, version 1 text.
 ui_layout_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_layout/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-layout-selfhost" --arena 768m)
 [ "$ui_layout_written" = 'executable written' ]

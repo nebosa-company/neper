@@ -1409,6 +1409,7 @@
     "ui_title_bar",
     "ui_transient",
     "ui_widget",
+    "ui_widgetreconcile",
     "ui_window",
     "ui_windows_looks",
     "ui_workspace"
@@ -2209,6 +2210,7 @@
     "ui_content_v2",
     "ui_core",
     "ui_datagrid",
+    "ui_dlggrid_dark",
     "ui_edit",
     "ui_flow",
     "ui_focus_ring",
@@ -2258,6 +2260,7 @@
     "ui_theme",
     "ui_title_bar",
     "ui_widget",
+    "ui_widgetreconcile",
     "ui_window",
     "ui_windows_looks",
     "ui_winpx"
@@ -2532,6 +2535,7 @@
     "ui_transient",
     "ui_widget",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_window",
     "ui_windows_looks",
     "ui_workspace"
@@ -2746,6 +2750,7 @@
     "ui_transient",
     "ui_widget",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_window",
     "ui_workspace",
     "wasm_irreducible",
@@ -3741,6 +3746,7 @@
     "ui_title_bar",
     "ui_transient",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_window",
     "ui_workspace",
     "x_db_units",
@@ -4028,6 +4034,7 @@
     "ui_tree_adapter",
     "ui_tree_adapter_unicode",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_workspace"
    ]
   },
@@ -4143,6 +4150,7 @@
    "fixtures": [
     "ui_datagrid",
     "ui_datagrid_inset",
+    "ui_dlggrid_dark",
     "ui_gridcupertino_head"
    ]
   },
@@ -4589,6 +4597,7 @@
     "ui_transient",
     "ui_widget",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_workspace"
    ]
   },
@@ -4638,6 +4647,7 @@
     "ui_datagrid_scale",
     "ui_datagrid_values",
     "ui_desktop",
+    "ui_dlggrid_dark",
     "ui_drag_drop",
     "ui_edit",
     "ui_entry",
@@ -4714,6 +4724,7 @@
     "ui_transient",
     "ui_widget",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_windows_looks",
     "ui_workspace"
    ]
@@ -4820,6 +4831,7 @@
     "ui_title_bar",
     "ui_transient",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_workspace"
    ]
   },
@@ -4954,6 +4966,7 @@
     "ui_tree_adapter_unicode",
     "ui_widget",
     "ui_widgetkeys",
+    "ui_widgetreconcile",
     "ui_windows_looks",
     "ui_workspace"
    ]
