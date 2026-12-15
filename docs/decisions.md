@@ -53536,3 +53536,10 @@ ordering, and the order the rows had.
 A scan of the queue for rows whose text says they follow, need or build on another open row found seven that stood
 ahead of it: T103 (L521), L171 (L170), L441, L374, L491 and L440 (L311), L313 (L274). Each now stands directly behind
 the row it needs, which moves L171 into the NeperOS rows and T103 into the library rows, ahead of D7929's tiers.
+
+## D7931 — Rows MTG Studio needs for its move from Delphi are tagged and filterable
+
+A queue row may carry `"tags": ["mtg-studio"]`: the data grid (G001-G013, L202), UI looks (L165), the editor, viewer and
+tree controls (L065-L067), toolbar customisation (L596), accessibility and motion (L201, L229, L196-L200), the browser
+that replaces `TWebBrowser` (L166-L169), the Delphi ClientDataSet reader (L597) and the print-preview pages (L601). The
+readiness page marks them and a checkbox, with no script, hides every other row.

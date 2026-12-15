@@ -4830,4 +4830,5 @@ D7926	258	On macOS only a dialog is a child window (L589)
 D7927	371	CRAN-parity rows move to the back of the queue, NeperOS rows last
 D7928	587	Short forms forward every flag they do not read (T079)
 D7929	609	The queue stands compiler, tooling, MTG Studio's library rows, other library, NeperOS
-D7930	404	Rows that name a dependency stand behind it
+D7930	405	Rows that name a dependency stand behind it
+D7931	528	Rows MTG Studio needs for its move from Delphi are tagged and filterable

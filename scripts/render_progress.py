@@ -269,11 +269,12 @@ if chart_item is None:
 def unfinished_details(label, rows):
     # Each row is (id, title, evidence, group-colour key); the ID carries its group's colour.
     body = ''.join(
-        '<tr><td><code class="id-{key}">{id}</code></td>'
-        '<td class="work">{title}</td><td>{evidence}</td></tr>'.format(
+        '<tr data-mtg="{mtg}"><td><code class="id-{key}">{id}</code></td>'
+        '<td class="work">{title}{badge}</td><td>{evidence}</td></tr>'.format(
             key=html.escape(key), id=html.escape(item_id),
-            title=html.escape(title), evidence=html.escape(evidence))
-        for item_id, title, evidence, key in rows
+            title=html.escape(title), evidence=html.escape(evidence),
+            mtg=int(mtg), badge=' <span class="mtg">MTG Studio</span>' if mtg else '')
+        for item_id, title, evidence, key, mtg in rows
     )
     content = (
         '<div class="table-scroll"><table><thead><tr>'
@@ -354,9 +355,10 @@ backlog = unfinished_details('Backlog', [
     (item['id'], item['title'] + ' (' + format(float(item['score']), '.0%') + ')',
      'See docs/charts.md for the engine, delivery evidence and previews.'
      if item['id'] == 'L061' else remaining_work(item['evidence']),
-     group_key(item))
+     group_key(item), 'mtg-studio' in item.get('tags', []))
     for item in queue_items if float(item['score']) < 1
 ])
+mtg_count = sum('mtg-studio' in item.get('tags', []) for item in queue_items if float(item['score']) < 1)
 module_required_count = sum(mod in core_modules for mod in module_missing)
 # A work-in-progress gallery render may exist before its chart is landed. Readiness
 # counts tracked preview pairs, not untracked files from another working session.
@@ -467,8 +469,10 @@ backlog_section = (
     'first (D2119), then chart work, across all categories; the first row is next. Only what is not '
     'implemented yet is listed here; what each item has delivered is in '
     '<a href="work-evidence.md">work-evidence.md</a>.</p>'
+    '<p><label><input type="checkbox" id="only-mtg"> Show only the {mtg} prerequisites for moving '
+    'MTG Studio from Delphi to Neper</label></p>'
     '{backlog}</section>'
-).format(count=len(queue_items), backlog=backlog)
+).format(count=len(queue_items), backlog=backlog, mtg=mtg_count)
 
 page_html = """<!doctype html>
 <html lang="en">
@@ -496,6 +500,8 @@ footer{color:var(--muted);font-size:.8rem;margin-top:2rem;padding-top:1rem;borde
 .backlog td:first-child{white-space:nowrap}.backlog .work{width:40%}
 .backlog code.id-compiler{color:var(--c-compiler)}.backlog code.id-lib{color:var(--c-lib)}.backlog code.id-tooling{color:var(--c-tooling)}.backlog code.id-neperos{color:var(--c-neperos)}
 .backlog details{margin:0}.backlog summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.mtg{display:inline-block;margin-left:.4rem;padding:0 .4rem;border:1px solid var(--c-lib);border-radius:.6rem;color:var(--c-lib);font-size:.7rem;font-weight:600;white-space:nowrap}
+.backlog:has(#only-mtg:checked) tr[data-mtg="0"]{display:none}
 .table-scroll{overflow-x:auto}.table-scroll table{min-width:44rem}.table-scroll td{overflow-wrap:anywhere}
 @media(max-width:40rem){.backlog td{display:block;width:auto}.backlog td:first-child{white-space:normal;border-top:1px solid var(--rule);padding-bottom:0}.backlog td+td{border-top:0}}
 </style>
