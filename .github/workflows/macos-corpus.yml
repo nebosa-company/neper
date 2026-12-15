@@ -37,6 +37,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [aarch64, x64]
+        shard: [0, 1, 2, 3]
     runs-on: macos-15
     timeout-minutes: 120
     steps:
@@ -65,9 +66,10 @@ jobs:
           set -o pipefail
           runner=()
           if [ "${{ matrix.arch }}" = "x64" ]; then runner=(arch -x86_64); fi
-          CORPUS_LIBS=/tmp/cabi CORPUS_CWD="$GITHUB_WORKSPACE" bash tests/macos/run-corpus.sh /tmp/corpus "${runner[@]}" | tee /tmp/corpus-results.txt
+          CORPUS_SHARD=${{ matrix.shard }}/4 CORPUS_LIBS=/tmp/cabi CORPUS_CWD="$GITHUB_WORKSPACE" bash tests/macos/run-corpus.sh /tmp/corpus "${runner[@]}" | tee /tmp/corpus-results.txt
           awk '/^(FAIL|TOTAL)/ || /^    \|/ { print; shown += 1; if (shown == 80) exit }' /tmp/corpus-results.txt
       - name: SSH client against a real server
+        if: always() && matrix.shard == 0
         # net_ssh is driven by a Python SSH server (asyncssh), as the Linux suite does with drive.py; its result is a line of
         # the results file, SSH PASS or SSH FAIL, with the driver's last lines.
         run: |
@@ -84,6 +86,7 @@ jobs:
           fi
           tail -3 /tmp/ssh-out.txt
       - name: Application bundle
+        if: always() && matrix.shard == 0
         # scripts/macos-bundle.sh makes an .app of a corpus program with an icon, and the program inside it runs; the result is a line
         # of the results file, BUNDLE PASS or BUNDLE FAIL.
         run: |
@@ -101,5 +104,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: corpus-results-${{ matrix.arch }}
+          name: corpus-results-${{ matrix.arch }}-${{ matrix.shard }}
           path: /tmp/corpus-results.txt
