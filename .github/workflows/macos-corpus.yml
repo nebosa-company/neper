@@ -70,7 +70,7 @@ jobs:
           set -o pipefail
           runner=()
           if [ "${{ matrix.arch }}" = "x64" ]; then runner=(arch -x86_64); fi
-          CORPUS_AFTER='${{ inputs.after }}' CORPUS_SHARD=${{ matrix.shard }}/4CORPUS_LIBS=/tmp/cabi CORPUS_CWD="$GITHUB_WORKSPACE" bash tests/macos/run-corpus.sh /tmp/corpus "${runner[@]}" | tee /tmp/corpus-results.txt
+          CORPUS_AFTER='${{ inputs.after }}' CORPUS_SHARD=${{ matrix.shard }}/4 CORPUS_LIBS=/tmp/cabi CORPUS_CWD="$GITHUB_WORKSPACE" bash tests/macos/run-corpus.sh /tmp/corpus "${runner[@]}" | tee /tmp/corpus-results.txt
           awk '/^(FAIL|TOTAL)/ || /^    \|/ { print; shown += 1; if (shown == 80) exit }' /tmp/corpus-results.txt
       - name: SSH client against a real server
         if: always() && matrix.shard == 0
@@ -102,6 +102,7 @@ jobs:
             echo "BUNDLE PASS" >> /tmp/corpus-results.txt
           else
             echo "BUNDLE FAIL" >> /tmp/corpus-results.txt; tail -8 /tmp/bundle-out.txt | sed 's/^/    | /' >> /tmp/corpus-results.txt
+            { ls /tmp/bundles; "${runner[@]}" "/tmp/bundles/Neper Hello.app/Contents/MacOS/Neper Hello" >/dev/null 2>&1; echo "app exit $?"; hdiutil imageinfo "/tmp/bundles/Neper Hello.dmg" 2>&1 | head -3; } 2>&1 | sed 's/^/    | /' >> /tmp/corpus-results.txt
             exit 1
           fi
           tail -3 /tmp/bundle-out.txt
