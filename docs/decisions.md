@@ -53543,3 +53543,9 @@ A queue row may carry `"tags": ["mtg-studio"]`: the data grid (G001-G013, L202),
 tree controls (L065-L067), toolbar customisation (L596), accessibility and motion (L201, L229, L196-L200), the browser
 that replaces `TWebBrowser` (L166-L169), the Delphi ClientDataSet reader (L597) and the print-preview pages (L601). The
 readiness page marks them and a checkbox, with no script, hides every other row.
+
+## D7932 — The editor, viewer and tree controls are not MTG Studio prerequisites
+
+User decision, 2026-12-15. L065 (code editor), L066 (Markdown viewer) and L067 (explorer tree) are for the JustCode
+move, not MTG Studio's: they lose the `mtg-studio` tag (29 rows keep it) and stand at the head of the other library
+rows, after the MTG Studio ones. This corrects D7931.
