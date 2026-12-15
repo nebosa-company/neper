@@ -2868,6 +2868,12 @@ $uiScaleWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures
 if ($LASTEXITCODE -ne 0 -or $uiScaleWritten -ne 'executable written') { throw 'ui_datagrid_scale emission failed' }
 & $uiScalePath | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_scale check failed: exit $LASTEXITCODE" }
+# P010: the first ink of a body cell's text, 4 logical px (one pixel of tolerance) from its column line as in v3.
+$uiInsetPath = Join-Path $testBuild 'ui-datagrid-inset-selfhost.exe'
+$uiInsetWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_inset\src\main.e') $repo 'x64' 'windows' $uiInsetPath --arena 256m
+if ($LASTEXITCODE -ne 0 -or $uiInsetWritten -ne 'executable written') { throw 'ui_datagrid_inset emission failed' }
+& $uiInsetPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_inset check failed: exit $LASTEXITCODE" }
 # (L589) a main window, a tool window and a dialog: separate input, the owner held, closing together.
 $uiWindowsPath = Join-Path $testBuild 'ui-multiwindow-selfhost.exe'
 $uiWindowsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_multiwindow\src\main.e') $repo 'x64' 'windows' $uiWindowsPath

@@ -2531,6 +2531,11 @@ ui_scale_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/
 [ "$ui_scale_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-scale-selfhost"
 "$test_build/ui-datagrid-scale-selfhost" >/dev/null
+# P010: the first ink of a body cell's text, 4 logical px (one pixel of tolerance) from its column line as in v3.
+ui_inset_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_inset/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-inset-selfhost" --arena 256m)
+[ "$ui_inset_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-inset-selfhost"
+"$test_build/ui-datagrid-inset-selfhost"
 # (L589) a main window, a tool window and a dialog; a host with no display says unsupported.
 ui_windows_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_multiwindow/src/main.e" "$repo" x64 linux "$test_build/ui-multiwindow-selfhost")
 [ "$ui_windows_written" = 'executable written' ]
