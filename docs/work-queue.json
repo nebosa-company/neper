@@ -2202,15 +2202,12 @@
    "id": "L201",
    "category": "library",
    "group": "UI",
-   "order": 199,
-   "title": "Screen-reader bridge: value/name/live-region events, RangeValue and Selection/Table patterns, AT-SPI extents",
+   "order": 459,
+   "title": "Screen-reader bridge: Table and Selection patterns for the data grid",
    "score": 0,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Opened 2026-11-03 from docs/ux/accessibility-bridge.md:251 by the single-list audit; not previously a queue row. Acceptance: A changed value, name or live-region text raises UIA and AT-SPI events; sliders and progress bars expose RangeValue/Value; containers expose Selection and Table; AT-SPI reports screen-space extents and per-granularity text. Verified with the existing accessibility audit fixtures. Size L. Checked open: accessibility-bridge.md 'Not yet' section; grep RangeValue in lib: none (only SelectionItem); macOS NSAccessibility is C190 so excluded",
-   "tags": [
-    "mtg-studio"
-   ]
+   "evidence": "Opened 2026-11-03 from docs/ux/accessibility-bridge.md:251 by the single-list audit; not previously a queue row. Acceptance (narrowed by D7954 to what MTG Studio's grids could need): the data grid's semantics tree exposes the Table pattern (row and column counts, row and column headers per cell) and the Selection pattern (selected rows, multiple selection) through UIA, checked by an os_uia-style client against a grid fixture, and the per-cell semantics cost stays inside the G011 frame-build budget. Dropped from the original text, as v3 has no equivalent: value, name and live-region events, RangeValue on sliders and progress bars, AT-SPI extents and per-granularity text. Unverified: whether v3's DevExpress grids expose these patterns today through MSAA; the DevExpress source is not in the repository. Size M. macOS NSAccessibility is C190 so excluded"
   },
   {
    "id": "L202",
@@ -2230,15 +2227,12 @@
    "id": "L229",
    "category": "library",
    "group": "UI",
-   "order": 201,
+   "order": 460,
    "title": "operating-system accessibility preferences: reduced motion, high contrast, text scale, screen reader presence",
    "score": 0,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Opened from the 2026-09-27 accessibility audit: the AT bridge (D1602-D1604) exists but OS preferences are unread. Acceptance: e.ui exposes one prefs() record read from Windows (SystemParametersInfo, UISettings), macOS (NSWorkspace accessibility display options) and Linux (portal settings over D-Bus) with a change notification; reduced motion disables the D1412-D1450 motion paths, high contrast selects a token set, text scale multiplies font tokens; a fixture sets each preference through a test hook and checks the frame differs; every preference unreadable on a host returns the default and a flag saying so.",
-   "tags": [
-    "mtg-studio"
-   ]
+   "evidence": "Opened from the 2026-09-27 accessibility audit: the AT bridge (D1602-D1604) exists but OS preferences are unread. Acceptance: e.ui exposes one prefs() record read from Windows (SystemParametersInfo, UISettings), macOS (NSWorkspace accessibility display options) and Linux (portal settings over D-Bus) with a change notification; reduced motion disables the D1412-D1450 motion paths, high contrast selects a token set, text scale multiplies font tokens; a fixture sets each preference through a test hook and checks the frame differs; every preference unreadable on a host returns the default and a flag saying so."
   },
   {
    "id": "G013",

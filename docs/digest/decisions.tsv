@@ -4853,4 +4853,5 @@ D7949	1067	A narrow sorted Cupertino header gives up side padding, not its capti
 D7950	1176	The Missing Set Cards edition inks are lifted on the Windows Dark list
 D7951	1942	Reconciling a tree no longer scans its siblings quadratically
 D7952	1576	What is left of the grid frame and of L165 needs a design call or a reference
-D7953	730	The motion framework rows L197-L199 are not MTG Studio prerequisites
+D7953	731	The motion framework rows L197-L199 are not MTG Studio prerequisites
+D7954	795	L229 is not an MTG Studio prerequisite; L201 narrows to the grid's Table and Selection patterns, both go last

@@ -195,7 +195,7 @@ L197	library	0	570	Motion framework: controller v2 and physics simulations (P6-0
 L198	library	0	524	Motion framework: implicit animations and explicit transitions (P6-05, P6-06)	Opened 2026-11-03 from docs/animation-plan.md:30 by the single-list audit;
 L199	library	0	553	Motion framework: choreography, animated list changes, shared-element and route transitions (P6-07, P6-08)	Opened 2026-11-03 from docs/animation-controls.md:389 by the single-list audit;
 L200	library	0	557	Motion framework: fake-clock testing, reduced-motion policy, migration of hand-rolled motion (P6-09)	Opened 2026-11-03 from docs/animation-spec.md:722 by the single-list audit;
-L201	library	0	563	Screen-reader bridge: value/name/live-region events, RangeValue and Selection/Table patterns, AT-SPI extents	Opened 2026-11-03 from docs/ux/accessibility-bridge.md:251 by the single-list audit;
+L201	library	0	860	Screen-reader bridge: Table and Selection patterns for the data grid	Opened 2026-11-03 from docs/ux/accessibility-bridge.md:251 by the single-list audit;
 L202	library	0	1308	Build the unbuilt TcxGrid parity grids on e.ui.datagrid (prices, editions, messages, shortcuts, statistics, import)	Opened 2026-11-03 from docs/grid-parity/tcxgrid-plan.md:7 by the single-list audit;
 L229	library	0	613	operating-system accessibility preferences: reduced motion, high contrast, text scale, screen reader presence	Opened from the 2026-09-27 accessibility audit: the AT bridge (D1602-D1604) exists but OS preferences are unread.
 G013	library	0	758	Grid parity leftovers: Data Bar style window, popups, Print Preview, report Designer and never-seen states	Opened 2026-11-19 from the handover fold.
