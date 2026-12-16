@@ -4091,6 +4091,7 @@
     "ui_ribbon",
     "ui_status5_v2",
     "ui_title_bar",
+    "ui_toolbarcustom",
     "ui_workspace"
    ]
   },
@@ -4245,6 +4246,17 @@
    "pending": [],
    "fixtures": [
     "ui_gridcards"
+   ]
+  },
+  {
+   "module": "e.ui.toolbarcustom",
+   "milestone": null,
+   "schedule": "later",
+   "catalogue": 8,
+   "delivered": 8,
+   "pending": [],
+   "fixtures": [
+    "ui_toolbarcustom"
    ]
   },
   {

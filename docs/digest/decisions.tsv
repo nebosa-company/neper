@@ -4855,4 +4855,5 @@ D7951	1942	Reconciling a tree no longer scans its siblings quadratically
 D7952	1576	What is left of the grid frame and of L165 needs a design call or a reference
 D7953	731	The motion framework rows L197-L199 are not MTG Studio prerequisites
 D7954	796	L229 is not an MTG Studio prerequisite; L201 narrows to the grid's Table and Selection patterns, both go last
-D7955	816	L196 and L200 narrow to the card flip and go to the end of the backlog
+D7955	817	L196 and L200 narrow to the card flip and go to the end of the backlog
+D7956	1232	A toolbar arrangement is a value the program saves by button label (L596)

@@ -2477,6 +2477,26 @@ is a strip with one letter chip per byte of `letters`, coloured by that format's
 `foil_name_cell` is the name followed by the application's foil picture for a foil card, or an "F" chip when the
 application has none.
 
+### `e.ui.toolbarcustom`
+
+```neper
+fn create(labels: []const str, bars: []const u8) -> (Layout, err)
+fn set_hidden(l: *Layout, item: usize, hidden: bool)
+fn move_to(l: *Layout, item: usize, bar: u8, pos: usize)
+fn visible_count(l: *const Layout, bar: u8) -> usize
+fn visible_item(l: *const Layout, bar: u8, n: usize) -> usize
+fn visible_actions(a: *mem.Arena, l: *const Layout, items: []const navigation.Action, bar: u8) -> ([]navigation.Action, err)
+fn save(a: *mem.Arena, l: *const Layout) -> (str, err)
+fn load(l: *Layout, text: str) -> err
+```
+
+A user's arrangement of toolbar buttons (up to 64 buttons on up to 8 bars). The program lists its buttons once, a
+label each, and builds each bar from `visible_actions`. `set_hidden` hides or shows a button; `move_to` puts it on
+a bar, `pos`-th among that bar's buttons (hidden ones count; past the end is last). `save` writes the arrangement
+as text keyed by label; `load` reads it onto the current list: a button no longer in the program is dropped, a
+new one keeps its default bar and stands last on it. Errors: `TooMany`, `BadLayout`. There is no dragging or
+docking gesture yet.
+
 ### `e.data.slot_map`
 
 ```neper
