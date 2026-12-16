@@ -6,6 +6,7 @@
 // stands last on it.
 
 use e.mem
+use e.gfx.paint
 use e.str
 use e.ui.control
 use e.ui.layout as ui_layout
@@ -359,4 +360,53 @@ fn edge_of(l: *const Layout, bar: u8) -> u8 {
 fn set_edge(l: *Layout, bar: u8, edge: u8) {
     if bar >= MAX_BARS || edge > EDGE_RIGHT { ret }
     l.edge[usize(bar)] = edge
+}
+
+// ---- docking by dragging: a grip at the start of a bar, and a target per window edge ----
+
+const BAR_PAYLOAD_TAG: u64 = 6100000u64
+
+type EdgeSlot = struct { layout: *Layout, runtime: *widget.Runtime, bar: u8, edge: u8 }
+
+fn grip_gesture(ctx: *void, g: widget.Gesture) -> err {
+    let s = mem.cast[*EdgeSlot](ctx)
+    switch g {
+    case .DragStart as at:
+        ret widget.begin_drag(s.runtime, BAR_PAYLOAD_TAG + u64(s.bar) + 1u64)
+    default:
+        ret ok
+    }
+    ret ok
+}
+
+fn edge_gesture(ctx: *void, g: widget.Gesture) -> err {
+    let s = mem.cast[*EdgeSlot](ctx)
+    switch g {
+    case .Drop as dropped:
+        if dropped.payload <= BAR_PAYLOAD_TAG || dropped.payload > BAR_PAYLOAD_TAG + u64(MAX_BARS) { ret ok }
+        set_edge(s.layout, u8(dropped.payload - BAR_PAYLOAD_TAG - 1u64), s.edge)
+        ret ok
+    default:
+        ret ok
+    }
+    ret ok
+}
+
+// The handle a user presses and drags to dock a bar: a 12 wide strip keyed `key + 200 + bar`.
+fn bar_grip(a: *mem.Arena, key: widget.Key, t: *const control.Theme, l: *Layout, bar: u8) -> (widget.Node, err) {
+    let (slot, slot_error) = mem.alloc[EdgeSlot](a, 1usize)
+    if slot_error != ok { ret (zero, control.TooLarge) }
+    slot[0usize] = EdgeSlot { layout: l, runtime: t.runtime, bar: bar, edge: 0u8 }
+    var face = control.sized_style(12.0, 24.0)
+    face.background = paint.Brush { Solid: style.color(t.tokens, .OutlineVariant) }
+    ret (widget.region(key + 200u64 + u64(bar), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&slot[0usize]), invoke: grip_gesture }, gestures: widget.GESTURE_DRAG, enabled: true, focusable: false }, face, zero), ok)
+}
+
+// A place on one window edge where a dragged bar docks: a region of `width` by `height` keyed
+// `key + 300 + edge`. The application puts it along the edge while a bar is being dragged.
+fn edge_target(a: *mem.Arena, key: widget.Key, t: *const control.Theme, l: *Layout, edge: u8, width: f32, height: f32) -> (widget.Node, err) {
+    let (slot, slot_error) = mem.alloc[EdgeSlot](a, 1usize)
+    if slot_error != ok { ret (zero, control.TooLarge) }
+    slot[0usize] = EdgeSlot { layout: l, runtime: t.runtime, bar: 0u8, edge: edge }
+    ret (widget.region(key + 300u64 + u64(edge), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&slot[0usize]), invoke: edge_gesture }, gestures: widget.GESTURE_DROP, enabled: true, focusable: false }, control.sized_style(width, height), zero), ok)
 }

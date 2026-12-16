@@ -2489,7 +2489,7 @@ ui_gridrules_written=$($test_build/neper-self emit-executable "$repo/tests/selfh
 chmod +x "$test_build/ui-gridrules-selfhost"
 "$test_build/ui-gridrules-selfhost"
 # `e.ui.gridrules` expression rules and `e.ui.gridcards` card cells (legality letters, foil mark).
-for name in ui_gridrules_expr ui_gridcards ui_toolbarcustom ui_toolbarcustom_drag; do
+for name in ui_gridrules_expr ui_gridcards ui_toolbarcustom ui_toolbarcustom_drag ui_toolbarcustom_edge; do
     cards_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/$name/src/main.e" "$repo" x64 linux "$test_build/$name-selfhost" --arena 768m)
     [ "$cards_written" = 'executable written' ]
     chmod +x "$test_build/$name-selfhost"

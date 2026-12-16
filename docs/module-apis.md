@@ -2500,8 +2500,9 @@ as text keyed by label; `load` reads it onto the current list: a button no longe
 new one keeps its default bar and stands last on it. Errors: `TooMany`, `BadLayout`. `customise_bar(a, key, t, l, bar)`
 draws the bar's buttons, hidden ones greyed, for the user to drag onto each other (put in that one's place) and tap
 (hide or show). `set_edge(l, bar, edge)` and `edge_of(l, bar)` dock a bar to `EDGE_TOP`, `EDGE_BOTTOM`,
-`EDGE_LEFT` or `EDGE_RIGHT` (top until moved); `save` and `load` keep it. There is no gesture that drags a bar to
-an edge yet.
+`EDGE_LEFT` or `EDGE_RIGHT` (top until moved); `save` and `load` keep it. `bar_grip(a, key, t, l, bar)` is the strip a user drags
+and `edge_target(a, key, t, l, edge, width, height)` the drop region that docks the dragged bar to that edge; the
+application shows the targets along the window edges while `widget.dragging` is true.
 
 ### `e.data.slot_map`
 
