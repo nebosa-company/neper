@@ -431,6 +431,20 @@ fn regroup(g: *Grouping, scratch: *mem.Arena) -> err {
         ret ok
     }
     var keys: [4]LevelKey = zero
+    try level_keys(g, keys[0..], scratch)
+    if g.total_rows > 0usize {
+        let marker = mem.mark(scratch)
+        let diffs = boundary_diffs(g, keys[0..], scratch)
+        let span_error = build_span(g, keys[0..], 0usize, g.total_rows, diffs)
+        mem.reset(scratch, marker)
+        if span_error != ok { ret span_error }
+    }
+    build_visible(g)
+    restore_summaries(g, prior_specs, prior_sums, scratch)
+    ret ok
+}
+
+fn level_keys(g: *Grouping, keys: []LevelKey, scratch: *mem.Arena) -> err {
     var level = 0usize
     while level < g.level_count {
         let column = g.levels[level].column
@@ -442,26 +456,62 @@ fn regroup(g: *Grouping, scratch: *mem.Arena) -> err {
         }
         level += 1usize
     }
+    ret ok
+}
+
+// The first level at which the row at position `i` differs from the one before it (the level
+// count when it does not).
+fn boundary_level(g: *const Grouping, keys: []const LevelKey, i: usize) -> usize {
+    let row = usize(g.order[i])
+    let previous = usize(g.order[i - 1usize])
+    var level = 0usize
+    while level < g.level_count {
+        if !same_key(g.t, &keys[level], previous, row) { ret level }
+        level += 1usize
+    }
+    ret g.level_count
+}
+
+const MIN_PARALLEL_ROWS: usize = 16384usize
+type BoundaryCtx = struct { g: *const Grouping, keys: []const LevelKey, diffs: []u8 }
+
+fn boundary_range(ctx: *void, low: usize, high: usize) {
+    let c = mem.cast[*BoundaryCtx](ctx)
+    var i = low
+    if i == 0usize { i = 1usize }
+    while i < high {
+        c.diffs[i] = u8(boundary_level(c.g, c.keys, i))
+        i += 1usize
+    }
+}
+
+// The boundary level of every position, computed on the view's workers over contiguous runs of
+// rows; empty (and then `build_span` compares as it goes) with one worker, few rows or no room.
+fn boundary_diffs(g: *Grouping, keys: []const LevelKey, scratch: *mem.Arena) -> []const u8 {
+    var none: []const u8 = zero
+    if g.v.workers < 2usize || g.total_rows < MIN_PARALLEL_ROWS { ret none }
+    let (diffs, diffs_error) = mem.alloc[u8](scratch, g.total_rows)
+    if diffs_error != ok { ret none }
+    var ctx = BoundaryCtx { g: g, keys: keys, diffs: diffs }
+    if view.run_ranges(scratch, g.total_rows, g.v.workers, boundary_range, mem.cast[*void](&ctx)) != ok { ret none }
+    ret diffs
+}
+
+// Appends the groups of the ordered positions `from` .. `to` at `group_total`; `from` starts
+// a level-0 group and `to` ends one (or the rows).
+fn build_span(g: *Grouping, keys: []LevelKey, from: usize, to: usize, diffs: []const u8) -> err {
     var open: [4]u32 = zero
     var paths: [4]u64 = zero
-    var i = 0usize
-    while i < g.total_rows {
+    var level = 0usize
+    var i = from
+    while i < to {
         let row = usize(g.order[i])
         var diff = 0usize
-        if i > 0usize {
-            diff = g.level_count
-            let previous = usize(g.order[i - 1usize])
-            level = 0usize
-            while level < g.level_count {
-                if !same_key(g.t, &keys[level], previous, row) {
-                    diff = level
-                    break
-                }
-                level += 1usize
-            }
+        if i > from {
+            if diffs.len != 0usize { diff = usize(diffs[i]) } else { diff = boundary_level(g, keys, i) }
         }
         if diff < g.level_count {
-            if i > 0usize {
+            if i > from {
                 level = diff
                 while level < g.level_count {
                     let closing = &g.groups[usize(open[level])]
@@ -488,16 +538,12 @@ fn regroup(g: *Grouping, scratch: *mem.Arena) -> err {
         }
         i += 1usize
     }
-    if g.total_rows > 0usize {
-        level = 0usize
-        while level < g.level_count {
-            let closing = &g.groups[usize(open[level])]
-            closing.count = u32(g.total_rows) - closing.first
-            level += 1usize
-        }
+    level = 0usize
+    while level < g.level_count {
+        let closing = &g.groups[usize(open[level])]
+        closing.count = u32(to) - closing.first
+        level += 1usize
     }
-    build_visible(g)
-    restore_summaries(g, prior_specs, prior_sums, scratch)
     ret ok
 }
 
@@ -678,6 +724,159 @@ fn row_value_changed(g: *Grouping, row: usize) -> bool {
         fi += 1usize
     }
     ret true
+}
+
+// After a cell of `row` in a group level or sort key changed and `view.reposition` moved the row
+// in the view: moves it in the grouping's order and rebuilds only the level-0 groups around the
+// old and the new place (the one holding each, with the one before and the one after), keeping
+// the groups before and after as they are, shifted. Summaries of the rebuilt groups are
+// recomputed and the footer is kept (the rows are the same). `refresh` when the row cannot be
+// found, the view and the grouping disagree on the row count, or the groups do not fit; as
+// there, summaries that no longer fit their storage are dropped and must be applied again.
+// A summarised value edited at the same time still goes through `row_value_changed`.
+fn row_key_changed(g: *Grouping, row: usize, scratch: *mem.Arena) -> err {
+    let shown = view.rows(g.v)
+    if g.level_count == 0usize || shown.len != g.total_rows { ret refresh(g, scratch) }
+    var p = g.total_rows
+    var q = g.total_rows
+    var at = 0usize
+    while at < g.total_rows {
+        if usize(g.order[at]) == row { p = at }
+        if usize(shown[at]) == row { q = at }
+        at += 1usize
+    }
+    if p == g.total_rows || q == g.total_rows { ret refresh(g, scratch) }
+    var i = p
+    while i < q {
+        g.order[i] = g.order[i + 1usize]
+        i += 1usize
+    }
+    while i > q {
+        g.order[i] = g.order[i - 1usize]
+        i -= 1usize
+    }
+    g.order[q] = u32(row)
+    var lo = p
+    var hi = q
+    if q < p {
+        lo = q
+        hi = p
+    }
+    // the level-0 groups: the one holding `lo` and its predecessor, the one holding `hi` and its successor
+    var holds_lo = 0usize
+    var before_lo = 0usize
+    var holds_hi = 0usize
+    var gi = 0usize
+    while gi < g.group_total {
+        if g.groups[gi].level == 0u32 {
+            if usize(g.groups[gi].first) <= lo {
+                before_lo = holds_lo
+                holds_lo = gi
+            }
+            if usize(g.groups[gi].first) <= hi { holds_hi = gi }
+        }
+        gi += 1usize
+    }
+    var after = g.group_total
+    var after_end = g.group_total
+    gi = holds_hi + 1usize
+    while gi < g.group_total {
+        if g.groups[gi].level == 0u32 {
+            if after == g.group_total {
+                after = gi
+            } else {
+                after_end = gi
+                break
+            }
+        }
+        gi += 1usize
+    }
+    let region_first = before_lo
+    let region_end = after_end
+    let from = usize(g.groups[region_first].first)
+    var to = g.total_rows
+    if region_end < g.group_total { to = usize(g.groups[region_end].first) }
+    let old_total = g.group_total
+    let per = g.specs.len
+    let tail_n = old_total - region_end
+    let marker = mem.mark(scratch)
+    var tail: []Group = zero
+    var tail_sums: []Summary = zero
+    if tail_n > 0usize {
+        let (copy, copy_error) = mem.alloc[Group](scratch, tail_n)
+        if copy_error != ok {
+            mem.reset(scratch, marker)
+            ret refresh(g, scratch)
+        }
+        tail = copy
+        var k = 0usize
+        while k < tail_n {
+            tail[k] = g.groups[region_end + k]
+            k += 1usize
+        }
+    }
+    if per != 0usize {
+        let sums_n = (old_total + 1usize - region_end) * per
+        let (copy, copy_error) = mem.alloc[Summary](scratch, sums_n)
+        if copy_error != ok {
+            mem.reset(scratch, marker)
+            ret refresh(g, scratch)
+        }
+        tail_sums = copy
+        var k = 0usize
+        while k < sums_n {
+            tail_sums[k] = g.sums[region_end * per + k]
+            k += 1usize
+        }
+    }
+    var keys: [4]LevelKey = zero
+    if level_keys(g, keys[0usize..], scratch) != ok {
+        mem.reset(scratch, marker)
+        ret refresh(g, scratch)
+    }
+    g.group_total = region_first
+    if build_span(g, keys[0usize..], from, to, zero) != ok {
+        mem.reset(scratch, marker)
+        ret refresh(g, scratch)
+    }
+    let built = g.group_total - region_first
+    let new_total = region_first + built + tail_n
+    if new_total > g.groups.len {
+        mem.reset(scratch, marker)
+        ret refresh(g, scratch)
+    }
+    var k = 0usize
+    while k < tail_n {
+        var moved = tail[k]
+        if moved.parent != NO_GROUP { moved.parent = u32(i64(moved.parent) + i64(built) - i64(region_end - region_first)) }
+        g.groups[region_first + built + k] = moved
+        k += 1usize
+    }
+    g.group_total = new_total
+    if per != 0usize {
+        if (new_total + 1usize) * per > g.sums.len {
+            g.specs = g.specs[0usize..0usize]
+            g.sums = g.sums[0usize..0usize]
+        } else {
+            k = 0usize
+            while k < tail_sums.len {
+                g.sums[(region_first + built) * per + k] = tail_sums[k]
+                k += 1usize
+            }
+            gi = region_first
+            while gi < region_first + built {
+                var si = 0usize
+                while si < per {
+                    g.sums[gi * per + si] = accumulate(g, g.specs[si].column, usize(g.groups[gi].first), usize(g.groups[gi].count))
+                    si += 1usize
+                }
+                gi += 1usize
+            }
+        }
+    }
+    mem.reset(scratch, marker)
+    build_visible(g)
+    ret ok
 }
 
 fn group_summary(g: *const Grouping, group: usize, spec: usize) -> Summary { ret g.sums[group * g.specs.len + spec] }

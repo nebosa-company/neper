@@ -2111,6 +2111,7 @@ fn group_key_row(g: *const Grouping, group: usize) -> usize
 fn group_part_value(g: *const Grouping, group: usize) -> i64
 fn apply_summaries(g: *Grouping, specs: []const SummarySpec, store: *mem.Arena) -> err
 fn row_value_changed(g: *Grouping, row: usize) -> bool
+fn row_key_changed(g: *Grouping, row: usize, scratch: *mem.Arena) -> err
 fn group_summary(g: *const Grouping, group: usize, spec: usize) -> Summary
 fn footer_summary(g: *const Grouping, spec: usize) -> Summary
 fn summary_value(s: Summary, kind: SummaryKind) -> f64
@@ -2135,7 +2136,7 @@ a part on another column kind answers `BadLevel`. With the view's `set_workers` 
 256 groups, `apply_summaries` fills groups on that many threads (`view.run_ranges`), with the same
 totals. `row_value_changed` recomputes only the groups holding one row, and the footer, after an
 edit of a summarised value; an edit of a group or sort column goes through `view.reposition` and
-`refresh`.
+`row_key_changed` (D7964), which repairs only the level-0 groups around the old and new place of the row and keeps the rest shifted (summaries of the rest and the footer kept; `refresh` when the row or counts disagree). `group_by` and `refresh` find the group boundaries on the view's workers from 16,384 rows up.
 
 ### `e.data.tablesearch`
 
