@@ -4868,4 +4868,5 @@ D7964	1254	A key edit repairs the groups around the row; the boundary pass runs 
 D7965	1148	The grid has a find panel that counts, steps and highlights
 D7966	1204	G008: the rules manager works on a working copy, and its Stop If True cell is a tap region of its own
 D7967	705	G010: the Excel export is checked cell by cell, and only numeric columns turn into numbers
-D7968	934	G009: a saved layout tells same-titled columns apart
+D7968	935	G009: a saved layout tells same-titled columns apart
+D7969	693	G007: the navigator's undo arrow is a button

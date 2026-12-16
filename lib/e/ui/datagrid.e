@@ -10341,6 +10341,17 @@ fn on_extend(ctx: *void) -> err {
     ret extend_selection(pick.grid, pick.kind)
 }
 
+// A tap on the navigator's undo arrow takes back the latest edit.
+fn on_nav_undo(ctx: *void, g: widget.Gesture) -> err {
+    switch g {
+    case .Tap as at:
+        let (_done, undone_error) = undo_edit(mem.cast[*Grid](ctx))
+        ret undone_error
+    default:
+        ret ok
+    }
+}
+
 fn on_navigate(ctx: *void) -> err {
     let pick = mem.cast[*NavPick](ctx)
     ret navigate(pick.grid, pick.kind)
@@ -10691,7 +10702,7 @@ fn navigator_row_look(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
                     if win_look(grid) && grid.look.crisp && !style.windows_dark_on() && gl.gx_nav_bot_c(6usize, true).len != 0usize { undo_pix = gl.gx_nav_bot_c(6usize, true) }
                     let (undo_pic, undo_error) = gl.pixels(a, undo_pix, gl.gx_nav_win_w_if(win_look(grid), 6usize), gl.gx_nav_h())
                     if undo_error != ok { ret (zero, undo_error) }
-                    with_undo[out_at] = undo_pic
+                    with_undo[out_at] = widget.region(navigator_key(grid) + 10u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_nav_undo }, gestures: 1u8, enabled: can_undo(grid), focusable: false }, style.defaults(), one(a, undo_pic))
                     out_at += 1usize
                 }
                 with_undo[out_at] = cells[copy_at]

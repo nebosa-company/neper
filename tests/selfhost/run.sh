@@ -2516,6 +2516,11 @@ ui_find_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$ui_find_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-find-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-find-selfhost")
+# the undo arrow of an editing grid's navigator takes back the latest edit.
+ui_navundo_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_navundo/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-navundo-selfhost" --arena 768m)
+[ "$ui_navundo_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-navundo-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-navundo-selfhost")
 # the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
 ui_rulesmgr_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_rules_manager/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-rules-manager-selfhost" --arena 768m)
 [ "$ui_rulesmgr_written" = 'executable written' ]
