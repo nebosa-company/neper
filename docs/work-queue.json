@@ -2141,12 +2141,12 @@
    "id": "L196",
    "category": "library",
    "group": "UI",
-   "order": 194,
-   "title": "Motion framework: curves catalogue and tweens (P6-01, P6-02)",
+   "order": 461,
+   "title": "Card-flip motion: easing curves and a value tween (P6-01, P6-02 reduced)",
    "score": 0,
    "model": "sonnet",
    "thinking": "high",
-   "evidence": "Opened 2026-11-03 from docs/animation-plan.md:1 by the single-list audit; not previously a queue row. Acceptance: e.ui.animation gains CubicBezierCurve, IntervalCurve, StepCurve, curve transforms and a named catalogue, plus value, colour, geometry and transform tweens and TweenSequence. Fixtures check curve samples against Flutter reference values. Size M. Checked open: docs/widget-plan.json P6-01/02 delivered lists empty; lib/e/ui/animation.e is 125 lines with four quadratic curves and one bezier; not in queue.tsv",
+   "evidence": "Opened 2026-11-03 from docs/animation-plan.md:1 by the single-list audit; not previously a queue row. Acceptance (narrowed by D7955 to MTG Studio's one animation, the card preview's flip, turn-over and card-back change in windows/card_preview.pas): e.ui.animation gains CubicBezierCurve and an ease-in-out and ease-out catalogue entry, plus a float value tween driven by a controller, so a card face can scale across 0 and back over a set duration; a fixture checks curve samples against closed-form values and a tween's start, mid and end. Dropped from the original text, as v3 has no use for them: IntervalCurve, StepCurve, curve transforms, colour, geometry and transform tweens, TweenSequence, Flutter reference values. Backlogged for later. Size S. Checked open: lib/e/ui/animation.e is 125 lines with four quadratic curves and one bezier",
    "tags": [
     "mtg-studio"
    ]
@@ -2188,12 +2188,12 @@
    "id": "L200",
    "category": "library",
    "group": "UI",
-   "order": 198,
-   "title": "Motion framework: fake-clock testing, reduced-motion policy, migration of hand-rolled motion (P6-09)",
+   "order": 462,
+   "title": "Card-flip motion: fake-clock testing and a reduced-motion policy (P6-09 reduced)",
    "score": 0,
    "model": "sonnet",
    "thinking": "high",
-   "evidence": "Opened 2026-11-03 from docs/animation-spec.md:722 by the single-list audit; not previously a queue row. Acceptance: e.ui.testing provides a fake-clock pump and frame sampling; one reduced-motion policy collapses all durations; press ripple, scroll overshoot, tooltip timing and reorder feedback move onto the framework with frame-stat counters. A test fails if any widget animates under reduced motion. Size M. Checked open: widget-plan P6-09 undelivered; animation-plan.md says ripple, overshoot, tooltips, reorder are hand-written in widgets; no queue row",
+   "evidence": "Opened 2026-11-03 from docs/animation-spec.md:722 by the single-list audit; not previously a queue row. Acceptance (narrowed by D7955): e.ui.testing provides a fake-clock pump and frame sampling, so a fixture can step the card flip frame by frame; one reduced-motion policy collapses the flip to a cut (final frame at once), with the OS preference left to L229. Dropped, as v3 has no equivalent: migrating press ripple, scroll overshoot, tooltip timing and reorder feedback onto the framework, and frame-stat counters. Backlogged for later. Size S. Checked open: widget-plan P6-09 undelivered",
    "tags": [
     "mtg-studio"
    ]
