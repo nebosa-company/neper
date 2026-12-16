@@ -2313,7 +2313,10 @@ grid whose columns were added, removed or reordered since the save reads it back
 its own look and stands after the listed ones, what names a gone column is dropped, and unknown lines are skipped. A
 layout is a whole state: the sort, filters and lists it does not mention are cleared. Version 1 text (by position) still
 loads; any other version, or text without the version line, is `BadLayout`. A title shared by several columns goes to
-them in turn for the column lines and to the first for sort, filter and list lines. `export_view(a, grid, format, selected_only, limit, flags)`
+them in turn for the column lines and to the first for sort, filter and list lines. The grid's group levels are saved as
+`group` lines (column title, direction, fold, date part); `load_layout` keeps the ones whose column exists and
+`take_layout_groups(grid, levels, parts)` hands them back once per load as `(count, loaded)`, so the application applies
+them with `tablegroup.date_group_by`; a layout with no group lines answers `(0, true)`, meaning no grouping. `export_view(a, grid, format, selected_only, limit, flags)`
 writes the view as CSV, text, XML or HTML: the header and the data rows in view order under the filter on screen (a collapsed
 group's rows are left out), and with `EXPORT_GROUPS` a line per group (`Key (count)` in the first column), with
 `EXPORT_SUMMARIES` the column summaries on those lines and a closing line of the whole view's, with `EXPORT_NO_CAPTIONS` no header

@@ -175,6 +175,36 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(dg.load_layout(g2, plain) == ok, 71)
     check(g2.sort_column == g2.all.len && g2.extra_count == 0usize && g2.filter_lens[0usize] == 0usize, 72)
     check(g2.values.count == 0usize && g2.values.include == 0u64 && !g2.hidden[1usize] && g2.widths[0usize] == 100.0, 73)
+
+    // Group levels ride in the layout by column title; the application applies them with the
+    // levels `take_layout_groups` hands back, once per load.
+    g1.g.levels[0usize] = grp.GroupLevel { column: 3usize, descending: true, fold: true }
+    g1.g.levels[1usize] = grp.GroupLevel { column: 0usize, descending: false, fold: false }
+    g1.g.parts[1usize] = grp.DatePart.Year
+    g1.g.level_count = 2usize
+    let (text7, save7_error) = dg.save_layout(a, g1)
+    check(save7_error == ok, 80)
+    let g7 = grid_of(a, t, first[0..], 7000u64)
+    check(dg.load_layout(g7, text7) == ok, 81)
+    var levels: [4]grp.GroupLevel = zero
+    var parts: [4]grp.DatePart = zero
+    let (count7, pending7) = dg.take_layout_groups(g7, levels[0..], parts[0..])
+    check(pending7 && count7 == 2usize, 82)
+    check(levels[0usize].column == 3usize && levels[0usize].descending && levels[0usize].fold && parts[0usize] == grp.DatePart.None, 83)
+    check(levels[1usize].column == 0usize && !levels[1usize].descending && !levels[1usize].fold && parts[1usize] == grp.DatePart.Year, 84)
+    let (count7b, pending7b) = dg.take_layout_groups(g7, levels[0..], parts[0..])
+    check(!pending7b && count7b == 0usize, 85)
+    // a layout with no group lines asks for no grouping; a level on a gone column is dropped
+    check(dg.load_layout(g7, plain) == ok, 86)
+    let (count8, pending8) = dg.take_layout_groups(g7, levels[0..], parts[0..])
+    check(pending8 && count8 == 0usize, 87)
+    var two: [2]dg.ColumnSpec = zero
+    two[0usize] = spec_of("Name", 0usize)
+    two[1usize] = spec_of("Qty", 1usize)
+    let g8 = grid_of(a, t, two[0..], 8000u64)
+    check(dg.load_layout(g8, text7) == ok, 88)
+    let (count9, pending9) = dg.take_layout_groups(g8, levels[0..], parts[0..])
+    check(pending9 && count9 == 1usize && levels[0usize].column == 0usize && parts[0usize] == grp.DatePart.Year, 89)
     os.exit(0)
     ret ok
 }

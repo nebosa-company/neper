@@ -341,6 +341,10 @@ cust_rgb: u32,
     auto_total: f32,
     group_drop_spec: usize,
     group_drop_pending: bool,
+    layout_groups: [4]grp.GroupLevel,
+    layout_parts: [4]grp.DatePart,
+    layout_group_count: usize,
+    layout_groups_pending: bool,
     editors: []u8,
     choice_labels: [][]const str,
     choice_icons: [][]const scene.TextureId,
@@ -7888,6 +7892,24 @@ fn lines_code(l: GridLines) -> usize {
     ret 0usize
 }
 
+fn date_part_code(p: grp.DatePart) -> usize {
+    if p == grp.DatePart.Day { ret 1usize }
+    if p == grp.DatePart.Month { ret 2usize }
+    if p == grp.DatePart.Year { ret 3usize }
+    if p == grp.DatePart.MonthOfYear { ret 4usize }
+    if p == grp.DatePart.DayOfWeek { ret 5usize }
+    ret 0usize
+}
+
+fn date_part_of(code: u64) -> grp.DatePart {
+    if code == 1u64 { ret grp.DatePart.Day }
+    if code == 2u64 { ret grp.DatePart.Month }
+    if code == 3u64 { ret grp.DatePart.Year }
+    if code == 4u64 { ret grp.DatePart.MonthOfYear }
+    if code == 5u64 { ret grp.DatePart.DayOfWeek }
+    ret grp.DatePart.None
+}
+
 fn lines_of(code: usize) -> GridLines {
     if code == 1usize { ret GridLines.Horizontal }
     if code == 2usize { ret GridLines.Both }
@@ -7936,6 +7958,18 @@ fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
     }
     if grid.sort_column < grid.all.len {
         if push_dir(&sb, "sort", grid.all[grid.sort_column].title, grid.descending) != ok { ret ("", control.TooLarge) }
+    }
+    var level = 0usize
+    while level < grid.g.level_count && level < 4usize {
+        let column = grid.g.levels[level].column
+        var spec = 0usize
+        while spec < grid.all.len && grid.all[spec].column != column { spec += 1usize }
+        if spec < grid.all.len {
+            if push_dir(&sb, "group", grid.all[spec].title, grid.g.levels[level].descending) != ok { ret ("", control.TooLarge) }
+            if grid.g.levels[level].fold { if str.push(&sb, "\t1\t") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, "\t0\t") != ok { ret ("", control.TooLarge) } }
+            if str.push_usize(&sb, date_part_code(grid.g.parts[level])) != ok { ret ("", control.TooLarge) }
+        }
+        level += 1usize
     }
     // the Shift+click sorts after the primary one
     var extra_at = 0usize
@@ -8051,6 +8085,8 @@ fn load_layout_v2(grid: *Grid, text: str) -> err {
     grid.values.include = 0u64
     grid.sort_column = grid.all.len
     grid.descending = false
+    grid.layout_group_count = 0usize
+    grid.layout_groups_pending = true
     var clear = 0usize
     while clear < grid.all.len {
         grid.filter_lens[clear] = 0usize
@@ -8097,6 +8133,18 @@ fn load_layout_v2(grid: *Grid, text: str) -> err {
                 grid.extra_sort[grid.extra_count] = spec
                 grid.extra_desc[grid.extra_count] = same_text(after_title, "desc")
                 grid.extra_count += 1usize
+            }
+        } else if same_text(head, "group") {
+            let (spec, found) = find_title(grid, title, claimed[0..0])
+            if found && grid.layout_group_count < 4usize {
+                let (direction, after_direction) = next_field(after_title)
+                let (fold_flag, part_text) = next_field(after_direction)
+                let (part, part_error) = str.parse_u64(part_text)
+                let at = grid.layout_group_count
+                grid.layout_groups[at] = grp.GroupLevel { column: grid.all[spec].column, descending: same_text(direction, "desc"), fold: same_text(fold_flag, "1") }
+                grid.layout_parts[at] = grp.DatePart.None
+                if part_error == ok { grid.layout_parts[at] = date_part_of(part) }
+                grid.layout_group_count += 1usize
             }
         } else if same_text(head, "filterrow") {
             grid.filter_visible = same_text(title_raw, "1")
@@ -11175,6 +11223,21 @@ fn take_group_drop(grid: *Grid) -> (usize, bool) {
     if !grid.group_drop_pending { ret (0usize, false) }
     grid.group_drop_pending = false
     ret (grid.group_drop_spec, true)
+}
+
+// The group levels the last `load_layout` named, copied into `levels` and `parts` (what fits), and
+// whether a layout was loaded since the last call; a layout without group lines answers (0, true),
+// meaning no grouping. The application applies them with `tablegroup.date_group_by`.
+fn take_layout_groups(grid: *Grid, levels: []grp.GroupLevel, parts: []grp.DatePart) -> (usize, bool) {
+    if !grid.layout_groups_pending { ret (0usize, false) }
+    grid.layout_groups_pending = false
+    var at = 0usize
+    while at < grid.layout_group_count && at < levels.len && at < parts.len {
+        levels[at] = grid.layout_groups[at]
+        parts[at] = grid.layout_parts[at]
+        at += 1usize
+    }
+    ret (at, true)
 }
 
 type ChipTap = struct { grid: *Grid, level: usize }
