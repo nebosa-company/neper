@@ -8279,11 +8279,25 @@ fn push_flag(sb: *str.Builder, name: str, on: bool) -> err {
     ret str.push(sb, "\t0")
 }
 
-fn push_dir(sb: *str.Builder, name: str, title: str, descending: bool) -> err {
+// A column named by its title, and by which of the same-titled columns it is when it is not the first.
+fn push_column(sb: *str.Builder, grid: *const Grid, spec: usize) -> err {
+    try push_text(sb, grid.all[spec].title)
+    var before = 0usize
+    var at = 0usize
+    while at < spec {
+        if same_text(grid.all[at].title, grid.all[spec].title) { before += 1usize }
+        at += 1usize
+    }
+    if before == 0usize { ret ok }
+    try str.push_byte(sb, 31u8)
+    ret str.push_usize(sb, before)
+}
+
+fn push_dir(sb: *str.Builder, name: str, grid: *const Grid, spec: usize, descending: bool) -> err {
     try str.push(sb, "\n")
     try str.push(sb, name)
     try str.push(sb, "\t")
-    try push_text(sb, title)
+    try push_column(sb, grid, spec)
     if descending { ret str.push(sb, "\tdesc") }
     ret str.push(sb, "\tasc")
 }
@@ -8312,7 +8326,7 @@ fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
         k += 1usize
     }
     if grid.sort_column < grid.all.len {
-        if push_dir(&sb, "sort", grid.all[grid.sort_column].title, grid.descending) != ok { ret ("", control.TooLarge) }
+        if push_dir(&sb, "sort", grid, grid.sort_column, grid.descending) != ok { ret ("", control.TooLarge) }
     }
     var level = 0usize
     while level < grid.g.level_count && level < 4usize {
@@ -8320,7 +8334,7 @@ fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
         var spec = 0usize
         while spec < grid.all.len && grid.all[spec].column != column { spec += 1usize }
         if spec < grid.all.len {
-            if push_dir(&sb, "group", grid.all[spec].title, grid.g.levels[level].descending) != ok { ret ("", control.TooLarge) }
+            if push_dir(&sb, "group", grid, spec, grid.g.levels[level].descending) != ok { ret ("", control.TooLarge) }
             if grid.g.levels[level].fold { if str.push(&sb, "\t1\t") != ok { ret ("", control.TooLarge) } } else { if str.push(&sb, "\t0\t") != ok { ret ("", control.TooLarge) } }
             if str.push_usize(&sb, date_part_code(grid.g.parts[level])) != ok { ret ("", control.TooLarge) }
         }
@@ -8329,7 +8343,7 @@ fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
     // the Shift+click sorts after the primary one
     var extra_at = 0usize
     while extra_at < grid.extra_count {
-        if push_dir(&sb, "sortx", grid.all[grid.extra_sort[extra_at]].title, grid.extra_desc[extra_at]) != ok { ret ("", control.TooLarge) }
+        if push_dir(&sb, "sortx", grid, grid.extra_sort[extra_at], grid.extra_desc[extra_at]) != ok { ret ("", control.TooLarge) }
         extra_at += 1usize
     }
     if push_flag(&sb, "filterrow", grid.filter_visible) != ok || push_flag(&sb, "navigator", grid.navigator_visible) != ok { ret ("", control.TooLarge) }
@@ -8337,12 +8351,12 @@ fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
     if str.push(&sb, "\nlines\t") != ok || str.push_usize(&sb, lines_code(grid.lines)) != ok { ret ("", control.TooLarge) }
     if str.push(&sb, "\nfillwidth\t") != ok || str.push_f64_fixed(&sb, f64(grid.fill_width), 1u8) != ok { ret ("", control.TooLarge) }
     if grid.preview_on && grid.preview_spec < grid.all.len {
-        if str.push(&sb, "\npreview\t") != ok || push_text(&sb, grid.all[grid.preview_spec].title) != ok { ret ("", control.TooLarge) }
+        if str.push(&sb, "\npreview\t") != ok || push_column(&sb, grid, grid.preview_spec) != ok { ret ("", control.TooLarge) }
     }
     var at = 0usize
     while at < grid.all.len {
         if grid.filter_lens[at] != 0usize {
-            if str.push(&sb, "\nfilter\t") != ok || push_text(&sb, grid.all[at].title) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
+            if str.push(&sb, "\nfilter\t") != ok || push_column(&sb, grid, at) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
             if push_text(&sb, grid.filter_text[at * FILTER_TEXT..at * FILTER_TEXT + grid.filter_lens[at]]) != ok { ret ("", control.TooLarge) }
         }
         at += 1usize
@@ -8351,13 +8365,13 @@ fn save_layout(a: *mem.Arena, grid: *const Grid) -> (str, err) {
     at = 0usize
     while at < grid.all.len && at < 64usize {
         if (grid.values.include & value_bit(at)) != 0u64 {
-            if str.push(&sb, "\nvalues\t") != ok || push_text(&sb, grid.all[at].title) != ok { ret ("", control.TooLarge) }
+            if str.push(&sb, "\nvalues\t") != ok || push_column(&sb, grid, at) != ok { ret ("", control.TooLarge) }
         }
         at += 1usize
     }
     at = 0usize
     while at < grid.values.count {
-        if str.push(&sb, "\nvalue\t") != ok || push_text(&sb, grid.all[grid.values.spec[at]].title) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
+        if str.push(&sb, "\nvalue\t") != ok || push_column(&sb, grid, grid.values.spec[at]) != ok || str.push(&sb, "\t") != ok { ret ("", control.TooLarge) }
         if push_text(&sb, stored_value(grid.values, at)) != ok { ret ("", control.TooLarge) }
         at += 1usize
     }
@@ -8397,6 +8411,28 @@ fn find_title(grid: *const Grid, title: str, claimed: []const bool) -> (usize, b
     var at = 0usize
     while at < grid.all.len {
         if (at >= claimed.len || !claimed[at]) && same_text(grid.all[at].title, title) { ret (at, true) }
+        at += 1usize
+    }
+    ret (0usize, false)
+}
+
+// A column named in a layout line: its title, and after a byte 31 which of the columns with that
+// title (0 when absent, as layouts written before the suffix existed).
+fn find_ref(grid: *const Grid, title: str) -> (usize, bool) {
+    var cut = 0usize
+    while cut < title.len && title[cut] != 31u8 { cut += 1usize }
+    var nth = 0usize
+    if cut < title.len {
+        let (parsed, parsed_error) = str.parse_u64(title[cut + 1usize..])
+        if parsed_error == ok { nth = usize(parsed) }
+    }
+    let base = title[0usize..cut]
+    var at = 0usize
+    while at < grid.all.len {
+        if same_text(grid.all[at].title, base) {
+            if nth == 0usize { ret (at, true) }
+            nth -= 1usize
+        }
         at += 1usize
     }
     ret (0usize, false)
@@ -8480,7 +8516,7 @@ fn load_layout_v2(grid: *Grid, text: str) -> err {
                 listed += 1usize
             }
         } else if same_text(head, "sort") || same_text(head, "sortx") {
-            let (spec, found) = find_title(grid, title, claimed[0..0])
+            let (spec, found) = find_ref(grid, title)
             if found && same_text(head, "sort") {
                 grid.sort_column = spec
                 grid.descending = same_text(after_title, "desc")
@@ -8490,7 +8526,7 @@ fn load_layout_v2(grid: *Grid, text: str) -> err {
                 grid.extra_count += 1usize
             }
         } else if same_text(head, "group") {
-            let (spec, found) = find_title(grid, title, claimed[0..0])
+            let (spec, found) = find_ref(grid, title)
             if found && grid.layout_group_count < 4usize {
                 let (direction, after_direction) = next_field(after_title)
                 let (fold_flag, part_text) = next_field(after_direction)
@@ -8518,10 +8554,10 @@ fn load_layout_v2(grid: *Grid, text: str) -> err {
             let (value, value_error) = str.parse_f64(title_raw)
             if value_error == ok { grid.fill_width = f32(value) }
         } else if same_text(head, "preview") {
-            let (spec, found) = find_title(grid, title, claimed[0..0])
+            let (spec, found) = find_ref(grid, title)
             if found { show_preview(grid, spec) }
         } else if same_text(head, "filter") {
-            let (spec, found) = find_title(grid, title, claimed[0..0])
+            let (spec, found) = find_ref(grid, title)
             if found {
                 var value_room: [FILTER_TEXT]u8 = zero
                 let value = read_text(after_title, value_room[0..])
@@ -8529,10 +8565,10 @@ fn load_layout_v2(grid: *Grid, text: str) -> err {
                 grid.filter_lens[spec] = value.len
             }
         } else if same_text(head, "values") {
-            let (spec, found) = find_title(grid, title, claimed[0..0])
+            let (spec, found) = find_ref(grid, title)
             if found { grid.values.include = grid.values.include | value_bit(spec) }
         } else if same_text(head, "value") {
-            let (spec, found) = find_title(grid, title, claimed[0..0])
+            let (spec, found) = find_ref(grid, title)
             if found {
                 var value_room: [48]u8 = zero
                 if store_value(grid.values, spec, read_text(after_title, value_room[0..])) != ok { ret BadLayout }

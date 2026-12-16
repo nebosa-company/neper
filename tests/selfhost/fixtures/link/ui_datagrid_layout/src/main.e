@@ -205,6 +205,30 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(dg.load_layout(g8, text7) == ok, 88)
     let (count9, pending9) = dg.take_layout_groups(g8, levels[0..], parts[0..])
     check(pending9 && count9 == 1usize && levels[0usize].column == 0usize && parts[0usize] == grp.DatePart.Year, 89)
+    // two columns share the title "Price": sort, extra sort, filter and group name the one they were set on
+    var twin: [3]dg.ColumnSpec = zero
+    twin[0usize] = spec_of("Price", 1usize)
+    twin[1usize] = spec_of("Name", 0usize)
+    twin[2usize] = spec_of("Price", 2usize)
+    let g9 = grid_of(a, t, twin[0..], 9000u64)
+    g9.sort_column = 2usize
+    g9.descending = true
+    g9.extra_count = 1usize
+    g9.extra_sort[0usize] = 0usize
+    g9.extra_desc[0usize] = true
+    g9.filter_lens[2usize] = 2usize
+    g9.filter_text[2usize * 40usize] = 49u8
+    g9.filter_text[2usize * 40usize + 1usize] = 50u8
+    let (text9, save9_error) = dg.save_layout(a, g9)
+    check(save9_error == ok, 90)
+    let g10 = grid_of(a, t, twin[0..], 10000u64)
+    check(dg.load_layout(g10, text9) == ok, 91)
+    check(g10.sort_column == 2usize && g10.descending, 92)
+    check(g10.extra_count == 1usize && g10.extra_sort[0usize] == 0usize && g10.extra_desc[0usize], 93)
+    check(g10.filter_lens[2usize] == 2usize && g10.filter_lens[0usize] == 0usize, 94)
+    // a layout saved before the occurrence was written still reads onto the first column of that title
+    let g11 = grid_of(a, t, twin[0..], 11000u64)
+    check(dg.load_layout(g11, "datagrid 2\nsort\tPrice\tdesc\nfilter\tPrice\t7\n") == ok && g11.sort_column == 0usize && g11.filter_lens[0usize] == 1usize && g11.filter_lens[2usize] == 0usize, 95)
     os.exit(0)
     ret ok
 }
