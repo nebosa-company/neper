@@ -53655,3 +53655,7 @@ G009. The grid owns no grouping (the application calls `tablegroup.date_group_by
 
 ## D7962 — Ctrl+Z and Ctrl+Y in the grid call the edit history
 G007. With `enable_undo` on, the grid's key scope gains Ctrl+Z (`undo_edit`) and Ctrl+Y (`redo_edit`); with no history the keys are not bound, so a text field or an application shortcut keeps them. `ui_datagrid` exits 610-618 enable the history on the key-trace grid, make an edit by `paste_text` (an empty cell, since the Name heap is full), press the keys through the harness and check `can_undo`/`can_redo` flip each way; Ctrl+Y bound to undo fails with 106 and a wrong Z key with 104. The navigator's undo arrow is a bitmap with no handler and stays open. Linux and macOS not run.
+
+## D7963 — The filter is checked on the real card pool against SQLite
+
+G003. `data_tablefilter_pool` reads every card (name, and type line joined from CardTypes) out of the MTG Studio v3 database opened `mode=ro&immutable=1`, builds the table and view, applies `*creature*` folded and with `match_case`, and compares each count with SQLite's own `LIKE` (ASCII-folded, as the filter is) and `instr` over the same join. The current pool is 126,905 cards, so the 56,095 figure from the older 119,117-card pool cannot be reproduced; agreement with an independent engine on the same rows is the check instead. The fixture exits 0 when the database is absent, is registered in `run.ps1` only (the Linux script has no such path), and a changed SQL pattern or filter operand each fail with exit 10. macOS not run.

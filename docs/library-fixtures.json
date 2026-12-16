@@ -5069,6 +5069,7 @@
     "data_table",
     "data_tablecompact",
     "data_tablefilter",
+    "data_tablefilter_pool",
     "data_tablefilterdate",
     "data_tablegroup",
     "data_tablegroupdate",
@@ -5104,6 +5105,7 @@
    "fixtures": [
     "data_mtgbench",
     "data_tablefilter",
+    "data_tablefilter_pool",
     "data_tablefilterdate",
     "data_tablegroup",
     "data_tablegroupdate",

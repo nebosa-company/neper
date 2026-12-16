@@ -2784,6 +2784,12 @@ foreach ($name in 'tableload', 'tableids', 'tablekinds', 'tablepar', 'tablefilte
     & $path
     if ($LASTEXITCODE -ne 0) { throw "a data_$name check failed: exit $LASTEXITCODE" }
 }
+# `e.data.tableview` filter over the real MTG card pool read from the v3 database, `*creature*` folded and exact against SQLite's own count (D7963); skips when the database is not on the machine.
+$dataTablefilterPoolPath = Join-Path $testBuild 'data-tablefilter-pool-selfhost.exe'
+$dataTablefilterPoolWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\data_tablefilter_pool\src\main.e') $repo 'x64' 'windows' $dataTablefilterPoolPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $dataTablefilterPoolWritten -ne 'executable written') { throw 'data_tablefilter_pool emission failed' }
+& $dataTablefilterPoolPath
+if ($LASTEXITCODE -ne 0) { throw "a data_tablefilter_pool check failed: exit $LASTEXITCODE" }
 # `e.data.tableview`: the stable multi-key LSD sort over a 150,000-row `e.data.table`: dictionary ranks folded and exact, nulls first and last, 64-bit integers, floats, booleans, heap strings, three keys, key function, comparer, deleted rows and rank caches after an edit, each result checked against a reference ordering (D3906).
 $dataTableviewPath = Join-Path $testBuild 'data-tableview-selfhost.exe'
 $dataTableviewWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\data_tableview\src\main.e') $repo 'x64' 'windows' $dataTableviewPath --arena 256m

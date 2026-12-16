@@ -4862,4 +4862,5 @@ D7958	1028	A toolbar bar docks to an edge, and the edge is saved with the arrang
 D7959	1027	A bar is docked by dragging its grip onto an edge target (L596)
 D7960	441	L597 (the .cds reader) is set aside and goes last in the backlog
 D7961	951	The saved layout carries the grid's group levels; the application applies them
-D7962	650	Ctrl+Z and Ctrl+Y in the grid call the edit history
+D7962	651	Ctrl+Z and Ctrl+Y in the grid call the edit history
+D7963	808	The filter is checked on the real card pool against SQLite
