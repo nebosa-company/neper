@@ -2868,6 +2868,15 @@ $uiWinWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\l
 if ($LASTEXITCODE -ne 0 -or $uiWinWritten -ne 'executable written') { throw 'ui_datagrid_windows emission failed' }
 & $uiWinPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_windows check failed: exit $LASTEXITCODE" }
+# the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
+$uiPixPath = Join-Path $testBuild 'ui-datagrid-pixels-selfhost.exe'
+$uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiPixWritten -ne 'executable written') { throw 'ui_datagrid_pixels emission failed' }
+Push-Location $repo
+& $uiPixPath
+$uiPixExit = $LASTEXITCODE
+Pop-Location
+if ($uiPixExit -ne 0) { throw "a ui_datagrid_pixels check failed: exit $uiPixExit" }
 # the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
 $uiRulesMgrPath = Join-Path $testBuild 'ui-datagrid-rules-manager-selfhost.exe'
 $uiRulesMgrWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_rules_manager\src\main.e') $repo 'x64' 'windows' $uiRulesMgrPath --arena 768m

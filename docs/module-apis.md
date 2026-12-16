@@ -20018,6 +20018,8 @@ fn by_key(h: *const Harness, key: widget.Key) -> Match
 fn by_text(h: *const Harness, text: str) -> Match
 fn snapshot(h: *Harness, a: *mem.Arena) -> (image.Image, err)
 fn compare(actual: image.ConstImage, expected: image.ConstImage, tolerance: u8) -> err
+fn same_rgb(img: image.ConstImage, x: usize, y: usize, x2: usize, y2: usize) -> bool
+fn structural_off(a: *mem.Arena, actual: image.ConstImage, expected: image.ConstImage, x0: usize, y0: usize, w: usize, h: usize, dx: usize, dy: usize, tolerance: u8) -> (usize, usize, err)
 fn tap(h: *Harness, x: f32, y: f32) -> err
 fn drag(h: *Harness, from: geometry.Point, to: geometry.Point, steps: usize) -> err
 fn hover(h: *Harness, x: f32, y: f32) -> err

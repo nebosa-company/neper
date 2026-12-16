@@ -161,6 +161,90 @@ fn compare(actual: image.ConstImage, expected: image.ConstImage, tolerance: u8) 
     ret ok
 }
 
+fn same_rgb(img: image.ConstImage, x: usize, y: usize, x2: usize, y2: usize) -> bool {
+    let p = y * img.stride + x * 4usize
+    let q = y2 * img.stride + x2 * 4usize
+    ret img.pixels[p] == img.pixels[q] && img.pixels[p + 1usize] == img.pixels[q + 1usize] && img.pixels[p + 2usize] == img.pixels[q + 2usize]
+}
+
+// D7973: the structural pixels of the expected image's region (x0, y0, w, h) are those in a straight horizontal or
+// vertical run of 11 or more equal pixels; each is read at (x + dx, y + dy) of the actual image and counted off when a
+// colour channel differs by more than `tolerance`. Returns (off, structural).
+fn structural_off(a: *mem.Arena, actual: image.ConstImage, expected: image.ConstImage, x0: usize, y0: usize, w: usize, h: usize, dx: usize, dy: usize, tolerance: u8) -> (usize, usize, err) {
+    let (marks, marks_error) = mem.alloc[u8](a, w * h)
+    if marks_error != ok { ret (0usize, 0usize, marks_error) }
+    var i = 0usize
+    while i < w * h {
+        marks[i] = 0u8
+        i += 1usize
+    }
+    var y = 0usize
+    while y < h {
+        var x = 0usize
+        while x < w {
+            var r = x + 1usize
+            while r < w && same_rgb(expected, x0 + x, y0 + y, x0 + r, y0 + y) { r += 1usize }
+            if r - x >= 11usize {
+                var k = x
+                while k < r {
+                    marks[y * w + k] = 1u8
+                    k += 1usize
+                }
+            }
+            x = r
+        }
+        y += 1usize
+    }
+    var x = 0usize
+    while x < w {
+        var y2 = 0usize
+        while y2 < h {
+            var r = y2 + 1usize
+            while r < h && same_rgb(expected, x0 + x, y0 + y2, x0 + x, y0 + r) { r += 1usize }
+            if r - y2 >= 11usize {
+                var k = y2
+                while k < r {
+                    marks[k * w + x] = 1u8
+                    k += 1usize
+                }
+            }
+            y2 = r
+        }
+        x += 1usize
+    }
+    var off = 0usize
+    var total = 0usize
+    y = 0usize
+    while y < h {
+        x = 0usize
+        while x < w {
+            if marks[y * w + x] == 1u8 {
+                total += 1usize
+                let ax = x0 + x + dx
+                let ay = y0 + y + dy
+                if ax >= usize(actual.width) || ay >= usize(actual.height) {
+                    off += 1usize
+                } else {
+                    var c = 0usize
+                    var bad = false
+                    while c < 3usize {
+                        let p = actual.pixels[ay * actual.stride + ax * 4usize + c]
+                        let q = expected.pixels[(y0 + y) * expected.stride + (x0 + x) * 4usize + c]
+                        var d = 0u8
+                        if p > q { d = p - q } else { d = q - p }
+                        if d > tolerance { bad = true }
+                        c += 1usize
+                    }
+                    if bad { off += 1usize }
+                }
+            }
+            x += 1usize
+        }
+        y += 1usize
+    }
+    ret (off, total, ok)
+}
+
 // ------------------------------------------------------ the widget harness (D812)
 
 fn no_window() -> window.Id {
