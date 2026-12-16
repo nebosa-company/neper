@@ -2256,7 +2256,7 @@ fn cancel_edit(grid: *Grid)
 fn commit_edit(grid: *Grid) -> err
 fn begin_batch(grid: *Grid)
 fn end_batch(grid: *Grid) -> err
-fn enable_undo(grid: *Grid, a: *mem.Arena, depth: usize) -> err
+fn enable_undo(grid: *Grid, a: *mem.Arena, depth: usize) -> err   // with a history on, Ctrl+Z and Ctrl+Y in the grid call undo_edit and redo_edit
 fn can_undo(grid: *const Grid) -> bool
 fn can_redo(grid: *const Grid) -> bool
 fn undo_edit(grid: *Grid) -> (bool, err)

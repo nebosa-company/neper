@@ -9926,6 +9926,18 @@ fn on_select_all(ctx: *void) -> err {
     ret ok
 }
 
+fn on_undo_key(ctx: *void) -> err {
+    let (undone, undo_error) = undo_edit(mem.cast[*Grid](ctx))
+    if undone { ret undo_error }
+    ret undo_error
+}
+
+fn on_redo_key(ctx: *void) -> err {
+    let (redone, redo_error) = redo_edit(mem.cast[*Grid](ctx))
+    if redone { ret redo_error }
+    ret redo_error
+}
+
 fn on_extend(ctx: *void) -> err {
     let pick = mem.cast[*NavPick](ctx)
     ret extend_selection(pick.grid, pick.kind)
@@ -11167,6 +11179,12 @@ fn with_keys(a: *mem.Arena, grid: *Grid, node: widget.Node) -> (widget.Node, err
     ctrl_alt.alt = true
     shortcuts[tab_count + 4usize] = widget.Shortcut { key: 67u32, modifiers: ctrl_alt, action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_open_chooser } }
     tab_count += 5usize
+    if grid.hist_on {
+        // Ctrl+Z undoes the last edit, Ctrl+Y redoes it
+        shortcuts[tab_count] = widget.Shortcut { key: 90u32, modifiers: ctrl_only, action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_undo_key } }
+        shortcuts[tab_count + 1usize] = widget.Shortcut { key: 89u32, modifiers: ctrl_only, action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_redo_key } }
+        tab_count += 2usize
+    }
     if grid.has_search {
         // type-ahead: a shortcut per letter, digit and space, plain and with Shift, and Backspace
         let (chars, chars_error) = mem.alloc[SearchKey](a, 38usize)

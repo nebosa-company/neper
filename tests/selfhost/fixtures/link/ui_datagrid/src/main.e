@@ -1343,7 +1343,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // 20. the keyboard trace recorded from v3 (docs/grid-parity/traces.json): a tap makes a row current,
     // Down moves it one row each, Up one back, End goes to the last row and Home to the first
     var key_specs: [1]dg.ColumnSpec = zero
-    key_specs[0usize] = dg.ColumnSpec { title: "Name", width: 300.0, column: C_NAME, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
+    key_specs[0usize] = dg.ColumnSpec { title: "Name", width: 300.0, column: C_NAME, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
     let (made15, grid15_error) = dg.create(a, &app.tbl, &app.grouping, key_specs[0..], events, 10500u64)
     if grid15_error != ok { os.exit(420) }
     var grid15 = made15
@@ -1693,6 +1693,26 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (ctrl_at, ctrl_has) = dg.current_position(&grid15)
     if !ctrl_has || ctrl_at != 1usize { os.exit(550) }
     if !dg.search_matches(&grid15, grp.visible_row(&app.grouping, ctrl_at)) { os.exit(552) }
+    // Ctrl+Z undoes the last edit and Ctrl+Y redoes it, once the application keeps a history
+    dg.cancel_search(&grid15)
+    if dg.enable_undo(&grid15, a, 8usize) != ok { os.exit(610) }
+    var paste_spec = 0usize
+    while paste_spec < grid15.specs.len && !grid15.specs[paste_spec].editable { paste_spec += 1usize }
+    let (pasted, paste_error) = dg.paste_text(&grid15, 0usize, paste_spec, "\t")
+    if paste_error != ok { os.exit(120) }
+    if pasted != 1usize { os.exit(121 + i32(pasted)) }
+    if !dg.can_undo(&grid15) { os.exit(130) }
+    mem.reset(&f, 0usize)
+    let (root53, build53_error) = dg.build(&f, &grid15, &theme, 400.0)
+    if build53_error != ok { os.exit(612) }
+    if settle(&harness, root53, 230000000000i64) != ok { os.exit(613) }
+    if !tap_key(&harness, &runtime, dg.row_key(&grid15, grp.visible_row(&app.grouping, 0usize))) { os.exit(614) }
+    var ctrl_z: input.Modifiers = zero
+    ctrl_z.control = true
+    if testing.press_key(&harness, 90u32, ctrl_z) != ok { os.exit(615) }
+    if dg.can_undo(&grid15) || !dg.can_redo(&grid15) { os.exit(616) }
+    if testing.press_key(&harness, 89u32, ctrl_z) != ok { os.exit(617) }
+    if !dg.can_undo(&grid15) || dg.can_redo(&grid15) { os.exit(618) }
     // 36. the sample's setup: the v3 look and the immediate editor; a tap on a Rarity cell with a select editor
     var tap_specs: [2]dg.ColumnSpec = zero
     tap_specs[0usize] = dg.ColumnSpec { title: "Name", width: 160.0, column: C_NAME, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
