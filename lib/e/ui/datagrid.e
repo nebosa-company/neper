@@ -253,6 +253,10 @@ cust_rgb: u32,
     crit_len: [6]usize,
     crit_text: [192]u8,
     rules_selected: usize,
+    rules_backup: []rules.Rule,
+    rules_backup_stats: []rules.Stat,
+    rules_backup_total: usize,
+    rules_dirty: bool,
     sort_marks: [24]u8,
     hint_key: widget.Key,
     hint_since: i64,
@@ -2976,12 +2980,21 @@ fn on_rule_row(ctx: *void, g: widget.Gesture) -> err {
     switch g {
     case .Tap as at:
         row.grid.rules_selected = row.index
-        // a tap in the Stop If True column flips it
-        if mem.address_of(row.grid.rule_set) != 0usize && row.index < row.grid.rule_set.total && mem.address_of(row.grid.theme) != 0usize && mem.address_of(row.grid.theme.runtime) != 0usize {
-            let (row_box, has_row) = control.keyed_bounds(row.grid.theme.runtime, row.grid.key + MENU_KEY + 800000u64 + u64(row.index))
-            if has_row && at.x >= row_box.x + 520.0 {
-                row.grid.rule_set.rules[row.index].stop = !row.grid.rule_set.rules[row.index].stop
-            }
+        ret ok
+    default:
+        ret ok
+    }
+}
+
+// A tap on the Stop If True cell flips it.
+fn on_rule_stop(ctx: *void, g: widget.Gesture) -> err {
+    let row = mem.cast[*RuleRow](ctx)
+    switch g {
+    case .Tap as at:
+        row.grid.rules_selected = row.index
+        if mem.address_of(row.grid.rule_set) != 0usize && row.index < row.grid.rule_set.total {
+            row.grid.rule_set.rules[row.index].stop = !row.grid.rule_set.rules[row.index].stop
+            row.grid.rules_dirty = true
         }
         ret ok
     default:
@@ -2995,8 +3008,17 @@ fn on_rule_act(ctx: *void, g: widget.Gesture) -> err {
     let grid = act.grid
     switch g {
     case .Tap as at:
+        if act.kind == 4u8 { rules_restore(grid) }
+        if act.kind == 3u8 && grid.rules_dirty { grid.rules_changed = true }
         if act.kind == 3u8 || act.kind == 4u8 {
             grid.rules_dialog_open = false
+            ret ok
+        }
+        if act.kind == 7u8 {
+            if grid.rules_dirty {
+                rules_snapshot(grid)
+                grid.rules_changed = true
+            }
             ret ok
         }
         if act.kind == 5u8 || act.kind == 6u8 {
@@ -3022,6 +3044,7 @@ fn on_rule_act(ctx: *void, g: widget.Gesture) -> err {
         if mem.address_of(grid.rule_set) == 0usize { ret ok }
         let at_rule = grid.rules_selected
         if at_rule >= grid.rule_set.total { ret ok }
+        if act.kind <= 2u8 { grid.rules_dirty = true }
         if act.kind == 0u8 {
             rules.remove(grid.rule_set, at_rule)
             if grid.rules_selected >= grid.rule_set.total && grid.rule_set.total > 0usize { grid.rules_selected = grid.rule_set.total - 1usize }
@@ -3075,10 +3098,10 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if rows_error != ok { ret (zero, control.TooLarge) }
     let (picks, picks_error) = mem.alloc[RuleRow](a, count + 1usize)
     if picks_error != ok { ret (zero, control.TooLarge) }
-    let (acts, acts_error) = mem.alloc[RuleAct](a, 7usize)
+    let (acts, acts_error) = mem.alloc[RuleAct](a, 8usize)
     if acts_error != ok { ret (zero, control.TooLarge) }
     var k = 0usize
-    while k < 7usize {
+    while k < 8usize {
         acts[k] = RuleAct { grid: grid, kind: u8(k) }
         k += 1usize
     }
@@ -3173,7 +3196,7 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         cells[1usize] = widget.aligned(0u64, .Start, .Center, control.sized_style(90.0, 26.0), one(a, widget.aligned(0u64, .Center, .Center, sample_style, one(a, sample_text))))
         cells[2usize] = widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(110.0, 26.0), one(a, c2))
         cells[3usize] = widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(130.0, 26.0), one(a, c3))
-        cells[4usize] = widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(80.0, 26.0), one(a, c4))
+        cells[4usize] = widget.region(grid.key + MENU_KEY + 810000u64 + u64(at_rule), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[at_rule]), invoke: on_rule_stop }, gestures: 1u8, enabled: true, focusable: false }, control.sized_style(80.0, 26.0), one(a, widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(80.0, 26.0), one(a, c4))))
         var row_style = control.sized_style(width - 24.0, 26.0)
         row_style.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
         if selected { row_style.background = paint.Brush { Solid: gl.rgb(0x0078D7u32) } }
@@ -3196,7 +3219,7 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if e_ok != ok { ret (zero, e_ok) }
     let (b_cancel, e_cancel) = rules_button(a, grid, grid.key + MENU_KEY + 799991u64, "Cancel", 120.0, &acts[4usize], true, false)
     if e_cancel != ok { ret (zero, e_cancel) }
-    let (b_apply, e_apply) = rules_button(a, grid, grid.key + MENU_KEY + 799992u64, "Apply", 120.0, &acts[3usize], false, false)
+    let (b_apply, e_apply) = rules_button(a, grid, grid.key + MENU_KEY + 799992u64, "Apply", 120.0, &acts[7usize], grid.rules_dirty, false)
     if e_apply != ok { ret (zero, e_apply) }
     let (finish, finish_error) = mem.alloc[widget.Node](a, 3usize)
     if finish_error != ok { ret (zero, control.TooLarge) }
@@ -3227,10 +3250,44 @@ fn take_rules_changed(grid: *Grid) -> bool {
     ret was
 }
 
+// The dialog edits the live rules; the copy taken here is what Cancel puts back.
+fn rules_snapshot(grid: *Grid) {
+    if mem.address_of(grid.rule_set) == 0usize || mem.address_of(grid.rules_arena) == 0usize { ret }
+    if grid.rules_backup.len < grid.rule_set.rules.len {
+        let (copy, copy_error) = mem.alloc[rules.Rule](grid.rules_arena, grid.rule_set.rules.len)
+        let (copy_stats, copy_stats_error) = mem.alloc[rules.Stat](grid.rules_arena, grid.rule_set.rules.len)
+        if copy_error != ok || copy_stats_error != ok { ret }
+        grid.rules_backup = copy
+        grid.rules_backup_stats = copy_stats
+    }
+    var i = 0usize
+    while i < grid.rule_set.total {
+        grid.rules_backup[i] = grid.rule_set.rules[i]
+        grid.rules_backup_stats[i] = grid.rule_set.stats[i]
+        i += 1usize
+    }
+    grid.rules_backup_total = grid.rule_set.total
+    grid.rules_dirty = false
+}
+
+fn rules_restore(grid: *Grid) {
+    if mem.address_of(grid.rule_set) == 0usize || !grid.rules_dirty { ret }
+    var i = 0usize
+    while i < grid.rules_backup_total {
+        grid.rule_set.rules[i] = grid.rules_backup[i]
+        grid.rule_set.stats[i] = grid.rules_backup_stats[i]
+        i += 1usize
+    }
+    grid.rule_set.total = grid.rules_backup_total
+    grid.rules_dirty = false
+    grid.rules_changed = true
+}
+
 fn open_rules_manager(grid: *Grid) {
     raise_window(grid, 1u8)
     grid.rules_selected = 0usize
     grid.rules_dialog_open = true
+    rules_snapshot(grid)
 }
 
 // ---- the Advanced Filter (v3's Search > Advanced Filter...: And / Or over column conditions) ----
@@ -4297,6 +4354,7 @@ fn on_wiz_ok(ctx: *void, g: widget.Gesture) -> err {
                 rules.swap(grid.rule_set, at_edit, last)
                 rules.remove(grid.rule_set, last)
                 grid.rules_changed = true
+                grid.rules_dirty = true
             }
             grid.wiz_edit = false
             ret ok
@@ -4306,6 +4364,7 @@ fn on_wiz_ok(ctx: *void, g: widget.Gesture) -> err {
         // a scale, bar or icon rule needs its column's lowest and highest value before it is drawn:
         // the application refreshes the rule set with its own scratch (`take_rules_changed`)
         grid.rules_changed = true
+        grid.rules_dirty = true
         ret ok
     default:
         ret ok

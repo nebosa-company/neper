@@ -2516,6 +2516,11 @@ ui_find_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$ui_find_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-find-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-find-selfhost")
+# the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
+ui_rulesmgr_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_rules_manager/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-rules-manager-selfhost" --arena 768m)
+[ "$ui_rulesmgr_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-rules-manager-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-rules-manager-selfhost")
 # a sorted macOS-look header keeps caption and chevron apart in a narrow column.
 ui_cuphead_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_gridcupertino_head/src/main.e" "$repo" x64 linux "$test_build/ui-gridcupertino-head-selfhost" --arena 768m)
 [ "$ui_cuphead_written" = 'executable written' ]

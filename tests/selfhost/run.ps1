@@ -2856,6 +2856,12 @@ $uiFindWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\
 if ($LASTEXITCODE -ne 0 -or $uiFindWritten -ne 'executable written') { throw 'ui_datagrid_find emission failed' }
 & $uiFindPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_find check failed: exit $LASTEXITCODE" }
+# the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
+$uiRulesMgrPath = Join-Path $testBuild 'ui-datagrid-rules-manager-selfhost.exe'
+$uiRulesMgrWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_rules_manager\src\main.e') $repo 'x64' 'windows' $uiRulesMgrPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiRulesMgrWritten -ne 'executable written') { throw 'ui_datagrid_rules_manager emission failed' }
+& $uiRulesMgrPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_rules_manager check failed: exit $LASTEXITCODE" }
 # a sorted macOS-look header keeps caption and chevron apart in a narrow column.
 $uiCupHeadPath = Join-Path $testBuild 'ui-gridcupertino-head-selfhost.exe'
 $uiCupHeadWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_gridcupertino_head\src\main.e') $repo 'x64' 'windows' $uiCupHeadPath --arena 768m

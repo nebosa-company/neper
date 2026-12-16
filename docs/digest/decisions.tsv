@@ -4865,4 +4865,5 @@ D7961	951	The saved layout carries the grid's group levels; the application appl
 D7962	651	Ctrl+Z and Ctrl+Y in the grid call the edit history
 D7963	809	The filter is checked on the real card pool against SQLite
 D7964	1254	A key edit repairs the groups around the row; the boundary pass runs on workers
-D7965	1147	The grid has a find panel that counts, steps and highlights
+D7965	1148	The grid has a find panel that counts, steps and highlights
+D7966	1203	G008: the rules manager works on a working copy, and its Stop If True cell is a tap region of its own

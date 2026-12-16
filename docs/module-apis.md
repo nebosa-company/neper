@@ -2260,6 +2260,7 @@ fn end_batch(grid: *Grid) -> err
 fn show_find_panel(grid: *Grid, on: bool)   // the find box above the grid; closing it forgets the query
 fn set_find_query(grid: *Grid, text: str) -> err   // words, "phrases", -excluded, column:word; recounts the matching visible rows
 fn find_count(grid: *const Grid) -> usize
+fn open_rules_manager(grid: *Grid)   // the Conditional Formatting Rules Manager: Delete, Up, Down, Stop If True edit a copy; Cancel restores it, OK and Apply keep it
 fn find_next(grid: *Grid, forward: bool) -> err   // the next (previous) matching data row, wrapping; no match keeps the selection
 fn enable_undo(grid: *Grid, a: *mem.Arena, depth: usize) -> err   // with a history on, Ctrl+Z and Ctrl+Y in the grid call undo_edit and redo_edit
 fn can_undo(grid: *const Grid) -> bool
