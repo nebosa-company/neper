@@ -123,8 +123,8 @@
     "Down: the next row is current; Tab: a grey focus cell moves to SB, Tab again to Edition, no editor opens"
    ],
    "v3": "recorded 2026-12-16 from mtgstudio.exe 3.234 (docs/grid-parity/E2-deck-qty-edit-v3.png; the deck view is docs/grid-parity/D1-deck-view-v3.png): the deck is a pane of the Card Pool window below the pool, not a window of its own",
-   "neper": "not replayed: ledger rows P022 to P024",
-   "replayed": "no"
+   "neper": "indicator_glyph (pencil), a spin box opening with its number selected, set_tab_focus (grey focus cell)",
+   "replayed": "ui_datagrid_navundo; screenshot build edit-pencil.png and edit-focus.png (sent, not kept)"
   },
   {
    "id": "M1",

@@ -377,6 +377,8 @@ cust_rgb: u32,
     rest_row: usize,
     rest_spec: usize,
     rest_pending: bool,
+    tab_focus: bool,
+    edit_select_pending: bool,
     ink_ctx: *void,
     ink_of: fn(*void, usize) -> (paint.Color, bool),
     has_ink: bool,
@@ -7611,6 +7613,7 @@ fn begin_edit(grid: *Grid, row: usize, spec_index: usize) -> err {
         if has_date { grid.date_shown = held_date }
     }
     grid.edit_focus_pending = true
+    grid.edit_select_pending = editor == EDITOR_SPIN
     ret ok
 }
 
@@ -8187,11 +8190,33 @@ fn on_row_enter(ctx: *void) -> err {
     ret ok
 }
 
+// With `set_tab_focus` Tab moves a grey focus cell along the current row and edits nothing (v3's deck view);
+// this answers the row and the shown column of that cell, and whether one is shown.
+fn focus_cell(grid: *const Grid) -> (usize, usize, bool) {
+    if !grid.tab_focus || grid.editing || !grid.has_selection { ret (0usize, 0usize, false) }
+    let (shown, visible) = display_of(grid, grid.rest_spec)
+    if !visible { ret (0usize, 0usize, false) }
+    ret (grid.selected_row, shown, true)
+}
+
+fn set_tab_focus(grid: *Grid, on: bool) { grid.tab_focus = on }
+
 fn on_row_tab(ctx: *void) -> err {
     let grid = mem.cast[*Grid](ctx)
     if !grid.immediate_edit || grid.editing || !grid.has_selection { ret ok }
     let row = grid.selected_row
     let (shown, visible) = display_of(grid, grid.rest_spec)
+    if grid.tab_focus {
+        var next = 0usize
+        if visible { next = shown + 1usize }
+        while next < grid.specs.len && grid.specs[next].kind == CellKind.Indicator { next += 1usize }
+        if next < grid.specs.len {
+            grid.rest_spec = grid.origin[next]
+            grid.rest_row = row
+            grid.rest_pending = true
+        }
+        ret ok
+    }
     var d = 0usize
     if visible && row == grid.rest_row { d = shown + 1usize }
     while d < grid.specs.len {
@@ -9052,6 +9077,16 @@ fn selected_row_focused(grid: *const Grid, row: usize) -> bool {
     ret has_held && held == row_key(grid, row)
 }
 
+// What the row indicator shows for `row` (a storage row): 0 nothing, 1 the arrow of the current row,
+// 2 the pencil while one of its cells is being edited, 3 the thin mark of another selected row.
+fn indicator_glyph(grid: *const Grid, row: usize) -> u8 {
+    let current = grid.has_selection && grid.selected_row == row
+    if current && grid.editing && grid.edit_row == row { ret 2u8 }
+    if current { ret 1u8 }
+    if grid.multi && is_marked(grid, row) { ret 3u8 }
+    ret 0u8
+}
+
 fn text_node(a: *mem.Arena, grid: *const Grid, text: str, bold: bool, role: style.ColorRole, out: *widget.Node) -> err {
     var options = control.text_options()
     options.wrap = .None
@@ -9324,7 +9359,26 @@ fn decorate_editors(a: *mem.Arena, grid: *Grid, column: usize, row: usize, plain
     ret (node, ok)
 }
 
+// A data cell; the focus cell of a grid in Tab-focus mode stands on v3's grey (#EFEFEF).
 fn source_cell(ctx: *void, a: *mem.Arena, index: usize, column: usize, out: *widget.Node) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    try source_cell_body(ctx, a, index, column, out)
+    if column >= grid.specs.len || index >= grp.visible_len(grid.g) || grp.visible_is_group(grid.g, index) || grp.visible_is_footer(grid.g, index) { ret ok }
+    let (focus_row, focus_column, has_focus) = focus_cell(grid)
+    if !has_focus || focus_column != column || focus_row != grp.visible_row(grid.g, index) { ret ok }
+    var grey = style.defaults()
+    grey.width = style.Length { Percent: 100.0 }
+    grey.height = style.Length { Percent: 100.0 }
+    grey.background = paint.Brush { Solid: gl.rgb(0xEFEFEFu32) }
+    let (layers, layers_error) = mem.alloc[widget.Node](a, 2usize)
+    if layers_error != ok { ret control.TooLarge }
+    layers[0usize] = widget.box(0u64, grey, zero)
+    layers[1usize] = *out
+    *out = widget.stack(0u64, style.defaults(), layers[0usize..2usize])
+    ret ok
+}
+
+fn source_cell_body(ctx: *void, a: *mem.Arena, index: usize, column: usize, out: *widget.Node) -> err {
     let grid = mem.cast[*Grid](ctx)
     if column >= grid.specs.len { ret control.TooLarge }
     if grp.visible_is_footer(grid.g, index) {
@@ -9561,6 +9615,12 @@ fn source_cell(ctx: *void, a: *mem.Arena, index: usize, column: usize, out: *wid
         var current = grid.has_selection && grid.selected_row == row
         var others = grid.multi && is_marked(grid, row) && !current
         if !current && !others { ret text_node(a, grid, "", true, .Text, out) }
+        if indicator_glyph(grid, row) == 2u8 {
+            let (pencil, pencil_error) = gl.pixels(a, gl.gx_row_pencil(), gl.gx_row_pencil_w(), gl.gx_row_pencil_h())
+            if pencil_error != ok { ret pencil_error }
+            *out = widget.padded(0u64, 3.0, 4.0, 0.0, 0.0, style.defaults(), one(a, pencil))
+            ret ok
+        }
         var size: f32 = 8.0
         var ink = gl.rgb(0x000000u32)
         if others {
@@ -10032,7 +10092,7 @@ fn on_pick(ctx: *void, value: widget.Key) -> err {
         if column < grid.specs.len {
             let began = begin_edit(grid, usize(at), grid.origin[column])
             if began != ok && began != Locked && began != NotEditable { ret began }
-            if began == ok && grid.editing && tapped {
+            if began == ok && grid.editing && tapped && !grid.edit_select_pending {
                 grid.edit_caret_frames = 2usize
                 grid.edit_click_x = tap_x
             }
@@ -11980,6 +12040,16 @@ fn follow_focus(grid: *Grid, theme: *const control.Theme) -> err {
         // the editor takes the keyboard as soon as it stands in the tree
         if widget.focus_key(theme.runtime, grid.key + EDIT_KEY) == ok { grid.edit_focus_pending = false }
         if grid.edit_caret_frames > 0usize { widget.request_animation_frame(theme.runtime) }
+        ret ok
+    }
+    if grid.editing && grid.edit_select_pending && !grid.edit_focus_pending {
+        // v3's spin box opens with its whole number selected; the editor has its text from the second frame on
+        let (live, live_error) = widget.state_of(theme.runtime)
+        if live_error == ok {
+            let (edit_id, edit_count) = widget.find_by_key(live, grid.key + EDIT_KEY)
+            if edit_count == 1usize && widget.edit_select(theme.runtime, edit_id, 0usize, grid.edit_len) == ok { grid.edit_select_pending = false }
+        }
+        if grid.edit_select_pending { widget.request_animation_frame(theme.runtime) }
         ret ok
     }
     if grid.editing && grid.edit_caret_frames > 0usize && !grid.edit_focus_pending {

@@ -129,6 +129,50 @@ fn main(a: *mem.Arena, args: []str) -> err {
     now += 2000000000i64
     check(tap_key(&harness, &runtime, k_undo), 43)
     check(table.get_i32(t, 1usize, 1usize) == 2i32 && !dg.can_undo(&grid) && dg.can_redo(&grid), 44)
+
+    // v3's row indicator is the arrow on the current row and a pencil while one of its cells is edited
+    grid.has_selection = true
+    grid.selected_row = 1usize
+    check(dg.indicator_glyph(&grid, 1usize) == 1u8 && dg.indicator_glyph(&grid, 2usize) == 0u8, 50)
+    check(dg.begin_edit(&grid, 1usize, 1usize) == ok, 51)
+    check(dg.indicator_glyph(&grid, 1usize) == 2u8 && dg.indicator_glyph(&grid, 2usize) == 0u8, 52)
+    dg.copy_edit(&grid, "9")
+    check(dg.commit_edit(&grid) == ok && dg.indicator_glyph(&grid, 1usize) == 1u8, 53)
+
+    // v3's deck view: Tab moves a grey focus cell along the row and opens no editor
+    let (_r0, _c0, has0) = dg.focus_cell(&grid)
+    check(!has0, 60)
+    dg.set_tab_focus(&grid, true)
+    let (at_row, at_cell, has_cell) = dg.focus_cell(&grid)
+    check(has_cell && at_row == 1usize && at_cell == 1usize, 61)
+    check(dg.on_row_tab(mem.cast[*void](&grid)) == ok && !grid.editing, 62)
+    let (_row2, cell2, has2) = dg.focus_cell(&grid)
+    check(has2 && cell2 == 1usize, 63)
+    // the first column is the one before Qty: Shift is not modelled, a fresh row starts at the first cell
+    grid.selected_row = 2usize
+    let (row3, cell3, has3) = dg.focus_cell(&grid)
+    check(has3 && row3 == 2usize && cell3 == 1usize, 64)
+    grid.rest_spec = 0usize
+    check(dg.on_row_tab(mem.cast[*void](&grid)) == ok && !grid.editing, 65)
+    let (_row4, cell4, _has4) = dg.focus_cell(&grid)
+    check(cell4 == 1usize, 66)
+    dg.set_tab_focus(&grid, false)
+
+    // v3's spin box opens with its whole number selected, so the first digit typed replaces it
+    dg.set_editor(&grid, 1usize, dg.EDITOR_SPIN)
+    grid.selected_row = 1usize
+    check(dg.begin_edit(&grid, 1usize, 1usize) == ok, 70)
+    var spin_step = 0i64
+    while spin_step < 4i64 {
+        mem.reset(&frame, 0usize)
+        let (spin_root, spin_build) = dg.build(&frame, &grid, &theme, 400.0)
+        check(spin_build == ok && settle(&harness, spin_root, now + spin_step * 2000000000i64) == ok, 71)
+        spin_step += 1i64
+    }
+    let spin_edit = testing.by_key(&harness, grid.key + dg.EDIT_KEY)
+    check(spin_edit.count == 1usize, 72)
+    let (sel_start, sel_end, sel_has) = widget.edit_selection(&runtime, spin_edit.element)
+    check(sel_has && sel_start == 0usize && sel_end == grid.edit_len && grid.edit_len > 0usize, 73)
     os.exit(0)
     ret ok
 }
