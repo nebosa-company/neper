@@ -962,6 +962,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_drag_drop",
     "ui_file_access",
     "ui_gridcards",
@@ -1347,6 +1348,7 @@
     "ui_datagrid_navundo",
     "ui_datagrid_rules_manager",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_edit",
     "ui_entry",
@@ -2477,6 +2479,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_edit",
     "ui_entry",
@@ -2695,6 +2698,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_drag_drop",
     "ui_edit",
@@ -3514,6 +3518,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_edit",
     "ui_entry",
@@ -3703,6 +3708,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_drag_drop",
     "ui_entry",
@@ -4008,6 +4014,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_entry",
     "ui_feedback",
@@ -4177,6 +4184,7 @@
     "ui_datagrid_scale",
     "ui_datagrid_undo",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_gridcupertino_head"
    ]
   },
@@ -4192,6 +4200,7 @@
     "ui_datagrid_find",
     "ui_datagrid_inset",
     "ui_datagrid_navundo",
+    "ui_datagrid_windows",
     "ui_dlggrid_dark",
     "ui_gridcupertino_head"
    ]
@@ -4706,6 +4715,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_dlggrid_dark",
     "ui_drag_drop",
@@ -4832,6 +4842,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_entry",
     "ui_feedback",
@@ -4958,6 +4969,7 @@
     "ui_datagrid_rules_manager",
     "ui_datagrid_scale",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_desktop",
     "ui_drag_drop",
     "ui_edit",
@@ -5131,6 +5143,7 @@
     "ui_datagrid_scale",
     "ui_datagrid_undo",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_gridcupertino_head",
     "ui_gridrules",
     "ui_gridrules_expr"
@@ -5169,6 +5182,7 @@
     "ui_datagrid_scale",
     "ui_datagrid_undo",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_gridcupertino_head"
    ]
   },
@@ -5195,6 +5209,7 @@
     "ui_datagrid_scale",
     "ui_datagrid_undo",
     "ui_datagrid_values",
+    "ui_datagrid_windows",
     "ui_gridcupertino_head"
    ]
   },

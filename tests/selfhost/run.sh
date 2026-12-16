@@ -2521,6 +2521,11 @@ ui_navundo_written=$($test_build/neper-self emit-executable "$repo/tests/selfhos
 [ "$ui_navundo_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-navundo-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-navundo-selfhost")
+# v3's Messages, Options and Statistics windows stand whole in the 1300 x 900 window; close and page buttons act.
+ui_win_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_windows/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-windows-selfhost" --arena 768m)
+[ "$ui_win_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-windows-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-windows-selfhost")
 # the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
 ui_rulesmgr_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_rules_manager/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-rules-manager-selfhost" --arena 768m)
 [ "$ui_rulesmgr_written" = 'executable written' ]

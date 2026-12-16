@@ -2862,6 +2862,12 @@ $uiNavUndoWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtur
 if ($LASTEXITCODE -ne 0 -or $uiNavUndoWritten -ne 'executable written') { throw 'ui_datagrid_navundo emission failed' }
 & $uiNavUndoPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_navundo check failed: exit $LASTEXITCODE" }
+# v3's Messages, Options and Statistics windows stand whole in the 1300 x 900 window; close and page buttons act.
+$uiWinPath = Join-Path $testBuild 'ui-datagrid-windows-selfhost.exe'
+$uiWinWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_windows\src\main.e') $repo 'x64' 'windows' $uiWinPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiWinWritten -ne 'executable written') { throw 'ui_datagrid_windows emission failed' }
+& $uiWinPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_windows check failed: exit $LASTEXITCODE" }
 # the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
 $uiRulesMgrPath = Join-Path $testBuild 'ui-datagrid-rules-manager-selfhost.exe'
 $uiRulesMgrWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_rules_manager\src\main.e') $repo 'x64' 'windows' $uiRulesMgrPath --arena 768m

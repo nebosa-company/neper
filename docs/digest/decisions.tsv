@@ -4871,4 +4871,5 @@ D7967	705	G010: the Excel export is checked cell by cell, and only numeric colum
 D7968	935	G009: a saved layout tells same-titled columns apart
 D7969	694	G007: the navigator's undo arrow is a button
 D7970	1001	G012: the v3 deck view and its Qty edit recorded; three ledger rows opened
-D7971	1129	G012: the deck view's editing look: pencil, selected spin number, Tab focus cell
+D7971	1130	G012: the deck view's editing look: pencil, selected spin number, Tab focus cell
+D7972	688	G012: the Messages, Options and Statistics windows are tested at the 1300 x 900 window
