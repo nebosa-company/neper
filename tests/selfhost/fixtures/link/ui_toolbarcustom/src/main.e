@@ -100,6 +100,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (shown, shown_error) = toolbarcustom.visible_actions(a, &l, acts[0usize..5usize], 1u8)
     check(shown_error == ok && shown.len == 2usize && str.eq(shown[0usize].label, "Open") && str.eq(shown[1usize].label, "New"), 33)
 
+    // a bar docks to an edge: top until moved, kept through save and load, an unknown edge refused
+    check(toolbarcustom.edge_of(&l, 0u8) == toolbarcustom.EDGE_TOP && toolbarcustom.edge_of(&l, 1u8) == toolbarcustom.EDGE_TOP, 34)
+    toolbarcustom.set_edge(&l, 1u8, toolbarcustom.EDGE_LEFT)
+    toolbarcustom.set_edge(&l, 0u8, 9u8)
+    check(toolbarcustom.edge_of(&l, 1u8) == toolbarcustom.EDGE_LEFT && toolbarcustom.edge_of(&l, 0u8) == toolbarcustom.EDGE_TOP, 35)
+    let (text3, save3_error) = toolbarcustom.save(a, &l)
+    check(save3_error == ok, 36)
+    let (g3, g3_error) = toolbarcustom.create(labels[0usize..5usize], bars[0usize..5usize])
+    check(g3_error == ok, 37)
+    var docked = g3
+    check(toolbarcustom.load(&docked, text3) == ok, 38)
+    check(toolbarcustom.edge_of(&docked, 1u8) == toolbarcustom.EDGE_LEFT && toolbarcustom.edge_of(&docked, 0u8) == toolbarcustom.EDGE_TOP, 39)
+    // a text from before docking existed leaves every bar on top
+    check(toolbarcustom.edge_of(&moved, 1u8) == toolbarcustom.EDGE_TOP, 40)
+    check(toolbarcustom.load(&docked, "toolbars 1\nbar\t1\t7") == toolbarcustom.BadLayout, 41)
+
     // refusals
     check(toolbarcustom.load(&odds_back, "toolbars 2\nitem\tPlain\t0\t0") == toolbarcustom.BadLayout, 29)
     check(toolbarcustom.load(&odds_back, "toolbars 1\nitem\tPlain\t9\t0") == toolbarcustom.BadLayout, 30)

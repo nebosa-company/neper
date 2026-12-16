@@ -2488,6 +2488,9 @@ fn visible_item(l: *const Layout, bar: u8, n: usize) -> usize
 fn visible_actions(a: *mem.Arena, l: *const Layout, items: []const navigation.Action, bar: u8) -> ([]navigation.Action, err)
 fn save(a: *mem.Arena, l: *const Layout) -> (str, err)
 fn load(l: *Layout, text: str) -> err
+fn customise_bar(a: *mem.Arena, key: widget.Key, t: *const control.Theme, l: *Layout, bar: u8) -> (widget.Node, err)
+fn set_edge(l: *Layout, bar: u8, edge: u8)
+fn edge_of(l: *const Layout, bar: u8) -> u8
 ```
 
 A user's arrangement of toolbar buttons (up to 64 buttons on up to 8 bars). The program lists its buttons once, a
@@ -2496,7 +2499,9 @@ a bar, `pos`-th among that bar's buttons (hidden ones count; past the end is las
 as text keyed by label; `load` reads it onto the current list: a button no longer in the program is dropped, a
 new one keeps its default bar and stands last on it. Errors: `TooMany`, `BadLayout`. `customise_bar(a, key, t, l, bar)`
 draws the bar's buttons, hidden ones greyed, for the user to drag onto each other (put in that one's place) and tap
-(hide or show). There is no docking gesture yet.
+(hide or show). `set_edge(l, bar, edge)` and `edge_of(l, bar)` dock a bar to `EDGE_TOP`, `EDGE_BOTTOM`,
+`EDGE_LEFT` or `EDGE_RIGHT` (top until moved); `save` and `load` keep it. There is no gesture that drags a bar to
+an edge yet.
 
 ### `e.data.slot_map`
 

@@ -15,6 +15,10 @@ use e.ui.widget
 
 const MAX_ITEMS: usize = 64usize
 const MAX_BARS: u8 = 8u8
+const EDGE_TOP: u8 = 0u8
+const EDGE_BOTTOM: u8 = 1u8
+const EDGE_LEFT: u8 = 2u8
+const EDGE_RIGHT: u8 = 3u8
 
 error TooMany
 error BadLayout
@@ -25,6 +29,7 @@ type Layout = struct {
     bar: [64]u8,
     hidden: [64]bool,
     order: [64]usize,
+    edge: [8]u8,
 }
 
 // The arrangement the program starts with: its buttons in the order given, each on its bar.
@@ -140,6 +145,16 @@ fn save(a: *mem.Arena, l: *const Layout) -> (str, err) {
     if b_error != ok { ret ("", b_error) }
     var sb = b
     try str.push(&sb, "toolbars 1")
+    var docked = 0usize
+    while docked < usize(MAX_BARS) {
+        if l.edge[docked] != EDGE_TOP {
+            try str.push(&sb, "\nbar\t")
+            try str.push_usize(&sb, usize(docked))
+            try str.push(&sb, "\t")
+            try str.push_usize(&sb, usize(l.edge[docked]))
+        }
+        docked += 1usize
+    }
     var p = 0usize
     while p < l.count {
         let item = l.order[p]
@@ -178,6 +193,7 @@ fn tab_at(line: str, from: usize) -> usize {
 // Reads a saved arrangement onto the buttons the program has now.
 fn load(l: *Layout, text: str) -> err {
     var order: [64]usize = zero
+    var edges: [8]u8 = zero
     var listed: [64]bool = zero
     var n = 0usize
     var rest = text
@@ -190,6 +206,11 @@ fn load(l: *Layout, text: str) -> err {
         if first {
             first = false
             if !(line.len == 10usize && str.starts_with(line, "toolbars 1")) { ret BadLayout }
+            continue
+        }
+        if str.starts_with(line, "bar\t") {
+            if line.len != 7usize || line[5usize] != 9u8 || line[4usize] < 48u8 || line[4usize] >= 48u8 + MAX_BARS || line[6usize] < 48u8 || line[6usize] > 48u8 + EDGE_RIGHT { ret BadLayout }
+            edges[usize(line[4usize] - 48u8)] = line[6usize] - 48u8
             continue
         }
         if !str.starts_with(line, "item\t") { ret BadLayout }
@@ -229,6 +250,11 @@ fn load(l: *Layout, text: str) -> err {
     while p < l.count {
         l.order[p] = order[p]
         p += 1usize
+    }
+    var e = 0usize
+    while e < usize(MAX_BARS) {
+        l.edge[e] = edges[e]
+        e += 1usize
     }
     ret ok
 }
@@ -322,4 +348,15 @@ fn customise_bar(a: *mem.Arena, key: widget.Key, t: *const control.Theme, l: *La
         n += 1usize
     }
     ret (widget.flex(key, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 4.0 }, style.defaults(), parts[0usize..n]), ok)
+}
+
+// The window edge a bar is docked to: top until the user moves it.
+fn edge_of(l: *const Layout, bar: u8) -> u8 {
+    if bar >= MAX_BARS { ret EDGE_TOP }
+    ret l.edge[usize(bar)]
+}
+
+fn set_edge(l: *Layout, bar: u8, edge: u8) {
+    if bar >= MAX_BARS || edge > EDGE_RIGHT { ret }
+    l.edge[usize(bar)] = edge
 }

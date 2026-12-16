@@ -4857,4 +4857,5 @@ D7953	731	The motion framework rows L197-L199 are not MTG Studio prerequisites
 D7954	796	L229 is not an MTG Studio prerequisite; L201 narrows to the grid's Table and Selection patterns, both go last
 D7955	817	L196 and L200 narrow to the card flip and go to the end of the backlog
 D7956	1233	A toolbar arrangement is a value the program saves by button label (L596)
-D7957	1268	Customise mode: a toolbar's buttons dragged into place and tapped to hide (L596)
+D7957	1269	Customise mode: a toolbar's buttons dragged into place and tapped to hide (L596)
+D7958	1027	A toolbar bar docks to an edge, and the edge is saved with the arrangement (L596)
