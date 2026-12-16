@@ -7,6 +7,8 @@ use e.data.tablegroup as grp
 use e.data.tableview as view
 use e.mem
 use e.os
+use e.fmt.xlsx as xlsx
+use e.fmt.xlsx.book as book
 use e.str
 use e.ui.datagrid as dg
 
@@ -145,6 +147,65 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (full_book, full_book_error) = dg.export_xlsx_view(a, grid, 100usize, both)
     check(full_book_error == ok && full_book.len > 100usize && full_book[0usize] == 80u8 && full_book[1usize] == 75u8, 41)
     check(full_book.len != flat_book.len, 42)
+
+    // cell by cell: the grouped sheet reads back as the lines it was written from
+    let (read, read_error) = book.decode(a, full_book)
+    check(read_error == ok && read.len == 1usize && same(read[0usize].name, "Cards") && read[0usize].grid.len == 9usize, 43)
+    let sheet = read[0usize].grid
+    check(sheet[0usize][0usize].kind == xlsx.Kind.Text && same(sheet[0usize][1usize].text, "Qty"), 44)
+    check(same(sheet[1usize][0usize].text, "Alpha (3)") && sheet[1usize][1usize].kind == xlsx.Kind.Text && same(sheet[1usize][1usize].text, "9"), 45)
+    check(same(sheet[2usize][0usize].text, "A<&>") && sheet[2usize][1usize].kind == xlsx.Kind.Number && sheet[2usize][1usize].number == 1.0 && same(sheet[2usize][2usize].text, "Alpha"), 46)
+    check(sheet[8usize][1usize].kind == xlsx.Kind.Text && same(sheet[8usize][1usize].text, "15"), 47)
+    check(sheet[8usize][0usize].kind == xlsx.Kind.Empty || same(sheet[8usize][0usize].text, ""), 48)
+    // a text column keeps text that reads as a number ("007", "1e5", a year): only numeric columns become numbers
+    var codes_spec: [2]table.Spec = zero
+    codes_spec[0usize] = table.Spec { name: "Code", kind: table.Kind.Str, heap_bytes: 256usize, dict_cap: 0usize }
+    codes_spec[1usize] = table.Spec { name: "Qty", kind: table.Kind.I32, heap_bytes: 0usize, dict_cap: 0usize }
+    let (codes_made, codes_made_error) = table.create(a, codes_spec[0..], 4usize)
+    check(codes_made_error == ok, 50)
+    let (codes_tables, codes_tables_error) = mem.alloc[table.Table](a, 1usize)
+    check(codes_tables_error == ok, 51)
+    codes_tables[0usize] = codes_made
+    let codes_t = &codes_tables[0usize]
+    let codes = [3]str{ "007", "1e5", "1996" }
+    table.begin_load(codes_t)
+    var code_row = 0usize
+    while code_row < 3usize {
+        let (got, append_error) = table.append_row(codes_t)
+        check(append_error == ok && got == code_row, 52)
+        check(table.set_str(codes_t, 0usize, code_row, codes[code_row]) == ok, 53)
+        table.set_i32(codes_t, 1usize, code_row, i32(code_row) + 7i32)
+        code_row += 1usize
+    }
+    table.end_load(codes_t)
+    let (codes_view, codes_view_error) = view.create(a, codes_t)
+    check(codes_view_error == ok, 54)
+    let (codes_views, codes_views_error) = mem.alloc[view.View](a, 1usize)
+    check(codes_views_error == ok, 55)
+    codes_views[0usize] = codes_view
+    let (codes_group, codes_group_error) = grp.create(a, &codes_views[0usize], 4usize)
+    check(codes_group_error == ok, 56)
+    let (codes_groups, codes_groups_error) = mem.alloc[grp.Grouping](a, 1usize)
+    check(codes_groups_error == ok, 57)
+    codes_groups[0usize] = codes_group
+    check(grp.refresh(&codes_groups[0usize], &scratch) == ok, 58)
+    var code_specs: [2]dg.ColumnSpec = zero
+    code_specs[0usize] = spec_of("Code", 0usize, dg.CellKind.Text, -1)
+    code_specs[1usize] = spec_of("Qty", 1usize, dg.CellKind.Int, -1)
+    let (code_grid, code_grid_error) = dg.create(a, codes_t, &codes_groups[0usize], code_specs[0..], dg.no_events(), 2000u64)
+    check(code_grid_error == ok, 59)
+    let (code_grids, code_grids_error) = mem.alloc[dg.Grid](a, 1usize)
+    check(code_grids_error == ok, 60)
+    code_grids[0usize] = code_grid
+    let (code_book, code_book_error) = dg.export_xlsx_view(a, &code_grids[0usize], 100usize, 0u32)
+    check(code_book_error == ok, 61)
+    let (code_read, code_read_error) = book.decode(a, code_book)
+    check(code_read_error == ok && code_read.len == 1usize && code_read[0usize].grid.len == 4usize, 62)
+    let code_sheet = code_read[0usize].grid
+    check(code_sheet[1usize][0usize].kind == xlsx.Kind.Text && same(code_sheet[1usize][0usize].text, "007"), 63)
+    check(code_sheet[2usize][0usize].kind == xlsx.Kind.Text && same(code_sheet[2usize][0usize].text, "1e5"), 64)
+    check(code_sheet[3usize][0usize].kind == xlsx.Kind.Text && same(code_sheet[3usize][0usize].text, "1996"), 65)
+    check(code_sheet[1usize][1usize].kind == xlsx.Kind.Number && code_sheet[3usize][1usize].number == 9.0, 66)
     os.exit(0)
     ret ok
 }

@@ -2065,6 +2065,19 @@ fn export_xlsx(a: *mem.Arena, grid: *Grid, limit: usize) -> ([]u8, err) {
 
 // The same sheet with the group lines and summaries `flags` ask for (see `export_lines`); a group
 // or summary line's text is kept as text, a data cell's number becomes a number.
+fn export_column_numeric(grid: *const Grid, out: usize) -> bool {
+    var seen = 0usize
+    var c = 0usize
+    while c < grid.specs.len {
+        if grid.specs[c].kind != CellKind.Indicator && grid.specs[c].title.len != 0usize {
+            if seen == out { ret grid.specs[c].kind == CellKind.Int || grid.specs[c].kind == CellKind.Real || grid.specs[c].kind == CellKind.Currency }
+            seen += 1usize
+        }
+        c += 1usize
+    }
+    ret false
+}
+
 fn export_xlsx_view(a: *mem.Arena, grid: *Grid, limit: usize, flags: u32) -> ([]u8, err) {
     let (rows, kinds, wide, rows_error) = export_lines(a, grid, false, limit, flags)
     if rows_error != ok { ret (zero, rows_error) }
@@ -2079,7 +2092,7 @@ fn export_xlsx_view(a: *mem.Arena, grid: *Grid, limit: usize, flags: u32) -> ([]
             let (clean, clean_error) = xml_clean(a, rows[r][k])
             if clean_error != ok { ret (zero, clean_error) }
             cells[k] = xlsx.text_cell(clean)
-            if kinds[r] == LINE_ROW && clean.len != 0usize {
+            if kinds[r] == LINE_ROW && clean.len != 0usize && export_column_numeric(grid, k) {
                 let (number, number_error) = str.parse_f64(clean)
                 if number_error == ok { cells[k] = xlsx.number_cell(number) }
             }

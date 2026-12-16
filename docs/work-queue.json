@@ -2087,10 +2087,10 @@
    "group": "UI",
    "order": 190,
    "title": "export + clipboard (+ print hand-off)",
-   "score": 0.85,
+   "score": 0.9,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: CSV/XML/HTML/XLSX of filtered+grouped view equals golden. D7943: export_view/export_lines write the view as CSV, text, XML or HTML with group lines (Key (count), the group summaries under their columns) and a closing summary line, collapsed groups left out, a flat form kept (export_string), EXPORT_NO_CAPTIONS for copy without captions, selected_rows for the card payload, export_xlsx_view the same lines as a sheet; ui_datagrid_export compares each text format with a golden string (mutations caught: exit 30, 32, 21, 36, 38); ui_datagrid and ui_datagrid_layout pass. Excel, PDF and print hand-off existed before. Open: the sheet is checked for structure, not cell by cell; the MTG Studio golden files; writing to the system clipboard (the application hands the text over); Linux run.",
+   "evidence": "Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity; measured Delphi baselines in section 6.1). Design: grid.md section 5, mapping and acceptance rows: section 7. Acceptance: CSV/XML/HTML/XLSX of filtered+grouped view equals golden. D7943: export_view/export_lines write the view as CSV, text, XML or HTML with group lines (Key (count), the group summaries under their columns) and a closing summary line, collapsed groups left out, a flat form kept (export_string), EXPORT_NO_CAPTIONS for copy without captions, selected_rows for the card payload, export_xlsx_view the same lines as a sheet; ui_datagrid_export compares each text format with a golden string (mutations caught: exit 30, 32, 21, 36, 38); ui_datagrid and ui_datagrid_layout pass. Excel, PDF and print hand-off existed before. D7967: the sheet is decoded and compared cell by cell, and only numeric columns become numbers (a text column keeps 007, 1e5, 1996). Open: the MTG Studio golden files; writing to the system clipboard (the application hands the text over); Linux run.",
    "tags": [
     "mtg-studio"
    ]
