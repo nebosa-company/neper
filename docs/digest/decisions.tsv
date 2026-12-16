@@ -4864,4 +4864,5 @@ D7960	441	L597 (the .cds reader) is set aside and goes last in the backlog
 D7961	951	The saved layout carries the grid's group levels; the application applies them
 D7962	651	Ctrl+Z and Ctrl+Y in the grid call the edit history
 D7963	809	The filter is checked on the real card pool against SQLite
-D7964	1253	A key edit repairs the groups around the row; the boundary pass runs on workers
+D7964	1254	A key edit repairs the groups around the row; the boundary pass runs on workers
+D7965	1147	The grid has a find panel that counts, steps and highlights

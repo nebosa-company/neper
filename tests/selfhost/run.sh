@@ -2511,6 +2511,11 @@ ui_undo_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$ui_undo_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-undo-selfhost"
 "$test_build/ui-datagrid-undo-selfhost"
+# the grid's find panel: a query counts and steps through the matching rows and paints the matched text.
+ui_find_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_find/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-find-selfhost" --arena 768m)
+[ "$ui_find_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-find-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-find-selfhost")
 # a sorted macOS-look header keeps caption and chevron apart in a narrow column.
 ui_cuphead_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_gridcupertino_head/src/main.e" "$repo" x64 linux "$test_build/ui-gridcupertino-head-selfhost" --arena 768m)
 [ "$ui_cuphead_written" = 'executable written' ]

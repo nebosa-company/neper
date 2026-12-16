@@ -2257,6 +2257,10 @@ fn cancel_edit(grid: *Grid)
 fn commit_edit(grid: *Grid) -> err
 fn begin_batch(grid: *Grid)
 fn end_batch(grid: *Grid) -> err
+fn show_find_panel(grid: *Grid, on: bool)   // the find box above the grid; closing it forgets the query
+fn set_find_query(grid: *Grid, text: str) -> err   // words, "phrases", -excluded, column:word; recounts the matching visible rows
+fn find_count(grid: *const Grid) -> usize
+fn find_next(grid: *Grid, forward: bool) -> err   // the next (previous) matching data row, wrapping; no match keeps the selection
 fn enable_undo(grid: *Grid, a: *mem.Arena, depth: usize) -> err   // with a history on, Ctrl+Z and Ctrl+Y in the grid call undo_edit and redo_edit
 fn can_undo(grid: *const Grid) -> bool
 fn can_redo(grid: *const Grid) -> bool

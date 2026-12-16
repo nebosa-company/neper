@@ -2850,6 +2850,12 @@ $uiUndoWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\
 if ($LASTEXITCODE -ne 0 -or $uiUndoWritten -ne 'executable written') { throw 'ui_datagrid_undo emission failed' }
 & $uiUndoPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_undo check failed: exit $LASTEXITCODE" }
+# the grid's find panel: a query counts and steps through the matching rows and paints the matched text.
+$uiFindPath = Join-Path $testBuild 'ui-datagrid-find-selfhost.exe'
+$uiFindWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_find\src\main.e') $repo 'x64' 'windows' $uiFindPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiFindWritten -ne 'executable written') { throw 'ui_datagrid_find emission failed' }
+& $uiFindPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_find check failed: exit $LASTEXITCODE" }
 # a sorted macOS-look header keeps caption and chevron apart in a narrow column.
 $uiCupHeadPath = Join-Path $testBuild 'ui-gridcupertino-head-selfhost.exe'
 $uiCupHeadWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_gridcupertino_head\src\main.e') $repo 'x64' 'windows' $uiCupHeadPath --arena 768m

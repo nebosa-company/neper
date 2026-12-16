@@ -65,6 +65,7 @@ use e.time
 use e.data.table as table
 use e.data.tablegroup as grp
 use e.data.tableview as tview
+use e.data.tablesearch as tsearch
 use e.ui.collection
 use e.fmt.xlsx as xlsx
 use e.fmt.xlsx.book as book
@@ -88,6 +89,8 @@ use e.ui.widget
 
 const FILTER_TEXT: usize = 40usize
 const FILTER_KEY: u64 = 2048u64
+const FIND_TEXT: usize = 128usize
+const FIND_KEY: u64 = 3400u64
 const EDIT_KEY: u64 = 3000u64
 const EDIT_TEXT: usize = 64usize
 const KEYBOARD_KEY: u64 = 3200u64
@@ -333,6 +336,11 @@ cust_rgb: u32,
     search_within: bool,
     search_buf: []u8,
     search_len: usize,
+    find_visible: bool,
+    find_buf: []u8,
+    find_len: usize,
+    find_hits: usize,
+    find_scratch: *mem.Arena,
     bookmark_row: usize,
     has_bookmark: bool,
     lines: GridLines,
@@ -515,6 +523,15 @@ fn create(a: *mem.Arena, t: *table.Table, g: *grp.Grouping, specs: []const Colum
     let (search_buf, search_buf_error) = mem.alloc[u8](a, 64usize)
     if search_buf_error != ok { ret (zero, search_buf_error) }
     grid.search_buf = search_buf
+    let (find_buf, find_buf_error) = mem.alloc[u8](a, FIND_TEXT)
+    if find_buf_error != ok { ret (zero, find_buf_error) }
+    grid.find_buf = find_buf
+    let (find_mem, find_mem_error) = mem.alloc[u8](a, 32768usize)
+    if find_mem_error != ok { ret (zero, find_mem_error) }
+    let (find_slot, find_slot_error) = mem.alloc[mem.Arena](a, 1usize)
+    if find_slot_error != ok { ret (zero, find_slot_error) }
+    find_slot[0usize] = mem.arena_from(find_mem)
+    grid.find_scratch = &find_slot[0usize]
     let (aligns, aligns_error) = mem.alloc[u8](a, specs.len + 1usize)
     if aligns_error != ok { ret (zero, aligns_error) }
     let (rights, rights_error) = mem.alloc[bool](a, specs.len + 1usize)
@@ -1094,6 +1111,272 @@ fn on_search_char(ctx: *void) -> err {
 fn on_search_cancel(ctx: *void) -> err {
     cancel_search(mem.cast[*Grid](ctx))
     ret ok
+}
+
+// ---- find panel --------------------------------------------------------------------
+// A query box above the grid: words (all must appear, in any searched column), "phrases", -excluded
+// words and `column:word`; the visible data rows that match are counted, `find_next` steps through
+// them (wrapping) and every cell paints the matched text in the highlight colour. The count is taken
+// when the query changes.
+
+fn find_shown(grid: *const Grid) -> bool { ret grid.find_visible }
+
+fn find_query(grid: *const Grid) -> str { ret grid.find_buf[0usize..grid.find_len] }
+
+fn find_count(grid: *const Grid) -> usize { ret grid.find_hits }
+
+fn find_key(grid: *const Grid) -> widget.Key { ret grid.key + FIND_KEY }
+
+fn show_find_panel(grid: *Grid, on: bool) {
+    grid.find_visible = on
+    if !on {
+        grid.find_len = 0usize
+        grid.find_hits = 0usize
+    }
+}
+
+// The cell text the user reads, which the panel searches.
+fn find_text(ctx: *void, column: usize, row: usize, a: *mem.Arena) -> str {
+    let grid = mem.cast[*Grid](ctx)
+    var at = 0usize
+    while at < grid.all.len {
+        if grid.all[at].column == column {
+            let (text, text_error) = cell_text_of(a, grid, grid.all[at], row)
+            if text_error != ok { ret "" }
+            ret text
+        }
+        at += 1usize
+    }
+    ret ""
+}
+
+// The columns a query searches, named by their titles: the text and number columns.
+fn find_columns(grid: *const Grid, out: []tsearch.PanelColumn) -> usize {
+    var n = 0usize
+    var at = 0usize
+    while at < grid.all.len && n < out.len {
+        let kind = grid.all[at].kind
+        if (kind == CellKind.Text || kind == CellKind.Int || kind == CellKind.Real || kind == CellKind.Currency) && grid.all[at].title.len != 0usize {
+            out[n] = tsearch.PanelColumn { column: grid.all[at].column, name: grid.all[at].title }
+            n += 1usize
+        }
+        at += 1usize
+    }
+    ret n
+}
+
+fn find_prepare(grid: *Grid, columns: []const tsearch.PanelColumn) -> (tsearch.Panel, bool) {
+    let display = tsearch.Display { f: find_text, ctx: mem.cast[*void](grid) }
+    let (panel, prepare_error) = tsearch.panel_prepare(columns, display, find_query(grid), true, grid.find_scratch)
+    ret (panel, prepare_error == ok)
+}
+
+fn find_recount(grid: *Grid) {
+    grid.find_hits = 0usize
+    if grid.find_len == 0usize { ret }
+    var columns: [32]tsearch.PanelColumn = zero
+    let n = find_columns(grid, columns[0usize..])
+    let marker = mem.mark(grid.find_scratch)
+    let (panel, ready) = find_prepare(grid, columns[0usize..n])
+    if ready {
+        var p = panel
+        var at = 0usize
+        while at < grp.visible_len(grid.g) {
+            if !grp.visible_is_group(grid.g, at) && tsearch.panel_row(&p, grid.t, grp.visible_row(grid.g, at), grid.find_scratch) { grid.find_hits += 1usize }
+            at += 1usize
+        }
+    }
+    mem.reset(grid.find_scratch, marker)
+}
+
+fn set_find_query(grid: *Grid, text: str) -> err {
+    if text.len > grid.find_buf.len { ret control.TooLarge }
+    var at = 0usize
+    while at < text.len {
+        grid.find_buf[at] = text[at]
+        at += 1usize
+    }
+    grid.find_len = text.len
+    find_recount(grid)
+    ret ok
+}
+
+// Moves to the next (or previous) matching data row from the current position, wrapping; the first
+// step with no position starts at the top. No match leaves the selection where it is.
+fn find_step(grid: *Grid, forward: bool, inclusive: bool) -> err {
+    let rows = grp.visible_len(grid.g)
+    if grid.find_len == 0usize || rows == 0usize { ret ok }
+    var from = 0usize
+    var here = inclusive
+    if grid.has_position { from = grid.position } else { here = true }
+    var columns: [32]tsearch.PanelColumn = zero
+    let n = find_columns(grid, columns[0usize..])
+    let marker = mem.mark(grid.find_scratch)
+    let (panel, ready) = find_prepare(grid, columns[0usize..n])
+    var hit_at = 0usize
+    var found = false
+    if ready {
+        var p = panel
+        var step = 0usize
+        while step < rows && !found {
+            var offset = step
+            if !here { offset = step + 1usize }
+            var at = 0usize
+            if forward { at = (from + offset) % rows } else { at = (from + rows - (offset % rows)) % rows }
+            if !grp.visible_is_group(grid.g, at) && tsearch.panel_row(&p, grid.t, grp.visible_row(grid.g, at), grid.find_scratch) {
+                hit_at = at
+                found = true
+            }
+            step += 1usize
+        }
+    }
+    mem.reset(grid.find_scratch, marker)
+    if !found { ret ok }
+    ret search_go(grid, hit_at)
+}
+
+fn find_next(grid: *Grid, forward: bool) -> err { ret find_step(grid, forward, false) }
+
+fn on_find_change(ctx: *void, value: str) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.find_len = value.len
+    find_recount(grid)
+    ret find_step(grid, true, true)
+}
+
+fn on_find_next(ctx: *void) -> err { ret find_next(mem.cast[*Grid](ctx), true) }
+fn on_find_prev(ctx: *void) -> err { ret find_next(mem.cast[*Grid](ctx), false) }
+
+fn on_find_close(ctx: *void) -> err {
+    show_find_panel(mem.cast[*Grid](ctx), false)
+    ret ok
+}
+
+fn find_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    let me = mem.cast[*void](grid)
+    var options = control.field_options()
+    options.placeholder = "find"
+    options.width = 260.0
+    options.height = 36.0
+    let (field, field_error) = control.text_field(a, grid.key + FIND_KEY, grid.theme, "", grid.find_buf, grid.find_len, widget.Change[str] { ctx: me, invoke: on_find_change }, widget.Submit { ctx: me, invoke: on_find_next }, options)
+    if field_error != ok { ret (zero, field_error) }
+    let (label, label_error) = str.builder(a, 32usize)
+    if label_error != ok { ret (zero, label_error) }
+    var sb = label
+    if grid.find_len == 0usize {
+        let _ = str.push(&sb, "")
+    } else if grid.find_hits == 0usize {
+        let _ = str.push(&sb, "no match")
+    } else {
+        let _ = str.push_usize(&sb, grid.find_hits)
+        let _ = str.push(&sb, " found")
+    }
+    let (count, count_error) = control.text(a, grid.key + FIND_KEY + 1u64, str.done(&sb), grid.theme, control.text_options())
+    if count_error != ok { ret (zero, count_error) }
+    let (actions, actions_error) = mem.alloc[widget.Submit](a, 3usize)
+    if actions_error != ok { ret (zero, control.TooLarge) }
+    actions[0usize] = widget.Submit { ctx: me, invoke: on_find_prev }
+    actions[1usize] = widget.Submit { ctx: me, invoke: on_find_next }
+    actions[2usize] = widget.Submit { ctx: me, invoke: on_find_close }
+    let (previous, previous_error) = control.button(a, grid.key + FIND_KEY + 2u64, grid.theme, "Previous", &actions[0usize], control.button_options())
+    if previous_error != ok { ret (zero, previous_error) }
+    let (next, next_error) = control.button(a, grid.key + FIND_KEY + 3u64, grid.theme, "Next", &actions[1usize], control.button_options())
+    if next_error != ok { ret (zero, next_error) }
+    let (close, close_error) = control.button(a, grid.key + FIND_KEY + 4u64, grid.theme, "Close", &actions[2usize], control.button_options())
+    if close_error != ok { ret (zero, close_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 5usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = field
+    parts[1usize] = count
+    parts[2usize] = previous
+    parts[3usize] = next
+    parts[4usize] = close
+    ret (widget.padded(0u64, 8.0, 4.0, 8.0, 4.0, style.defaults(), one(a, widget.flex(grid.key + FIND_KEY + 5u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, style.defaults(), parts[0usize..5usize]))), ok)
+}
+
+// A cell's text with every matched span of the query over the highlight colour; false (and `out`
+// untouched) when the panel is closed, the query empty or nothing in this text matches.
+fn find_marked(a: *mem.Arena, grid: *const Grid, text: str, bold: bool, out: *widget.Node) -> (bool, err) {
+    if !grid.find_visible || grid.find_len == 0usize || text.len == 0usize { ret (false, ok) }
+    var terms: [16]tsearch.Term = zero
+    let (count, parse_error) = tsearch.parse_query(find_query(grid), terms[0usize..])
+    if parse_error != ok { ret (false, ok) }
+    let (hot, hot_error) = mem.alloc[bool](a, text.len)
+    if hot_error != ok { ret (false, control.TooLarge) }
+    var clear = 0usize
+    while clear < text.len {
+        hot[clear] = false
+        clear += 1usize
+    }
+    var any = false
+    var i = 0usize
+    while i < count {
+        if !terms[i].negate && terms[i].text.len != 0usize {
+            var from = 0usize
+            var more = true
+            while more && from < text.len {
+                let (start, found) = tsearch.match_span(text, terms[i].text, tsearch.Mode.Within, true, from)
+                if found {
+                    var k = start
+                    while k < start + terms[i].text.len {
+                        hot[k] = true
+                        k += 1usize
+                    }
+                    any = true
+                    from = start + terms[i].text.len
+                } else {
+                    more = false
+                }
+            }
+        }
+        i += 1usize
+    }
+    if !any { ret (false, ok) }
+    var runs = 1usize
+    var at = 1usize
+    while at < text.len {
+        if hot[at] != hot[at - 1usize] { runs += 1usize }
+        at += 1usize
+    }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, runs)
+    if parts_error != ok { ret (false, control.TooLarge) }
+    var start = 0usize
+    var run = 0usize
+    var pad: f32 = 0.0
+    while start < text.len {
+        var end = start + 1usize
+        while end < text.len && hot[end] == hot[start] { end += 1usize }
+        var options = control.text_options()
+        options.wrap = .None
+        if grid.look.on { options.size = grid.look.text_size }
+        if bold { options.weight = 700u32 }
+        // a text node drops the spaces at its end: they become the next piece's left padding
+        var shown_end = end
+        while shown_end > start && end < text.len && text[shown_end - 1usize] == 32u8 { shown_end -= 1usize }
+        let gap = 4.0 * f32(end - shown_end)
+        if shown_end > start {
+            var piece: widget.Node = zero
+            if hot[start] {
+                let (marked_text, marked_error) = control.colored_text(a, 0u64, text[start..shown_end], cells_theme(grid), options, gl.rgb(0x1B1B1Bu32))
+                if marked_error != ok { ret (false, marked_error) }
+                var mark_style = style.defaults()
+                mark_style.background = paint.Brush { Solid: gl.rgb(0xFFE08Au32) }
+                piece = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, mark_style, one(a, marked_text))
+            } else {
+                let (plain_text, plain_error) = control.text(a, 0u64, text[start..shown_end], cells_theme(grid), options)
+                if plain_error != ok { ret (false, plain_error) }
+                piece = plain_text
+            }
+            if pad > 0.0 { piece = widget.padded(0u64, pad, 0.0, 0.0, 0.0, style.defaults(), one(a, piece)) }
+            parts[run] = piece
+            run += 1usize
+            pad = 0.0
+        }
+        pad += gap
+        start = end
+    }
+    *out = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, style.defaults(), parts[0usize..run])
+    ret (true, ok)
 }
 
 // One bookmark per view, kept on the row so it survives a sort or a filter.
@@ -8552,6 +8835,13 @@ fn crisp_centre(a: *mem.Arena, grid: *const Grid, column: usize, text: str, node
 }
 
 fn cell_text_node(a: *mem.Arena, grid: *const Grid, text: str, bold: bool, role: style.ColorRole, row: usize, out: *widget.Node) -> err {
+    let (marked, marked_error) = find_marked(a, grid, text, bold, out)
+    if marked_error != ok { ret marked_error }
+    if marked { ret ok }
+    ret cell_text_node_plain(a, grid, text, bold, role, row, out)
+}
+
+fn cell_text_node_plain(a: *mem.Arena, grid: *const Grid, text: str, bold: bool, role: style.ColorRole, row: usize, out: *widget.Node) -> err {
     // v3 marks the typed prefix in the current row's search cell (white on #0078D7)
     if grid.look.on && grid.has_search && grid.search_len > 0usize && grid.has_selection && grid.selected_row == row && search_matches(grid, row) {
         let column = grid.all[grid.search_spec].column
@@ -11874,6 +12164,7 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     if grid.navigator_visible { body_height = body_height - 52.0 }
     if grid.look.on && grid.look.group_flat && !grid.footer_visible && grid.navigator_visible { body_height = body_height - 2.0 }
     if grid.group_box_visible { body_height = body_height - 35.0 }
+    if grid.find_visible { body_height = body_height - 44.0 }
     if grid.tail_gap > 0.0 { body_height = body_height - grid.tail_gap }
     // round 86: the 1:1 pool grid's last row runs to the pixel row above the navigator (the 1 px rule is the row's)
     let rule_in_body = crisp_rule_row(grid) && grid.tail_gap == 0.0
@@ -12046,6 +12337,7 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     if with_filter_panel { part_count += 1usize }
     if grid.navigator_visible { part_count += 1usize }
     if grid.group_box_visible { part_count += 1usize }
+    if grid.find_visible { part_count += 1usize }
     if grid.look.on { part_count += 1usize }
     if part_count == 1usize {
         let (keyed_body, keyed_body_error) = with_keys(a, grid, shown_body)
@@ -12054,6 +12346,12 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     let (parts, parts_error) = mem.alloc[widget.Node](a, part_count)
     if parts_error != ok { ret (zero, parts_error) }
     var at = 0usize
+    if grid.find_visible {
+        let (find_node, find_error) = find_box(a, grid)
+        if find_error != ok { ret (zero, find_error) }
+        parts[at] = find_node
+        at += 1usize
+    }
     if grid.group_box_visible {
         let (box_node, box_error) = group_box(a, grid)
         if box_error != ok { ret (zero, box_error) }
