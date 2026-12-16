@@ -1350,7 +1350,7 @@ Checked open: e.fmt.xml.reader is pull-based and reads the whole source into the
 
 ### L597 — Reader for Delphi ClientDataSet binary files (.cds) (0%)
 
-Opened 2026-12-14 by a desktop-application gap review. Acceptance: a .cds file opens with its field definitions and rows, checked against files with known contents. First try calling the 64-bit midas.dll that ships with Delphi's Windows 64-bit platform (Windows only, barely documented interface, check its redistribution terms); write a reader if that does not work. Size M.
+Set aside 2026-12-16 by the user: skip the midas.dll route and the row, last in the backlog; no sample .cds file, midas.dll or Delphi install was found on this machine, so it stays unstarted. Opened 2026-12-14 by a desktop-application gap review. Acceptance: a .cds file opens with its field definitions and rows, checked against files with known contents. First try calling the 64-bit midas.dll that ships with Delphi's Windows 64-bit platform (Windows only, barely documented interface, check its redistribution terms); write a reader if that does not work. Size M.
 
 ### L598 — Crash stack traces on aarch64 Linux (0%)
 

@@ -3763,12 +3763,12 @@
    "id": "L597",
    "category": "library",
    "group": "Library",
-   "order": 339,
+   "order": 463,
    "title": "Reader for Delphi ClientDataSet binary files (.cds)",
    "score": 0,
    "model": "sonnet",
    "thinking": "high",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: a .cds file opens with its field definitions and rows, checked against files with known contents. First try calling the 64-bit midas.dll that ships with Delphi's Windows 64-bit platform (Windows only, barely documented interface, check its redistribution terms); write a reader if that does not work. Size M.",
+   "evidence": "Set aside 2026-12-16 by the user: skip the midas.dll route and the row, last in the backlog; no sample .cds file, midas.dll or Delphi install was found on this machine, so it stays unstarted. Opened 2026-12-14 by a desktop-application gap review. Acceptance: a .cds file opens with its field definitions and rows, checked against files with known contents. First try calling the 64-bit midas.dll that ships with Delphi's Windows 64-bit platform (Windows only, barely documented interface, check its redistribution terms); write a reader if that does not work. Size M.",
    "tags": [
     "mtg-studio"
    ]

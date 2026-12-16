@@ -335,7 +335,7 @@ L573	library	0	272	Crypto: AEGIS-128L/256 and Deoxys-II AEADs (CAESAR winners)	C
 L574	library	0	338	Crypto: X25519+ML-KEM hybrid KEM (TLS X25519MLKEM768)	Checked open: X25519 and ML-KEM exist separately, but no combined KEM function or TLS group code point.
 L575	library	0	286	Crypto: Paillier additively homomorphic encryption	Checked open: no paillier function in lib/e/crypto.
 L583	library	0	847	XML: streaming SAX parser with callbacks	Checked open: e.fmt.xml.reader is pull-based and reads the whole source into the arena (16 MiB default, 1 GiB cap);
-L597	library	0	375	Reader for Delphi ClientDataSet binary files (.cds)	Opened 2026-12-14 by a desktop-application gap review.
+L597	library	0	567	Reader for Delphi ClientDataSet binary files (.cds)	Set aside 2026-12-16 by the user: skip the midas.dll route and the row, last in the backlog;
 L598	library	0	210	Crash stack traces on aarch64 Linux	Opened 2026-12-14 when L584 closed.
 L599	library	0	211	PDF writer: embed OpenType fonts with CFF outlines	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L600	library	0	259	PDF writer: shaped text (ligatures, Arabic, Indic, right to left)	Opened 2026-12-14 from the limits of the PDF writer work (D7915).

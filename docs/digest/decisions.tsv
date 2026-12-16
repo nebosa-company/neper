@@ -4859,4 +4859,5 @@ D7955	817	L196 and L200 narrow to the card flip and go to the end of the backlog
 D7956	1233	A toolbar arrangement is a value the program saves by button label (L596)
 D7957	1269	Customise mode: a toolbar's buttons dragged into place and tapped to hide (L596)
 D7958	1028	A toolbar bar docks to an edge, and the edge is saved with the arrangement (L596)
-D7959	1026	A bar is docked by dragging its grip onto an edge target (L596)
+D7959	1027	A bar is docked by dragging its grip onto an edge target (L596)
+D7960	440	L597 (the .cds reader) is set aside and goes last in the backlog
