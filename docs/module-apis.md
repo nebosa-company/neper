@@ -2494,8 +2494,9 @@ A user's arrangement of toolbar buttons (up to 64 buttons on up to 8 bars). The 
 label each, and builds each bar from `visible_actions`. `set_hidden` hides or shows a button; `move_to` puts it on
 a bar, `pos`-th among that bar's buttons (hidden ones count; past the end is last). `save` writes the arrangement
 as text keyed by label; `load` reads it onto the current list: a button no longer in the program is dropped, a
-new one keeps its default bar and stands last on it. Errors: `TooMany`, `BadLayout`. There is no dragging or
-docking gesture yet.
+new one keeps its default bar and stands last on it. Errors: `TooMany`, `BadLayout`. `customise_bar(a, key, t, l, bar)`
+draws the bar's buttons, hidden ones greyed, for the user to drag onto each other (put in that one's place) and tap
+(hide or show). There is no docking gesture yet.
 
 ### `e.data.slot_map`
 

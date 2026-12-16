@@ -2254,10 +2254,10 @@
    "group": "UI",
    "order": 203,
    "title": "Toolbar and menu customisation by the user",
-   "score": 0.4,
+   "score": 0.6,
    "model": "sonnet",
    "thinking": "medium",
-   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: users can drag, hide and rearrange toolbar buttons and dock toolbars, and the arrangement is saved and restored. Checked open: lib/e/ui/navigation.e toolbars are fixed by the program. Size L. Done (D7956): e.ui.toolbarcustom holds the arrangement (hide, show, move between bars and places, save and load as text keyed by label, new buttons last, gone ones dropped) and builds each bar's actions for navigation.toolbar; fixture ui_toolbarcustom passes on x64-windows, four mutations fail with their own exits. Open: the dragging gesture and a customise mode in the toolbar, docking a bar to another edge, menu items (only toolbar buttons so far), a Linux and macOS run.",
+   "evidence": "Opened 2026-12-14 by a desktop-application gap review. Acceptance: users can drag, hide and rearrange toolbar buttons and dock toolbars, and the arrangement is saved and restored. Checked open: lib/e/ui/navigation.e toolbars are fixed by the program. Size L. Done (D7956): e.ui.toolbarcustom holds the arrangement (hide, show, move between bars and places, save and load as text keyed by label, new buttons last, gone ones dropped) and builds each bar's actions for navigation.toolbar; fixture ui_toolbarcustom passes on x64-windows, four mutations fail with their own exits. D7957: customise_bar draws a bar's buttons for the user to drag into place and tap to hide, fixture ui_toolbarcustom_drag passes on x64-windows through the harness pointer, three mutations fail with their own exits. Open: docking a bar to another edge, menu items (only toolbar buttons so far), wiring customise mode into the Windows-look toolbar the application draws, a Linux and macOS run.",
    "tags": [
     "mtg-studio"
    ]

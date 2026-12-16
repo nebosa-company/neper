@@ -7,7 +7,11 @@
 
 use e.mem
 use e.str
+use e.ui.control
+use e.ui.layout as ui_layout
 use e.ui.navigation
+use e.ui.style
+use e.ui.widget
 
 const MAX_ITEMS: usize = 64usize
 const MAX_BARS: u8 = 8u8
@@ -241,4 +245,81 @@ fn visible_actions(a: *mem.Arena, l: *const Layout, items: []const navigation.Ac
         i += 1usize
     }
     ret (out[0usize..n], ok)
+}
+
+// ---- customise mode: a bar whose buttons the user drags into place or taps to hide and show ----
+
+const PAYLOAD_TAG: u64 = 6000000u64
+
+// Where an item stands among its own bar's buttons, hidden ones counted.
+fn place_in_bar(l: *const Layout, item: usize) -> usize {
+    var seen = 0usize
+    var p = 0usize
+    while p < l.count {
+        let other = l.order[p]
+        if other == item { ret seen }
+        if l.bar[other] == l.bar[item] { seen += 1usize }
+        p += 1usize
+    }
+    ret seen
+}
+
+type Slot = struct { layout: *Layout, runtime: *widget.Runtime, item: usize }
+
+fn slot_gesture(ctx: *void, g: widget.Gesture) -> err {
+    let s = mem.cast[*Slot](ctx)
+    switch g {
+    case .DragStart as at:
+        ret widget.begin_drag(s.runtime, PAYLOAD_TAG + u64(s.item) + 1u64)
+    case .Drop as dropped:
+        if dropped.payload <= PAYLOAD_TAG || dropped.payload > PAYLOAD_TAG + u64(s.layout.count) { ret ok }
+        let moved = usize(dropped.payload - PAYLOAD_TAG - 1u64)
+        if moved == s.item { ret ok }
+        move_to(s.layout, moved, s.layout.bar[s.item], place_in_bar(s.layout, s.item))
+        ret ok
+    case .Tap as at:
+        s.layout.hidden[s.item] = !s.layout.hidden[s.item]
+        ret ok
+    default:
+        ret ok
+    }
+    ret ok
+}
+
+// The bar as the user customises it: every button of the bar, hidden ones greyed, in the user's order,
+// each keyed `key + 1 + item`. Pressing and dragging one onto another puts it in that one's place; a tap
+// hides or shows it. The layout and the runtime must outlive the frame.
+fn customise_bar(a: *mem.Arena, key: widget.Key, t: *const control.Theme, l: *Layout, bar: u8) -> (widget.Node, err) {
+    var shown = 0usize
+    var p = 0usize
+    while p < l.count {
+        if l.bar[l.order[p]] == bar { shown += 1usize }
+        p += 1usize
+    }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, shown + 1usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (slots, slots_error) = mem.alloc[Slot](a, l.count + 1usize)
+    if slots_error != ok { ret (zero, control.TooLarge) }
+    var n = 0usize
+    p = 0usize
+    while p < l.count {
+        let item = l.order[p]
+        p += 1usize
+        if l.bar[item] != bar { continue }
+        slots[item] = Slot { layout: l, runtime: t.runtime, item: item }
+        var look = control.text_options()
+        look.wrap = .None
+        var ink = style.color(t.tokens, .OnSurface)
+        if l.hidden[item] { ink = style.color(t.tokens, .OnSurfaceVariant) }
+        let (words, words_error) = control.colored_text(a, 0u64, l.labels[item], t, look, ink)
+        if words_error != ok { ret (zero, words_error) }
+        let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+        if held_error != ok { ret (zero, control.TooLarge) }
+        held[0usize] = words
+        var face = style.defaults()
+        face.padding = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: 4.0 }, right: style.Length { Px: 8.0 }, bottom: style.Length { Px: 4.0 } }
+        parts[n] = widget.region(key + 1u64 + u64(item), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&slots[item]), invoke: slot_gesture }, gestures: widget.GESTURE_TAP | widget.GESTURE_DRAG | widget.GESTURE_DROP, enabled: true, focusable: false }, face, held[0usize..1usize])
+        n += 1usize
+    }
+    ret (widget.flex(key, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 4.0 }, style.defaults(), parts[0usize..n]), ok)
 }
