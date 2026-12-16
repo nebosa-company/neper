@@ -114,6 +114,19 @@
    "replayed": "ui_datagrid section 25; live in the sample (E1-edit-sequence-v5.png)"
   },
   {
+   "id": "E2",
+   "name": "deck view: Qty edit, focus after an edit",
+   "steps": [
+    "click the Qty cell of the current deck row: a spin box opens with the number selected",
+    "type 3: the row indicator becomes a pencil",
+    "Enter: Qty 3 is committed, the arrow returns, the row stays current, the footer sum updates",
+    "Down: the next row is current; Tab: a grey focus cell moves to SB, Tab again to Edition, no editor opens"
+   ],
+   "v3": "recorded 2026-12-16 from mtgstudio.exe 3.234 (docs/grid-parity/E2-deck-qty-edit-v3.png; the deck view is docs/grid-parity/D1-deck-view-v3.png): the deck is a pane of the Card Pool window below the pool, not a window of its own",
+   "neper": "not replayed: ledger rows P022 to P024",
+   "replayed": "no"
+  },
+  {
    "id": "M1",
    "name": "selecting several rows",
    "steps": [
