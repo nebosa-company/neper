@@ -12614,7 +12614,7 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
         at += 1usize
     }
     var frame = style.defaults()
-    var gap: f32 = 4.0
+    var gap: f32 = 2.0
     if grid.look.on { gap = 0.0 }
     if grid.look.on && !grid.look.frame_none {
         // the grid is framed by a 1 px line and its parts touch
@@ -14536,15 +14536,17 @@ fn opt_pages(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         taps[i] = DesignTap { grid: grid, kind: 21u8, value: i }
         let (label, label_error) = flat_text(a, grid, opt_page_name(i), gl.rgb(0x000000u32))
         if label_error != ok { ret (zero, label_error) }
-        var button = control.sized_style(190.0, 34.0)
+        var button = control.sized_style(186.0, 34.0)
         button.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
         if usize(grid.sw_page) == i { button.background = paint.Brush { Solid: gl.rgb(0xAFC2EAu32) } }
         button.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
-        button.margin = style.EdgeLengths { left: style.Length { Px: 4.0 }, top: style.Length { Px: 2.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        var gap: f32 = 2.0
+        if i == 0usize { gap = 6.0 }
+        button.margin = style.EdgeLengths { left: style.Length { Px: 6.0 }, top: style.Length { Px: gap }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
         cells[i] = widget.region(grid.key + MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, button, one(a, widget.padded(0u64, 34.0, 9.0, 0.0, 0.0, style.defaults(), one(a, label))))
         i += 1usize
     }
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(200.0, 420.0), cells[0usize..11usize]), ok)
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(197.0, 416.0), cells[0usize..11usize]), ok)
 }
 
 // The grey section bar of a page: the page's name in bold, "General" at the right.
@@ -14557,25 +14559,36 @@ fn opt_header(a: *mem.Arena, grid: *Grid, name: str) -> (widget.Node, err) {
     if general_error != ok { ret (zero, general_error) }
     let (layers, layers_error) = mem.alloc[widget.Node](a, 3usize)
     if layers_error != ok { ret (zero, control.TooLarge) }
-    layers[0usize] = widget.positioned(0u64, 8.0, 4.0, style.defaults(), one(a, title))
-    layers[1usize] = widget.positioned(0u64, 8.8, 4.0, style.defaults(), one(a, shadow))
-    layers[2usize] = widget.positioned(0u64, 400.0, 4.0, style.defaults(), one(a, general))
-    var bar = control.sized_style(476.0, 24.0)
-    bar.background = paint.Brush { Solid: gl.rgb(0x9C9C9Cu32) }
+    layers[0usize] = widget.positioned(0u64, 6.0, 5.0, style.defaults(), one(a, title))
+    layers[1usize] = widget.positioned(0u64, 6.8, 5.0, style.defaults(), one(a, shadow))
+    layers[2usize] = widget.positioned(0u64, 442.0, 5.0, style.defaults(), one(a, general))
+    var bar = control.sized_style(511.0, 30.0)
+    bar.background = paint.Brush { Solid: gl.rgb(0x8C8C8Cu32) }
     ret (widget.stack(0u64, bar, layers[0usize..3usize]), ok)
 }
 
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
 fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [4]str = [4]str{ "", "Group", "Command", "Shortcut" }
-    let widths: [4]f32 = [4]f32{ 24.0, 127.0, 196.0, 127.0 }
+    let widths: [4]f32 = [4]f32{ 22.0, 130.0, 195.0, 147.0 }
     let aligns: [4]u8 = [4]u8{ 0u8, 0u8, 0u8, 0u8 }
     let cells: [72]str = [72]str{ "", "File", "New", "Ctrl+N", "", "File", "Open", "Ctrl+O", "", "File", "Save", "Ctrl+S", "", "File", "Save As", "", "", "File", "Save All", "Ctrl+Shift+S", "", "File", "Close", "", "", "File", "Close All", "Ctrl+Shift+F4", "", "File", "Delete Deck", "", "", "File", "Properties", "Ctrl+I", "", "File", "Legality", "F6", "", "File", "Statistics", "F7", "", "File", "Deck from Card Pool", "Ctrl+F2", "", "File", "Collection from Card Pool", "Ctrl+F3", "", "File", "Deck from Collection", "Ctrl+F4", "", "File", "Toggle Mode", "F12", "", "File", "Toggle Mode in Reverse", "Shift+F12", "", "File", "Import", "", "", "File", "Update Prices", "" }
     let no_inks: [0]u32 = zero
-    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..72usize], no_inks[0usize..0usize], 255usize, 0usize, false, "", 476.0, 290.0)
+    // v3's list: a 21 px header and 18 px rows
+    let held_row = grid.look.row_height
+    let held_head = grid.look.header_height
+    let held_pick = grid.look.selected
+    grid.look.row_height = 18.0
+    grid.look.header_height = 21.0
+    grid.look.selected = gl.rgb(0xD5E4EEu32)
+    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..72usize], no_inks[0usize..0usize], 255usize, 0usize, false, "", 494.0, 332.0)
+    grid.look.selected = held_pick
+    grid.look.row_height = held_row
+    grid.look.header_height = held_head
     if grid_error != ok { ret (zero, grid_error) }
-    let (box, box_error) = v3_edit(a, grid, "Ctrl + N", 340.0)
+    let (edit, box_error) = v3_edit(a, grid, "Ctrl + N", 329.0)
     if box_error != ok { ret (zero, box_error) }
+    let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, edit))
     let (set_button, set_error) = v3_idle(a, grid, "Set", 0.0, true)
     if set_error != ok { ret (zero, set_error) }
     let (reset_button, reset_error) = v3_idle(a, grid, "Reset", 0.0, true)
@@ -14587,9 +14600,12 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     foot[2usize] = reset_button
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    parts[0usize] = grid_node
-    parts[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, control.sized_style(476.0, 30.0), foot[0usize..3usize])
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(476.0, 330.0), parts[0usize..2usize]), ok)
+    var framed = control.sized_style(496.0, 334.0)
+    framed.border = style.Border { width: 1.0, color: gl.rgb(0x93979Fu32) }
+    parts[0usize] = widget.padded(0u64, 9.0, 8.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, grid_node))))
+    let row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, control.sized_style(496.0, 23.0), foot[0usize..3usize])
+    parts[1usize] = widget.padded(0u64, 2.0, 7.0, 0.0, 0.0, style.defaults(), one(a, row))
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
 }
 
 // A v3 button with no action yet; `black` writes its label in black (an enabled look), else grey.
@@ -14616,7 +14632,7 @@ fn v3_idle(a: *mem.Arena, grid: *Grid, text: str, wide: f32, black: bool) -> (wi
 fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (rows, rows_error) = mem.alloc[widget.Node](a, 3usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
-    let (title, title_error) = window_title(a, grid, 2u8, "Options", 700.0, 32.0, false)
+    let (title, title_error) = window_title(a, grid, 2u8, "Options", 712.0, 31.0, false)
     if title_error != ok { ret (zero, title_error) }
     rows[0usize] = title
     let (pages, pages_error) = opt_pages(a, grid)
@@ -14627,13 +14643,13 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if body_error != ok { ret (zero, body_error) }
     let (right, right_error) = mem.alloc[widget.Node](a, 2usize)
     if right_error != ok { ret (zero, control.TooLarge) }
-    right[0usize] = head
+    right[0usize] = widget.padded(0u64, 2.0, 2.0, 0.0, 0.0, style.defaults(), one(a, head))
     right[1usize] = body
     let (halves, halves_error) = mem.alloc[widget.Node](a, 2usize)
     if halves_error != ok { ret (zero, control.TooLarge) }
     halves[0usize] = pages
-    halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(480.0, 420.0), right[0usize..2usize])
-    rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 424.0), halves[0usize..2usize])
+    halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 416.0), right[0usize..2usize])
+    rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(712.0, 416.0), halves[0usize..2usize])
     let (ok_button, ok_error) = v3_idle(a, grid, "OK", 0.0, true)
     if ok_error != ok { ret (zero, ok_error) }
     let (cancel_button, cancel_error) = v3_idle(a, grid, "Cancel", 0.0, true)
@@ -14642,11 +14658,11 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if apply_error != ok { ret (zero, apply_error) }
     let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
     if foot_error != ok { ret (zero, control.TooLarge) }
-    foot[0usize] = widget.padded(0u64, 440.0, 0.0, 0.0, 0.0, style.defaults(), one(a, ok_button))
+    foot[0usize] = widget.padded(0u64, 452.0, 0.0, 0.0, 0.0, style.defaults(), one(a, ok_button))
     foot[1usize] = cancel_button
     foot[2usize] = apply_button
-    rows[2usize] = widget.padded(0u64, 0.0, 6.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(700.0, 500.0), rows[0usize..3usize]), ok)
+    rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize]), ok)
 }
 
 fn stat_tab_name(i: usize) -> str {

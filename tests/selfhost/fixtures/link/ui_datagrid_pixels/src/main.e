@@ -30,7 +30,7 @@ fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
 }
 
-const OPTIONS_CEILING: usize = 164030usize
+const OPTIONS_CEILING: usize = 75608usize
 const STATS_CEILING: usize = 146447usize
 
 fn say(label: str, n: usize) {
@@ -191,7 +191,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (r1, b1) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1 == ok && settle(&harness, r1, now) == ok, 30)
     now += 2000000000i64
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-03-shortcuts@1x.png", 1usize, 31usize, 30usize, 52usize, "options off ", OPTIONS_CEILING) , 31)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-03-shortcuts@1x.png", 8usize, 31usize, 31usize, 52usize, "options off ", OPTIONS_CEILING) , 31)
 
     // Statistics, Colors tab
     dg.show_statistics(&grid)

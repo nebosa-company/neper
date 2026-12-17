@@ -4874,4 +4874,5 @@ D7970	1001	G012: the v3 deck view and its Qty edit recorded; three ledger rows o
 D7971	1130	G012: the deck view's editing look: pencil, selected spin number, Tab focus cell
 D7972	689	G012: the Messages, Options and Statistics windows are tested at the 1300 x 900 window
 D7973	924	Pixel comparison against v3 captures: one tolerance policy for G006 and G012
-D7974	1271	G012: the structural-pixel gap to the v3 Options and Statistics captures is measured and may not widen
+D7974	1272	G012: the structural-pixel gap to the v3 Options and Statistics captures is measured and may not widen
+D7975	932	G012: the Options window takes v3's geometry
