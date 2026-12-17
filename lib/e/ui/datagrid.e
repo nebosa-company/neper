@@ -15443,6 +15443,124 @@ fn stat_sample() -> DeckStats {
     ret s
 }
 
+// The columns of a deck table the counting reads, each as column index + 1 (0: the table has none).
+// `qty` weights a row (one card a row when absent); `color` holds the letters W U B R G; `kind` the type line;
+// `cmc` and `power`/`toughness` are numbers or text of numbers (`*` and the like are skipped).
+type StatColumns = struct { qty: usize, color: usize, rarity: usize, kind: usize, cmc: usize, power: usize, toughness: usize, edition: usize, code: usize }
+
+fn stat_cell(t: *const table.Table, col: usize, row: usize) -> str {
+    if col == 0usize || col > table.column_count(t) { ret "" }
+    let v = table.get_value(t, col - 1usize, row)
+    if v.null { ret "" }
+    if v.kind == table.Kind.Str || v.kind == table.Kind.Dict { ret v.s }
+    ret ""
+}
+
+// A number cell: the value and whether the cell holds one.
+fn stat_number(t: *const table.Table, col: usize, row: usize) -> (i64, bool) {
+    if col == 0usize || col > table.column_count(t) { ret (0i64, false) }
+    let v = table.get_value(t, col - 1usize, row)
+    if v.null { ret (0i64, false) }
+    if v.kind == table.Kind.I32 || v.kind == table.Kind.I64 { ret (v.i, true) }
+    if v.kind == table.Kind.Str || v.kind == table.Kind.Dict {
+        let (n, parse_error) = str.parse_i64(v.s)
+        if parse_error == ok { ret (n, true) }
+    }
+    ret (0i64, false)
+}
+
+fn stat_slice(p: *PieStat, name: str, weight: f32) {
+    var i = 0usize
+    while i < p.n {
+        if str.eq(p.names[i], name) {
+            p.counts[i] += weight
+            ret
+        }
+        i += 1usize
+    }
+    if p.n < 8usize {
+        p.names[p.n] = name
+        p.counts[p.n] = weight
+        p.n += 1usize
+    }
+}
+
+fn stat_color_name(text: str) -> str {
+    var found = 0usize
+    var name = "Colorless"
+    var seen: [5]bool = zero
+    var i = 0usize
+    while i < text.len {
+        var which = 9usize
+        let ch = text[i]
+        if ch == 87u8 || ch == 119u8 { which = 0usize }
+        if ch == 85u8 || ch == 117u8 { which = 1usize }
+        if ch == 66u8 || ch == 98u8 { which = 2usize }
+        if ch == 82u8 || ch == 114u8 { which = 3usize }
+        if ch == 71u8 || ch == 103u8 { which = 4usize }
+        if which < 5usize && !seen[which] {
+            seen[which] = true
+            found += 1usize
+            if which == 0usize { name = "White" }
+            if which == 1usize { name = "Blue" }
+            if which == 2usize { name = "Black" }
+            if which == 3usize { name = "Red" }
+            if which == 4usize { name = "Green" }
+        }
+        i += 1usize
+    }
+    if found > 1usize { ret "Multicolor" }
+    ret name
+}
+
+// Counts a deck table into what the chart and Editions tabs draw. Pie slices come in order of first
+// appearance and borrow their names from the table; the mana-produced chart reads card rules, which a
+// host counts itself.
+fn count_deck_stats(t: *const table.Table, c: StatColumns) -> DeckStats {
+    var s: DeckStats = zero
+    var row = 0usize
+    while row < table.row_count(t) {
+        var weight = 1.0f32
+        let (q, has_q) = stat_number(t, c.qty, row)
+        if has_q {
+            if q <= 0i64 {
+                row += 1usize
+                continue
+            }
+            weight = f32(q)
+        }
+        s.total += u32(weight)
+        stat_slice(&s.pies[0usize], stat_color_name(stat_cell(t, c.color, row)), weight)
+        stat_slice(&s.pies[1usize], stat_cell(t, c.rarity, row), weight)
+        var type_name = "Spell"
+        if str.contains(stat_cell(t, c.kind, row), "Creature") { type_name = "Creature" }
+        stat_slice(&s.pies[2usize], type_name, weight)
+        var turn = 0usize
+        let (cmc, has_cmc) = stat_number(t, c.cmc, row)
+        if has_cmc && cmc > 0i64 { turn = usize(cmc) }
+        if turn > 10usize { turn = 10usize }
+        s.curve[turn] += weight
+        let (power, has_power) = stat_number(t, c.power, row)
+        if has_power && power > 0i64 { s.power[turn] += f32(power) * weight }
+        let (tough, has_tough) = stat_number(t, c.toughness, row)
+        if has_tough && tough > 0i64 { s.toughness[turn] += f32(tough) * weight }
+        let edition = stat_cell(t, c.edition, row)
+        if edition.len > 0usize {
+            var e = 0usize
+            while e < s.editions && !str.eq(s.edition_names[e], edition) { e += 1usize }
+            if e == s.editions && e < 19usize {
+                s.edition_names[e] = edition
+                s.edition_codes[e] = stat_cell(t, c.code, row)
+                s.editions += 1usize
+            }
+            if e < s.editions { s.edition_counts[e] += u32(weight) }
+        }
+        row += 1usize
+    }
+    ret s
+}
+
+
 fn stat_legend_name(s: *const DeckStats, tab: u8, i: usize) -> str {
     if tab <= 2u8 { ret s.pies[usize(tab)].names[i] }
     if tab == 4u8 {

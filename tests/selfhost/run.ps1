@@ -2877,6 +2877,12 @@ Push-Location $repo
 $uiPixExit = $LASTEXITCODE
 Pop-Location
 if ($uiPixExit -ne 0) { throw "a ui_datagrid_pixels check failed: exit $uiPixExit" }
+# a deck table counts into the Statistics chart and Editions numbers (colours, rarity, type, curve, editions, total).
+$uiDeckPath = Join-Path $testBuild 'ui-datagrid-deckcount-selfhost.exe'
+$uiDeckWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_deckcount\src\main.e') $repo 'x64' 'windows' $uiDeckPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiDeckWritten -ne 'executable written') { throw 'ui_datagrid_deckcount emission failed' }
+& $uiDeckPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_deckcount check failed: exit $LASTEXITCODE" }
 # the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
 $uiRulesMgrPath = Join-Path $testBuild 'ui-datagrid-rules-manager-selfhost.exe'
 $uiRulesMgrWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_rules_manager\src\main.e') $repo 'x64' 'windows' $uiRulesMgrPath --arena 768m

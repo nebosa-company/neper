@@ -2220,6 +2220,11 @@ const EDIT_TEXT: usize = 64usize
 
 type CellKind = enum u8 { Text, Int, Real, Currency, Bool, Custom, Indicator }
 type Band = struct { title: str, first: usize, count: usize }
+type PieStat = struct { n: usize, names: [8]str, counts: [8]f32 }
+type DeckStats = struct { set: bool, total: u32, pies: [3]PieStat, curve: [11]f32, product: [66]f32, power: [11]f32, toughness: [11]f32, editions: usize, edition_names: [19]str, edition_codes: [19]str, edition_inks: [19]u32, edition_counts: [19]u32 }
+type StatColumns = struct { qty: usize, color: usize, rarity: usize, kind: usize, cmc: usize, power: usize, toughness: usize, edition: usize, code: usize }
+fn set_deck_stats(grid: *Grid, stats: DeckStats)
+fn count_deck_stats(t: *const table.Table, c: StatColumns) -> DeckStats
 type Nav = enum u8 { First, Prev, Next, Last }
 type ColumnSpec = struct { title: str, width: f32, column: usize, kind: CellKind, decimals: u8, summary: i32, summary_kind: grp.SummaryKind, filter: bool, editable: bool, choice: bool }
 type Events = struct { ctx: *void, sort_changed: fn(*void, usize, bool) -> err, row_picked: fn(*void, usize) -> err, filter_changed: fn(*void, usize, str) -> err, cell_edited: fn(*void, usize, usize) -> err, value_changed: fn(*void, usize, usize, str, str) -> err, can_edit: fn(*void, usize, usize) -> bool, batch_done: fn(*void, usize) -> err, custom_cell: fn(*void, *mem.Arena, *const control.Theme, usize, usize, *widget.Node) -> err, row_role: fn(*void, usize) -> style.ColorRole }

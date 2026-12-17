@@ -2531,6 +2531,11 @@ ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fi
 [ "$ui_pix_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-pixels-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-pixels-selfhost")
+# a deck table counts into the Statistics chart and Editions numbers (colours, rarity, type, curve, editions, total).
+ui_deck_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_deckcount/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-deckcount-selfhost" --arena 768m)
+[ "$ui_deck_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-deckcount-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-deckcount-selfhost")
 # the Conditional Formatting Rules Manager: Delete, Up, Down and Stop If True edit a working copy that Cancel puts back and OK or Apply keeps.
 ui_rulesmgr_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_rules_manager/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-rules-manager-selfhost" --arena 768m)
 [ "$ui_rulesmgr_written" = 'executable written' ]
