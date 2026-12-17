@@ -14797,22 +14797,40 @@ fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 }
 
 fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    var stats = grid.deck_stats
+    if !stats.set { stats = stat_sample() }
+    var n = stats.editions
+    if n > 19usize { n = 19usize }
     let titles: [3]str = [3]str{ "Edition", "Abbreviation", "Quantity" }
     let widths: [3]f32 = [3]f32{ 313.0, 313.0, 314.0 }
     let aligns: [3]u8 = [3]u8{ 0u8, 1u8, 1u8 }
-    let cells: [24]str = [24]str{ "Commander 2015", "C15", "1", "Return to Ravnica", "RTR", "1", "Magic 2012", "M12", "1", "Commander 2011", "CMD", "1", "Weatherlight", "WTH", "1", "Ice Age", "ICE", "1", "Mystery Booster Commander Edition", "MBC", "2", "The Dark", "DRK", "2" }
-    let inks: [8]u32 = [8]u32{ 0x0000FFu32, 0xFF0000u32, 0x000000u32, 0x0000FFu32, 0xFF0000u32, 0xFF0000u32, 0xFF1493u32, 0xFF0000u32 }
+    let (cells, cells_error) = mem.alloc[str](a, 3usize * n + 1usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    let (inks, inks_error) = mem.alloc[u32](a, n + 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    var r = 0usize
+    while r < n {
+        cells[3usize * r] = stats.edition_names[r]
+        cells[3usize * r + 1usize] = stats.edition_codes[r]
+        let (b, b_error) = str.builder(a, 12usize)
+        if b_error != ok { ret (zero, b_error) }
+        var sb = b
+        if str.push_usize(&sb, usize(stats.edition_counts[r])) != ok { ret (zero, control.TooLarge) }
+        cells[3usize * r + 2usize] = str.done(&sb)
+        inks[r] = stats.edition_inks[r]
+        r += 1usize
+    }
     let held_row = grid.look.row_height
     grid.look.row_height = 18.0
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..24usize], inks[0usize..8usize], 2usize, 255usize, false, "", 941.0, 368.0)
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..3usize * n], inks[0usize..n], 2usize, 255usize, false, "", 941.0, 368.0)
     grid.look.row_height = held_row
     if tbl_error != ok { ret (zero, tbl_error) }
     // v3's list rules: a #DCDCDC line under each 18 px row and one between the columns
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 11usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, n + 3usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     parts[0usize] = tbl
     var k = 0usize
-    while k < 8usize {
+    while k < n {
         let (line, line_error) = st_rect(a, 1.0, 37.0 + 18.0 * f32(k), 939.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
         if line_error != ok { ret (zero, line_error) }
         parts[1usize + k] = line
@@ -14820,14 +14838,14 @@ fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     var c = 0usize
     while c < 2usize {
-        let (line, line_error) = st_rect(a, 313.0 + 313.0 * f32(c), 1.0, 1.0, 162.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        let (line, line_error) = st_rect(a, 313.0 + 313.0 * f32(c), 1.0, 1.0, 18.0 * f32(n) + 18.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
         if line_error != ok { ret (zero, line_error) }
-        parts[9usize + c] = line
+        parts[1usize + n + c] = line
         c += 1usize
     }
     let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
     if outer_error != ok { ret (zero, control.TooLarge) }
-    outer[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..11usize]))
+    outer[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..n + 3usize]))
     let (top, top_error) = st_rect(a, 1.0, 1.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
     let (bottom, bottom_error) = st_rect(a, 1.0, 368.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
     let (left, left_error) = st_rect(a, 1.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
@@ -15341,7 +15359,7 @@ fn stat_chart_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
 // produced per colour (Red, White, Blue, Black, Green, Colorless) and the power and toughness
 // counts, each by turn 0 to 10. A host fills it with `set_deck_stats`; without one the captured sample shows.
 type PieStat = struct { n: usize, names: [8]str, counts: [8]f32 }
-type DeckStats = struct { set: bool, total: u32, pies: [3]PieStat, curve: [11]f32, product: [66]f32, power: [11]f32, toughness: [11]f32 }
+type DeckStats = struct { set: bool, total: u32, pies: [3]PieStat, curve: [11]f32, product: [66]f32, power: [11]f32, toughness: [11]f32, editions: usize, edition_names: [19]str, edition_codes: [19]str, edition_inks: [19]u32, edition_counts: [19]u32 }
 
 fn set_deck_stats(grid: *Grid, stats: DeckStats) {
     grid.deck_stats = stats
@@ -15351,6 +15369,39 @@ fn set_deck_stats(grid: *Grid, stats: DeckStats) {
 fn stat_sample() -> DeckStats {
     var s: DeckStats = zero
     s.total = 10u32
+    s.editions = 8usize
+    s.edition_names[0usize] = "Commander 2015"
+    s.edition_names[1usize] = "Return to Ravnica"
+    s.edition_names[2usize] = "Magic 2012"
+    s.edition_names[3usize] = "Commander 2011"
+    s.edition_names[4usize] = "Weatherlight"
+    s.edition_names[5usize] = "Ice Age"
+    s.edition_names[6usize] = "Mystery Booster Commander Edition"
+    s.edition_names[7usize] = "The Dark"
+    s.edition_codes[0usize] = "C15"
+    s.edition_codes[1usize] = "RTR"
+    s.edition_codes[2usize] = "M12"
+    s.edition_codes[3usize] = "CMD"
+    s.edition_codes[4usize] = "WTH"
+    s.edition_codes[5usize] = "ICE"
+    s.edition_codes[6usize] = "MBC"
+    s.edition_codes[7usize] = "DRK"
+    s.edition_inks[0usize] = 0x0000FFu32
+    s.edition_inks[1usize] = 0xFF0000u32
+    s.edition_inks[2usize] = 0x000000u32
+    s.edition_inks[3usize] = 0x0000FFu32
+    s.edition_inks[4usize] = 0xFF0000u32
+    s.edition_inks[5usize] = 0xFF0000u32
+    s.edition_inks[6usize] = 0xFF1493u32
+    s.edition_inks[7usize] = 0xFF0000u32
+    s.edition_counts[0usize] = 1u32
+    s.edition_counts[1usize] = 1u32
+    s.edition_counts[2usize] = 1u32
+    s.edition_counts[3usize] = 1u32
+    s.edition_counts[4usize] = 1u32
+    s.edition_counts[5usize] = 1u32
+    s.edition_counts[6usize] = 2u32
+    s.edition_counts[7usize] = 2u32
     s.pies[0usize].n = 5usize
     s.pies[0usize].names[0usize] = "Green"
     s.pies[0usize].names[1usize] = "Multicolor"

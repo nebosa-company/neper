@@ -212,6 +212,18 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rd, bd) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bd == ok && settle(&harness, rd, now + 2000000000i64) == ok, 69)
     check(text_near(&harness, &runtime, "General", 31.0 + 171.0, 52.0 + 25.0 + 11.0), 70)
+    stats.editions = 1usize
+    stats.edition_names[0usize] = "Zenith Flare"
+    stats.edition_codes[0usize] = "ZNF"
+    stats.edition_counts[0usize] = 17u32
+    dg.set_deck_stats(&grid, stats)
+    grid.sw_tab = 3u8
+    mem.reset(&frame, 0usize)
+    let (re, be) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(be == ok && settle(&harness, re, now + 4000000000i64) == ok, 71)
+    check(testing.by_text(&harness, "Zenith Flare").count == 1usize, 72)
+    check(testing.by_text(&harness, "17").count == 1usize, 73)
+    check(testing.by_text(&harness, "Weatherlight").count == 0usize, 74)
     os.exit(0)
     ret ok
 }
