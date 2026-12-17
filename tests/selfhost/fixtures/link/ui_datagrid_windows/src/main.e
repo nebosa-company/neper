@@ -207,6 +207,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.by_text(&harness, "Zebra").count == 1usize, 66)
     check(testing.by_text(&harness, "Total: 7").count == 1usize, 67)
     check(testing.by_text(&harness, "Uncommon").count == 0usize, 68)
+    grid.sw_tab = 2u8
+    mem.reset(&frame, 0usize)
+    let (rd, bd) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(bd == ok && settle(&harness, rd, now + 2000000000i64) == ok, 69)
+    check(text_near(&harness, &runtime, "General", 31.0 + 171.0, 52.0 + 25.0 + 11.0), 70)
     os.exit(0)
     ret ok
 }

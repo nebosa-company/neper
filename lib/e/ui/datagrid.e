@@ -14731,7 +14731,53 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 }
 
 // The grey banner under the tabs, 40 high; the Probability one has a second line.
+type TickInk = struct { arena: *mem.Arena, color: u32 }
+
+// The check mark of a legend box: two strokes in the box's own colour.
+fn stat_tick_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let t = mem.cast[*TickInk](ctx)
+    let (made, made_error) = geometry.path_builder(t.arena, 3usize, 3usize)
+    if made_error != ok { ret made_error }
+    var path = made
+    try geometry.move_to(&path, geometry.Point { x: area.x + 3.0, y: area.y + 7.0 })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 5.5, y: area.y + 9.5 })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 10.0, y: area.y + 4.0 })
+    ret scene.push(b, scene.Command { StrokePath: scene.StrokePath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(t.color) }, stroke: paint.Stroke { width: 1.3, cap: .Butt, join: .Round, miter_limit: 4.0 } } })
+}
+
+fn stat_tick_node(a: *mem.Arena, x: f32, y: f32, color: u32) -> (widget.Node, err) {
+    let (inks, inks_error) = mem.alloc[TickInk](a, 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    inks[0usize] = TickInk { arena: a, color: color }
+    var none: []const widget.Node = zero
+    let mark = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_tick_paint, state: widget.bytes_of[TickInk](&inks[0usize]) } }, style: control.sized_style(13.0, 13.0), children: none }
+    ret (st_place(a, x, y, mark), ok)
+}
+
+// Card Type's banner: v3 puts the Details Level list where the other tabs put their words.
+fn stat_details_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    let (bar, bar_error) = st_rect(a, 0.0, 0.0, 941.0, 38.0, 0xF0F0F0u32, 0xBBBBBBu32, 0.0)
+    if bar_error != ok { ret (zero, bar_error) }
+    let (label, label_error) = caption_node(a, grid, "&Details Level:", gl.rgb(0x000000u32))
+    if label_error != ok { ret (zero, label_error) }
+    let (box, box_error) = st_rect(a, 165.0, 8.0, 196.0, 21.0, 0xFDFDFDu32, 0xD0D0D0u32, 2.0)
+    if box_error != ok { ret (zero, box_error) }
+    let (word, word_error) = st_words(a, grid, 171.0, 11.0, "General", 0x000000u32, false)
+    if word_error != ok { ret (zero, word_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = bar
+    parts[1usize] = st_place(a, 11.0, 11.0, label)
+    parts[2usize] = box
+    parts[3usize] = word
+    ret (widget.stack(0u64, control.sized_style(941.0, 38.0), parts[0usize..4usize]), ok)
+}
+
 fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    if grid.sw_tab == 2u8 {
+        let (details, details_error) = stat_details_banner(a, grid)
+        ret (details, details_error)
+    }
     let (words, words_error) = flat_text(a, grid, stat_banner_text(usize(grid.sw_tab)), gl.rgb(0x000000u32))
     if words_error != ok { ret (zero, words_error) }
     let (more, more_error) = flat_text(a, grid, "Probability is the measure of how likely an event is.", gl.rgb(0x000000u32))
@@ -15498,10 +15544,13 @@ fn stat_chart_node(a: *mem.Arena, grid: *Grid, tab: u8) -> (widget.Node, err) {
         if swatch_error != ok { ret (zero, swatch_error) }
         let (name, name_error) = st_words(a, grid, legend_x + 50.0, y, stat_legend_name(&stats, tab, i), 0x000000u32, false)
         if name_error != ok { ret (zero, name_error) }
+        let (tick, tick_error) = stat_tick_node(a, legend_x + 8.0, y + 2.0, color)
+        if tick_error != ok { ret (zero, tick_error) }
         parts[used] = box
         parts[used + 1usize] = swatch
         parts[used + 2usize] = name
-        used += 3usize
+        parts[used + 3usize] = tick
+        used += 4usize
         i += 1usize
     }
     if tab <= 2u8 {
