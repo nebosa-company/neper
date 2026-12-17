@@ -14339,13 +14339,19 @@ fn v3_button_label(a: *mem.Arena, grid: *Grid, text: str, enabled: bool) -> (wid
 // A flat button, 75 x 23 (wider for a long label): #FDFDFD, a 1 px #ADADAD border, radius 3, 8 units from its left neighbour.
 // `tap` makes it live; a null `tap` draws it inert; `top` adds space above.
 fn v3_button(a: *mem.Arena, grid: *Grid, text: str, wide: f32, key: u64, tap: *DesignTap, live: bool, top: f32) -> (widget.Node, err) {
+    let (node, node_error) = v3_button_edge(a, grid, text, wide, key, tap, live, top, 0xADADADu32)
+    ret (node, node_error)
+}
+
+// The same button with its border in `edge`: #0078D4 marks the default button.
+fn v3_button_edge(a: *mem.Arena, grid: *Grid, text: str, wide: f32, key: u64, tap: *DesignTap, live: bool, top: f32, edge: u32) -> (widget.Node, err) {
     let (face, face_error) = v3_button_label(a, grid, text, live)
     if face_error != ok { ret (zero, face_error) }
     var width = v3_button_w()
     if wide > width { width = wide }
     var box = control.sized_style(width, v3_button_h())
     box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
-    box.border = style.Border { width: 1.0, color: gl.rgb(0xADADADu32) }
+    box.border = style.Border { width: 1.0, color: gl.rgb(edge) }
     box.radius = 3.0
     box.margin = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: top }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
     if !live { ret (widget.box(0u64, box, one(a, face)), ok) }
@@ -15993,7 +15999,7 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if content_error != ok { ret (zero, content_error) }
     rows[n] = content
     n += 1usize
-    let (button, button_error) = v3_button(a, grid, "Close", 0.0, grid.key + MENU_KEY + 852300u64, &close[0usize], true, 6.0)
+    let (button, button_error) = v3_button_edge(a, grid, "Close", 0.0, grid.key + MENU_KEY + 852300u64, &close[0usize], true, 6.0, 0x0078D4u32)
     if button_error != ok { ret (zero, button_error) }
     rows[n] = widget.padded(0u64, 851.0, 5.0, 0.0, 0.0, style.defaults(), one(a, button))
     n += 1usize

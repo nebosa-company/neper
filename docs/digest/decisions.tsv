@@ -4887,4 +4887,5 @@ D7983	751	G012: the Editions tab takes v3's list
 D7984	635	G012: the Editions tab takes the deck's editions
 D7985	1117	G012: a deck table counts into DeckStats
 D7986	1020	G012: Messages has a 1:1 capture and a measured gap
-D7987	1419	G012: Probability, Mana Slots and Start Hand are re-fitted to the controls of the captures
+D7987	1420	G012: Probability, Mana Slots and Start Hand are re-fitted to the controls of the captures
+D7988	577	G012: the Statistics Close button carries the default-button border
