@@ -14369,7 +14369,7 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     var box = control.sized_style(width, height)
     box.background = paint.Brush { Solid: fill }
     if align == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, label)), ok) }
-    if align == 2u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
+    if align == 2u8 || align == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
     ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, 4.0, 0.0, 0.0, 0.0, style.defaults(), one(a, label)))), ok)
 }
 
@@ -14379,7 +14379,9 @@ fn st_header(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f3
     if cells_error != ok { ret (zero, control.TooLarge) }
     var c = 0usize
     while c < titles.len {
-        let (cell, cell_error) = st_text_cell(a, grid, titles[c], widths[c], grid.look.header_height, aligns[c], 0x000000u32, grid.look.header)
+        var title_align = aligns[c]
+        if title_align == 3u8 { title_align = 0u8 }
+        let (cell, cell_error) = st_text_cell(a, grid, titles[c], widths[c], grid.look.header_height, title_align, 0x000000u32, grid.look.header)
         if cell_error != ok { ret (zero, cell_error) }
         cells[c] = cell
         if c == sort_col {
@@ -14759,12 +14761,39 @@ fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 
 fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [6]str = [6]str{ "Characteristic", "Power", "Toughness", "CMC", "Mana Product", "# of Rules" }
-    let widths: [6]f32 = [6]f32{ 207.0, 137.0, 137.0, 137.0, 137.0, 135.0 }
-    let aligns: [6]u8 = [6]u8{ 0u8, 2u8, 2u8, 2u8, 2u8, 2u8 }
-    let cells: [102]str = [102]str{ "Count (N)", "2", "2", "9", "5", "12", "Missing (N*)", "10", "10", "3", "7", "0", "Arithmetic Mean", "2.500", "2.500", "2.556", "5.000", "1.000", "Trimmed Mean (5%)", "2.500", "2.500", "2.556", "5.000", "1.000", "Harmonic Mean", "2.400", "2.400", "2.400", "5.000", "1.000", "Geometric Mean", "2.449", "2.449", "2.473", "5.000", "1.000", "MSSD", "0.500", "0.500", "0.375", "0.000", "0.000", "Mode", "-INF", "-INF", "2", "5", "1", "Mode Frequency", "0", "0", "5", "5", "12", "Standard Deviation", "0.707", "0.707", "0.726", "0.000", "0.000", "Population Std Dev", "0.500", "0.500", "0.685", "0.000", "0.000", "Sum", "5", "5", "23", "25", "12", "Sum of Squares", "13", "13", "63", "125", "12", "Variance", "0.500", "0.500", "0.528", "0.000", "0.000", "Total Variance", "0.500", "0.500", "4.222", "0.000", "0.000", "Population Variance", "0.250", "0.250", "0.469", "0.000", "0.000", "Minimum", "2", "2", "2", "5", "1" }
+    let widths: [6]f32 = [6]f32{ 175.0, 150.0, 150.0, 150.0, 150.0, 150.0 }
+    let aligns: [6]u8 = [6]u8{ 0u8, 3u8, 3u8, 3u8, 3u8, 3u8 }
+    let cells: [114]str = [114]str{ "Count (N)", "2", "2", "9", "3", "10", "Missing (N*)", "8", "8", "1", "7", "0", "Arithmetic Mean", "2.500", "2.500", "2.556", "5.000", "1.000", "Trimmed Mean (5%)", "2.500", "2.500", "2.556", "5.000", "1.000", "Harmonic Mean", "2.400", "2.400", "2.400", "5.000", "1.000", "Geometric Mean", "2.449", "2.449", "2.473", "5.000", "1.000", "MSSD", "0.500", "0.500", "0.500", "0.000", "0.000", "Mode", "-INF", "-INF", "2", "5", "1", "Mode Frequency", "0", "0", "5", "3", "10", "Standard Deviation", "0.707", "0.707", "0.726", "0.000", "0.000", "Population Std Dev", "0.500", "0.500", "0.685", "0.000", "0.000", "Sum", "5", "5", "23", "15", "10", "Sum of Squares", "13", "13", "63", "75", "10", "Variance", "0.500", "0.500", "0.528", "0.000", "0.000", "Total Variance", "0.500", "0.500", "4.222", "0.000", "0.000", "Population Variance", "0.250", "0.250", "0.469", "0.000", "0.000", "Minimum", "2", "2", "2", "5", "1", "Quartile 1 (Q1)", "2.000", "2.000", "2.000", "5.000", "1.000", "Median", "2.500", "2.500", "2.000", "5.000", "1.000" }
     let no_inks: [0]u32 = zero
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..6usize], widths[0usize..6usize], aligns[0usize..6usize], cells[0usize..102usize], no_inks[0usize..0usize], 255usize, 255usize, true, "", 941.0, 368.0)
-    ret (tbl, tbl_error)
+    // v3's list: 18 px rows, a 1 px frame, and a 15 px scroll bar (a 2 px thumb) at the right
+    let held_row = grid.look.row_height
+    grid.look.row_height = 18.0
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..6usize], widths[0usize..6usize], aligns[0usize..6usize], cells[0usize..114usize], no_inks[0usize..0usize], 255usize, 255usize, true, "", 925.0, 366.0)
+    grid.look.row_height = held_row
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let (thumb, thumb_error) = st_rect(a, 6.0, 21.0, 2.0, 235.0, 0x858585u32, 0x858585u32, 0.0)
+    if thumb_error != ok { ret (zero, thumb_error) }
+    var track = control.sized_style(15.0, 366.0)
+    track.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    // the column lines of v3's list, the first pixel after each column
+    let (lines, lines_error) = mem.alloc[widget.Node](a, 6usize)
+    if lines_error != ok { ret (zero, control.TooLarge) }
+    lines[0usize] = tbl
+    var k = 0usize
+    while k < 5usize {
+        let (line, line_error) = st_rect(a, 175.0 + 150.0 * f32(k), 0.0, 1.0, 366.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        lines[1usize + k] = line
+        k += 1usize
+    }
+    parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..6usize])
+    parts[1usize] = widget.stack(0u64, track, one(a, thumb))
+    var frame = control.sized_style(941.0, 368.0)
+    frame.border = style.Border { width: 1.0, color: gl.rgb(0x828790u32) }
+    let grid_row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, frame, parts[0usize..2usize])
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), one(a, st_place(a, 0.0, 2.0, grid_row))), ok)
 }
 
 // ---- small absolute-layout pieces for the controls on the Statistics tabs ----
@@ -15173,7 +15202,7 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     n += 1usize
     let (button, button_error) = v3_button(a, grid, "Close", 0.0, grid.key + MENU_KEY + 852300u64, &close[0usize], true, 6.0)
     if button_error != ok { ret (zero, button_error) }
-    rows[n] = widget.padded(0u64, 849.0, 9.0, 0.0, 0.0, style.defaults(), one(a, button))
+    rows[n] = widget.padded(0u64, 851.0, 5.0, 0.0, 0.0, style.defaults(), one(a, button))
     n += 1usize
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(943.0, 503.0), rows[0usize..n]), ok)
 }

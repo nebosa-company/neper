@@ -4878,4 +4878,5 @@ D7974	1272	G012: the structural-pixel gap to the v3 Options and Statistics captu
 D7975	933	G012: the Options window takes v3's geometry
 D7976	939	G012: the Statistics window takes v3's shell geometry
 D7977	1259	G012: the Probability, Mana Slots and Start Hand tabs are re-fitted to the 941 px window
-D7978	904	G012: v3's Statistics tabs are captured at 100% and counted
+D7978	905	G012: v3's Statistics tabs are captured at 100% and counted
+D7979	1040	G012: the Advanced tab takes v3's list geometry
