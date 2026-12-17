@@ -17,7 +17,19 @@ PICKS = [
     ("White", "symbol", "White_Symbol"), ("Blue", "symbol", "Blue_Symbol"), ("Black", "symbol", "Black_Symbol"),
     ("Red", "symbol", "Red_Symbol"), ("Green", "symbol", "Green_Symbol"), ("Colorless", "symbol", "Colorless_Symbol"),
     ("SortZA", "decker", 162), ("SortAZ", "decker", 163),
+    ("ArrowsRightOff", "off", 49), ("ArrowsLeftOff", "off", 50),
 ]
+
+
+def disabled(im):
+    """DevExpress's disabled picture: grey 0.0419 r + 0.4237 g + 0.1220 b + 103 (fitted on the captured Start Hand buttons, at most 0.7 level off), alpha kept."""
+    out = Image.new("RGBA", im.size)
+    for y in range(im.size[1]):
+        for x in range(im.size[0]):
+            r, g, b, a = im.getpixel((x, y))
+            v = max(0, min(255, int(round(0.0419 * r + 0.4237 * g + 0.1220 * b + 103))))
+            out.putpixel((x, y), (v, v, v, a))
+    return out
 
 
 def decker():
@@ -69,6 +81,8 @@ def main():
     for name, kind, src in PICKS:
         if kind == "symbol":
             im = Image.open("%s/bin/data/png/symbols/%s.png" % (ROOT, src)).convert("RGBA")
+        elif kind == "off":
+            im = disabled(bmp32(dk[src]))
         else:
             im = bmp32(dk[src])
         ims.append((name, im))
