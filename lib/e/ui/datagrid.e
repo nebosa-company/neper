@@ -174,6 +174,7 @@ dz_tab: u8,
 sw_open: u8,
 sw_tab: u8,
 sw_page: u8,
+deck_stats: DeckStats,
 dz_checks: u64,
 dz_ready: bool,
 dz_style: u8,
@@ -15149,7 +15150,7 @@ fn stat_start_hand(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 }
 
 // The tab's content: the grid tabs are built; the chart tabs say so.
-type StatChart = struct { arena: *mem.Arena, kind: u8, n: usize, vals: [66]f32, cx: f32, right: f32, unit: f32, bar_w: f32, series: usize }
+type StatChart = struct { arena: *mem.Arena, kind: u8, n: usize, vals: [66]f32, cx: f32, right: f32, unit: f32, bar_w: f32, series: usize, step: f32 }
 
 fn stat_palette(i: usize) -> u32 {
     if i == 0usize { ret 0x60B5CCu32 }
@@ -15212,8 +15213,8 @@ fn stat_chart_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     try sc_rect(b, left, base + 1.0, c.right - 41.0 + 1.0, 1.0, 0xC8C8C8u32)
     try sc_rect(b, left + c.right - 41.0, top, 1.0, 323.0, 0xC8C8C8u32)
     var k = 1usize
-    while base - c.unit * 0.5 * f32(k) > top {
-        try sc_rect(b, left, base - c.unit * 0.5 * f32(k), c.right - 41.0, 1.0, 0xC8C8C8u32)
+    while base - c.unit * c.step * f32(k) > top {
+        try sc_rect(b, left, base - c.unit * c.step * f32(k), c.right - 41.0, 1.0, 0xC8C8C8u32)
         k += 1usize
     }
     try sc_rect(b, left, top, 1.0, 323.0, 0x828790u32)
@@ -15256,23 +15257,63 @@ fn stat_chart_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     ret ok
 }
 
-fn stat_legend_name(tab: u8, i: usize) -> str {
-    if tab == 0u8 {
-        if i == 0usize { ret "Green" }
-        if i == 1usize { ret "Multicolor" }
-        if i == 2usize { ret "Colorless" }
-        if i == 3usize { ret "Red" }
-        ret "White"
+// The deck's numbers for the chart tabs: pie slices in legend order, the mana curve, the mana
+// produced per colour (Red, White, Blue, Black, Green, Colorless) and the power and toughness
+// counts, each by turn 0 to 10. A host fills it with `set_deck_stats`; without one the captured sample shows.
+type PieStat = struct { n: usize, names: [8]str, counts: [8]f32 }
+type DeckStats = struct { set: bool, total: u32, pies: [3]PieStat, curve: [11]f32, product: [66]f32, power: [11]f32, toughness: [11]f32 }
+
+fn set_deck_stats(grid: *Grid, stats: DeckStats) {
+    grid.deck_stats = stats
+    grid.deck_stats.set = true
+}
+
+fn stat_sample() -> DeckStats {
+    var s: DeckStats = zero
+    s.total = 10u32
+    s.pies[0usize].n = 5usize
+    s.pies[0usize].names[0usize] = "Green"
+    s.pies[0usize].names[1usize] = "Multicolor"
+    s.pies[0usize].names[2usize] = "Colorless"
+    s.pies[0usize].names[3usize] = "Red"
+    s.pies[0usize].names[4usize] = "White"
+    s.pies[0usize].counts[0usize] = 1.0
+    s.pies[0usize].counts[1usize] = 1.0
+    s.pies[0usize].counts[2usize] = 6.0
+    s.pies[0usize].counts[3usize] = 1.0
+    s.pies[0usize].counts[4usize] = 1.0
+    s.pies[1usize].n = 3usize
+    s.pies[1usize].names[0usize] = "Common"
+    s.pies[1usize].names[1usize] = "Rare"
+    s.pies[1usize].names[2usize] = "Uncommon"
+    s.pies[1usize].counts[0usize] = 3.0
+    s.pies[1usize].counts[1usize] = 2.0
+    s.pies[1usize].counts[2usize] = 5.0
+    s.pies[2usize].n = 2usize
+    s.pies[2usize].names[0usize] = "Creature"
+    s.pies[2usize].names[1usize] = "Spell"
+    s.pies[2usize].counts[0usize] = 2.0
+    s.pies[2usize].counts[1usize] = 8.0
+    s.curve[0usize] = 1.0
+    s.curve[2usize] = 5.0
+    s.curve[3usize] = 3.0
+    s.curve[4usize] = 1.0
+    var k = 0usize
+    while k < 5usize {
+        s.product[k * 11usize] = 1.0
+        s.product[k * 11usize + 2usize] = 1.0
+        s.product[k * 11usize + 3usize] = 1.0
+        k += 1usize
     }
-    if tab == 1u8 {
-        if i == 0usize { ret "Common" }
-        if i == 1usize { ret "Rare" }
-        ret "Uncommon"
-    }
-    if tab == 2u8 {
-        if i == 0usize { ret "Creature" }
-        ret "Spell"
-    }
+    s.power[2usize] = 2.0
+    s.power[4usize] = 3.0
+    s.toughness[2usize] = 2.0
+    s.toughness[4usize] = 3.0
+    ret s
+}
+
+fn stat_legend_name(s: *const DeckStats, tab: u8, i: usize) -> str {
+    if tab <= 2u8 { ret s.pies[usize(tab)].names[i] }
     if tab == 4u8 {
         if i == 0usize { ret "Cards" }
         ret "Curve"
@@ -15289,9 +15330,8 @@ fn stat_legend_name(tab: u8, i: usize) -> str {
     ret "Toughness"
 }
 
-fn stat_legend_count(tab: u8) -> usize {
-    if tab == 0u8 { ret 5usize }
-    if tab == 1u8 { ret 3usize }
+fn stat_legend_count(s: *const DeckStats, tab: u8) -> usize {
+    if tab <= 2u8 { ret s.pies[usize(tab)].n }
     if tab == 5u8 { ret 6usize }
     ret 2usize
 }
@@ -15305,67 +15345,141 @@ fn stat_legend_left(tab: u8) -> f32 {
     ret 814.0
 }
 
+// The legend's left edge follows its widest name: 58.5 px of box, swatch and padding plus the letters
+// (narrow ones 3.5 px, m and w 10, the rest 6.2), fitted to the three captured pie legends.
+fn stat_legend_edge(s: *const DeckStats, tab: u8) -> f32 {
+    if tab > 2u8 { ret stat_legend_left(tab) }
+    var widest = 0.0f32
+    var i = 0usize
+    while i < s.pies[usize(tab)].n {
+        let name = s.pies[usize(tab)].names[i]
+        var w = 0.0f32
+        var k = 0usize
+        while k < name.len {
+            let ch = name[k]
+            if ch == 105u8 || ch == 108u8 || ch == 106u8 || ch == 116u8 || ch == 102u8 || ch == 114u8 || ch == 73u8 {
+                w += 3.5
+            } else if ch == 109u8 || ch == 119u8 || ch == 77u8 || ch == 87u8 {
+                w += 10.0
+            } else {
+                w += 6.2
+            }
+            k += 1usize
+        }
+        if w > widest { widest = w }
+        i += 1usize
+    }
+    ret f32(usize(928.0 - 58.5 - widest))
+}
+
+// A tick's text: the value k * step, a half step ("2.5") or a whole number.
+fn stat_tick_text(a: *mem.Arena, k: usize, step: f32) -> (str, err) {
+    let (b, b_error) = str.builder(a, 12usize)
+    if b_error != ok { ret ("", b_error) }
+    var sb = b
+    if step < 1.0 {
+        if str.push_usize(&sb, k / 2usize) != ok { ret ("", control.TooLarge) }
+        if k % 2usize == 1usize && str.push(&sb, ".5") != ok { ret ("", control.TooLarge) }
+    } else if str.push_usize(&sb, k * usize(step)) != ok {
+        ret ("", control.TooLarge)
+    }
+    ret (str.done(&sb), ok)
+}
+
+fn stat_peak(vals: []const f32) -> f32 {
+    var peak = 1.0f32
+    var i = 0usize
+    while i < vals.len {
+        if vals[i] > peak { peak = vals[i] }
+        i += 1usize
+    }
+    ret peak
+}
+
 fn stat_chart_node(a: *mem.Arena, grid: *Grid, tab: u8) -> (widget.Node, err) {
     let (cells, cells_error) = mem.alloc[StatChart](a, 1usize)
     if cells_error != ok { ret (zero, control.TooLarge) }
+    var stats = grid.deck_stats
+    if !stats.set { stats = stat_sample() }
     var ch: StatChart = zero
     ch.arena = a
-    let legend_x = stat_legend_left(tab)
-    if tab == 0u8 { ch.n = 5usize
-        ch.vals[0usize] = 1.0
-        ch.vals[1usize] = 1.0
-        ch.vals[2usize] = 6.0
-        ch.vals[3usize] = 1.0
-        ch.vals[4usize] = 1.0 }
-    if tab == 1u8 { ch.n = 3usize
-        ch.vals[0usize] = 3.0
-        ch.vals[1usize] = 2.0
-        ch.vals[2usize] = 5.0 }
-    if tab == 2u8 { ch.n = 2usize
-        ch.vals[0usize] = 2.0
-        ch.vals[1usize] = 8.0 }
-    if tab <= 2u8 { ch.cx = legend_x * 0.5 - 4.0 }
+    ch.step = 0.5
+    let legend_x = stat_legend_edge(&stats, tab)
+    var peak = 1.0f32
+    if tab <= 2u8 {
+        ch.n = stats.pies[usize(tab)].n
+        var i = 0usize
+        while i < ch.n {
+            ch.vals[i] = stats.pies[usize(tab)].counts[i]
+            i += 1usize
+        }
+        ch.cx = legend_x * 0.5 - 4.0
+    }
     if tab == 4u8 {
         ch.kind = 1u8
         ch.series = 1usize
         ch.right = 823.0
-        ch.unit = 61.2
         ch.bar_w = 62.0
-        ch.vals[0usize] = 1.0
-        ch.vals[2usize] = 5.0
-        ch.vals[3usize] = 3.0
-        ch.vals[4usize] = 1.0
+        var i = 0usize
+        while i < 11usize {
+            ch.vals[i] = stats.curve[i]
+            i += 1usize
+        }
+        peak = stat_peak(stats.curve[0usize..11usize])
     }
     if tab == 5u8 {
         ch.kind = 2u8
-        ch.series = 5usize
+        ch.series = 6usize
         ch.right = 805.0
-        ch.unit = 61.2
         ch.bar_w = 41.0
-        var s = 0usize
-        while s < 5usize {
-            ch.vals[s * 11usize] = 1.0
-        ch.vals[s * 11usize + 2usize] = 1.0
-        ch.vals[s * 11usize + 3usize] = 1.0
-            s += 1usize
+        var i = 0usize
+        while i < 66usize {
+            ch.vals[i] = stats.product[i]
+            i += 1usize
+        }
+        var cat = 0usize
+        while cat < 11usize {
+            var sum = 0.0f32
+            var s = 0usize
+            while s < 6usize {
+                sum += stats.product[s * 11usize + cat]
+                s += 1usize
+            }
+            if sum > peak { peak = sum }
+            cat += 1usize
         }
     }
     if tab == 6u8 {
         ch.kind = 3u8
         ch.series = 2usize
         ch.right = 796.0
-        ch.unit = 99.0
         ch.bar_w = 30.0
-        ch.vals[2usize] = 2.0
-        ch.vals[4usize] = 3.0
-        ch.vals[13usize] = 2.0
-        ch.vals[15usize] = 3.0
+        var i = 0usize
+        while i < 11usize {
+            ch.vals[i] = stats.power[i]
+            ch.vals[11usize + i] = stats.toughness[i]
+            i += 1usize
+        }
+        peak = stat_peak(stats.power[0usize..11usize])
+        let other = stat_peak(stats.toughness[0usize..11usize])
+        if other > peak { peak = other }
     }
+    // v3 rounds the top of the scale up: five or fewer by halves, ten or fewer by ones, else by tens
+    var top = peak
+    if peak < 5.0 {
+        top = 5.0
+        if tab == 6u8 { top = f32(usize(peak + 0.999)) }
+    } else if peak <= 10.0 {
+        ch.step = 1.0
+    } else {
+        ch.step = f32(usize(peak / 10.0 + 0.999))
+    }
+    if tab == 6u8 { ch.unit = 297.0 / top } else { ch.unit = 306.0 / top }
     cells[0usize] = ch
     var none: []const widget.Node = zero
     let canvas = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&cells[0usize]), measure: control.ring_measure, paint: stat_chart_paint, state: widget.bytes_of[StatChart](&cells[0usize]) } }, style: control.sized_style(941.0, 368.0), children: none }
-    let n = stat_legend_count(tab)
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 60usize)
+    let n = stat_legend_count(&stats, tab)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 80usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var used = 0usize
     parts[used] = canvas
@@ -15382,7 +15496,7 @@ fn stat_chart_node(a: *mem.Arena, grid: *Grid, tab: u8) -> (widget.Node, err) {
         if box_error != ok { ret (zero, box_error) }
         let (swatch, swatch_error) = st_rect(a, legend_x + 26.0, y + 2.0, 20.0, 14.0, color, color, 0.0)
         if swatch_error != ok { ret (zero, swatch_error) }
-        let (name, name_error) = st_words(a, grid, legend_x + 50.0, y, stat_legend_name(tab, i), 0x000000u32, false)
+        let (name, name_error) = st_words(a, grid, legend_x + 50.0, y, stat_legend_name(&stats, tab, i), 0x000000u32, false)
         if name_error != ok { ret (zero, name_error) }
         parts[used] = box
         parts[used + 1usize] = swatch
@@ -15391,15 +15505,20 @@ fn stat_chart_node(a: *mem.Arena, grid: *Grid, tab: u8) -> (widget.Node, err) {
         i += 1usize
     }
     if tab <= 2u8 {
-        let (total, total_error) = st_words(a, grid, ch.cx - 28.0, 322.0, "Total: 10", 0x7F7F7Fu32, false)
+        let (b, b_error) = str.builder(a, 24usize)
+        if b_error != ok { ret (zero, b_error) }
+        var sb = b
+        if str.push(&sb, "Total: ") != ok || str.push_usize(&sb, usize(stats.total)) != ok { ret (zero, control.TooLarge) }
+        let (total, total_error) = st_words(a, grid, ch.cx - 28.0, 322.0, str.done(&sb), 0x7F7F7Fu32, false)
         if total_error != ok { ret (zero, total_error) }
         parts[used] = total
         used += 1usize
     } else {
-        let ticks: [10]str = [10]str{ "0.5", "1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5" }
-        var k = 0usize
-        while k < 10usize && 331.0 - ch.unit * 0.5 * f32(k + 1usize) > 10.0 {
-            let (tick, tick_error) = st_words(a, grid, 25.0 - 3.0 * f32(ticks[k].len - 1usize), 331.0 - ch.unit * 0.5 * f32(k + 1usize) - 7.0, ticks[k], 0x000000u32, false)
+        var k = 1usize
+        while 331.0 - ch.unit * ch.step * f32(k) > 10.0 && used < 60usize {
+            let (text, text_error) = stat_tick_text(a, k, ch.step)
+            if text_error != ok { ret (zero, text_error) }
+            let (tick, tick_error) = st_words(a, grid, 25.0 - 3.0 * f32(text.len - 1usize), 331.0 - ch.unit * ch.step * f32(k) - 7.0, text, 0x000000u32, false)
             if tick_error != ok { ret (zero, tick_error) }
             parts[used] = tick
             used += 1usize

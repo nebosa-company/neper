@@ -189,6 +189,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         tab += 1u8
     }
+
+    // the deck's own numbers replace the sample on the chart tabs
+    var stats: dg.DeckStats = zero
+    stats.total = 7u32
+    stats.pies[1usize].n = 2usize
+    stats.pies[1usize].names[0usize] = "Zebra"
+    stats.pies[1usize].names[1usize] = "Mythic"
+    stats.pies[1usize].counts[0usize] = 3.0
+    stats.pies[1usize].counts[1usize] = 4.0
+    dg.set_deck_stats(&grid, stats)
+    dg.show_statistics(&grid)
+    grid.sw_tab = 1u8
+    mem.reset(&frame, 0usize)
+    let (rs, bs) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(bs == ok && settle(&harness, rs, now) == ok, 65)
+    check(testing.by_text(&harness, "Zebra").count == 1usize, 66)
+    check(testing.by_text(&harness, "Total: 7").count == 1usize, 67)
+    check(testing.by_text(&harness, "Uncommon").count == 0usize, 68)
     os.exit(0)
     ret ok
 }

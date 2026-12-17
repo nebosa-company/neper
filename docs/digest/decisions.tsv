@@ -4880,4 +4880,5 @@ D7976	939	G012: the Statistics window takes v3's shell geometry
 D7977	1259	G012: the Probability, Mana Slots and Start Hand tabs are re-fitted to the 941 px window
 D7978	905	G012: v3's Statistics tabs are captured at 100% and counted
 D7979	1041	G012: the Advanced tab takes v3's list geometry
-D7980	1105	G012: the six chart tabs of Statistics are drawn
+D7980	1106	G012: the six chart tabs of Statistics are drawn
+D7981	1095	G012: the chart tabs take the deck's numbers
