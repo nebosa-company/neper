@@ -14790,7 +14790,7 @@ fn stat_tab_w(i: usize) -> f32 {
     if i == 6usize { ret 105.0 }
     if i == 7usize { ret 80.0 }
     if i == 8usize { ret 82.0 }
-    if i == 9usize { ret 85.5 }
+    if i == 9usize { ret 82.0 }
     ret 75.5
 }
 
@@ -14811,11 +14811,11 @@ fn stat_banner_text(i: usize) -> str {
 fn stat_tab_face(a: *mem.Arena, x: f32, i: usize, label: widget.Node) -> (widget.Node, err) {
     var id = 13usize
     if i > 2usize { id = 11usize + i }
-    let (pic, pic_error) = stat_picture(a, 9.0, 4.0, id)
+    let (pic, pic_error) = stat_picture(a, 4.0, 5.0, id)
     if pic_error != ok { ret (zero, pic_error) }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    parts[0usize] = widget.padded(0u64, 31.0, 5.0, 0.0, 0.0, style.defaults(), one(a, label))
+    parts[0usize] = widget.padded(0u64, 26.0, 6.0, 0.0, 0.0, style.defaults(), one(a, label))
     parts[1usize] = pic
     ret (st_place(a, x, 0.0, widget.stack(0u64, style.defaults(), parts[0usize..2usize])), ok)
 }
@@ -14826,8 +14826,10 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if cells_error != ok { ret (zero, control.TooLarge) }
     let (faces, faces_error) = mem.alloc[widget.Node](a, 12usize)
     if faces_error != ok { ret (zero, control.TooLarge) }
-    let (layers, layers_error) = mem.alloc[widget.Node](a, 12usize)
+    let (layers, layers_error) = mem.alloc[widget.Node](a, 25usize)
     if layers_error != ok { ret (zero, control.TooLarge) }
+    let (seps, seps_error) = mem.alloc[widget.Node](a, 10usize)
+    if seps_error != ok { ret (zero, control.TooLarge) }
     var left = 0.0f32
     let (taps, taps_error) = mem.alloc[DesignTap](a, 11usize)
     if taps_error != ok { ret (zero, control.TooLarge) }
@@ -14837,22 +14839,46 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         let (label, label_error) = flat_text(a, grid, stat_tab_name(i), gl.rgb(0x000000u32))
         if label_error != ok { ret (zero, label_error) }
         var tab = control.sized_style(stat_tab_w(i), 25.0)
-        tab.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-        tab.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
         cells[i] = widget.region(grid.key + MENU_KEY + 852200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, tab, faces[0usize..0usize])
-        let (face, face_error) = stat_tab_face(a, left, i, label)
+        let (face, face_error) = stat_tab_face(a, 5.0 + left, i, label)
         if face_error != ok { ret (zero, face_error) }
         faces[i] = face
         left += stat_tab_w(i)
+        let (sep, sep_error) = st_rect(a, 5.0 + left, 4.0, 1.0, 17.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+        if sep_error != ok { ret (zero, sep_error) }
+        if i < 10usize { seps[i] = sep }
         i += 1usize
     }
-    layers[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(941.0, 25.0), cells[0usize..11usize])
+    var at = 5.0f32
+    var sel = usize(grid.sw_tab)
+    var m = 0usize
+    while m < sel {
+        at += stat_tab_w(m)
+        m += 1usize
+    }
+    let (rule, rule_error) = st_rect(a, 0.0, 22.0, 941.0, 1.0, 0x000000u32, 0x000000u32, 0.0)
+    if rule_error != ok { ret (zero, rule_error) }
+    let (box, box_error) = st_rect(a, at, 2.0, stat_tab_w(sel) + 1.0, 21.0, 0xF0F0F0u32, 0x000000u32, 0.0)
+    if box_error != ok { ret (zero, box_error) }
+    let (gap, gap_error) = st_rect(a, at + 1.0, 22.0, stat_tab_w(sel) - 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if gap_error != ok { ret (zero, gap_error) }
+    layers[0usize] = rule
+    layers[1usize] = st_place(a, 5.0, 0.0, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(936.0, 25.0), cells[0usize..11usize]))
     var layer = 0usize
-    while layer < 11usize {
-        layers[layer + 1usize] = faces[layer]
+    while layer < 10usize {
+        layers[2usize + layer] = seps[layer]
         layer += 1usize
     }
-    ret (widget.stack(0u64, control.sized_style(941.0, 25.0), layers[0usize..12usize]), ok)
+    layers[12usize] = box
+    layers[13usize] = gap
+    var face = 0usize
+    while face < 11usize {
+        layers[14usize + face] = faces[face]
+        face += 1usize
+    }
+    var strip = control.sized_style(941.0, 25.0)
+    strip.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    ret (widget.stack(0u64, strip, layers[0usize..25usize]), ok)
 }
 
 // The grey banner under the tabs, 40 high; the Probability one has a second line.

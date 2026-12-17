@@ -4900,4 +4900,5 @@ D7996	801	L165: the Sort body's white Sort Order cell is the ES row only on Wind
 D7997	1351	L165, G012: pictures come from v3's own resources, not drawn stand-ins
 D7998	970	G012: the Start Hand arrow buttons use v3's own pictures, drawn disabled
 D7999	791	G012: the Mana Slots Importance column shows v3's heart pictures
-D8000	1321	G012: the Statistics tabs carry v3's pictures on a white strip
+D8000	1322	G012: the Statistics tabs carry v3's pictures on a white strip
+D8001	1046	G012: the Statistics tab strip is v3's frame, not a box per tab
