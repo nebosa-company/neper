@@ -53745,3 +53745,6 @@ The v3 Close button has a 1 px #0078D4 border, not the #ADADAD of the other butt
 
 ## D7989 — G012: the Probability bars carry the rotated "0%"
 v3 draws each bar's percentage turned a quarter turn (reading upward). The label is a `widget.transformed` text with rotation -π/2 in a 20 x 20 box placed at the bar's x + 1, y 258.5. Probability's `ui_datagrid_pixels` ceiling 42,745 -> 42,382 (the unrotated label measures 42,745 and exits 52). Linux not run.
+
+## D7990 — G012: the Start Hand arrow buttons are the disabled v3 buttons with drawn arrows
+The six arrow buttons are 29 x 21 boxes inset one pixel in their 31 x 23 controls (face #F9F9F9, border #E9E9E9, radius 3), each with two #D8D8D8 triangles outlined #B7B7B7 (`stat_arrow_node`, `ArrowInk`; pointing left for the removing button), replacing the "»" and "«" characters. Start Hand's `ui_datagrid_pixels` ceiling 53,550 -> 50,454 (the old buttons measure 53,550 and exit 53). Linux not run.

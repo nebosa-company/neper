@@ -15316,16 +15316,61 @@ fn stat_hand_pile(a: *mem.Arena, grid: *Grid, y: f32, h: f32) -> (widget.Node, e
     ret (st_place(a, 736.0, y, ruled), ruled_error)
 }
 
+// The double arrows of a disabled v3 button: two light triangles, pointing right or (back) left.
+type ArrowInk = struct { arena: *mem.Arena, back: bool }
+
+fn stat_arrow_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let t = mem.cast[*ArrowInk](ctx)
+    var k = 0usize
+    while k < 2usize {
+        var left = area.x + 9.0 + 6.0 * f32(k)
+        var tip = left + 6.0
+        var base = left
+        if t.back {
+            base = left + 6.0
+            tip = left
+        }
+        let (made, made_error) = geometry.path_builder(t.arena, 4usize, 4usize)
+        if made_error != ok { ret made_error }
+        var path = made
+        try geometry.move_to(&path, geometry.Point { x: base, y: area.y + 5.0 })
+        try geometry.line_to(&path, geometry.Point { x: tip, y: area.y + 10.5 })
+        try geometry.line_to(&path, geometry.Point { x: base, y: area.y + 16.0 })
+        try geometry.close_path(&path)
+        let shape = geometry.finish(&path)
+        try scene.push(b, scene.Command { FillPath: scene.FillPath { path: shape, brush: paint.Brush { Solid: gl.rgb(0xD8D8D8u32) } } })
+        try scene.push(b, scene.Command { StrokePath: scene.StrokePath { path: shape, brush: paint.Brush { Solid: gl.rgb(0xB7B7B7u32) }, stroke: paint.Stroke { width: 1.0, cap: .Butt, join: .Round, miter_limit: 4.0 } } })
+        k += 1usize
+    }
+    ret ok
+}
+
+fn stat_arrow_node(a: *mem.Arena, x: f32, y: f32, back: bool) -> (widget.Node, err) {
+    let (inks, inks_error) = mem.alloc[ArrowInk](a, 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    inks[0usize] = ArrowInk { arena: a, back: back }
+    var none: []const widget.Node = zero
+    let mark = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_arrow_paint, state: widget.bytes_of[ArrowInk](&inks[0usize]) } }, style: control.sized_style(31.0, 23.0), children: none }
+    ret (st_place(a, x, y, mark), ok)
+}
+
 fn stat_hand_arrows(a: *mem.Arena, grid: *Grid, x: f32, y: f32) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (forward, forward_error) = st_button(a, grid, x, y, 31.0, "»", 0xA0A0A0u32)
+    let (forward, forward_error) = st_rect(a, x + 1.0, y + 1.0, 29.0, 21.0, 0xF9F9F9u32, 0xE9E9E9u32, 3.0)
     if forward_error != ok { ret (zero, forward_error) }
     parts[0usize] = forward
-    let (back, back_error) = st_button(a, grid, x, y + 29.0, 31.0, "«", 0xA0A0A0u32)
+    let (back, back_error) = st_rect(a, x + 1.0, y + 30.0, 29.0, 21.0, 0xF9F9F9u32, 0xE9E9E9u32, 3.0)
     if back_error != ok { ret (zero, back_error) }
     parts[1usize] = back
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
+    parts[1usize] = back
+    let (fa, fa_error) = stat_arrow_node(a, x, y, false)
+    if fa_error != ok { ret (zero, fa_error) }
+    parts[2usize] = fa
+    let (ba, ba_error) = stat_arrow_node(a, x, y + 29.0, true)
+    if ba_error != ok { ret (zero, ba_error) }
+    parts[3usize] = ba
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..4usize]), ok)
 }
 
 fn stat_hand_top(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
