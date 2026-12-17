@@ -4898,4 +4898,5 @@ D7994	1131	L165: scripts/looks_1to1.py compares the older Windows dialog bodies 
 D7995	1301	L165: the Search for Card body is fitted to its 1:1 capture
 D7996	801	L165: the Sort body's white Sort Order cell is the ES row only on Windows
 D7997	1351	L165, G012: pictures come from v3's own resources, not drawn stand-ins
-D7998	969	G012: the Start Hand arrow buttons use v3's own pictures, drawn disabled
+D7998	970	G012: the Start Hand arrow buttons use v3's own pictures, drawn disabled
+D7999	790	G012: the Mana Slots Importance column shows v3's heart pictures

@@ -18,6 +18,7 @@ PICKS = [
     ("Red", "symbol", "Red_Symbol"), ("Green", "symbol", "Green_Symbol"), ("Colorless", "symbol", "Colorless_Symbol"),
     ("SortZA", "decker", 162), ("SortAZ", "decker", 163),
     ("ArrowsRightOff", "off", 49), ("ArrowsLeftOff", "off", 50),
+    ("ImportanceLow", "decker", 68), ("ImportanceAverage", "decker", 69), ("ImportanceHigh", "decker", 70),
 ]
 
 

@@ -15259,7 +15259,7 @@ fn stat_slots_table(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [4]str = [4]str{ "Card", "Qty", "Cost", "Importance" }
     let widths: [4]f32 = [4]f32{ 305.0, 139.0, 139.0, 176.0 }
     let aligns: [4]u8 = [4]u8{ 0u8, 1u8, 1u8, 0u8 }
-    let cells: [40]str = [40]str{ "Chaos Warp", "1", "RCC", "Average", "Chromatic Lantern", "1", "CCC", "Average", "Dust to Dust", "1", "WWC", "Average", "Euru, Acorn Scrounger", "1", "BGCC", "Average", "Fellwar Stone", "1", "CC", "Average", "Jet Collector", "1", "GC", "Average", "Jeweled Amulet", "1", "", "Average", "Mind Stone", "1", "CC", "Average", "Swiftfoot Boots", "1", "CC", "Average", "Thought Vessel", "1", "CC", "Average" }
+    let cells: [40]str = [40]str{ "Chaos Warp", "1", "RCC", "        Average", "Chromatic Lantern", "1", "CCC", "        Average", "Dust to Dust", "1", "WWC", "        Average", "Euru, Acorn Scrounger", "1", "BGCC", "        Average", "Fellwar Stone", "1", "CC", "        Average", "Jet Collector", "1", "GC", "        Average", "Jeweled Amulet", "1", "", "        Average", "Mind Stone", "1", "CC", "        Average", "Swiftfoot Boots", "1", "CC", "        Average", "Thought Vessel", "1", "CC", "        Average" }
     let inks: [10]u32 = [10]u32{ 0xFF2020u32, 0x808080u32, 0x606060u32, 0xFF6A2Au32, 0x808080u32, 0x1E9A1Eu32, 0x808080u32, 0x808080u32, 0x808080u32, 0x808080u32 }
     let (tbl, tbl_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..40usize], inks[0usize..10usize], 0usize, 255usize, false, "", 757.0, 346.0)
     if tbl_error != ok { ret (zero, tbl_error) }
@@ -15290,7 +15290,7 @@ fn stat_slot_line(a: *mem.Arena, grid: *Grid, y: f32, kind: usize, text: str, in
 }
 
 fn stat_mana_slots(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 12usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 20usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     let (tbl, tbl_error) = stat_slots_table(a, grid)
     if tbl_error != ok { ret (zero, tbl_error) }
@@ -15314,7 +15314,14 @@ fn stat_mana_slots(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (help, help_error) = st_button(a, grid, 780.0, 209.0, 75.0, "Help", 0x000000u32)
     if help_error != ok { ret (zero, help_error) }
     parts[9usize] = help
-    let shifted = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..10usize]))
+    var row = 0usize
+    while row < 10usize {
+        let (heart, heart_error) = stat_picture(a, 593.0, 29.0 + 19.0 * f32(row), 11usize)
+        if heart_error != ok { ret (zero, heart_error) }
+        parts[10usize + row] = heart
+        row += 1usize
+    }
+    let shifted = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..20usize]))
     ret (widget.stack(0u64, control.sized_style(941.0, 368.0), one(a, shifted)), ok)
 }
 
