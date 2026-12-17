@@ -15085,9 +15085,9 @@ fn stat_spin_arrow(a: *mem.Arena, x: f32, y: f32, back: bool) -> (widget.Node, e
 }
 
 fn st_spin(a: *mem.Arena, grid: *Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 6usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (edit, edit_error) = st_rect(a, x, y, w, 21.0, 0xFFFFFFu32, 0xABABABu32, 0.0)
+    let (edit, edit_error) = st_rect(a, x, y, w, 22.0, 0xFFFFFFu32, 0xECECECu32, 0.0)
     if edit_error != ok { ret (zero, edit_error) }
     parts[0usize] = edit
     let (value, value_error) = st_words(a, grid, x + 4.0, y + 3.0, text, 0x000000u32, false)
@@ -15102,7 +15102,10 @@ fn st_spin(a: *mem.Arena, grid: *Grid, x: f32, y: f32, w: f32, text: str) -> (wi
     parts[3usize] = down_box
     parts[4usize] = up
     parts[5usize] = down
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..6usize]), ok)
+    let (floor, floor_error) = st_rect(a, x, y + 21.0, w, 1.0, 0x838383u32, 0x838383u32, 0.0)
+    if floor_error != ok { ret (zero, floor_error) }
+    parts[6usize] = floor
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..7usize]), ok)
 }
 
 // A flat v3 button at (x, y), 23 high, `ink` the label colour (grey when idle).

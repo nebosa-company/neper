@@ -53754,3 +53754,6 @@ The Hand Size and Turn spin boxes had "▴" and "▾" characters. They now draw 
 
 ## D7992 — G012: the Mana Slots panel draws mana coins
 The six plain discs are now coins (`stat_coin`): an 18 px rim and a 16 px body in the captured colours (sun yellow #FDD949, blue #51CDF2, black #8B929A on a #3E464F rim, red #D94D3C, green #48CB33, colourless #CECDBA) with a black polygon glyph (sun, drop, skull, swirl, tree, diamond outline; `stat_coin_paint`). The glyphs are simplified shapes, not v3's bitmaps, and the discs have no gradient. Mana Slots' ceiling 34,686 -> 34,677; the coins are judged against the zoomed capture. Linux not run.
+
+## D7993 — G012: the spin edit has v3's flat border
+The Hand Size and Turn edits are 22 high: a white face, a #ECECEC border on the top, left and right, and a #838383 line on the bottom row (measured at the captured pixels), where Neper drew a #ABABAB frame 21 high. `ui_datagrid_pixels` ceilings: Probability 42,381 -> 42,366; Start Hand 50,456 -> 50,241 (the old frame measures 50,456 and exits 53). Linux not run.
