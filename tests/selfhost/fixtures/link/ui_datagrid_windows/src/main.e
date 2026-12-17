@@ -40,6 +40,19 @@ fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bo
     ret testing.tap(h, b.x + b.width * 0.5, b.y + b.height * 0.5) == ok
 }
 
+// a text stands with its box within 4 px of (x, y)
+fn text_near(h: *testing.Harness, runtime: *widget.Runtime, text: str, x: f32, y: f32) -> bool {
+    let m = testing.by_text(h, text)
+    if m.count != 1usize { ret false }
+    let (b, found) = widget.bounds_of(runtime, m.element)
+    if !found { ret false }
+    var dx = b.x - x
+    var dy = b.y - y
+    if dx < 0.0 { dx = 0.0 - dx }
+    if dy < 0.0 { dy = 0.0 - dy }
+    ret dx <= 4.0 && dy <= 4.0
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -150,6 +163,32 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.sw_tab == 5u8, 52)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852300u64), 53)
     check(grid.sw_open == 0u8, 54)
+
+    // the tabs stand where v3's controls do (deck-statistics.controls.json, client at x 31, y 52 of the window)
+    var tab = 0u8
+    while tab < 4u8 {
+        dg.show_statistics(&grid)
+        var which = 7u8
+        if tab == 1u8 { which = 8u8 }
+        if tab == 2u8 { which = 9u8 }
+        if tab == 3u8 { which = 0u8 }
+        grid.sw_tab = which
+        mem.reset(&frame, 0usize)
+        let (rt, bt) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(bt == ok && settle(&harness, rt, now) == ok, 60)
+        now += 2000000000i64
+        if which == 7u8 {
+            check(text_near(&harness, &runtime, "Turn", 31.0 + 363.0, 52.0 + 63.0 + 252.0), 61)
+        }
+        if which == 8u8 {
+            check(text_near(&harness, &runtime, "Needed Mana Slots:", 31.0 + 789.0 + 6.0, 52.0 + 63.0 + 6.0), 62)
+        }
+        if which == 9u8 {
+            check(text_near(&harness, &runtime, "Cards in Play", 31.0 + 736.0, 52.0 + 25.0 + 55.0), 63)
+            check(text_near(&harness, &runtime, "Cards in Hand", 31.0 + 240.0, 52.0 + 25.0 + 55.0), 64)
+        }
+        tab += 1u8
+    }
     os.exit(0)
     ret ok
 }
