@@ -53751,3 +53751,6 @@ The six arrow buttons are 29 x 21 boxes inset one pixel in their 31 x 23 control
 
 ## D7991 — G012: the spin boxes draw their two buttons and triangles
 The Hand Size and Turn spin boxes had "▴" and "▾" characters. They now draw two 14 x 8 white boxes (border #D3D3D3, radius 2) 18 px from the right edge, rows 3-10 and 10-18, each with a black 7 px triangle (`stat_spin_arrow`). The structural pixel count barely moves (Probability 42,382 -> 42,381, Start Hand 50,454 -> 50,456: the new border lines add what the removed glyphs took), so no ratchet proves the shape; the zoomed crop against the capture does. Open: v3's edit border is nearly invisible at top and left where Neper draws #ABABAB. Linux not run.
+
+## D7992 — G012: the Mana Slots panel draws mana coins
+The six plain discs are now coins (`stat_coin`): an 18 px rim and a 16 px body in the captured colours (sun yellow #FDD949, blue #51CDF2, black #8B929A on a #3E464F rim, red #D94D3C, green #48CB33, colourless #CECDBA) with a black polygon glyph (sun, drop, skull, swirl, tree, diamond outline; `stat_coin_paint`). The glyphs are simplified shapes, not v3's bitmaps, and the discs have no gradient. Mana Slots' ceiling 34,686 -> 34,677; the coins are judged against the zoomed capture. Linux not run.
