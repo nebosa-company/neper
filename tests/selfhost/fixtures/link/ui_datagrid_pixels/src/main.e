@@ -31,34 +31,54 @@ fn check(holds: bool, code: i32) {
 }
 
 const OPTIONS_CEILING: usize = 75608usize
-const STATS_CEILING: usize = 98509usize
+const STATS_CEILING: usize = 41991usize
 
 fn tab_index(i: usize) -> u8 {
     if i == 0usize { ret 7u8 }
     if i == 1usize { ret 8u8 }
     if i == 2usize { ret 9u8 }
-    ret 10u8
+    if i == 3usize { ret 10u8 }
+    if i == 4usize { ret 1u8 }
+    if i == 5usize { ret 2u8 }
+    if i == 6usize { ret 4u8 }
+    if i == 7usize { ret 5u8 }
+    ret 6u8
 }
 
 fn tab_name(i: usize) -> str {
     if i == 0usize { ret "probability off " }
     if i == 1usize { ret "mana slots off " }
     if i == 2usize { ret "start hand off " }
-    ret "advanced off "
+    if i == 3usize { ret "advanced off " }
+    if i == 4usize { ret "rarity off " }
+    if i == 5usize { ret "card type off " }
+    if i == 6usize { ret "mana analyser off " }
+    if i == 7usize { ret "mana product off " }
+    ret "power off "
 }
 
 fn tab_path(i: usize) -> str {
     if i == 0usize { ret "docs/ui/looks/ref/windows/dialogs/stat-probability@1x.png" }
     if i == 1usize { ret "docs/ui/looks/ref/windows/dialogs/stat-mana-slots@1x.png" }
     if i == 2usize { ret "docs/ui/looks/ref/windows/dialogs/stat-start-hand@1x.png" }
-    ret "docs/ui/looks/ref/windows/dialogs/stat-advanced@1x.png"
+    if i == 3usize { ret "docs/ui/looks/ref/windows/dialogs/stat-advanced@1x.png" }
+    if i == 4usize { ret "docs/ui/looks/ref/windows/dialogs/stat-rarity@1x.png" }
+    if i == 5usize { ret "docs/ui/looks/ref/windows/dialogs/stat-card-type@1x.png" }
+    if i == 6usize { ret "docs/ui/looks/ref/windows/dialogs/stat-mana-analyser@1x.png" }
+    if i == 7usize { ret "docs/ui/looks/ref/windows/dialogs/stat-mana-product@1x.png" }
+    ret "docs/ui/looks/ref/windows/dialogs/stat-power-analyser@1x.png"
 }
 
 fn tab_ceiling(i: usize) -> usize {
     if i == 0usize { ret 71811usize }
     if i == 1usize { ret 68755usize }
     if i == 2usize { ret 74678usize }
-    ret 58381usize
+    if i == 3usize { ret 58381usize }
+    if i == 4usize { ret 31847usize }
+    if i == 5usize { ret 35601usize }
+    if i == 6usize { ret 44198usize }
+    if i == 7usize { ret 44994usize }
+    ret 37292usize
 }
 
 fn say(label: str, n: usize) {
@@ -231,7 +251,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
 
     // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
     var tab = 0usize
-    while tab < 4usize {
+    while tab < 9usize {
         dg.show_statistics(&grid)
         grid.sw_tab = tab_index(tab)
         mem.reset(&frame, 0usize)

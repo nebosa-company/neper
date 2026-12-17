@@ -14698,12 +14698,12 @@ fn stat_tab_w(i: usize) -> f32 {
 
 fn stat_banner_text(i: usize) -> str {
     if i == 0usize { ret "Card breakdown by card colors." }
-    if i == 1usize { ret "Card breakdown by rarity." }
+    if i == 1usize { ret "Card breakdown by card rarity." }
     if i == 2usize { ret "Card breakdown by card types." }
     if i == 3usize { ret "Card breakdown by editions." }
-    if i == 4usize { ret "Mana cost analysis of the deck." }
-    if i == 5usize { ret "Mana product analysis of the deck." }
-    if i == 6usize { ret "Power analysis of the deck." }
+    if i == 4usize { ret "Detailed mana breakdown by colors and turns." }
+    if i == 5usize { ret "Mana production by turns." }
+    if i == 6usize { ret "Power and Toughness by turns." }
     if i == 7usize { ret "Detailed turn breakdown by drawing cards probability." }
     if i == 8usize { ret "Mana Slots analysis (known as George Baxter Analysis) allows you to evaluate the actual mana required to play the cards." }
     ret "Descriptive statistics on main deck card characteristics."
@@ -15149,7 +15149,284 @@ fn stat_start_hand(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 }
 
 // The tab's content: the grid tabs are built; the chart tabs say so.
+type StatChart = struct { arena: *mem.Arena, kind: u8, n: usize, vals: [66]f32, cx: f32, right: f32, unit: f32, bar_w: f32, series: usize }
+
+fn stat_palette(i: usize) -> u32 {
+    if i == 0usize { ret 0x60B5CCu32 }
+    if i == 1usize { ret 0xE66C7Du32 }
+    if i == 2usize { ret 0x6BB76Du32 }
+    if i == 3usize { ret 0xF0AD00u32 }
+    if i == 4usize { ret 0xE88651u32 }
+    ret 0xC84040u32
+}
+
+fn sc_rect(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, color: u32) -> err {
+    ret scene.push(b, scene.Command { FillRect: scene.FillRect { rect: geometry.rect(x, y, w, h), brush: paint.Brush { Solid: gl.rgb(color) } } })
+}
+
+fn sc_slice(a: *mem.Arena, b: *scene.Builder, cx: f32, cy: f32, r: f32, from: f64, span: f64, color: u32) -> err {
+    let steps = usize(span / 0.03f64) + 2usize
+    let (made, made_error) = geometry.path_builder(a, steps + 3usize, steps + 3usize)
+    if made_error != ok { ret made_error }
+    var path = made
+    try geometry.move_to(&path, geometry.Point { x: cx, y: cy })
+    var k = 0usize
+    while k <= steps {
+        let t = from + span * f64(k) / f64(steps)
+        try geometry.line_to(&path, geometry.Point { x: cx + r * f32(math.sin64(t)), y: cy - r * f32(math.cos64(t)) })
+        k += 1usize
+    }
+    try geometry.close_path(&path)
+    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(color) } } })
+}
+
+// v3's chart area: a 1 px frame; a pie of 141.5 px radius with the first legend entry last clockwise from the top,
+// or bars over a 1 px grid every half unit in 11 slots (turns 0 to 10).
+fn stat_chart_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let c = mem.cast[*StatChart](ctx)
+    try sc_rect(b, area.x, area.y, 941.0, 1.0, 0x828790u32)
+    try sc_rect(b, area.x, area.y + 367.0, 941.0, 1.0, 0x828790u32)
+    try sc_rect(b, area.x, area.y, 1.0, 368.0, 0x828790u32)
+    try sc_rect(b, area.x + 940.0, area.y, 1.0, 368.0, 0x828790u32)
+    if c.kind == 0u8 {
+        var total = 0.0f64
+        var i = 0usize
+        while i < c.n {
+            total += f64(c.vals[i])
+            i += 1usize
+        }
+        var angle = 0.0f64
+        i = c.n
+        while i > 0usize {
+            i -= 1usize
+            let span = 6.283185307179586f64 * f64(c.vals[i]) / total
+            try sc_slice(c.arena, b, area.x + c.cx, area.y + 159.5, 141.5, angle, span, stat_palette(i))
+            angle += span
+        }
+        ret ok
+    }
+    let left = area.x + 41.0
+    let base = area.y + 331.0
+    let top = area.y + 10.0
+    try sc_rect(b, left, top, c.right - 41.0 + 1.0, 1.0, 0xC8C8C8u32)
+    try sc_rect(b, left, base + 1.0, c.right - 41.0 + 1.0, 1.0, 0xC8C8C8u32)
+    try sc_rect(b, left + c.right - 41.0, top, 1.0, 323.0, 0xC8C8C8u32)
+    var k = 1usize
+    while base - c.unit * 0.5 * f32(k) > top {
+        try sc_rect(b, left, base - c.unit * 0.5 * f32(k), c.right - 41.0, 1.0, 0xC8C8C8u32)
+        k += 1usize
+    }
+    try sc_rect(b, left, top, 1.0, 323.0, 0x828790u32)
+    let slot = (c.right - 41.0) / 11.0
+    var cat = 0usize
+    while cat < 11usize {
+        let x0 = left + 1.0 + slot * f32(cat)
+        var rise = 0.0f32
+        var s = 0usize
+        while s < c.series {
+            let v = c.vals[s * 11usize + cat]
+            if v > 0.0 {
+                if c.kind == 3u8 { try sc_rect(b, x0 + (slot - 2.0 * c.bar_w - 1.0) * 0.5 + (c.bar_w + 1.0) * f32(s), base - v * c.unit, c.bar_w, v * c.unit, stat_palette(s)) } else {
+                    try sc_rect(b, x0 + (slot - c.bar_w) * 0.5, base - rise - v * c.unit, c.bar_w, v * c.unit, stat_palette(s))
+                }
+            }
+            if c.kind == 2u8 { rise += v * c.unit }
+            s += 1usize
+        }
+        cat += 1usize
+    }
+    if c.kind == 1u8 {
+        let (made, made_error) = geometry.path_builder(c.arena, 12usize, 12usize)
+        if made_error != ok { ret made_error }
+        var path = made
+        var last = 0usize
+        cat = 0usize
+        while cat < 11usize {
+            if c.vals[cat] > 0.0 { last = cat + 1usize }
+            cat += 1usize
+        }
+        cat = 0usize
+        while cat <= last && cat < 11usize {
+            let p = geometry.Point { x: left + 1.0 + slot * (f32(cat) + 0.5), y: base - c.vals[cat] * c.unit }
+            if cat == 0usize { try geometry.move_to(&path, p) } else { try geometry.line_to(&path, p) }
+            cat += 1usize
+        }
+        try scene.push(b, scene.Command { StrokePath: scene.StrokePath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(0xE66C7Du32) }, stroke: paint.Stroke { width: 1.0, cap: .Round, join: .Round, miter_limit: 4.0 } } })
+    }
+    ret ok
+}
+
+fn stat_legend_name(tab: u8, i: usize) -> str {
+    if tab == 0u8 {
+        if i == 0usize { ret "Green" }
+        if i == 1usize { ret "Multicolor" }
+        if i == 2usize { ret "Colorless" }
+        if i == 3usize { ret "Red" }
+        ret "White"
+    }
+    if tab == 1u8 {
+        if i == 0usize { ret "Common" }
+        if i == 1usize { ret "Rare" }
+        ret "Uncommon"
+    }
+    if tab == 2u8 {
+        if i == 0usize { ret "Creature" }
+        ret "Spell"
+    }
+    if tab == 4u8 {
+        if i == 0usize { ret "Cards" }
+        ret "Curve"
+    }
+    if tab == 5u8 {
+        if i == 0usize { ret "Red" }
+        if i == 1usize { ret "White" }
+        if i == 2usize { ret "Blue" }
+        if i == 3usize { ret "Black" }
+        if i == 4usize { ret "Green" }
+        ret "Colorless"
+    }
+    if i == 0usize { ret "Power" }
+    ret "Toughness"
+}
+
+fn stat_legend_count(tab: u8) -> usize {
+    if tab == 0u8 { ret 5usize }
+    if tab == 1u8 { ret 3usize }
+    if tab == 5u8 { ret 6usize }
+    ret 2usize
+}
+
+fn stat_legend_left(tab: u8) -> f32 {
+    if tab == 0u8 { ret 817.0 }
+    if tab == 1u8 { ret 811.0 }
+    if tab == 2u8 { ret 826.0 }
+    if tab == 4u8 { ret 841.0 }
+    if tab == 5u8 { ret 823.0 }
+    ret 814.0
+}
+
+fn stat_chart_node(a: *mem.Arena, grid: *Grid, tab: u8) -> (widget.Node, err) {
+    let (cells, cells_error) = mem.alloc[StatChart](a, 1usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    var ch: StatChart = zero
+    ch.arena = a
+    let legend_x = stat_legend_left(tab)
+    if tab == 0u8 { ch.n = 5usize
+        ch.vals[0usize] = 1.0
+        ch.vals[1usize] = 1.0
+        ch.vals[2usize] = 6.0
+        ch.vals[3usize] = 1.0
+        ch.vals[4usize] = 1.0 }
+    if tab == 1u8 { ch.n = 3usize
+        ch.vals[0usize] = 3.0
+        ch.vals[1usize] = 2.0
+        ch.vals[2usize] = 5.0 }
+    if tab == 2u8 { ch.n = 2usize
+        ch.vals[0usize] = 2.0
+        ch.vals[1usize] = 8.0 }
+    if tab <= 2u8 { ch.cx = legend_x * 0.5 - 4.0 }
+    if tab == 4u8 {
+        ch.kind = 1u8
+        ch.series = 1usize
+        ch.right = 823.0
+        ch.unit = 61.2
+        ch.bar_w = 62.0
+        ch.vals[0usize] = 1.0
+        ch.vals[2usize] = 5.0
+        ch.vals[3usize] = 3.0
+        ch.vals[4usize] = 1.0
+    }
+    if tab == 5u8 {
+        ch.kind = 2u8
+        ch.series = 5usize
+        ch.right = 805.0
+        ch.unit = 61.2
+        ch.bar_w = 41.0
+        var s = 0usize
+        while s < 5usize {
+            ch.vals[s * 11usize] = 1.0
+        ch.vals[s * 11usize + 2usize] = 1.0
+        ch.vals[s * 11usize + 3usize] = 1.0
+            s += 1usize
+        }
+    }
+    if tab == 6u8 {
+        ch.kind = 3u8
+        ch.series = 2usize
+        ch.right = 796.0
+        ch.unit = 99.0
+        ch.bar_w = 30.0
+        ch.vals[2usize] = 2.0
+        ch.vals[4usize] = 3.0
+        ch.vals[13usize] = 2.0
+        ch.vals[15usize] = 3.0
+    }
+    cells[0usize] = ch
+    var none: []const widget.Node = zero
+    let canvas = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&cells[0usize]), measure: control.ring_measure, paint: stat_chart_paint, state: widget.bytes_of[StatChart](&cells[0usize]) } }, style: control.sized_style(941.0, 368.0), children: none }
+    let n = stat_legend_count(tab)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 60usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var used = 0usize
+    parts[used] = canvas
+    used += 1usize
+    let (frame, frame_error) = st_rect(a, legend_x, 13.0, 928.0 - legend_x, 14.0 + 18.0 * f32(n), 0xFFFFFFu32, 0xC8C8C8u32, 0.0)
+    if frame_error != ok { ret (zero, frame_error) }
+    parts[used] = frame
+    used += 1usize
+    var i = 0usize
+    while i < n {
+        let y = 21.0 + 18.0 * f32(i)
+        let color = stat_palette(i)
+        let (box, box_error) = st_rect(a, legend_x + 8.0, y + 2.0, 13.0, 13.0, 0xFFFFFFu32, color, 0.0)
+        if box_error != ok { ret (zero, box_error) }
+        let (swatch, swatch_error) = st_rect(a, legend_x + 26.0, y + 2.0, 20.0, 14.0, color, color, 0.0)
+        if swatch_error != ok { ret (zero, swatch_error) }
+        let (name, name_error) = st_words(a, grid, legend_x + 50.0, y, stat_legend_name(tab, i), 0x000000u32, false)
+        if name_error != ok { ret (zero, name_error) }
+        parts[used] = box
+        parts[used + 1usize] = swatch
+        parts[used + 2usize] = name
+        used += 3usize
+        i += 1usize
+    }
+    if tab <= 2u8 {
+        let (total, total_error) = st_words(a, grid, ch.cx - 28.0, 322.0, "Total: 10", 0x7F7F7Fu32, false)
+        if total_error != ok { ret (zero, total_error) }
+        parts[used] = total
+        used += 1usize
+    } else {
+        let ticks: [10]str = [10]str{ "0.5", "1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5" }
+        var k = 0usize
+        while k < 10usize && 331.0 - ch.unit * 0.5 * f32(k + 1usize) > 10.0 {
+            let (tick, tick_error) = st_words(a, grid, 25.0 - 3.0 * f32(ticks[k].len - 1usize), 331.0 - ch.unit * 0.5 * f32(k + 1usize) - 7.0, ticks[k], 0x000000u32, false)
+            if tick_error != ok { ret (zero, tick_error) }
+            parts[used] = tick
+            used += 1usize
+            k += 1usize
+        }
+        let slot = (ch.right - 41.0) / 11.0
+        let digits: [11]str = [11]str{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" }
+        var d = 0usize
+        while d < 11usize {
+            let (label, label_error) = st_words(a, grid, 42.0 + slot * (f32(d) + 0.5) - 3.0 * f32(digits[d].len), 342.0, digits[d], 0x000000u32, false)
+            if label_error != ok { ret (zero, label_error) }
+            parts[used] = label
+            used += 1usize
+            d += 1usize
+        }
+    }
+    var area = control.sized_style(941.0, 368.0)
+    area.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let shifted = st_place(a, 1.0, 1.0, widget.stack(0u64, area, parts[0usize..used]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), one(a, shifted)), ok)
+}
+
 fn stat_content(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    if grid.sw_tab != 3u8 && grid.sw_tab <= 6u8 {
+        let (node, node_error) = stat_chart_node(a, grid, grid.sw_tab)
+        ret (node, node_error)
+    }
     if grid.sw_tab == 3u8 {
         let (node, node_error) = stat_editions(a, grid)
         ret (node, node_error)
