@@ -19,6 +19,8 @@ PICKS = [
     ("SortZA", "decker", 162), ("SortAZ", "decker", 163),
     ("ArrowsRightOff", "off", 49), ("ArrowsLeftOff", "off", 50),
     ("ImportanceLow", "decker", 68), ("ImportanceAverage", "decker", 69), ("ImportanceHigh", "decker", 70),
+    ("TabColors", "decker", 224), ("TabEditions", "decker", 223), ("TabAnalyser", "decker", 225), ("TabProduct", "decker", 112),
+    ("TabPower", "decker", 111), ("TabProbability", "decker", 226), ("TabSlots", "decker", 24), ("TabHand", "decker", 213), ("TabAdvanced", "decker", 104),
 ]
 
 

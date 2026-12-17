@@ -14781,17 +14781,17 @@ fn stat_tab_name(i: usize) -> str {
 
 // The width of a tab: v3 puts a 22 px picture before the name, so the name is drawn after that space.
 fn stat_tab_w(i: usize) -> f32 {
-    if i == 0usize { ret 56.5 }
-    if i == 1usize { ret 54.0 }
-    if i == 2usize { ret 73.0 }
-    if i == 3usize { ret 61.0 }
-    if i == 4usize { ret 93.5 }
-    if i == 5usize { ret 89.0 }
-    if i == 6usize { ret 96.5 }
-    if i == 7usize { ret 74.5 }
-    if i == 8usize { ret 74.0 }
-    if i == 9usize { ret 77.5 }
-    ret 67.5
+    if i == 0usize { ret 60.0 }
+    if i == 1usize { ret 59.0 }
+    if i == 2usize { ret 80.0 }
+    if i == 3usize { ret 67.0 }
+    if i == 4usize { ret 101.0 }
+    if i == 5usize { ret 96.0 }
+    if i == 6usize { ret 105.0 }
+    if i == 7usize { ret 80.0 }
+    if i == 8usize { ret 82.0 }
+    if i == 9usize { ret 85.5 }
+    ret 75.5
 }
 
 fn stat_banner_text(i: usize) -> str {
@@ -14807,10 +14807,28 @@ fn stat_banner_text(i: usize) -> str {
     ret "Descriptive statistics on main deck card characteristics."
 }
 
-// The tab strip: eleven tabs, the chosen one white (v3 puts a picture on each; here the names only).
+// A tab's face, laid over the strip so the name is not cut at the tab's border: v3's 16 px picture 9 px in, the name 31 px in.
+fn stat_tab_face(a: *mem.Arena, x: f32, i: usize, label: widget.Node) -> (widget.Node, err) {
+    var id = 13usize
+    if i > 2usize { id = 11usize + i }
+    let (pic, pic_error) = stat_picture(a, 9.0, 4.0, id)
+    if pic_error != ok { ret (zero, pic_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = widget.padded(0u64, 31.0, 5.0, 0.0, 0.0, style.defaults(), one(a, label))
+    parts[1usize] = pic
+    ret (st_place(a, x, 0.0, widget.stack(0u64, style.defaults(), parts[0usize..2usize])), ok)
+}
+
+// The tab strip: eleven tabs, the chosen one white, each with v3's picture.
 fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (cells, cells_error) = mem.alloc[widget.Node](a, 12usize)
     if cells_error != ok { ret (zero, control.TooLarge) }
+    let (faces, faces_error) = mem.alloc[widget.Node](a, 12usize)
+    if faces_error != ok { ret (zero, control.TooLarge) }
+    let (layers, layers_error) = mem.alloc[widget.Node](a, 12usize)
+    if layers_error != ok { ret (zero, control.TooLarge) }
+    var left = 0.0f32
     let (taps, taps_error) = mem.alloc[DesignTap](a, 11usize)
     if taps_error != ok { ret (zero, control.TooLarge) }
     var i = 0usize
@@ -14819,12 +14837,22 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         let (label, label_error) = flat_text(a, grid, stat_tab_name(i), gl.rgb(0x000000u32))
         if label_error != ok { ret (zero, label_error) }
         var tab = control.sized_style(stat_tab_w(i), 25.0)
-        if usize(grid.sw_tab) == i { tab.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) } }
+        tab.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
         tab.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
-        cells[i] = widget.region(grid.key + MENU_KEY + 852200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, tab, one(a, widget.padded(0u64, 20.0, 5.0, 0.0, 0.0, style.defaults(), one(a, label))))
+        cells[i] = widget.region(grid.key + MENU_KEY + 852200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, tab, faces[0usize..0usize])
+        let (face, face_error) = stat_tab_face(a, left, i, label)
+        if face_error != ok { ret (zero, face_error) }
+        faces[i] = face
+        left += stat_tab_w(i)
         i += 1usize
     }
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(941.0, 25.0), cells[0usize..11usize]), ok)
+    layers[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(941.0, 25.0), cells[0usize..11usize])
+    var layer = 0usize
+    while layer < 11usize {
+        layers[layer + 1usize] = faces[layer]
+        layer += 1usize
+    }
+    ret (widget.stack(0u64, control.sized_style(941.0, 25.0), layers[0usize..12usize]), ok)
 }
 
 // The grey banner under the tabs, 40 high; the Probability one has a second line.
