@@ -1,0 +1,33 @@
+{
+  "name": "messages",
+  "how": "opening a deck whose cards have no edition raises the Messages window",
+  "class": "TMessagesForm",
+  "title": "Messages",
+  "width": 471,
+  "height": 222,
+  "dpi": "100 % (v3 is DPI unaware)",
+  "controls": [
+    {
+      "class": "TcxGrid",
+      "text": "",
+      "visible": true,
+      "x": 8,
+      "y": 31,
+      "w": 455,
+      "h": 183,
+      "id": 41945152,
+      "hwnd": 41945152
+    },
+    {
+      "class": "TcxGridSite",
+      "text": "",
+      "visible": true,
+      "x": 9,
+      "y": 32,
+      "w": 453,
+      "h": 181,
+      "id": 11995036,
+      "hwnd": 11995036
+    }
+  ]
+}

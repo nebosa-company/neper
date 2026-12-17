@@ -175,6 +175,7 @@ sw_open: u8,
 sw_tab: u8,
 sw_page: u8,
 deck_stats: DeckStats,
+messages: MessageList,
 dz_checks: u64,
 dz_ready: bool,
 dz_style: u8,
@@ -14497,21 +14498,109 @@ fn sw_frame(width: f32, height: f32) -> style.Style {
     ret panel
 }
 
+// The lines of the Messages window (View > Messages): at most 16, each an event, a timestamp and a text.
+type MessageList = struct { n: usize, event: [16]str, time: [16]str, text: [16]str }
+
+fn set_messages(grid: *Grid, list: MessageList) {
+    grid.messages = list
+}
+
+// The yellow warning triangle in the first column of a message line.
+fn msg_icon_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let t = mem.cast[*TickInk](ctx)
+    let (made, made_error) = geometry.path_builder(t.arena, 4usize, 4usize)
+    if made_error != ok { ret made_error }
+    var path = made
+    try geometry.move_to(&path, geometry.Point { x: area.x + 6.5, y: area.y + 3.0 })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 12.0, y: area.y + 12.5 })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 1.0, y: area.y + 12.5 })
+    try geometry.close_path(&path)
+    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(t.color) } } })
+}
+
+fn msg_icon_node(a: *mem.Arena, x: f32, y: f32) -> (widget.Node, err) {
+    let (inks, inks_error) = mem.alloc[TickInk](a, 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    inks[0usize] = TickInk { arena: a, color: 0xF2C200u32 }
+    var none: []const widget.Node = zero
+    let mark = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: msg_icon_paint, state: widget.bytes_of[TickInk](&inks[0usize]) } }, style: control.sized_style(13.0, 15.0), children: none }
+    ret (st_place(a, x, y, mark), ok)
+}
+
 fn messages_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (rows, rows_error) = mem.alloc[widget.Node](a, 2usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
-    let (title, title_error) = window_title(a, grid, 2u8, "Messages", 470.0, 32.0, false)
+    let (title, title_error) = window_title(a, grid, 2u8, "Messages", 455.0, 31.0, false)
     if title_error != ok { ret (zero, title_error) }
     rows[0usize] = title
     let titles: [4]str = [4]str{ "", "Event", "Timestamp", "Message" }
-    let widths: [4]f32 = [4]f32{ 22.0, 100.0, 150.0, 196.0 }
+    let widths: [4]f32 = [4]f32{ 22.0, 100.0, 150.0, 183.0 }
     let aligns: [4]u8 = [4]u8{ 0u8, 0u8, 0u8, 0u8 }
-    let none: [0]str = zero
+    let n = grid.messages.n
+    let (cells, cells_error) = mem.alloc[str](a, 4usize * n + 1usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    var r = 0usize
+    while r < n {
+        cells[4usize * r] = ""
+        cells[4usize * r + 1usize] = grid.messages.event[r]
+        cells[4usize * r + 2usize] = grid.messages.time[r]
+        cells[4usize * r + 3usize] = grid.messages.text[r]
+        r += 1usize
+    }
     let no_inks: [0]u32 = zero
-    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], none[0usize..0usize], no_inks[0usize..0usize], 2usize, 255usize, false, "<No messages to display>", 468.0, 188.0)
+    let held_row = grid.look.row_height
+    grid.look.row_height = 19.0
+    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..4usize * n], no_inks[0usize..0usize], 2usize, 255usize, false, "<No messages to display>", 455.0, 183.0)
+    grid.look.row_height = held_row
     if grid_error != ok { ret (zero, grid_error) }
-    rows[1usize] = grid_node
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(470.0, 222.0), rows[0usize..2usize]), ok)
+    // v3's list: a #DCDCDC line under each 19 px row and between the columns, a 1 px frame, a 16 px scroll bar
+    var shown = n
+    if shown > 8usize { shown = 8usize }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize + 2usize * n + 8usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var used = 0usize
+    parts[used] = grid_node
+    used += 1usize
+    r = 0usize
+    while r < shown {
+        let (line, line_error) = st_rect(a, 1.0, 37.0 + 19.0 * f32(r), 435.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        let (icon, icon_error) = msg_icon_node(a, 4.0, 19.0 + 19.0 * f32(r))
+        if icon_error != ok { ret (zero, icon_error) }
+        parts[used] = icon
+        used += 1usize
+        r += 1usize
+    }
+    var c = 0usize
+    while c < 3usize {
+        let (line, line_error) = st_rect(a, 21.0 + 100.0 * f32(c) + 50.0 * f32(c / 2usize) * 1.0 + 0.0, 1.0, 1.0, 181.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        c += 1usize
+    }
+    let (bar, bar_error) = st_rect(a, 437.0, 1.0, 17.0, 181.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    let (thumb, thumb_error) = st_rect(a, 444.0, 18.0, 2.0, 118.0, 0x858585u32, 0x858585u32, 0.0)
+    if bar_error != ok || thumb_error != ok { ret (zero, control.TooLarge) }
+    parts[used] = bar
+    parts[used + 1usize] = thumb
+    used += 2usize
+    let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
+    if outer_error != ok { ret (zero, control.TooLarge) }
+    outer[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(455.0, 183.0), parts[0usize..used]))
+    let (top, top_error) = st_rect(a, 0.0, 0.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (bottom, bottom_error) = st_rect(a, 0.0, 182.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (left, left_error) = st_rect(a, 0.0, 0.0, 1.0, 183.0, 0x828790u32, 0x828790u32, 0.0)
+    let (right, right_error) = st_rect(a, 454.0, 0.0, 1.0, 183.0, 0x828790u32, 0x828790u32, 0.0)
+    if top_error != ok || bottom_error != ok || left_error != ok || right_error != ok { ret (zero, control.TooLarge) }
+    outer[1usize] = top
+    outer[2usize] = bottom
+    outer[3usize] = left
+    outer[4usize] = right
+    rows[1usize] = widget.stack(0u64, control.sized_style(455.0, 183.0), outer[0usize..5usize])
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(457.0, 216.0), rows[0usize..2usize]), ok)
 }
 
 fn opt_page_name(i: usize) -> str {

@@ -253,6 +253,34 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
 
+    // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
+    var lines: dg.MessageList = zero
+    lines.n = 9usize
+    var li = 0usize
+    while li < 9usize {
+        lines.event[li] = "Import Card"
+        lines.time[li] = "17-12-26 10:39:30 AM"
+        lines.text[li] = "The card with name \"Chaos Warp\" was not found in any edition"
+        li += 1usize
+    }
+    lines.time[7usize] = "17-12-26 10:39:29 AM"
+    lines.time[8usize] = "17-12-26 10:39:29 AM"
+    lines.text[0usize] = "The card with name \"Chaos Warp\" was not found in any edition"
+    lines.text[1usize] = "The card with name \"Chromatic Lantern\" was not found in any edition"
+    lines.text[2usize] = "The card with name \"Fellwar Stone\" was not found in any edition"
+    lines.text[3usize] = "The card with name \"Jeweled Amulet\" was not found in any edition"
+    lines.text[4usize] = "The card with name \"Mind Stone\" was not found in any edition"
+    lines.text[5usize] = "The card with name \"Swiftfoot Boots\" was not found in any edition"
+    lines.text[6usize] = "The card with name \"Thought Vessel\" was not found in any edition"
+    lines.text[7usize] = "The card with name \"Jet Collector\" was not found in any edition"
+    lines.text[8usize] = "The card with name \"Euru, Acorn Scrounger\" was not found in any edition"
+    dg.set_messages(&grid, lines)
+    dg.show_messages(&grid)
+    mem.reset(&frame, 0usize)
+    let (rm, bm) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(bm == ok && settle(&harness, rm, now) == ok, 45)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 19086usize), 46)
+
     // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
     var tab = 0usize
     while tab < 10usize {

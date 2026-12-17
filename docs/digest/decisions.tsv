@@ -4885,4 +4885,5 @@ D7981	1096	G012: the chart tabs take the deck's numbers
 D7982	674	G012: Card Type's Details Level row and the legend ticks
 D7983	751	G012: the Editions tab takes v3's list
 D7984	635	G012: the Editions tab takes the deck's editions
-D7985	1116	G012: a deck table counts into DeckStats
+D7985	1117	G012: a deck table counts into DeckStats
+D7986	1019	G012: Messages has a 1:1 capture and a measured gap

@@ -88,3 +88,4 @@ Needs a copy of v3 with its own mtgstudio.db3 (never run the repo or installed c
 ## Statistics tabs
 
 `stat-<tab>@1x.png` (and `.controls.json`) are the eleven tabs of File > Statistics at 957x509, taken by `scripts/grab_v3_statistics.ps1`: it opens a deck file (`sample.deck` in the v3 copy, ten cards found in the db3 by name and edition; a card with no edition is not found and the deck stays empty, which disables Statistics), switches to Deck mode, opens the window and clicks each tab with posted mouse messages. Opening a deck whose cards are not found also raises the Messages window (`TMessagesForm`, 471x222).
+`messages@1x.png` is that Messages window (471x222), taken by `scripts/grab_v3_messages.ps1` from a deck of cards without editions (the lines are import warnings, time-stamped by the run).

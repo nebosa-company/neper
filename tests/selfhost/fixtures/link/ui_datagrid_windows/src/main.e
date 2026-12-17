@@ -122,7 +122,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var frame = mem.arena_from(frame_bytes)
     var now = 1000000000i64
 
-    // Messages
+    // Messages, with one line of the list
+    var note: dg.MessageList = zero
+    note.n = 1usize
+    note.event[0usize] = "Import Card"
+    note.time[0usize] = "17-12-26 10:39:30 AM"
+    note.text[0usize] = "No edition"
+    dg.set_messages(&grid, note)
     dg.show_messages(&grid)
     let (r1, b1) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1 == ok && settle(&harness, r1, now) == ok, 30)
@@ -131,7 +137,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let title_key = close_key - 1u64
     check(testing.by_key(&harness, close_key).count == 1usize, 31)
     let (tb, tfound) = widget.bounds_of(&runtime, testing.by_key(&harness, title_key).element)
-    check(tfound && tb.x >= 0.0 && tb.y >= 0.0 && tb.x + 470.0 <= 1300.0 && tb.y + 222.0 <= 900.0 && tb.height == 32.0, 32)
+    check(tfound && tb.x >= 0.0 && tb.y >= 0.0 && tb.x + 457.0 <= 1300.0 && tb.y + 216.0 <= 900.0 && tb.height == 31.0, 32)
+    check(testing.by_text(&harness, "Import Card").count == 1usize && testing.by_text(&harness, "No edition").count == 1usize, 35)
     check(tap_key(&harness, &runtime, close_key), 33)
     check(grid.sw_open == 0u8 && !grid.wiz_open, 34)
 
