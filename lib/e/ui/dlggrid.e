@@ -110,7 +110,7 @@ fn sort_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
     held[0usize] = label
     var cell = looks.size_style(155.0, 19.0)
     let app = mem.cast[*App](ctx)
-    if ((row == 4usize || row == 7usize) || (row == 1usize && windows)) && !app.sort_grid.has_selection { cell.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) } }
+    if (((row == 4usize || row == 7usize) && !windows) || (row == 1usize && windows)) && !app.sort_grid.has_selection { cell.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) } }
     var caption_x: f32 = 29.0
     // round 15: the live Sort dialog's captions start 6 px further left
     if t.tokens.profile == .Windows { caption_x = 23.0 }

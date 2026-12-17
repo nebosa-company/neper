@@ -19,7 +19,7 @@ import looks_struct  # noqa: E402
 
 LOOKS = os.path.join(HERE, "..", "docs", "ui", "looks")
 # Ratchet: `--check` exits 1 when a body's (flat, other) count passes its ceiling here; lower a ceiling when a body is fitted.
-CEILING = {"search-search": (510, 261), "view-sort": (2994, 357), "reports-missing-set-cards": (1534, 4701), "help-about": (2278, 52155)}
+CEILING = {"search-search": (510, 261), "view-sort": (381, 189), "reports-missing-set-cards": (1534, 4701), "help-about": (2278, 52155)}
 BODIES = ["search-search", "view-sort", "reports-missing-set-cards", "help-about"]
 
 
