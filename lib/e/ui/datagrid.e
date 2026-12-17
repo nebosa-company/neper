@@ -14384,6 +14384,33 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.
+// The sort mark of a header: v3's hollow triangle, 7 x 7 px of #A0A0A0 (the test font has no glyph for it).
+fn stat_sort_glyph(a: *mem.Arena) -> (widget.Node, err) {
+    let (dots, dots_error) = mem.alloc[widget.Node](a, 16usize)
+    if dots_error != ok { ret (zero, control.TooLarge) }
+    let (top, top_error) = st_rect(a, 0.0, 0.0, 7.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if top_error != ok { ret (zero, top_error) }
+    dots[0usize] = top
+    var n = 1usize
+    var row = 1usize
+    while row <= 7usize {
+        var lean = f32(row / 2usize)
+        if row > 5usize { lean = 3.0 }
+        let (left, left_error) = st_rect(a, lean, f32(row), 1.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+        if left_error != ok { ret (zero, left_error) }
+        dots[n] = left
+        n += 1usize
+        if row <= 5usize {
+            let (right, right_error) = st_rect(a, 6.0 - lean, f32(row), 1.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+            if right_error != ok { ret (zero, right_error) }
+            dots[n] = right
+            n += 1usize
+        }
+        row += 1usize
+    }
+    ret (widget.stack(0u64, control.sized_style(7.0, 8.0), dots[0usize..n]), ok)
+}
+
 fn st_header(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f32, aligns: []const u8, sort_col: usize) -> (widget.Node, err) {
     let (cells, cells_error) = mem.alloc[widget.Node](a, titles.len + 1usize)
     if cells_error != ok { ret (zero, control.TooLarge) }
@@ -14395,12 +14422,12 @@ fn st_header(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f3
         if cell_error != ok { ret (zero, cell_error) }
         cells[c] = cell
         if c == sort_col {
-            let (glyph, glyph_error) = flat_text(a, grid, "▽", gl.rgb(0x808080u32))
+            let (glyph, glyph_error) = stat_sort_glyph(a)
             if glyph_error != ok { ret (zero, glyph_error) }
             let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
             if pair_error != ok { ret (zero, control.TooLarge) }
             pair[0usize] = cell
-            pair[1usize] = widget.positioned(0u64, widths[c] - 16.0, 3.0, style.defaults(), one(a, glyph))
+            pair[1usize] = widget.positioned(0u64, widths[c] - 13.0, 6.0, style.defaults(), one(a, glyph))
             cells[c] = widget.stack(0u64, control.sized_style(widths[c], grid.look.header_height), pair[0usize..2usize])
         }
         c += 1usize
@@ -14513,28 +14540,6 @@ fn set_messages(grid: *Grid, list: MessageList) {
     grid.messages = list
 }
 
-// The yellow warning triangle in the first column of a message line.
-fn msg_icon_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
-    let t = mem.cast[*TickInk](ctx)
-    let (made, made_error) = geometry.path_builder(t.arena, 4usize, 4usize)
-    if made_error != ok { ret made_error }
-    var path = made
-    try geometry.move_to(&path, geometry.Point { x: area.x + 6.5, y: area.y + 3.0 })
-    try geometry.line_to(&path, geometry.Point { x: area.x + 12.0, y: area.y + 12.5 })
-    try geometry.line_to(&path, geometry.Point { x: area.x + 1.0, y: area.y + 12.5 })
-    try geometry.close_path(&path)
-    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(t.color) } } })
-}
-
-fn msg_icon_node(a: *mem.Arena, x: f32, y: f32) -> (widget.Node, err) {
-    let (inks, inks_error) = mem.alloc[TickInk](a, 1usize)
-    if inks_error != ok { ret (zero, control.TooLarge) }
-    inks[0usize] = TickInk { arena: a, color: 0xF2C200u32 }
-    var none: []const widget.Node = zero
-    let mark = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: msg_icon_paint, state: widget.bytes_of[TickInk](&inks[0usize]) } }, style: control.sized_style(13.0, 15.0), children: none }
-    ret (st_place(a, x, y, mark), ok)
-}
-
 fn messages_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (rows, rows_error) = mem.alloc[widget.Node](a, 2usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
@@ -14542,7 +14547,7 @@ fn messages_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if title_error != ok { ret (zero, title_error) }
     rows[0usize] = title
     let titles: [4]str = [4]str{ "", "Event", "Timestamp", "Message" }
-    let widths: [4]f32 = [4]f32{ 22.0, 100.0, 150.0, 183.0 }
+    let widths: [4]f32 = [4]f32{ 22.0, 100.0, 150.0, 162.0 }
     let aligns: [4]u8 = [4]u8{ 0u8, 0u8, 0u8, 0u8 }
     let n = grid.messages.n
     let (cells, cells_error) = mem.alloc[str](a, 4usize * n + 1usize)
@@ -14575,20 +14580,25 @@ fn messages_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if line_error != ok { ret (zero, line_error) }
         parts[used] = line
         used += 1usize
-        let (icon, icon_error) = msg_icon_node(a, 4.0, 19.0 + 19.0 * f32(r))
+        let (icon, icon_error) = stat_picture(a, 3.0, 21.0 + 19.0 * f32(r), 22usize)
         if icon_error != ok { ret (zero, icon_error) }
         parts[used] = icon
         used += 1usize
         r += 1usize
     }
     var c = 0usize
-    while c < 3usize {
-        let (line, line_error) = st_rect(a, 21.0 + 100.0 * f32(c) + 50.0 * f32(c / 2usize) * 1.0 + 0.0, 1.0, 1.0, 181.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+    let line_x: [4]f32 = [4]f32{ 21.0, 121.0, 271.0, 435.0 }
+    while c < 4usize {
+        let (line, line_error) = st_rect(a, line_x[c], 1.0, 1.0, 181.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
         if line_error != ok { ret (zero, line_error) }
         parts[used] = line
         used += 1usize
         c += 1usize
     }
+    let (edge, edge_error) = st_rect(a, 436.0, 1.0, 1.0, 181.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+    if edge_error != ok { ret (zero, edge_error) }
+    parts[used] = edge
+    used += 1usize
     let (bar, bar_error) = st_rect(a, 437.0, 1.0, 17.0, 181.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
     let (thumb, thumb_error) = st_rect(a, 444.0, 18.0, 2.0, 118.0, 0x858585u32, 0x858585u32, 0.0)
     if bar_error != ok || thumb_error != ok { ret (zero, control.TooLarge) }
@@ -14597,7 +14607,9 @@ fn messages_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     used += 2usize
     let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
     if outer_error != ok { ret (zero, control.TooLarge) }
-    outer[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(455.0, 183.0), parts[0usize..used]))
+    var inner = control.sized_style(454.0, 182.0)
+    inner.overflow = .Clip
+    outer[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, inner, parts[0usize..used]))
     let (top, top_error) = st_rect(a, 0.0, 0.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
     let (bottom, bottom_error) = st_rect(a, 0.0, 182.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
     let (left, left_error) = st_rect(a, 0.0, 0.0, 1.0, 183.0, 0x828790u32, 0x828790u32, 0.0)
@@ -14607,7 +14619,7 @@ fn messages_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     outer[2usize] = bottom
     outer[3usize] = left
     outer[4usize] = right
-    rows[1usize] = widget.stack(0u64, control.sized_style(455.0, 183.0), outer[0usize..5usize])
+    rows[1usize] = widget.padded(0u64, 1.0, 1.0, 0.0, 0.0, style.defaults(), one(a, widget.stack(0u64, control.sized_style(455.0, 183.0), outer[0usize..5usize])))
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(457.0, 216.0), rows[0usize..2usize]), ok)
 }
 

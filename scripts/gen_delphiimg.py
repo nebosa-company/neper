@@ -21,6 +21,7 @@ PICKS = [
     ("ImportanceLow", "decker", 68), ("ImportanceAverage", "decker", 69), ("ImportanceHigh", "decker", 70),
     ("TabColors", "decker", 224), ("TabEditions", "decker", 223), ("TabAnalyser", "decker", 225), ("TabProduct", "decker", 112),
     ("TabPower", "decker", 111), ("TabProbability", "decker", 226), ("TabSlots", "decker", 24), ("TabHand", "decker", 213), ("TabAdvanced", "decker", 104),
+    ("MsgWarning", "decker", 205),
 ]
 
 

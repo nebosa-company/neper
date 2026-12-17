@@ -279,7 +279,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (rm, bm) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bm == ok && settle(&harness, rm, now) == ok, 45)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 19086usize), 46)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 10217usize), 46)
 
     // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
     var tab = 0usize
