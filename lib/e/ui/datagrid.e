@@ -15085,30 +15085,71 @@ fn st_button(a: *mem.Arena, grid: *Grid, x: f32, y: f32, w: f32, text: str, ink:
 
 // ---- Probability: the card list, Operator and Mode, the turn bars ----
 
+// A list as v3 draws it: the table (inside a 1 px frame), a #DCDCDC line under each of `rows` rows from `first`
+// at `pitch`, and a line `col_h` high at each x of `cols`; `w` by `h` with the frame in #828790.
+fn st_ruled(a: *mem.Arena, tbl: widget.Node, w: f32, h: f32, rows: usize, first: f32, pitch: f32, cols: []const f32, col_h: f32) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 1usize + rows + cols.len)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = tbl
+    var used = 1usize
+    var k = 0usize
+    while k < rows {
+        let (line, line_error) = st_rect(a, 1.0, first + pitch * f32(k), w - 2.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        k += 1usize
+    }
+    var c = 0usize
+    while c < cols.len {
+        let (line, line_error) = st_rect(a, cols[c], 1.0, 1.0, col_h, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        c += 1usize
+    }
+    let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
+    if outer_error != ok { ret (zero, control.TooLarge) }
+    outer[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(w, h), parts[0usize..used]))
+    let (top, top_error) = st_rect(a, 0.0, 0.0, w, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (bottom, bottom_error) = st_rect(a, 0.0, h - 1.0, w, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (left, left_error) = st_rect(a, 0.0, 0.0, 1.0, h, 0x828790u32, 0x828790u32, 0.0)
+    let (right, right_error) = st_rect(a, w - 1.0, 0.0, 1.0, h, 0x828790u32, 0x828790u32, 0.0)
+    if top_error != ok || bottom_error != ok || left_error != ok || right_error != ok { ret (zero, control.TooLarge) }
+    outer[1usize] = top
+    outer[2usize] = bottom
+    outer[3usize] = left
+    outer[4usize] = right
+    ret (widget.stack(0u64, control.sized_style(w, h), outer[0usize..5usize]), ok)
+}
+
 fn stat_prob_table(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [3]str = [3]str{ "Card Name", "Deck Qty", "Desired Qty" }
-    let widths: [3]f32 = [3]f32{ 396.0, 181.0, 182.5 }
+    let widths: [3]f32 = [3]f32{ 426.0, 195.0, 195.0 }
     let aligns: [3]u8 = [3]u8{ 0u8, 1u8, 1u8 }
-    let cells: [30]str = [30]str{ "Jet Collector", "1", "0", "Euru, Acorn Scrounger", "1", "0", "Dust to Dust", "1", "0", "Chaos Warp", "1", "0", "Chromatic Lantern", "1", "0", "Fellwar Stone", "1", "0", "Jeweled Amulet", "1", "0", "Mind Stone", "1", "0", "Swiftfoot Boots", "1", "0", "Thought Vessel", "1", "0" }
+    let cells: [30]str = [30]str{ "Jeweled Amulet", "1", "0", "Fellwar Stone", "1", "0", "Mind Stone", "1", "0", "Dust to Dust", "1", "0", "Chaos Warp", "1", "0", "Swiftfoot Boots", "1", "0", "Chromatic Lantern", "1", "0", "Thought Vessel", "1", "0", "Jet Collector", "1", "0", "Euru, Acorn Scrounger", "1", "0" }
     let no_inks: [0]u32 = zero
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..30usize], no_inks[0usize..0usize], 255usize, 255usize, false, "", 774.0, 230.0)
-    ret (st_place(a, 6.0, 10.0, tbl), tbl_error)
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..30usize], no_inks[0usize..0usize], 255usize, 255usize, false, "", 814.0, 216.0)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [2]f32 = [2]f32{ 424.0, 619.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 816.0, 218.0, 10usize, 37.0, 19.0, cols[0usize..2usize], 216.0)
+    ret (st_place(a, 6.0, 8.0, ruled), ruled_error)
 }
 
 fn stat_prob_bars(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 36usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
-    let names: [11]str = [11]str{ "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T5" }
+    let names: [11]str = [11]str{ "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T3" }
     var t = 0usize
     while t < 11usize {
-        var x = 16.0 + 30.0 * f32(t)
-        if t == 10usize { x = 331.0 }
+        var x = 15.0 + 30.0 * f32(t)
+        if t == 10usize { x = 330.0 }
         let name = names[t]
-        let (bar, bar_error) = st_rect(a, x, 258.0, 23.0, 73.0, 0xE8E8E8u32, 0xA0A0A0u32, 0.0)
+        let (bar, bar_error) = st_rect(a, x, 254.0, 25.0, 82.0, 0xE8E8E8u32, 0xA0A0A0u32, 0.0)
         if bar_error != ok { ret (zero, bar_error) }
         parts[n] = bar
-        let (pct, pct_error) = st_words(a, grid, x + 3.0, 265.0, "0%", 0x000000u32, false)
+        let (pct, pct_error) = st_words(a, grid, x + 4.0, 265.0, "0%", 0x000000u32, false)
         if pct_error != ok { ret (zero, pct_error) }
         parts[n + 1usize] = pct
         let (label, label_error) = st_words(a, grid, x + 1.0, 339.0, name, 0x000000u32, true)
@@ -15126,22 +15167,22 @@ fn stat_probability(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (tbl, tbl_error) = stat_prob_table(a, grid)
     if tbl_error != ok { ret (zero, tbl_error) }
     parts[0usize] = tbl
-    let (op, op_error) = st_group(a, grid, 834.0, 6.0, 102.0, 74.0, "Operator:")
+    let (op, op_error) = st_group(a, grid, 827.0, 7.0, 109.0, 73.0, "Operator:")
     if op_error != ok { ret (zero, op_error) }
     parts[1usize] = op
-    let (and_radio, and_error) = st_radio(a, grid, 842.0, 24.0, true, "And")
+    let (and_radio, and_error) = st_radio(a, grid, 836.0, 28.0, true, "And")
     if and_error != ok { ret (zero, and_error) }
     parts[2usize] = and_radio
-    let (or_radio, or_error) = st_radio(a, grid, 842.0, 52.0, false, "Or")
+    let (or_radio, or_error) = st_radio(a, grid, 836.0, 55.0, false, "Or")
     if or_error != ok { ret (zero, or_error) }
     parts[3usize] = or_radio
-    let (mode, mode_error) = st_group(a, grid, 834.0, 91.0, 102.0, 70.0, "Mode:")
+    let (mode, mode_error) = st_group(a, grid, 827.0, 88.0, 109.0, 73.0, "Mode:")
     if mode_error != ok { ret (zero, mode_error) }
     parts[4usize] = mode
-    let (least, least_error) = st_radio(a, grid, 842.0, 109.0, true, "At Least")
+    let (least, least_error) = st_radio(a, grid, 836.0, 109.0, true, "At Least")
     if least_error != ok { ret (zero, least_error) }
     parts[5usize] = least
-    let (exactly, exactly_error) = st_radio(a, grid, 842.0, 135.0, false, "Exactly")
+    let (exactly, exactly_error) = st_radio(a, grid, 836.0, 136.0, false, "Exactly")
     if exactly_error != ok { ret (zero, exactly_error) }
     parts[6usize] = exactly
     let (combo, combo_error) = st_group(a, grid, 6.0, 234.0, 930.0, 127.0, "Probability of drawing current combo:")
@@ -15156,38 +15197,42 @@ fn stat_probability(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (turn, turn_error) = st_words(a, grid, 363.0, 252.0, "Turn", 0x000000u32, false)
     if turn_error != ok { ret (zero, turn_error) }
     parts[10usize] = turn
-    let (spin, spin_error) = st_spin(a, grid, 363.0, 275.0, 44.0, "5")
+    let (spin, spin_error) = st_spin(a, grid, 363.0, 274.0, 43.0, "3")
     if spin_error != ok { ret (zero, spin_error) }
     parts[11usize] = spin
-    let (describe, describe_error) = st_button(a, grid, 848.0, 254.0, 76.0, "Describe", 0xA0A0A0u32)
+    let (describe, describe_error) = st_button(a, grid, 849.0, 252.0, 75.0, "Describe", 0xA0A0A0u32)
     if describe_error != ok { ret (zero, describe_error) }
     parts[12usize] = describe
-    let (clear, clear_error) = st_button(a, grid, 848.0, 288.0, 76.0, "Clear", 0x000000u32)
+    let (clear, clear_error) = st_button(a, grid, 849.0, 284.0, 75.0, "Clear", 0x000000u32)
     if clear_error != ok { ret (zero, clear_error) }
     parts[13usize] = clear
-    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..14usize]), ok)
+    let shifted = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..14usize]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), one(a, shifted)), ok)
 }
 
 // ---- Mana Slots: the card list and the needed-slots panel ----
 
 fn stat_slots_table(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [4]str = [4]str{ "Card", "Qty", "Cost", "Importance" }
-    let widths: [4]f32 = [4]f32{ 290.0, 132.5, 132.5, 166.5 }
+    let widths: [4]f32 = [4]f32{ 305.0, 139.0, 139.0, 176.0 }
     let aligns: [4]u8 = [4]u8{ 0u8, 1u8, 1u8, 0u8 }
     let cells: [40]str = [40]str{ "Chaos Warp", "1", "RCC", "Average", "Chromatic Lantern", "1", "CCC", "Average", "Dust to Dust", "1", "WWC", "Average", "Euru, Acorn Scrounger", "1", "BGCC", "Average", "Fellwar Stone", "1", "CC", "Average", "Jet Collector", "1", "GC", "Average", "Jeweled Amulet", "1", "", "Average", "Mind Stone", "1", "CC", "Average", "Swiftfoot Boots", "1", "CC", "Average", "Thought Vessel", "1", "CC", "Average" }
     let inks: [10]u32 = [10]u32{ 0xFF2020u32, 0x808080u32, 0x606060u32, 0xFF6A2Au32, 0x808080u32, 0x1E9A1Eu32, 0x808080u32, 0x808080u32, 0x808080u32, 0x808080u32 }
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..40usize], inks[0usize..10usize], 0usize, 255usize, false, "", 721.0, 366.0)
-    ret (st_place(a, 6.0, 10.0, tbl), tbl_error)
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..40usize], inks[0usize..10usize], 0usize, 255usize, false, "", 757.0, 346.0)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [3]f32 = [3]f32{ 304.0, 443.0, 582.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 759.0, 348.0, 10usize, 37.0, 19.0, cols[0usize..3usize], 209.0)
+    ret (st_place(a, 6.0, 8.0, ruled), ruled_error)
 }
 
 // One line of the needed-slots panel: a coloured disc and "4.00 (17.73%)".
 fn stat_slot_line(a: *mem.Arena, grid: *Grid, y: f32, disc: u32, text: str, ink: u32) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (ball, ball_error) = st_rect(a, 798.0, y, 20.0, 20.0, disc, 0x404040u32, 10.0)
+    let (ball, ball_error) = st_rect(a, 786.0, y, 18.0, 18.0, disc, 0x404040u32, 9.0)
     if ball_error != ok { ret (zero, ball_error) }
     parts[0usize] = ball
-    let (words, words_error) = st_words(a, grid, 823.0, y + 2.0, text, ink, false)
+    let (words, words_error) = st_words(a, grid, 810.0, y + 1.0, text, ink, false)
     if words_error != ok { ret (zero, words_error) }
     parts[1usize] = words
     ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
@@ -15199,7 +15244,7 @@ fn stat_mana_slots(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (tbl, tbl_error) = stat_slots_table(a, grid)
     if tbl_error != ok { ret (zero, tbl_error) }
     parts[0usize] = tbl
-    let (panel, panel_error) = st_group(a, grid, 789.0, 6.0, 147.0, 204.0, "Needed Mana Slots:")
+    let (panel, panel_error) = st_group(a, grid, 777.0, 6.0, 156.0, 197.0, "Needed Mana Slots:")
     if panel_error != ok { ret (zero, panel_error) }
     parts[1usize] = panel
     let discs: [6]u32 = [6]u32{ 0xF5CD3Cu32, 0xBFE3F5u32, 0x3A3A3Au32, 0xD9534Fu32, 0x2DB34Au32, 0xD9D5C8u32 }
@@ -15208,59 +15253,69 @@ fn stat_mana_slots(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     while i < 6usize {
         var ink: u32 = 0x000000u32
         if i == 1usize { ink = 0xA0A0A0u32 }
-        let (line, line_error) = stat_slot_line(a, grid, 30.0 + 25.0 * f32(i), discs[i], texts[i], ink)
+        let (line, line_error) = stat_slot_line(a, grid, 27.0 + 24.0 * f32(i), discs[i], texts[i], ink)
         if line_error != ok { ret (zero, line_error) }
         parts[2usize + i] = line
         i += 1usize
     }
-    let (total, total_error) = st_words(a, grid, 800.0, 190.0, "Total slots: 22.56", 0x000000u32, true)
+    let (total, total_error) = st_words(a, grid, 812.0, 182.0, "Total slots: 22.56", 0x000000u32, true)
     if total_error != ok { ret (zero, total_error) }
     parts[8usize] = total
-    let (help, help_error) = st_button(a, grid, 792.0, 223.0, 77.0, "Help", 0x000000u32)
+    let (help, help_error) = st_button(a, grid, 780.0, 209.0, 75.0, "Help", 0x000000u32)
     if help_error != ok { ret (zero, help_error) }
     parts[9usize] = help
-    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..10usize]), ok)
+    let shifted = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..10usize]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), one(a, shifted)), ok)
 }
 
 // ---- Start Hand: the deck, the hand, the cards in play and the discard pile ----
 
 fn stat_hand_deck(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [2]str = [2]str{ "No", "Card" }
-    let widths: [2]f32 = [2]f32{ 27.0, 160.0 }
+    let widths: [2]f32 = [2]f32{ 28.0, 168.0 }
     let aligns: [2]u8 = [2]u8{ 0u8, 0u8 }
-    let cells: [10]str = [10]str{ "1", "Chaos Warp (3)", "2", "Jeweled Amulet (0)", "3", "Exotic Orchard (0)", "4", "Mind Stone (2)", "5", "Thought Vessel (2)" }
-    let inks: [5]u32 = [5]u32{ 0xFF2020u32, 0x808080u32, 0x808080u32, 0x808080u32, 0x808080u32 }
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..10usize], inks[0usize..5usize], 255usize, 255usize, false, "", 187.0, 330.0)
-    ret (st_place(a, 3.0, 75.0, tbl), tbl_error)
+    let cells: [6]str = [6]str{ "1", "Swiftfoot Boots (2)", "2", "Jet Collector (2)", "3", "Mind Stone (2)" }
+    let inks: [3]u32 = [3]u32{ 0x808080u32, 0x1E9A1Eu32, 0x808080u32 }
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..6usize], inks[0usize..3usize], 255usize, 255usize, false, "", 196.0, 321.0)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [1]f32 = [1]f32{ 29.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, 323.0, 3usize, 37.0, 19.0, cols[0usize..1usize], 76.0)
+    ret (st_place(a, 3.0, 77.0, ruled), ruled_error)
 }
 
 fn stat_hand_hand(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [2]str = [2]str{ "No", "Card (CMC)" }
-    let widths: [2]f32 = [2]f32{ 38.5, 387.0 }
+    let widths: [2]f32 = [2]f32{ 39.0, 408.0 }
     let aligns: [2]u8 = [2]u8{ 0u8, 0u8 }
-    let cells: [14]str = [14]str{ "1", "Euru, Acorn Scrounger (4)", "2", "Jet Collector (2)", "3", "Swiftfoot Boots (2)", "4", "Fellwar Stone (2)", "5", "Dust to Dust (3)", "6", "Path of Ancestry (0)", "7", "Chromatic Lantern (3)" }
-    let inks: [7]u32 = [7]u32{ 0xFF6A2Au32, 0x1E9A1Eu32, 0x808080u32, 0x808080u32, 0x606060u32, 0x808080u32, 0x808080u32 }
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..14usize], inks[0usize..7usize], 255usize, 255usize, false, "", 426.0, 330.0)
-    ret (st_place(a, 243.0, 75.0, tbl), tbl_error)
+    let cells: [14]str = [14]str{ "1", "Thought Vessel (2)", "2", "Chromatic Lantern (3)", "3", "Euru, Acorn Scrounger (4)", "4", "Chaos Warp (3)", "5", "Dust to Dust (3)", "6", "Fellwar Stone (2)", "7", "Jeweled Amulet (0)" }
+    let inks: [7]u32 = [7]u32{ 0x808080u32, 0x808080u32, 0xFF6A2Au32, 0xFF2020u32, 0x606060u32, 0x808080u32, 0x808080u32 }
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..14usize], inks[0usize..7usize], 255usize, 255usize, false, "", 447.0, 321.0)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [1]f32 = [1]f32{ 40.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 449.0, 323.0, 7usize, 37.0, 19.0, cols[0usize..1usize], 152.0)
+    ret (st_place(a, 244.0, 77.0, ruled), ruled_error)
 }
 
 fn stat_hand_pile(a: *mem.Arena, grid: *Grid, y: f32, h: f32) -> (widget.Node, err) {
     let titles: [2]str = [2]str{ "No", "Card" }
-    let widths: [2]f32 = [2]f32{ 27.0, 160.0 }
+    let widths: [2]f32 = [2]f32{ 28.0, 168.0 }
     let aligns: [2]u8 = [2]u8{ 0u8, 0u8 }
     let none: [0]str = zero
     let no_inks: [0]u32 = zero
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], none[0usize..0usize], no_inks[0usize..0usize], 255usize, 255usize, false, "<No cards were found in the deck>", 187.0, h)
-    ret (st_place(a, 736.0, y, tbl), tbl_error)
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], none[0usize..0usize], no_inks[0usize..0usize], 255usize, 255usize, false, "<No cards were found in the deck>", 196.0, h - 2.0)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [1]f32 = [1]f32{ 24.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, h, 0usize, 37.0, 19.0, cols[0usize..1usize], 18.0)
+    ret (st_place(a, 736.0, y, ruled), ruled_error)
 }
 
 fn stat_hand_arrows(a: *mem.Arena, grid: *Grid, x: f32, y: f32) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (forward, forward_error) = st_button(a, grid, x, y, 30.0, "»", 0xA0A0A0u32)
+    let (forward, forward_error) = st_button(a, grid, x, y, 31.0, "»", 0xA0A0A0u32)
     if forward_error != ok { ret (zero, forward_error) }
     parts[0usize] = forward
-    let (back, back_error) = st_button(a, grid, x, y + 26.0, 30.0, "«", 0xA0A0A0u32)
+    let (back, back_error) = st_button(a, grid, x, y + 29.0, 31.0, "«", 0xA0A0A0u32)
     if back_error != ok { ret (zero, back_error) }
     parts[1usize] = back
     ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
@@ -15269,17 +15324,17 @@ fn stat_hand_arrows(a: *mem.Arena, grid: *Grid, x: f32, y: f32) -> (widget.Node,
 fn stat_hand_top(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (size, size_error) = st_words(a, grid, 167.0, 4.0, "Hand Size", 0x000000u32, false)
+    let (size, size_error) = st_words(a, grid, 167.0, 3.0, "Hand Size", 0x000000u32, false)
     if size_error != ok { ret (zero, size_error) }
     parts[0usize] = size
-    let (spin, spin_error) = st_spin(a, grid, 167.0, 27.0, 70.0, "7")
+    let (spin, spin_error) = st_spin(a, grid, 167.0, 26.0, 69.0, "7")
     if spin_error != ok { ret (zero, spin_error) }
     parts[1usize] = spin
     let names: [5]str = [5]str{ "New Hand", "Mulligan", "Draw Card", "Draw All", "Setup..." }
-    let lefts: [5]f32 = [5]f32{ 243.0, 327.0, 413.0, 499.0, 847.0 }
+    let lefts: [5]f32 = [5]f32{ 242.0, 323.0, 404.0, 485.0, 857.0 }
     var i = 0usize
     while i < 5usize {
-        let (button, button_error) = st_button(a, grid, lefts[i], 27.0, 76.0, names[i], 0x000000u32)
+        let (button, button_error) = st_button(a, grid, lefts[i], 25.0, 75.0, names[i], 0x000000u32)
         if button_error != ok { ret (zero, button_error) }
         parts[2usize + i] = button
         i += 1usize
@@ -15292,10 +15347,10 @@ fn stat_hand_labels(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if parts_error != ok { ret (zero, control.TooLarge) }
     let names: [4]str = [4]str{ "Cards in Deck", "Cards in Hand", "Cards in Play", "Cards in Discard Pile" }
     let xs: [4]f32 = [4]f32{ 3.0, 240.0, 736.0, 736.0 }
-    let ys: [4]f32 = [4]f32{ 69.0, 69.0, 69.0, 302.0 }
+    let ys: [4]f32 = [4]f32{ 54.0, 54.0, 54.0, 287.0 }
     var i = 0usize
     while i < 4usize {
-        let (words, words_error) = st_words(a, grid, xs[i], ys[i] - 14.0, names[i], 0x000000u32, false)
+        let (words, words_error) = st_words(a, grid, xs[i], ys[i], names[i], 0x000000u32, false)
         if words_error != ok { ret (zero, words_error) }
         parts[i] = words
         i += 1usize
@@ -15318,22 +15373,23 @@ fn stat_start_hand(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (hand, hand_error) = stat_hand_hand(a, grid)
     if hand_error != ok { ret (zero, hand_error) }
     parts[3usize] = hand
-    let (play, play_error) = stat_hand_pile(a, grid, 75.0, 205.0)
+    let (play, play_error) = stat_hand_pile(a, grid, 77.0, 204.0)
     if play_error != ok { ret (zero, play_error) }
     parts[4usize] = play
-    let (discard, discard_error) = stat_hand_pile(a, grid, 308.0, 94.0)
+    let (discard, discard_error) = stat_hand_pile(a, grid, 310.0, 90.0)
     if discard_error != ok { ret (zero, discard_error) }
     parts[5usize] = discard
-    let (left_arrows, left_error) = stat_hand_arrows(a, grid, 205.0, 210.0)
+    let (left_arrows, left_error) = stat_hand_arrows(a, grid, 207.0, 202.0)
     if left_error != ok { ret (zero, left_error) }
     parts[6usize] = left_arrows
-    let (play_arrows, play_arrows_error) = stat_hand_arrows(a, grid, 700.0, 154.0)
+    let (play_arrows, play_arrows_error) = stat_hand_arrows(a, grid, 699.0, 149.0)
     if play_arrows_error != ok { ret (zero, play_arrows_error) }
     parts[7usize] = play_arrows
-    let (discard_arrows, discard_arrows_error) = stat_hand_arrows(a, grid, 700.0, 334.0)
+    let (discard_arrows, discard_arrows_error) = stat_hand_arrows(a, grid, 699.0, 333.0)
     if discard_arrows_error != ok { ret (zero, discard_arrows_error) }
     parts[8usize] = discard_arrows
-    ret (widget.stack(0u64, control.sized_style(941.0, 406.0), parts[0usize..9usize]), ok)
+    let shifted = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 406.0), parts[0usize..9usize]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 406.0), one(a, shifted)), ok)
 }
 
 // The tab's content: the grid tabs are built; the chart tabs say so.

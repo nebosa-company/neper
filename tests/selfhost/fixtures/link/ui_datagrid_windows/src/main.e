@@ -188,7 +188,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
             check(text_near(&harness, &runtime, "Turn", 31.0 + 363.0, 52.0 + 63.0 + 252.0), 61)
         }
         if which == 8u8 {
-            check(text_near(&harness, &runtime, "Needed Mana Slots:", 31.0 + 789.0 + 6.0, 52.0 + 63.0 + 6.0), 62)
+            check(text_near(&harness, &runtime, "Needed Mana Slots:", 31.0 + 777.0 + 7.0, 52.0 + 63.0 + 6.0), 62)
         }
         if which == 9u8 {
             check(text_near(&harness, &runtime, "Cards in Play", 31.0 + 736.0, 52.0 + 25.0 + 55.0), 63)
