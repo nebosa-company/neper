@@ -1,6 +1,6 @@
 // Pixel comparison with MTG Studio v3 (D7973): `testing.structural_off` counts the structural pixels (a straight run of
 // 11 or more equal pixels) of a v3 capture that the grid's own window draws more than 2 levels off. The comparer is
-// checked on a made-up pair first; then the Options (Shortcuts page) and Statistics windows are rendered at the 1300 x 900
+// checked on a made-up pair first; then the Options (Shortcuts page) and Statistics windows (Colors and four more tabs) at 1300 x 900
 // window and their off counts must not rise above the ceilings below, which are the measured gap (a ratchet, not a pass:
 // the policy passes a state only at 0). Lower a ceiling when the gap closes. Every check has its own exit code.
 use e.fmt.png
@@ -32,6 +32,34 @@ fn check(holds: bool, code: i32) {
 
 const OPTIONS_CEILING: usize = 75608usize
 const STATS_CEILING: usize = 99072usize
+
+fn tab_index(i: usize) -> u8 {
+    if i == 0usize { ret 7u8 }
+    if i == 1usize { ret 8u8 }
+    if i == 2usize { ret 9u8 }
+    ret 10u8
+}
+
+fn tab_name(i: usize) -> str {
+    if i == 0usize { ret "probability off " }
+    if i == 1usize { ret "mana slots off " }
+    if i == 2usize { ret "start hand off " }
+    ret "advanced off "
+}
+
+fn tab_path(i: usize) -> str {
+    if i == 0usize { ret "docs/ui/looks/ref/windows/dialogs/stat-probability@1x.png" }
+    if i == 1usize { ret "docs/ui/looks/ref/windows/dialogs/stat-mana-slots@1x.png" }
+    if i == 2usize { ret "docs/ui/looks/ref/windows/dialogs/stat-start-hand@1x.png" }
+    ret "docs/ui/looks/ref/windows/dialogs/stat-advanced@1x.png"
+}
+
+fn tab_ceiling(i: usize) -> usize {
+    if i == 0usize { ret 72438usize }
+    if i == 1usize { ret 69382usize }
+    if i == 2usize { ret 75305usize }
+    ret 173373usize
+}
 
 fn say(label: str, n: usize) {
     var buf: [48]u8 = zero
@@ -200,6 +228,18 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (r2, b2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
+
+    // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
+    var tab = 0usize
+    while tab < 4usize {
+        dg.show_statistics(&grid)
+        grid.sw_tab = tab_index(tab)
+        mem.reset(&frame, 0usize)
+        let (rt, bt) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(bt == ok && settle(&harness, rt, now + i64(tab) * 3000000000i64) == ok, 50)
+        check(measure(&harness, a, tab_path(tab), 8usize, 31usize, 31usize, 52usize, tab_name(tab), tab_ceiling(tab)), 51 + i32(tab))
+        tab += 1usize
+    }
     os.exit(0)
     ret ok
 }

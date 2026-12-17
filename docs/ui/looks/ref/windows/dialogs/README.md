@@ -84,3 +84,7 @@ dxBar controls (TdxBarControl, TdxBarSubMenuControl) expose only a stub IAccessi
     pwsh -NoProfile -File scripts\grab_v3_dialogs.ps1 [-Exe D:\Temp\claude\v3run\mtgstudio.exe] [-Out <dir>]
 
 Needs a copy of v3 with its own mtgstudio.db3 (never run the repo or installed copy; re-copy the db3 from version-3\bin if damaged). Takes about 3 minutes; it kills and relaunches the process if it hangs. Traps: a window rect read by a DPI-aware process is 1.5x on this desktop and PrintWindow then leaves a black margin, so keep the script DPI unaware; modal dialogs do not block because only messages are posted; the Reports and Game Rules windows are 1296x768 FastReport previews.
+
+## Statistics tabs
+
+`stat-<tab>@1x.png` (and `.controls.json`) are the eleven tabs of File > Statistics at 957x509, taken by `scripts/grab_v3_statistics.ps1`: it opens a deck file (`sample.deck` in the v3 copy, ten cards found in the db3 by name and edition; a card with no edition is not found and the deck stays empty, which disables Statistics), switches to Deck mode, opens the window and clicks each tab with posted mouse messages. Opening a deck whose cards are not found also raises the Messages window (`TMessagesForm`, 471x222).
