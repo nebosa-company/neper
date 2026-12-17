@@ -14,6 +14,8 @@ use e.ui.looks
 use e.ui.looks_x85
 use e.ui.style
 use e.ui.widget
+use e.ui.delphiimg
+use e.ui.wintile
 
 const SORT_ROWS: usize = 20usize
 const MISSING_ROWS: usize = 13usize
@@ -118,7 +120,22 @@ fn sort_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
     // round 46: Segoe UI in the 1:1 capture's 19 px rows
     if windows && app.light { caption_up = 4.0 }
     cell.padding = style.EdgeLengths { left: style.Length { Px: caption_x }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: caption_up } }
-    *out = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Start, gap: 0.0 }, cell, held[0usize..1usize])
+    let shown = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Start, gap: 0.0 }, cell, held[0usize..1usize])
+    *out = shown
+    if windows && row == 1usize {
+        // v3 draws the sort direction picture (ilDecker 162, z-a) in the sorted cell, 3 px in and 1 px down
+        var px = delphiimg.img(6usize)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(6usize), delphiimg.img_h(6usize), px[0usize..256usize])
+        if tile_error != ok { ret tile_error }
+        let (both, both_error) = mem.alloc[widget.Node](a, 2usize)
+        if both_error != ok { ret both_error }
+        both[0usize] = shown
+        let (kept, kept_error) = mem.alloc[widget.Node](a, 1usize)
+        if kept_error != ok { ret kept_error }
+        kept[0usize] = tile
+        both[1usize] = widget.positioned(0u64, 3.0, 1.0, style.defaults(), kept[0usize..1usize])
+        *out = widget.stack(0u64, looks.size_style(155.0, 19.0), both[0usize..2usize])
+    }
     ret ok
 }
 

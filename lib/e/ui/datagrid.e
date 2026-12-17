@@ -82,6 +82,8 @@ use e.ui.overlay
 use e.ui.undo
 use e.ui.style
 use e.ui.winsetpic
+use e.ui.delphiimg
+use e.ui.wintile
 use e.ui.looks_x85
 use e.ui.looks_x86
 use e.ui.looks_x87
@@ -15266,80 +15268,12 @@ fn stat_slots_table(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     ret (st_place(a, 6.0, 8.0, ruled), ruled_error)
 }
 
-// The mana coins of the needed-slots panel: a rimmed disc and a black glyph (sun, drop, skull, swirl, tree, diamond).
-type CoinInk = struct { arena: *mem.Arena, kind: usize }
-
-// A closed polygon from x,y pairs, filled in `color` (or stroked 1.5 wide when `line`).
-fn coin_poly(t: *CoinInk, b: *scene.Builder, at: geometry.Rect, xy: []const f32, color: u32, line: bool) -> err {
-    let (made, made_error) = geometry.path_builder(t.arena, xy.len, xy.len)
-    if made_error != ok { ret made_error }
-    var path = made
-    var i = 0usize
-    while i + 1usize < xy.len {
-        let p = geometry.Point { x: at.x + xy[i], y: at.y + xy[i + 1usize] }
-        if i == 0usize { try geometry.move_to(&path, p) } else { try geometry.line_to(&path, p) }
-        i += 2usize
-    }
-    try geometry.close_path(&path)
-    let shape = geometry.finish(&path)
-    if line { ret scene.push(b, scene.Command { StrokePath: scene.StrokePath { path: shape, brush: paint.Brush { Solid: gl.rgb(color) }, stroke: paint.Stroke { width: 1.5, cap: .Butt, join: .Round, miter_limit: 4.0 } } }) }
-    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: shape, brush: paint.Brush { Solid: gl.rgb(color) } } })
-}
-
-fn stat_coin_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
-    let t = mem.cast[*CoinInk](ctx)
-    if t.kind == 0usize {
-        let hub: [16]f32 = [16]f32{ 7.0, 6.0, 11.0, 6.0, 12.0, 7.0, 12.0, 11.0, 11.0, 12.0, 7.0, 12.0, 6.0, 11.0, 6.0, 7.0 }
-        try coin_poly(t, b, area, hub[0usize..16usize], 0x000000u32, false)
-        let spokes: [16]f32 = [16]f32{ 9.0, 3.0, 10.0, 6.0, 14.0, 5.0, 12.0, 8.0, 15.0, 9.0, 12.0, 10.0, 13.0, 14.0, 10.0, 12.0 }
-        try coin_poly(t, b, area, spokes[0usize..16usize], 0x000000u32, false)
-        let rest: [16]f32 = [16]f32{ 9.0, 15.0, 8.0, 12.0, 4.0, 13.0, 6.0, 10.0, 3.0, 9.0, 6.0, 8.0, 5.0, 4.0, 8.0, 6.0 }
-        ret coin_poly(t, b, area, rest[0usize..16usize], 0x000000u32, false)
-    }
-    if t.kind == 1usize {
-        let drop: [14]f32 = [14]f32{ 9.0, 3.5, 12.5, 9.0, 12.5, 11.5, 9.0, 14.5, 5.5, 11.5, 5.5, 9.0, 9.0, 3.5 }
-        ret coin_poly(t, b, area, drop[0usize..14usize], 0x000000u32, false)
-    }
-    if t.kind == 2usize {
-        let skull: [18]f32 = [18]f32{ 4.5, 6.0, 9.0, 3.5, 13.5, 6.0, 13.5, 10.0, 11.5, 11.5, 11.5, 14.5, 6.5, 14.5, 6.5, 11.5, 4.5, 10.0 }
-        try coin_poly(t, b, area, skull[0usize..18usize], 0x000000u32, false)
-        let left: [8]f32 = [8]f32{ 5.5, 7.5, 8.0, 7.5, 8.0, 9.5, 5.5, 9.5 }
-        try coin_poly(t, b, area, left[0usize..8usize], 0x8B929Au32, false)
-        let right: [8]f32 = [8]f32{ 10.0, 7.5, 12.5, 7.5, 12.5, 9.5, 10.0, 9.5 }
-        ret coin_poly(t, b, area, right[0usize..8usize], 0x8B929Au32, false)
-    }
-    if t.kind == 3usize {
-        let swirl: [18]f32 = [18]f32{ 6.0, 6.5, 10.0, 4.5, 13.0, 6.5, 11.0, 9.0, 13.5, 12.0, 9.0, 14.0, 5.0, 12.0, 6.5, 9.5, 5.0, 8.0 }
-        ret coin_poly(t, b, area, swirl[0usize..18usize], 0x000000u32, false)
-    }
-    if t.kind == 4usize {
-        let crown: [10]f32 = [10]f32{ 9.0, 3.5, 14.5, 8.5, 12.5, 11.0, 5.5, 11.0, 3.5, 8.5 }
-        try coin_poly(t, b, area, crown[0usize..10usize], 0x000000u32, false)
-        let trunk: [8]f32 = [8]f32{ 8.0, 11.0, 10.0, 11.0, 10.5, 14.5, 7.5, 14.5 }
-        ret coin_poly(t, b, area, trunk[0usize..8usize], 0x000000u32, false)
-    }
-    let gem: [8]f32 = [8]f32{ 9.0, 3.5, 14.5, 9.0, 9.0, 14.5, 3.5, 9.0 }
-    ret coin_poly(t, b, area, gem[0usize..8usize], 0x000000u32, true)
-}
-
+// The mana coins of the needed-slots panel: v3's own 18 px pictures (bin/data/png/symbols/*_Symbol.png, e.ui.delphiimg).
 fn stat_coin(a: *mem.Arena, x: f32, y: f32, kind: usize) -> (widget.Node, err) {
-    let bodies: [6]u32 = [6]u32{ 0xFDD949u32, 0x51CDF2u32, 0x8B929Au32, 0xD94D3Cu32, 0x48CB33u32, 0xCECDBAu32 }
-    let rims: [6]u32 = [6]u32{ 0xBFA84Bu32, 0x55ACC6u32, 0x3E464Fu32, 0xC6544Bu32, 0x38B141u32, 0xBFBDAEu32 }
-    let (rim, rim_error) = st_rect(a, x, y, 18.0, 18.0, rims[kind], rims[kind], 9.0)
-    if rim_error != ok { ret (zero, rim_error) }
-    let (body, body_error) = st_rect(a, x + 1.0, y + 1.0, 16.0, 16.0, bodies[kind], bodies[kind], 8.0)
-    if body_error != ok { ret (zero, body_error) }
-    let (inks, inks_error) = mem.alloc[CoinInk](a, 1usize)
-    if inks_error != ok { ret (zero, control.TooLarge) }
-    inks[0usize] = CoinInk { arena: a, kind: kind }
-    var none: []const widget.Node = zero
-    let glyph = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_coin_paint, state: widget.bytes_of[CoinInk](&inks[0usize]) } }, style: control.sized_style(18.0, 18.0), children: none }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
-    if parts_error != ok { ret (zero, control.TooLarge) }
-    parts[0usize] = rim
-    parts[1usize] = body
-    parts[2usize] = st_place(a, x, y, glyph)
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..3usize]), ok)
+    var px = delphiimg.img(kind)
+    let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(kind), delphiimg.img_h(kind), px[0usize..delphiimg.img_w(kind) * delphiimg.img_h(kind)])
+    if tile_error != ok { ret (zero, tile_error) }
+    ret (st_place(a, x, y, tile), ok)
 }
 
 // One line of the needed-slots panel: a coloured disc and "4.00 (17.73%)".
