@@ -31,7 +31,7 @@ fn check(holds: bool, code: i32) {
 }
 
 const OPTIONS_CEILING: usize = 75608usize
-const STATS_CEILING: usize = 146447usize
+const STATS_CEILING: usize = 99072usize
 
 fn say(label: str, n: usize) {
     var buf: [48]u8 = zero
@@ -199,7 +199,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (r2, b2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 1usize, 31usize, 30usize, 52usize, "statistics off ", STATS_CEILING), 41)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
     os.exit(0)
     ret ok
 }

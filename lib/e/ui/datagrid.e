@@ -14718,13 +14718,13 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         taps[i] = DesignTap { grid: grid, kind: 20u8, value: i }
         let (label, label_error) = flat_text(a, grid, stat_tab_name(i), gl.rgb(0x000000u32))
         if label_error != ok { ret (zero, label_error) }
-        var tab = control.sized_style(stat_tab_w(i), 26.0)
+        var tab = control.sized_style(stat_tab_w(i), 25.0)
         if usize(grid.sw_tab) == i { tab.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) } }
         tab.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
         cells[i] = widget.region(grid.key + MENU_KEY + 852200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, tab, one(a, widget.padded(0u64, 20.0, 5.0, 0.0, 0.0, style.defaults(), one(a, label))))
         i += 1usize
     }
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(889.0, 26.0), cells[0usize..11usize]), ok)
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(941.0, 25.0), cells[0usize..11usize]), ok)
 }
 
 // The grey banner under the tabs, 40 high; the Probability one has a second line.
@@ -14741,9 +14741,9 @@ fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         pair[1usize] = more
         lines = pair[0usize..2usize]
     }
-    var bar = control.sized_style(889.0, 40.0)
+    var bar = control.sized_style(941.0, 38.0)
     bar.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
-    bar.border = style.Border { width: 1.0, color: gl.rgb(0xC8C8C8u32) }
+    bar.border = style.Border { width: 1.0, color: gl.rgb(0xBBBBBBu32) }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Center, gap: 0.0 }, bar, lines), ok)
 }
 
@@ -15143,7 +15143,7 @@ fn stat_content(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     let (note, note_error) = flat_text(a, grid, "(this tab is not built yet)", gl.rgb(0x808080u32))
     if note_error != ok { ret (zero, note_error) }
-    var blank = control.sized_style(889.0, 394.0)
+    var blank = control.sized_style(941.0, 368.0)
     blank.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     ret (widget.aligned(0u64, .Center, .Center, blank, one(a, note)), ok)
 }
@@ -15154,7 +15154,7 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (close, close_error) = mem.alloc[DesignTap](a, 1usize)
     if close_error != ok { ret (zero, control.TooLarge) }
     close[0usize] = DesignTap { grid: grid, kind: 22u8, value: 0usize }
-    let (title, title_error) = window_title(a, grid, 2u8, "Statistics", 891.0, 32.0, false)
+    let (title, title_error) = window_title(a, grid, 2u8, "Statistics", 941.0, 31.0, false)
     if title_error != ok { ret (zero, title_error) }
     rows[0usize] = title
     let (tabs, tabs_error) = stat_tabs(a, grid)
@@ -15173,9 +15173,9 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     n += 1usize
     let (button, button_error) = v3_button(a, grid, "Close", 0.0, grid.key + MENU_KEY + 852300u64, &close[0usize], true, 6.0)
     if button_error != ok { ret (zero, button_error) }
-    rows[n] = widget.padded(0u64, 810.0, 0.0, 0.0, 0.0, style.defaults(), one(a, button))
+    rows[n] = widget.padded(0u64, 849.0, 9.0, 0.0, 0.0, style.defaults(), one(a, button))
     n += 1usize
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(891.0, 530.0), rows[0usize..n]), ok)
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(943.0, 503.0), rows[0usize..n]), ok)
 }
 
 // ---- value list filter (the funnel on a column header) ------------------------------
