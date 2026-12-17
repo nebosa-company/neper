@@ -14811,13 +14811,36 @@ fn stat_banner_text(i: usize) -> str {
 fn stat_tab_face(a: *mem.Arena, x: f32, i: usize, label: widget.Node) -> (widget.Node, err) {
     var id = 13usize
     if i > 2usize { id = 11usize + i }
-    let (pic, pic_error) = stat_picture(a, 4.0, 5.0, id)
+    let (pic, pic_error) = stat_picture(a, 4.0, 4.0, id)
     if pic_error != ok { ret (zero, pic_error) }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    parts[0usize] = widget.padded(0u64, 26.0, 6.0, 0.0, 0.0, style.defaults(), one(a, label))
+    parts[0usize] = widget.padded(0u64, 26.0, 5.0, 0.0, 0.0, style.defaults(), one(a, label))
     parts[1usize] = pic
     ret (st_place(a, x, 0.0, widget.stack(0u64, style.defaults(), parts[0usize..2usize])), ok)
+}
+
+// The dotted focus rectangle inside the chosen tab: one dark pixel in two (x + y odd) along a rectangle 2 px inside the frame, rows 4 to 21.
+fn stat_tab_focus(a: *mem.Arena, x: f32, w: f32) -> (widget.Node, err) {
+    let (dots, dots_error) = mem.alloc[widget.Node](a, 80usize)
+    if dots_error != ok { ret (zero, control.TooLarge) }
+    var n = 0usize
+    var dy = 4usize
+    while dy <= 21usize {
+        var dx = 2usize
+        while dx <= usize(w) - 2usize {
+            let edge = dy == 4usize || dy == 21usize || dx == 2usize || dx == usize(w) - 2usize
+            if edge && (dx + dy) % 2usize == 1usize && n < 80usize {
+                let (dot, dot_error) = st_rect(a, x + f32(dx), f32(dy), 1.0, 1.0, 0x0F0F0Fu32, 0x0F0F0Fu32, 0.0)
+                if dot_error != ok { ret (zero, dot_error) }
+                dots[n] = dot
+                n += 1usize
+            }
+            dx += 1usize
+        }
+        dy += 1usize
+    }
+    ret (widget.stack(0u64, control.sized_style(941.0, 25.0), dots[0usize..n]), ok)
 }
 
 // The tab strip: eleven tabs, the chosen one white, each with v3's picture.
@@ -14826,7 +14849,7 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if cells_error != ok { ret (zero, control.TooLarge) }
     let (faces, faces_error) = mem.alloc[widget.Node](a, 12usize)
     if faces_error != ok { ret (zero, control.TooLarge) }
-    let (layers, layers_error) = mem.alloc[widget.Node](a, 25usize)
+    let (layers, layers_error) = mem.alloc[widget.Node](a, 26usize)
     if layers_error != ok { ret (zero, control.TooLarge) }
     let (seps, seps_error) = mem.alloc[widget.Node](a, 10usize)
     if seps_error != ok { ret (zero, control.TooLarge) }
@@ -14871,6 +14894,9 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     layers[12usize] = box
     layers[13usize] = gap
+    let (focus, focus_error) = stat_tab_focus(a, at, stat_tab_w(sel))
+    if focus_error != ok { ret (zero, focus_error) }
+    layers[25usize] = focus
     var face = 0usize
     while face < 11usize {
         layers[14usize + face] = faces[face]
@@ -14878,7 +14904,12 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     var strip = control.sized_style(941.0, 25.0)
     strip.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    ret (widget.stack(0u64, strip, layers[0usize..25usize]), ok)
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (zero, control.TooLarge) }
+    held[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, strip, layers[0usize..26usize]))
+    var outer = control.sized_style(941.0, 25.0)
+    outer.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    ret (widget.stack(0u64, outer, held[0usize..1usize]), ok)
 }
 
 // The grey banner under the tabs, 40 high; the Probability one has a second line.
