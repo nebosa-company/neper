@@ -23,6 +23,7 @@ use e.ui.overlay
 use e.ui.style
 use e.ui.widget
 use e.ui.wintile
+use e.str
 use e.ui.windlg
 
 fn noop_submit(ctx: *void) -> err { ret ok }
@@ -100,11 +101,11 @@ fn form(i: usize) -> Form {
         f.height = 249.0
         f.items[0usize] = item(3u32, 20.0, 47.0, 289.0, 17.0, "Card:", false)
         f.items[1usize] = item(8u32, 20.0, 71.0, 289.0, 23.0, "", true)
-        f.items[2usize] = item(6u32, 20.0, 102.0, 289.0, 99.0, "Search in", false)
+        f.items[2usize] = item(6u32, 20.0, 102.0, 289.0, 99.0, "Search in ", false)
         f.items[3usize] = item(7u32, 27.0, 130.0, 120.0, 17.0, "Cards", true)
         f.items[4usize] = item(7u32, 27.0, 172.0, 120.0, 17.0, "Collection", false)
-        f.items[5usize] = item(0u32, 83.0, 215.0, 75.0, 23.0, "OK", true)
-        f.items[6usize] = item(0u32, 167.0, 215.0, 75.0, 23.0, "Cancel", false)
+        f.items[5usize] = item(5u32, 82.0, 215.0, 75.0, 23.0, "OK", true)
+        f.items[6usize] = item(0u32, 166.0, 215.0, 75.0, 23.0, "Cancel", false)
         f.count = 7usize
     }
     if i == 1usize {
@@ -464,18 +465,27 @@ fn window(a: *mem.Arena, t: *const control.Theme, i: usize, action: *const widge
             if combo_error != ok { ret (zero, combo_error) }
             parts[n] = at(a, it.x - 8.0, it.y, combo_node)
             if it.flag && t.tokens.palette != .Dark {
-                // the focused field's underline (the capture: #5599D5, #0067C0, #A0C3E0 under the white)
-                var line = style.defaults()
-                line.width = style.Length { Px: it.w }
-                line.height = style.Length { Px: 1.0 }
-                var line_none: []const widget.Node = zero
-                line.background = paint.Brush { Solid: style.hex(0x5599D5u32) }
-                parts[n + 1usize] = at(a, it.x - 8.0, it.y + 18.0, widget.box(0u64, line, line_none))
-                line.background = paint.Brush { Solid: style.hex(0x0067C0u32) }
-                parts[n + 2usize] = at(a, it.x - 8.0, it.y + 19.0, widget.box(0u64, line, line_none))
-                line.background = paint.Brush { Solid: style.hex(0xA0C3E0u32) }
-                parts[n + 3usize] = at(a, it.x - 8.0, it.y + 20.0, widget.box(0u64, line, line_none))
-                n += 3usize
+                // the focused combo as the 1:1 capture draws it: white face, a 1 px #ECECEC rim, a solid 2 px #0067C0 underline and a thin chevron
+                let (kids, kids_error) = mem.alloc[widget.Node](a, 20usize)
+                if kids_error != ok { ret (zero, kids_error) }
+                let x0 = it.x - 8.0
+                let y0 = it.y - 1.0
+                kids[0usize] = px_rect_raw(a, x0, y0, 289.0, 21.0, 0xFFFFFFu32)
+                kids[1usize] = px_rect_raw(a, x0, y0, 289.0, 1.0, 0xEDEDEDu32)
+                kids[2usize] = px_rect_raw(a, x0, y0 + 1.0, 1.0, 18.0, 0xECECECu32)
+                kids[3usize] = px_rect_raw(a, x0 + 288.0, y0 + 1.0, 1.0, 18.0, 0xDDE4E9u32)
+                kids[4usize] = px_rect_raw(a, x0, y0 + 19.0, 289.0, 2.0, 0x0067C0u32)
+                kids[5usize] = px_rect_raw(a, x0 + 289.0, y0, 2.0, 21.0, 0xF0F0F0u32)
+                let dark: [4]f32 = [4]f32{ 276.0, 277.0, 278.0, 279.0 }
+                var r = 0usize
+                while r < 4usize {
+                    let left = dark[r]
+                    kids[6usize + 2usize * r] = px_rect_raw(a, x0 + left, y0 + 9.0 + f32(r), 1.0, 1.0, 0x6F6F6Fu32)
+                    kids[7usize + 2usize * r] = px_rect_raw(a, x0 + 571.0 - left, y0 + 9.0 + f32(r), 1.0, 1.0, 0x6F6F6Fu32)
+                    r += 1usize
+                }
+                parts[n + 1usize] = widget.stack(0u64, style.defaults(), kids[0usize..14usize])
+                n += 1usize
             }
         } else if it.kind == 9u32 {
             // round 87: a check box of a dialog body (v3's TcxCheckBox)
@@ -530,7 +540,15 @@ fn window(a: *mem.Arena, t: *const control.Theme, i: usize, action: *const widge
         } else if it.kind == 6u32 {
             // looks12: a TcxGroupBox (Deck Legality's Select Format); its frame lines sit 0.4 px past the whole pixel as captured
             var held_none: []const widget.Node = zero
-            let (framed, framed_error) = control.windows_group_exact(a, key, t, it.text, true, it.w, it.h, 0.0, 6.35, it.w + 0.4, it.h - 0.65, held_none)
+            var frame_left: f32 = 0.0
+            var frame_right = it.w + 0.4
+            var frame_bottom = it.h - 0.65
+            if str.eq(it.text, "Search in ") {
+                frame_left = 0.0 - 1.0
+                frame_right = it.w - 0.6
+                frame_bottom = it.h + 5.35
+            }
+            let (framed, framed_error) = control.windows_group_exact(a, key, t, it.text, true, it.w, it.h, frame_left, 6.35, frame_right, frame_bottom, held_none)
             if framed_error != ok { ret (zero, framed_error) }
             parts[n] = at(a, it.x - 8.0 + group_dx(), it.y + group_dy(), framed)
         } else {

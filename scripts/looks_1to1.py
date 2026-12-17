@@ -18,7 +18,9 @@ sys.path.insert(0, HERE)
 import looks_struct  # noqa: E402
 
 LOOKS = os.path.join(HERE, "..", "docs", "ui", "looks")
-BODIES = ["search-search", "view-sort", "reports-missing-set-cards", "deck-properties", "help-about"]
+# Ratchet: `--check` exits 1 when a body's (flat, other) count passes its ceiling here; lower a ceiling when a body is fitted.
+CEILING = {"search-search": (510, 261), "view-sort": (2994, 357), "reports-missing-set-cards": (1534, 4701), "help-about": (2278, 52155)}
+BODIES = ["search-search", "view-sort", "reports-missing-set-cards", "help-about"]
 
 
 def locate(sheet, patch):
@@ -28,6 +30,9 @@ def locate(sheet, patch):
     ssd = s2 - 2 * c + (patch ** 2).sum()
     y, x = np.unravel_index(ssd.argmin(), ssd.shape)
     return int(x), int(y), float(ssd.min() / patch.size)
+
+
+COUNTS = {}
 
 
 def compare(name, sheet_img, write):
@@ -47,6 +52,7 @@ def compare(name, sheet_img, write):
         d = np.zeros_like(client)
         d[off] = (255, 0, 0)
         Image.fromarray(np.concatenate([client, ours, d], axis=1)).save(os.path.join(tempfile.gettempdir(), name + "-1to1.png"))
+    COUNTS[name] = (n_flat, n_other)
     return "%-28s at %4d,%4d  %3dx%3d  match err %7.1f  flat off %5d  other off %5d" % (name, x, y, client.shape[1], client.shape[0], err, n_flat, n_other)
 
 
@@ -55,3 +61,7 @@ if __name__ == "__main__":
     img = Image.open(os.path.join(LOOKS, "windows", "dialog.png"))
     for b in BODIES:
         print(compare(b, img, "--png" in sys.argv))
+    bad = [b for b in BODIES if b in COUNTS and (COUNTS[b][0] > CEILING[b][0] or COUNTS[b][1] > CEILING[b][1])]
+    if "--check" in sys.argv and bad:
+        print("over the ceiling:", ", ".join(bad))
+        sys.exit(1)

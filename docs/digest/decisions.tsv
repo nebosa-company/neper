@@ -4894,4 +4894,5 @@ D7990	500	G012: the Start Hand arrow buttons are the disabled v3 buttons with dr
 D7991	634	G012: the spin boxes draw their two buttons and triangles
 D7992	558	G012: the Mana Slots panel draws mana coins
 D7993	420	G012: the spin edit has v3's flat border
-D7994	1130	L165: scripts/looks_1to1.py compares the older Windows dialog bodies with the 1:1 captures
+D7994	1131	L165: scripts/looks_1to1.py compares the older Windows dialog bodies with the 1:1 captures
+D7995	1300	L165: the Search for Card body is fitted to its 1:1 capture
