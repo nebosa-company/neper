@@ -53748,3 +53748,6 @@ v3 draws each bar's percentage turned a quarter turn (reading upward). The label
 
 ## D7990 — G012: the Start Hand arrow buttons are the disabled v3 buttons with drawn arrows
 The six arrow buttons are 29 x 21 boxes inset one pixel in their 31 x 23 controls (face #F9F9F9, border #E9E9E9, radius 3), each with two #D8D8D8 triangles outlined #B7B7B7 (`stat_arrow_node`, `ArrowInk`; pointing left for the removing button), replacing the "»" and "«" characters. Start Hand's `ui_datagrid_pixels` ceiling 53,550 -> 50,454 (the old buttons measure 53,550 and exit 53). Linux not run.
+
+## D7991 — G012: the spin boxes draw their two buttons and triangles
+The Hand Size and Turn spin boxes had "▴" and "▾" characters. They now draw two 14 x 8 white boxes (border #D3D3D3, radius 2) 18 px from the right edge, rows 3-10 and 10-18, each with a black 7 px triangle (`stat_spin_arrow`). The structural pixel count barely moves (Probability 42,382 -> 42,381, Start Hand 50,454 -> 50,456: the new border lines add what the removed glyphs took), so no ratchet proves the shape; the zoomed crop against the capture does. Open: v3's edit border is nearly invisible at top and left where Neper draws #ABABAB. Linux not run.

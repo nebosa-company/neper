@@ -4890,4 +4890,5 @@ D7986	1020	G012: Messages has a 1:1 capture and a measured gap
 D7987	1420	G012: Probability, Mana Slots and Start Hand are re-fitted to the controls of the captures
 D7988	578	G012: the Statistics Close button carries the default-button border
 D7989	376	G012: the Probability bars carry the rotated "0%"
-D7990	499	G012: the Start Hand arrow buttons are the disabled v3 buttons with drawn arrows
+D7990	500	G012: the Start Hand arrow buttons are the disabled v3 buttons with drawn arrows
+D7991	633	G012: the spin boxes draw their two buttons and triangles

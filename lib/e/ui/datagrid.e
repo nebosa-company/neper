@@ -15056,8 +15056,36 @@ fn st_radio(a: *mem.Arena, grid: *Grid, x: f32, y: f32, on: bool, text: str) -> 
 }
 
 // A spin box at (x, y): the value in a 21 high edit, two small arrows in a strip at its right.
+// The two black triangles of a spin box's buttons: `back` is the lower one, pointing down.
+fn stat_spin_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let t = mem.cast[*ArrowInk](ctx)
+    let (made, made_error) = geometry.path_builder(t.arena, 4usize, 4usize)
+    if made_error != ok { ret made_error }
+    var path = made
+    var base = area.y + 8.5
+    var tip = area.y + 5.0
+    if t.back {
+        base = area.y + 13.0
+        tip = area.y + 16.5
+    }
+    try geometry.move_to(&path, geometry.Point { x: area.x + 55.0, y: base })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 58.5, y: tip })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 62.0, y: base })
+    try geometry.close_path(&path)
+    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(0x000000u32) } } })
+}
+
+fn stat_spin_arrow(a: *mem.Arena, x: f32, y: f32, back: bool) -> (widget.Node, err) {
+    let (inks, inks_error) = mem.alloc[ArrowInk](a, 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    inks[0usize] = ArrowInk { arena: a, back: back }
+    var none: []const widget.Node = zero
+    let mark = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_spin_paint, state: widget.bytes_of[ArrowInk](&inks[0usize]) } }, style: control.sized_style(18.0, 18.0), children: none }
+    ret (st_place(a, x, y, mark), ok)
+}
+
 fn st_spin(a: *mem.Arena, grid: *Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 6usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     let (edit, edit_error) = st_rect(a, x, y, w, 21.0, 0xFFFFFFu32, 0xABABABu32, 0.0)
     if edit_error != ok { ret (zero, edit_error) }
@@ -15065,13 +15093,16 @@ fn st_spin(a: *mem.Arena, grid: *Grid, x: f32, y: f32, w: f32, text: str) -> (wi
     let (value, value_error) = st_words(a, grid, x + 4.0, y + 3.0, text, 0x000000u32, false)
     if value_error != ok { ret (zero, value_error) }
     parts[1usize] = value
-    let (up, up_error) = st_words(a, grid, x + w - 14.0, y - 1.0, "▴", 0x404040u32, false)
-    if up_error != ok { ret (zero, up_error) }
-    parts[2usize] = up
-    let (down, down_error) = st_words(a, grid, x + w - 14.0, y + 8.0, "▾", 0x404040u32, false)
-    if down_error != ok { ret (zero, down_error) }
-    parts[3usize] = down
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..4usize]), ok)
+    let (up_box, up_box_error) = st_rect(a, x + w - 18.0, y + 3.0, 14.0, 8.0, 0xFFFFFFu32, 0xD3D3D3u32, 2.0)
+    let (down_box, down_box_error) = st_rect(a, x + w - 18.0, y + 10.0, 14.0, 8.0, 0xFFFFFFu32, 0xD3D3D3u32, 2.0)
+    let (up, up_error) = stat_spin_arrow(a, x + w - 69.0, y, false)
+    let (down, down_error) = stat_spin_arrow(a, x + w - 69.0, y, true)
+    if up_box_error != ok || down_box_error != ok || up_error != ok || down_error != ok { ret (zero, control.TooLarge) }
+    parts[2usize] = up_box
+    parts[3usize] = down_box
+    parts[4usize] = up
+    parts[5usize] = down
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..6usize]), ok)
 }
 
 // A flat v3 button at (x, y), 23 high, `ink` the label colour (grey when idle).
