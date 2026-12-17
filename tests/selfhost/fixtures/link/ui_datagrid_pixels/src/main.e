@@ -42,7 +42,8 @@ fn tab_index(i: usize) -> u8 {
     if i == 5usize { ret 2u8 }
     if i == 6usize { ret 4u8 }
     if i == 7usize { ret 5u8 }
-    ret 6u8
+    if i == 8usize { ret 6u8 }
+    ret 3u8
 }
 
 fn tab_name(i: usize) -> str {
@@ -54,7 +55,8 @@ fn tab_name(i: usize) -> str {
     if i == 5usize { ret "card type off " }
     if i == 6usize { ret "mana analyser off " }
     if i == 7usize { ret "mana product off " }
-    ret "power off "
+    if i == 8usize { ret "power off " }
+    ret "editions off "
 }
 
 fn tab_path(i: usize) -> str {
@@ -66,7 +68,8 @@ fn tab_path(i: usize) -> str {
     if i == 5usize { ret "docs/ui/looks/ref/windows/dialogs/stat-card-type@1x.png" }
     if i == 6usize { ret "docs/ui/looks/ref/windows/dialogs/stat-mana-analyser@1x.png" }
     if i == 7usize { ret "docs/ui/looks/ref/windows/dialogs/stat-mana-product@1x.png" }
-    ret "docs/ui/looks/ref/windows/dialogs/stat-power-analyser@1x.png"
+    if i == 8usize { ret "docs/ui/looks/ref/windows/dialogs/stat-power-analyser@1x.png" }
+    ret "docs/ui/looks/ref/windows/dialogs/stat-editions@1x.png"
 }
 
 fn tab_ceiling(i: usize) -> usize {
@@ -78,7 +81,8 @@ fn tab_ceiling(i: usize) -> usize {
     if i == 5usize { ret 32418usize }
     if i == 6usize { ret 42016usize }
     if i == 7usize { ret 42869usize }
-    ret 37298usize
+    if i == 8usize { ret 37298usize }
+    ret 33363usize
 }
 
 fn say(label: str, n: usize) {
@@ -251,7 +255,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
 
     // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
     var tab = 0usize
-    while tab < 9usize {
+    while tab < 10usize {
         dg.show_statistics(&grid)
         grid.sw_tab = tab_index(tab)
         mem.reset(&frame, 0usize)

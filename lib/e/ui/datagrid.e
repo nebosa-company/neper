@@ -14798,12 +14798,46 @@ fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 
 fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [3]str = [3]str{ "Edition", "Abbreviation", "Quantity" }
-    let widths: [3]f32 = [3]f32{ 297.0, 298.0, 294.5 }
+    let widths: [3]f32 = [3]f32{ 313.0, 313.0, 314.0 }
     let aligns: [3]u8 = [3]u8{ 0u8, 1u8, 1u8 }
-    let cells: [3]str = [3]str{ "Mystery Booster Commander Edition", "MBC", "12" }
-    let inks: [1]u32 = [1]u32{ 0xFF1493u32 }
-    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..3usize], inks[0usize..1usize], 2usize, 255usize, false, "", 941.0, 368.0)
-    ret (tbl, tbl_error)
+    let cells: [24]str = [24]str{ "Commander 2015", "C15", "1", "Return to Ravnica", "RTR", "1", "Magic 2012", "M12", "1", "Commander 2011", "CMD", "1", "Weatherlight", "WTH", "1", "Ice Age", "ICE", "1", "Mystery Booster Commander Edition", "MBC", "2", "The Dark", "DRK", "2" }
+    let inks: [8]u32 = [8]u32{ 0x0000FFu32, 0xFF0000u32, 0x000000u32, 0x0000FFu32, 0xFF0000u32, 0xFF0000u32, 0xFF1493u32, 0xFF0000u32 }
+    let held_row = grid.look.row_height
+    grid.look.row_height = 18.0
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..24usize], inks[0usize..8usize], 2usize, 255usize, false, "", 941.0, 368.0)
+    grid.look.row_height = held_row
+    if tbl_error != ok { ret (zero, tbl_error) }
+    // v3's list rules: a #DCDCDC line under each 18 px row and one between the columns
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 11usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = tbl
+    var k = 0usize
+    while k < 8usize {
+        let (line, line_error) = st_rect(a, 1.0, 37.0 + 18.0 * f32(k), 939.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[1usize + k] = line
+        k += 1usize
+    }
+    var c = 0usize
+    while c < 2usize {
+        let (line, line_error) = st_rect(a, 313.0 + 313.0 * f32(c), 1.0, 1.0, 162.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[9usize + c] = line
+        c += 1usize
+    }
+    let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
+    if outer_error != ok { ret (zero, control.TooLarge) }
+    outer[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..11usize]))
+    let (top, top_error) = st_rect(a, 1.0, 1.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (bottom, bottom_error) = st_rect(a, 1.0, 368.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (left, left_error) = st_rect(a, 1.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    let (right, right_error) = st_rect(a, 941.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    if top_error != ok || bottom_error != ok || left_error != ok || right_error != ok { ret (zero, control.TooLarge) }
+    outer[1usize] = top
+    outer[2usize] = bottom
+    outer[3usize] = left
+    outer[4usize] = right
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), outer[0usize..5usize]), ok)
 }
 
 fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
