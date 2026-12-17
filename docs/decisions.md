@@ -53742,3 +53742,6 @@ The controls JSON of the three captures gives every control's rectangle (tab she
 
 ## D7988 — G012: the Statistics Close button carries the default-button border
 The v3 Close button has a 1 px #0078D4 border, not the #ADADAD of the other buttons. `v3_button_edge` takes the border colour (`v3_button` keeps #ADADAD); the Statistics window's Close uses #0078D4. Each Statistics tab's `ui_datagrid_pixels` ceiling drops by 80 (Colors 41,978; Probability 42,745; Mana Slots 34,686; Advanced 58,301; Rarity 31,760; Card Type 32,338; Mana Analyser 41,936; Mana Product 42,789; Power 37,218; Editions 33,283); painting the old border back exits 41. Linux not run.
+
+## D7989 — G012: the Probability bars carry the rotated "0%"
+v3 draws each bar's percentage turned a quarter turn (reading upward). The label is a `widget.transformed` text with rotation -π/2 in a 20 x 20 box placed at the bar's x + 1, y 258.5. Probability's `ui_datagrid_pixels` ceiling 42,745 -> 42,382 (the unrotated label measures 42,745 and exits 52). Linux not run.

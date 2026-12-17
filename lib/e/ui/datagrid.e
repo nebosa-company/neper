@@ -15155,9 +15155,10 @@ fn stat_prob_bars(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         let (bar, bar_error) = st_rect(a, x, 254.0, 25.0, 82.0, 0xE8E8E8u32, 0xA0A0A0u32, 0.0)
         if bar_error != ok { ret (zero, bar_error) }
         parts[n] = bar
-        let (pct, pct_error) = st_words(a, grid, x + 4.0, 265.0, "0%", 0x000000u32, false)
+        let (pct_text, pct_error) = st_words(a, grid, 0.5, 2.5, "0%", 0x000000u32, false)
         if pct_error != ok { ret (zero, pct_error) }
-        parts[n + 1usize] = pct
+        let turned = widget.transformed(0u64, widget.VisualTransform { scale: 1.0, rotation: 0.0 - 1.5708, skew: 0.0, offset: geometry.Point { x: 0.0, y: 0.0 } }, control.sized_style(20.0, 20.0), one(a, pct_text))
+        parts[n + 1usize] = st_place(a, x + 1.0, 258.5, turned)
         let (label, label_error) = st_words(a, grid, x + 1.0, 339.0, name, 0x000000u32, true)
         if label_error != ok { ret (zero, label_error) }
         parts[n + 2usize] = label
