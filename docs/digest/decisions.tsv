@@ -4955,4 +4955,5 @@ D8051	788	G012: the Advanced list draws v3's row lines
 D8052	444	G012: the Advanced first column takes the 4 px text inset
 D8053	733	G012: the Advanced column lines sit where v3's do
 D8054	886	G012: the Advanced list has v3's frame and sits one pixel inside it
-D8055	596	G012: the Options Shortcuts table has v3's frame greys
+D8055	597	G012: the Options Shortcuts table has v3's frame greys
+D8056	429	G012: the Options page list starts one pixel left

@@ -53943,3 +53943,6 @@ The list is placed at (1, 2) and four 1 px #828790 lines (replacing the frame st
 
 ## D8055 — G012: the Options Shortcuts table has v3's frame greys
 v3's table frame is not one colour: #AAADB3 along the top with a #D2D3D7 line inside it, #ECEDEE down the inside of the left edge, #BBBDC1 on the right and #CED0D4 along the bottom, where ours was a flat #93979F on all four sides. The four edge lines take those colours and two inside lines are added (the marks array grows from 40 to 48 for them). Options 55,414 to 53,587 (ceiling 53,600). The remaining gap is text and pictures spread evenly over the window, which the structural metric barely sees. Linux and macOS not run.
+
+## D8056 — G012: the Options page list starts one pixel left
+v3's page list has its left edge at x 5 of the capture where ours was at 6, so the list is laid one pixel left in its own 197 px column. Options 53,587 to 53,344 (ceiling 53,360). The list's row gradients (v3's #DDDDDD, #E2E2E2, #F0F0F0, #D8D8D8 over four rows where ours is a flat #D7D7D7 border) and its scroll bar at x 197 are not drawn. Linux and macOS not run.

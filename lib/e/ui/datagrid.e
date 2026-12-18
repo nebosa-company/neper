@@ -16375,7 +16375,7 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     right[1usize] = body
     let (halves, halves_error) = mem.alloc[widget.Node](a, 2usize)
     if halves_error != ok { ret (zero, control.TooLarge) }
-    halves[0usize] = pages
+    halves[0usize] = widget.stack(0u64, control.sized_style(197.0, 416.0), one(a, st_place(a, -1.0, 0.0, pages)))
     halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 416.0), right[0usize..2usize])
     rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(712.0, 416.0), halves[0usize..2usize])
     let (apply_button, apply_error) = v3_idle(a, grid, "Apply", 0.0, true)
