@@ -53985,3 +53985,6 @@ With the group box shown, the fixture drags the grid's first header (key + 1) on
 
 ## D8069 — G012: a check drags a grouping chip out of the group box with real pointer events
 The fixture groups the table by its first column (`grp.group_by`), rebuilds so the chip exists (key GROUP_BOX_KEY + 16), and drags it straight down past the box's lower edge through `testing.drag`; the drag's end asks to clear that grouping (`grid.command` is CMD_CLEAR_GROUPING). With the expectation inverted the check exits 64, the right one 0. That is the fifth pointer-driven drag in the grid; a chip dropped on another chip (the swap) and animation have no pointer-driven check. Linux and macOS not run.
+
+## D8070 — G012: a check drops one grouping chip on another with real pointer events
+The fixture groups by two columns, rebuilds, and drags the first chip (key GROUP_BOX_KEY + 16) onto the second (+ 17) through `testing.drag`; the drop asks to swap them (`grid.command` is CMD_GROUP_SWAP, `command_spec` the dragged level, 0). With the dragged level expected as 1 the check exits 71, the right one 0. This is the sixth pointer-driven drag in the grid. Animation is the one interaction with no check at all (v3 has no reference for it). Linux and macOS not run.

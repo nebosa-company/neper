@@ -664,6 +664,23 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(gbb2_found, 62)
     check(testing.drag(&harness, geometry.Point { x: chpb.x + chpb.width * 0.5, y: chpb.y + chpb.height * 0.5 }, geometry.Point { x: chpb.x + chpb.width * 0.5, y: gbb2.y + gbb2.height + 80.0 }, 6usize) == ok, 63)
     check(grid.command == dg.CMD_CLEAR_GROUPING, 64)
+    // a chip dropped on another swaps their order
+    var swap_levels: [2]grp.GroupLevel = zero
+    swap_levels[0usize] = grp.GroupLevel { column: 0usize, descending: false, fold: true }
+    swap_levels[1usize] = grp.GroupLevel { column: 1usize, descending: false, fold: true }
+    var swap_keys: [1]view.Key = zero
+    swap_keys[0usize] = view.column_key(0usize, false, true)
+    check(grp.group_by(&groupings[0usize], swap_levels[0usize..2usize], swap_keys[0usize..1usize], &scratch) == ok, 65)
+    grid.command = 0u8
+    mem.reset(&frame, 0usize)
+    let (r1sw, b1sw) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1sw == ok && settle(&harness, r1sw, now + 8500000000i64) == ok, 66)
+    let (c0b, c0b_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.GROUP_BOX_KEY + 16u64).element)
+    let (c1b, c1b_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.GROUP_BOX_KEY + 17u64).element)
+    check(c0b_found && c1b_found, 67)
+    check(testing.drag(&harness, geometry.Point { x: c0b.x + c0b.width * 0.5, y: c0b.y + c0b.height * 0.5 }, geometry.Point { x: c1b.x + c1b.width * 0.5, y: c1b.y + c1b.height * 0.5 }, 6usize) == ok, 68)
+    check(grid.command == dg.CMD_GROUP_SWAP, 69)
+    check(grid.command_spec == 0usize, 71)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
