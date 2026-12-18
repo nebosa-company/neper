@@ -625,6 +625,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(!grid.hidden[0usize] && !grid.hidden[1usize], 42)
     check(testing.drag(&harness, geometry.Point { x: hb.x + hb.width * 0.5, y: hb.y + hb.height * 0.5 }, geometry.Point { x: cw.x + cw.width * 0.5, y: cw.y + cw.height * 0.5 }, 6usize) == ok, 43)
     check(grid.hidden[0usize] || grid.hidden[1usize], 44)
+    // and a hidden column dragged from the Column window back onto a header returns to the grid
+    mem.reset(&frame, 0usize)
+    let (r1hu, b1hu) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1hu == ok && settle(&harness, r1hu, now + 8200000000i64) == ok, 51)
+    let (ib, ib_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.CHOOSER_KEY + 8u64).element)
+    check(ib_found, 52)
+    let (hb2, hb2_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + 1u64).element)
+    check(hb2_found, 47)
+    check(testing.drag(&harness, geometry.Point { x: ib.x + ib.width * 0.5, y: ib.y + ib.height * 0.5 }, geometry.Point { x: hb2.x + hb2.width * 0.5, y: hb2.y + hb2.height * 0.5 }, 6usize) == ok, 48)
+    check(!grid.hidden[0usize] && !grid.hidden[1usize], 49)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
