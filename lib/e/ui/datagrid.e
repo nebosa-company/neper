@@ -5947,11 +5947,11 @@ fn print_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     tap_style.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
     tap_style.border = style.Border { width: 1.0, color: gl.rgb(0xADADADu32) }
     tap_style.margin = style.EdgeLengths { left: style.Length { Px: 36.0 }, top: style.Length { Px: 8.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 8.0 } }
-    foot[0usize] = widget.region(grid.key + MENU_KEY + 850390u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&foot_taps[0usize]), invoke: on_print_tap }, gestures: 1u8, enabled: true, focusable: false }, tap_style, one(a, widget.padded(0u64, 10.0, 5.0, 0.0, 0.0, style.defaults(), one(a, prev_label))))
+    foot[0usize] = widget.region(grid.key + MENU_KEY + 850390u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&foot_taps[0usize]), invoke: on_print_tap }, gestures: 1u8, enabled: true, focusable: true }, tap_style, one(a, widget.padded(0u64, 10.0, 5.0, 0.0, 0.0, style.defaults(), one(a, prev_label))))
     foot[1usize] = widget.padded(0u64, 12.0, 14.0, 0.0, 0.0, style.defaults(), one(a, page_label))
     var tap_style_next = tap_style
     tap_style_next.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 8.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 8.0 } }
-    foot[2usize] = widget.region(grid.key + MENU_KEY + 850391u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&foot_taps[1usize]), invoke: on_print_tap }, gestures: 1u8, enabled: true, focusable: false }, tap_style_next, one(a, widget.padded(0u64, 10.0, 5.0, 0.0, 0.0, style.defaults(), one(a, next_label))))
+    foot[2usize] = widget.region(grid.key + MENU_KEY + 850391u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&foot_taps[1usize]), invoke: on_print_tap }, gestures: 1u8, enabled: true, focusable: true }, tap_style_next, one(a, widget.padded(0u64, 10.0, 5.0, 0.0, 0.0, style.defaults(), one(a, next_label))))
     let (close_label, close_error) = flat_text(a, grid, "Close", gl.rgb(0x000000u32))
     if close_error != ok { ret (zero, close_error) }
     var close_box = control.sized_style(100.0, 28.0)
@@ -5959,7 +5959,7 @@ fn print_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     close_box.border = style.Border { width: 1.0, color: gl.rgb(0xADADADu32) }
     close_box.radius = 4.0
     close_box.margin = style.EdgeLengths { left: style.Length { Px: 380.0 }, top: style.Length { Px: 8.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 8.0 } }
-    foot[3usize] = widget.region(grid.key + MENU_KEY + 850370u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_print_close }, gestures: 1u8, enabled: true, focusable: false }, close_box, one(a, widget.padded(0u64, 28.0, 5.0, 0.0, 0.0, style.defaults(), one(a, close_label))))
+    foot[3usize] = widget.region(grid.key + MENU_KEY + 850370u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_print_close }, gestures: 1u8, enabled: true, focusable: true }, close_box, one(a, widget.padded(0u64, 28.0, 5.0, 0.0, 0.0, style.defaults(), one(a, close_label))))
     rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(width, 44.0), foot[0usize..4usize])
     n += 1usize
     var panel = control.sized_style(width, 520.0)
@@ -6002,7 +6002,9 @@ fn wiz_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     if grid.print_open {
         let (print_node, print_error) = print_panel(a, grid)
-        ret (print_node, print_error)
+        if print_error != ok { ret (zero, print_error) }
+        var pv_none: widget.Submit = zero
+        ret (widget.scope(grid.key + MENU_KEY + 852189u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: pv_none, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_designer_escape }, keys: zero }, style.defaults(), one(a, print_node)), ok)
     }
     let (base, base_error) = wiz_panel_base(a, grid)
     if base_error != ok { ret (zero, base_error) }

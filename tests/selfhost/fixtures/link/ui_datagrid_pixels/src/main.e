@@ -483,6 +483,21 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerUp: dzu }) == ok, 208)
     check(testing.press_key(&harness, 27u32, zero) == ok, 206)
     check(!grid.pv_design && !grid.print_open, 207)
+    // Escape closes the print preview once focus is in it
+    grid.sw_open = 0u8
+    dg.show_print_preview(&grid)
+    mem.reset(&frame, 0usize)
+    let (r1r, b1r) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1r == ok && settle(&harness, r1r, now + 7200000000i64) == ok, 209)
+    check(grid.print_open && !grid.pv_design, 210)
+    let (prb, prb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 850390u64).element)
+    check(prb_found, 211)
+    var prd: input.Pointer = testing.pointer_at(prb.x + prb.width * 0.5, prb.y + prb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: prd }) == ok, 212)
+    var pru: input.Pointer = testing.pointer_at(5.0, 5.0)
+    check(testing.send(&harness, input.Event { PointerUp: pru }) == ok, 213)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 214)
+    check(!grid.print_open, 215)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
