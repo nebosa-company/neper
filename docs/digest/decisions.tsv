@@ -4970,4 +4970,5 @@ D8066	776	G012: a check drags a header onto the Column window with real pointer 
 D8067	628	G012: a check drags a hidden column back from the Column window onto a header
 D8068	593	G012: a check drops a header on the group box with real pointer events
 D8069	606	G012: a check drags a grouping chip out of the group box with real pointer events
-D8070	563	G012: a check drops one grouping chip on another with real pointer events
+D8070	564	G012: a check drops one grouping chip on another with real pointer events
+D8071	887	G012: a check holds the cell editor's frame-by-frame settling

@@ -681,6 +681,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.drag(&harness, geometry.Point { x: c0b.x + c0b.width * 0.5, y: c0b.y + c0b.height * 0.5 }, geometry.Point { x: c1b.x + c1b.width * 0.5, y: c1b.y + c1b.height * 0.5 }, 6usize) == ok, 68)
     check(grid.command == dg.CMD_GROUP_SWAP, 69)
     check(grid.command_spec == 0usize, 71)
+    // a cell editor settles over frames: it takes the keyboard on its first and selects its whole number from its second
+    grid.command = 0u8
+    check(dg.begin_edit(&grid, 0usize, 1usize) == ok && grid.editing, 85)
+    check(grid.edit_focus_pending, 91)
+    var edit_frames = 0usize
+    var edit_now = now + 8600000000i64
+    while edit_frames < 4usize && (grid.edit_focus_pending || grid.edit_select_pending || edit_frames == 0usize) {
+        mem.reset(&frame, 0usize)
+        let (r1ed, b1ed) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(b1ed == ok && settle(&harness, r1ed, edit_now) == ok, 86)
+        edit_now += 100000000i64
+        edit_frames += 1usize
+    }
+    check(!grid.edit_focus_pending, 87)
+    check(!grid.edit_select_pending, 88)
+    let (_edit_focus, edit_has_focus) = testing.focused(&harness)
+    check(edit_has_focus, 89)
+    check(edit_frames <= 4usize, 90)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
