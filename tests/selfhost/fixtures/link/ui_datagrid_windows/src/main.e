@@ -151,7 +151,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var page = 0u64
     while page < 11u64 {
         let (pb, pfound) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852100u64 + page).element)
-        check(pfound && pb.width == 186.0 && pb.x + pb.width <= 1300.0 && pb.y + pb.height <= 900.0, 41)
+        check(pfound && pb.width == 187.0 && pb.x + pb.width <= 1300.0 && pb.y + pb.height <= 900.0, 41)
         page += 1u64
     }
     check(grid.sw_page == 2u8, 42)
