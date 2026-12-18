@@ -14408,11 +14408,17 @@ fn on_design_press(ctx: *void) -> err {
 }
 
 fn v3_button_edge(a: *mem.Arena, grid: *Grid, text: str, wide: f32, key: u64, tap: *DesignTap, live: bool, top: f32, edge: u32) -> (widget.Node, err) {
-    let (face, face_error) = v3_button_label(a, grid, text, live)
-    if face_error != ok { ret (zero, face_error) }
     var width = v3_button_w()
     if wide > width { width = wide }
-    var box = control.sized_style(width, v3_button_h())
+    let (node, node_error) = v3_button_sized(a, grid, text, width, v3_button_h(), key, tap, live, top, edge)
+    ret (node, node_error)
+}
+
+// The same button at an exact size: the 100% Statistics windows draw their Close 73 x 21.
+fn v3_button_sized(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, key: u64, tap: *DesignTap, live: bool, top: f32, edge: u32) -> (widget.Node, err) {
+    let (face, face_error) = v3_button_label(a, grid, text, live)
+    if face_error != ok { ret (zero, face_error) }
+    var box = control.sized_style(width, height)
     box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
     box.border = style.Border { width: 1.0, color: gl.rgb(edge) }
     box.radius = 3.0
@@ -18018,7 +18024,7 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         rows[n] = widget.stack(0u64, style.defaults(), pair[0usize..2usize])
     }
     n += 1usize
-    let (button, button_error) = v3_button_edge(a, grid, "Close", 0.0, grid.key + MENU_KEY + 852300u64, &close[0usize], true, 6.0, 0x0078D4u32)
+    let (button, button_error) = v3_button_sized(a, grid, "Close", 73.0, 21.0, grid.key + MENU_KEY + 852300u64, &close[0usize], true, 6.0, 0x0078D4u32)
     if button_error != ok { ret (zero, button_error) }
     rows[n] = widget.padded(0u64, 851.0, 5.0, 0.0, 0.0, style.defaults(), one(a, button))
     n += 1usize

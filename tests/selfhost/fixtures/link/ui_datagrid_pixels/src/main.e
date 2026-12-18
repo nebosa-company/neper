@@ -32,7 +32,7 @@ fn check(holds: bool, code: i32) {
 }
 
 const OPTIONS_CEILING: usize = 52170usize
-const STATS_CEILING: usize = 11679usize
+const STATS_CEILING: usize = 11470usize
 
 fn tab_index(i: usize) -> u8 {
     if i == 0usize { ret 7u8 }
@@ -74,16 +74,16 @@ fn tab_path(i: usize) -> str {
 }
 
 fn tab_ceiling(i: usize) -> usize {
-    if i == 0usize { ret 22880usize }
-    if i == 1usize { ret 14560usize }
-    if i == 2usize { ret 17285usize }
-    if i == 3usize { ret 14150usize }
-    if i == 4usize { ret 11639usize }
-    if i == 5usize { ret 11770usize }
-    if i == 6usize { ret 22195usize }
-    if i == 7usize { ret 22784usize }
-    if i == 8usize { ret 17689usize }
-    ret 12970usize
+    if i == 0usize { ret 22660usize }
+    if i == 1usize { ret 14340usize }
+    if i == 2usize { ret 16990usize }
+    if i == 3usize { ret 13920usize }
+    if i == 4usize { ret 11430usize }
+    if i == 5usize { ret 11560usize }
+    if i == 6usize { ret 21990usize }
+    if i == 7usize { ret 22580usize }
+    if i == 8usize { ret 17480usize }
+    ret 12750usize
 }
 
 fn say(label: str, n: usize) {
