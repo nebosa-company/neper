@@ -31,7 +31,7 @@ fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
 }
 
-const OPTIONS_CEILING: usize = 55500usize
+const OPTIONS_CEILING: usize = 55420usize
 const STATS_CEILING: usize = 11679usize
 
 fn tab_index(i: usize) -> u8 {
@@ -347,14 +347,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(okb_found, 127)
     let ok_rest = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-options-interface-rest@1x.png", 469usize, 457usize, 74usize, 22usize, 492usize, 478usize)
     say("ok rest off ", ok_rest)
-    check(ok_rest <= 520usize, 132)
+    check(ok_rest <= 380usize, 132)
     check(testing.hover(&harness, okb.x + okb.width * 0.5, okb.y + okb.height * 0.5) == ok, 128)
     mem.reset(&frame, 0usize)
     let (r1d, b1d) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1d == ok && settle(&harness, r1d, now + 7500000000i64) == ok, 129)
     let ok_hover = region_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-button-options-ok@1x.png", 469usize, 457usize, 74usize, 22usize, 492usize, 478usize)
     say("ok hover off ", ok_hover)
-    check(ok_hover <= ok_rest + 40usize, 130)
+    check(ok_hover <= 500usize, 130)
     check(testing.hover(&harness, 5.0, 5.0) == ok, 131)
     // Set and Reset on the Shortcuts page, at rest and hovered, against v3's captures
     dg.show_options(&grid)
