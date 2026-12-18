@@ -14448,6 +14448,8 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     var kind = align
     var lift = 4.0f32
     var drop = 0.0f32
+    // align 16 and up: right-aligned, 1 px higher, the right inset 4 + (align - 16) (v3's Advanced numbers)
+    if align >= 16u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0 + f32(align - 16u8), 2.0, style.defaults(), one(a, label)))), ok) }
     if align >= 8u8 {
         kind = align - 8u8
         lift = 1.0f32
@@ -14455,7 +14457,6 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     }
     if kind == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, widget.padded(0u64, 0.0, drop, 0.0, lift, style.defaults(), one(a, label)))), ok) }
     if kind == 2u8 || kind == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
-    if kind == 6u8 || kind == 7u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0 + f32(kind - 5u8), 0.0, style.defaults(), one(a, label)))), ok) }
     var inset = 2.0f32
     if kind == 4u8 { inset = 4.0f32 }
     if kind == 5u8 { inset = 3.0f32 }
@@ -14496,7 +14497,7 @@ fn st_header(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f3
     var c = 0usize
     while c < titles.len {
         var title_align = aligns[c]
-        if title_align == 3u8 || title_align == 6u8 || title_align == 7u8 { title_align = 0u8 }
+        if title_align == 3u8 || title_align >= 16u8 { title_align = 0u8 }
         if title_align == 5u8 { title_align = 4u8 }
         let (cell, cell_error) = st_text_cell(a, grid, titles[c], widths[c], grid.look.header_height, title_align, 0x000000u32, grid.look.header)
         if cell_error != ok { ret (zero, cell_error) }
@@ -16744,7 +16745,7 @@ fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [6]str = [6]str{ "Characteristic", "Power", "Toughness", "CMC", "Mana Product", "# of Rules" }
     let widths: [6]f32 = [6]f32{ 175.0, 150.0, 150.0, 150.0, 150.0, 150.0 }
-    let aligns: [6]u8 = [6]u8{ 5u8, 3u8, 3u8, 6u8, 6u8, 7u8 }
+    let aligns: [6]u8 = [6]u8{ 5u8, 16u8, 16u8, 17u8, 17u8, 18u8 }
     let cells: [114]str = [114]str{ "Count (N)", "2", "2", "9", "3", "10", "Missing (N*)", "8", "8", "1", "7", "0", "Arithmetic Mean", "2.500", "2.500", "2.556", "5.000", "1.000", "Trimmed Mean (5%)", "2.500", "2.500", "2.556", "5.000", "1.000", "Harmonic Mean", "2.400", "2.400", "2.400", "5.000", "1.000", "Geometric Mean", "2.449", "2.449", "2.473", "5.000", "1.000", "MSSD", "0.500", "0.500", "0.500", "0.000", "0.000", "Mode", "-INF", "-INF", "2", "5", "1", "Mode Frequency", "0", "0", "5", "3", "10", "Standard Deviation", "0.707", "0.707", "0.726", "0.000", "0.000", "Population Std Dev", "0.500", "0.500", "0.685", "0.000", "0.000", "Sum", "5", "5", "23", "15", "10", "Sum of Squares", "13", "13", "63", "75", "10", "Variance", "0.500", "0.500", "0.528", "0.000", "0.000", "Total Variance", "0.500", "0.500", "4.222", "0.000", "0.000", "Population Variance", "0.250", "0.250", "0.469", "0.000", "0.000", "Minimum", "2", "2", "2", "5", "1", "Quartile 1 (Q1)", "2.000", "2.000", "2.000", "5.000", "1.000", "Median", "2.500", "2.500", "2.000", "5.000", "1.000" }
     let no_inks: [0]u32 = zero
     // v3's list: 18 px rows, a 1 px frame, and a 15 px scroll bar (a 2 px thumb) at the right
