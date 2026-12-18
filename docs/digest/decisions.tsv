@@ -4975,4 +4975,5 @@ D8071	888	G012: a check holds the cell editor's frame-by-frame settling
 D8072	935	G012: Enter in the Options shortcut table is the default button, with no change to widget.e
 D8073	878	G012: Options Apply keeps the shortcut table, Cancel gives back what was last kept
 D8074	994	G012: a real tap opens a cell editor that stands in the tree and holds the keyboard
-D8075	965	G012: the caret crash of D8074 was the fixture's frame arena, and the caret check now runs
+D8075	966	G012: the caret crash of D8074 was the fixture's frame arena, and the caret check now runs
+D8076	676	G012: a check holds the header hint's delay at frozen time

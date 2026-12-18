@@ -330,6 +330,32 @@ fn main(a: *mem.Arena, args: []str) -> err {
     dg.cancel_edit(&grid)
     mem.reset(&frame, 0usize)
 
+    // a header the pointer rests on shows its hint only after the pointer has rested (500 ms of the widget, then the grid's own 400 ms)
+    var hint_texts: [2]str = zero
+    hint_texts[0usize] = "The card's name"
+    hint_texts[1usize] = "How many"
+    dg.set_header_hints(&grid, hint_texts[0usize..2usize])
+    var hint_now = now + 20000000000i64
+    let (re2, be2) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(be2 == ok && settle(&harness, re2, hint_now) == ok, 251)
+    hint_now += 2000000000i64
+    let (hdr, hdr_found) = widget.bounds_for_key(&runtime, grid.key + 1u64)
+    check(hdr_found && testing.hover(&harness, hdr.x + hdr.width * 0.5, hdr.y + hdr.height * 0.5) == ok, 252)
+    var hint_step = 0i64
+    var hint_early = false
+    var hint_late = false
+    while hint_step < 24i64 {
+        mem.reset(&frame, 0usize)
+        let (re3, be3) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(be3 == ok && testing.pump(&harness, re3, time.Instant { nanos: hint_now + hint_step * 100000000i64 }) == ok, 251)
+        let (hint_box, hint_found) = widget.bounds_of(&runtime, testing.by_text(&harness, "Name - The card's name").element)
+        if hint_found && hint_step < 5i64 { hint_early = true }
+        if hint_found && hint_step >= 10i64 { hint_late = true }
+        hint_step += 1i64
+    }
+    check(!hint_early, 253)
+    check(hint_late, 254)
+
     // Options, Shortcuts page
     dg.show_options(&grid)
     let (r1, b1) = dg.build(&frame, &grid, &theme, 1280.0)
