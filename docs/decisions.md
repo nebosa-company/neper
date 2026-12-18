@@ -53904,3 +53904,6 @@ The edit box sits in a key-recording scope (`widget.Scope.keys`, D830) round a f
 
 ## D8042 — G012: the Options table shows chords assigned with Set
 `opt_shortcuts` fills the Shortcut cell of each assigned row from `opt_code` (joined with "+", as the table spells them, against " + " in the edit box). `ui_datagrid_pixels` sets F7 on row 9 and requires "F7" twice on screen (box and cell; the cell read "F6" before, so the count was 1). Reset clears it back. Rows hold chords only for the life of the window state: nothing persists, no conflict check, OK and Apply keep nothing. Linux and macOS not run.
+
+## D8043 — G012: Up and Down move the selected row in the Options table
+The table sits in its own scope (key +852442) whose Up and Down shortcuts step `opt_row` (0 to 17, no wrap), and its 18 row regions are focusable so a tap puts focus inside it. `ui_datagrid_pixels` taps row 3, presses Down (row 4) and Up (row 3) and requires the page unchanged: the page list's scope (D8035) is a sibling, so the two sets of arrows do not meet, which is the conflict D8035 could not test. The 18 rows are 18 Tab stops (v3's list is one); Home, End, Page keys, type-ahead and scrolling the selected row into view are not done. Linux and macOS not run; the checks were not run against the old code.

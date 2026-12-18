@@ -424,6 +424,15 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(resb_found, 164)
     check(testing.tap(&harness, resb.x + 10.0, resb.y + resb.height * 0.5) == ok, 165)
     check(grid.opt_code[9usize] == 0u32, 166)
+    // Down and Up move the selected table row while focus is in the table
+    let (rk, rk_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 3u64).element)
+    check(rk_found, 170)
+    check(testing.tap(&harness, rk.x + 100.0, rk.y + rk.height * 0.5) == ok, 171)
+    check(grid.opt_row == 3u8, 172)
+    check(testing.press_key(&harness, 40u32, zero) == ok, 173)
+    check(grid.opt_row == 4u8 && grid.sw_page == 2u8, 174)
+    check(testing.press_key(&harness, 38u32, zero) == ok, 175)
+    check(grid.opt_row == 3u8, 176)
     grid.opt_row = 0u8
     grid.opt_row = 0u8
 

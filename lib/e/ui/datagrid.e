@@ -14844,7 +14844,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     while tap_row < 18usize {
         row_taps[tap_row] = DesignTap { grid: grid, kind: 23u8, value: tap_row }
         let row_face = control.sized_style(480.0, 18.0)
-        marks[mark_count] = st_place(a, 0.0, 21.0 + 18.0 * f32(tap_row), widget.region(grid.key + MENU_KEY + 852410u64 + u64(tap_row), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&row_taps[tap_row]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, row_face, zero))
+        marks[mark_count] = st_place(a, 0.0, 21.0 + 18.0 * f32(tap_row), widget.region(grid.key + MENU_KEY + 852410u64 + u64(tap_row), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&row_taps[tap_row]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, row_face, zero))
         mark_count += 1usize
         tap_row += 1usize
     }
@@ -14869,6 +14869,17 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     marks[mark_count + 2usize] = edge_left
     marks[mark_count + 3usize] = edge_right
     let table_stack = widget.stack(0u64, control.sized_style(496.0, 334.0), marks[0usize..mark_count + 4usize])
+    let (rsteps, rsteps_error) = mem.alloc[DesignTap](a, 2usize)
+    if rsteps_error != ok { ret (zero, control.TooLarge) }
+    rsteps[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    rsteps[1usize] = DesignTap { grid: grid, kind: 255u8, value: 1usize }
+    let (rkeys, rkeys_error) = mem.alloc[widget.Shortcut](a, 2usize)
+    if rkeys_error != ok { ret (zero, control.TooLarge) }
+    var rplain: input.Modifiers = zero
+    var rno_submit: widget.Submit = zero
+    rkeys[0usize] = widget.Shortcut { key: 38u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](&rsteps[0usize]), invoke: on_opt_row_step } }
+    rkeys[1usize] = widget.Shortcut { key: 40u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](&rsteps[1usize]), invoke: on_opt_row_step } }
+    let table_scoped = widget.scope(grid.key + MENU_KEY + 852442u64, widget.Scope { traps_focus: false, shortcuts: rkeys[0usize..2usize], default_action: rno_submit, cancel_action: rno_submit, keys: zero }, style.defaults(), one(a, table_stack))
     var shown = opt_edit_text(grid.opt_row)
     var shown_code = grid.opt_code[usize(grid.opt_row)]
     if grid.opt_pend != 0u32 { shown_code = grid.opt_pend }
@@ -14903,7 +14914,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if parts_error != ok { ret (zero, control.TooLarge) }
     var framed = control.sized_style(496.0, 334.0)
     framed.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    parts[0usize] = widget.padded(0u64, 10.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, table_stack))))
+    parts[0usize] = widget.padded(0u64, 10.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, table_scoped))))
     let row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, control.sized_style(496.0, 23.0), foot[0usize..3usize])
     parts[1usize] = widget.padded(0u64, 2.0, 7.0, 0.0, 0.0, style.defaults(), one(a, row))
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
@@ -16409,6 +16420,16 @@ fn stat_content(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var blank = control.sized_style(941.0, 368.0)
     blank.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     ret (widget.aligned(0u64, .Center, .Center, blank, one(a, note)), ok)
+}
+
+fn on_opt_row_step(ctx: *void) -> err {
+    let t = mem.cast[*DesignTap](ctx)
+    if t.value == 1usize {
+        if t.grid.opt_row < 17u8 { t.grid.opt_row = t.grid.opt_row + 1u8 }
+    } else if t.grid.opt_row > 0u8 {
+        t.grid.opt_row = t.grid.opt_row - 1u8
+    }
+    ret ok
 }
 
 // Up and Down on the Options category list move the page one, stopping at the ends.
