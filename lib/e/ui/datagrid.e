@@ -14927,25 +14927,54 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 // The grey banner under the tabs, 40 high; the Probability one has a second line.
 type TickInk = struct { arena: *mem.Arena, color: u32 }
 
-// The check mark of a legend box: two strokes in the box's own colour.
-fn stat_tick_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+// A legend swatch: 20 x 16 px, a quarter of an ellipse (centre at the bottom left) on the pie tabs, a plain block on the others.
+fn stat_quarter_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     let t = mem.cast[*TickInk](ctx)
-    let (made, made_error) = geometry.path_builder(t.arena, 3usize, 3usize)
+    let (made, made_error) = geometry.path_builder(t.arena, 4usize, 8usize)
     if made_error != ok { ret made_error }
     var path = made
-    try geometry.move_to(&path, geometry.Point { x: area.x + 3.0, y: area.y + 7.0 })
-    try geometry.line_to(&path, geometry.Point { x: area.x + 5.5, y: area.y + 9.5 })
-    try geometry.line_to(&path, geometry.Point { x: area.x + 10.0, y: area.y + 4.0 })
-    ret scene.push(b, scene.Command { StrokePath: scene.StrokePath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(t.color) }, stroke: paint.Stroke { width: 1.3, cap: .Butt, join: .Round, miter_limit: 4.0 } } })
+    let k = 0.5523f32
+    try geometry.move_to(&path, geometry.Point { x: area.x, y: area.y + 16.0 })
+    try geometry.line_to(&path, geometry.Point { x: area.x, y: area.y })
+    try geometry.cubic_to(&path, geometry.Point { x: area.x + 20.0 * k, y: area.y }, geometry.Point { x: area.x + 20.0, y: area.y + 16.0 * (1.0 - k) }, geometry.Point { x: area.x + 20.0, y: area.y + 16.0 })
+    try geometry.close_path(&path)
+    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(t.color) } } })
 }
 
-fn stat_tick_node(a: *mem.Arena, x: f32, y: f32, color: u32) -> (widget.Node, err) {
+fn stat_swatch(a: *mem.Arena, x: f32, y: f32, color: u32, pie: bool) -> (widget.Node, err) {
+    if !pie {
+        let (block, block_error) = st_rect(a, x, y, 20.0, 16.0, color, color, 0.0)
+        ret (block, block_error)
+    }
     let (inks, inks_error) = mem.alloc[TickInk](a, 1usize)
     if inks_error != ok { ret (zero, control.TooLarge) }
     inks[0usize] = TickInk { arena: a, color: color }
     var none: []const widget.Node = zero
-    let mark = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_tick_paint, state: widget.bytes_of[TickInk](&inks[0usize]) } }, style: control.sized_style(13.0, 13.0), children: none }
-    ret (st_place(a, x, y, mark), ok)
+    let part = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_quarter_paint, state: widget.bytes_of[TickInk](&inks[0usize]) } }, style: control.sized_style(20.0, 16.0), children: none }
+    ret (st_place(a, x, y, part), ok)
+}
+
+// The check mark of a legend box: v3's 7 x 7 px mark as the coverage (0 to 255) of the box's own colour, read off the capture
+// (the box's cyan, 96 on white); it sits 3 px in and 4 px down.
+fn stat_tick_node(a: *mem.Arena, x: f32, y: f32, color: u32) -> (widget.Node, err) {
+    let cover: [49]u32 = [49]u32{
+        0u32, 0u32, 0u32, 0u32, 16u32, 196u32, 207u32,
+        16u32, 0u32, 0u32, 16u32, 196u32, 207u32, 204u32,
+        196u32, 16u32, 16u32, 196u32, 207u32, 204u32, 48u32,
+        207u32, 196u32, 196u32, 207u32, 204u32, 48u32, 0u32,
+        204u32, 207u32, 207u32, 204u32, 48u32, 0u32, 0u32,
+        48u32, 204u32, 204u32, 48u32, 0u32, 0u32, 0u32,
+        0u32, 48u32, 48u32, 0u32, 0u32, 0u32, 0u32 }
+    let (px, px_error) = mem.alloc[u32](a, 49usize)
+    if px_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 49usize {
+        px[i] = (cover[i] << 24u32) | (color & 0xFFFFFFu32)
+        i += 1usize
+    }
+    let (tile, tile_error) = wintile.tile_node(a, 7usize, 7usize, px[0usize..49usize])
+    if tile_error != ok { ret (zero, tile_error) }
+    ret (st_place(a, x + 3.0, y + 4.0, tile), ok)
 }
 
 // Card Type's banner: v3 puts the Details Level list where the other tabs put their words.
@@ -16102,13 +16131,13 @@ fn stat_chart_node(a: *mem.Arena, grid: *Grid, tab: u8) -> (widget.Node, err) {
     while i < n {
         let y = 21.0 + 18.0 * f32(i)
         let color = stat_palette(i)
-        let (box, box_error) = st_rect(a, legend_x + 8.0, y + 2.0, 13.0, 13.0, 0xFFFFFFu32, color, 0.0)
+        let (box, box_error) = st_rect(a, legend_x + 8.0, y + 1.0, 13.0, 13.0, 0xFFFFFFu32, color, 0.0)
         if box_error != ok { ret (zero, box_error) }
-        let (swatch, swatch_error) = st_rect(a, legend_x + 26.0, y + 2.0, 20.0, 14.0, color, color, 0.0)
+        let (swatch, swatch_error) = stat_swatch(a, legend_x + 26.0, y, color, tab < 3u8)
         if swatch_error != ok { ret (zero, swatch_error) }
         let (name, name_error) = st_words(a, grid, legend_x + 50.0, y, stat_legend_name(&stats, tab, i), 0x000000u32, false)
         if name_error != ok { ret (zero, name_error) }
-        let (tick, tick_error) = stat_tick_node(a, legend_x + 8.0, y + 2.0, color)
+        let (tick, tick_error) = stat_tick_node(a, legend_x + 8.0, y + 1.0, color)
         if tick_error != ok { ret (zero, tick_error) }
         parts[used] = box
         parts[used + 1usize] = swatch
