@@ -938,7 +938,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (rs, bs) = dg.build(&frame, &sort_grid, &theme, 1280.0)
     check(bs == ok && settle(&harness, rs, now + 40000000000i64) == ok, 60)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-sort@1x.png", 0usize, 0usize, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), "sort off ", 12680usize), 61)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-sort@1x.png", 0usize, 0usize, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), "sort off ", 12075usize), 61)
     // a click on a row cycles its order (None, then Ascending)
     let (sr, sr_found) = widget.bounds_of(&runtime, testing.by_key(&harness, sort_grid.key + dg.MENU_KEY + 700000u64).element)
     check(sr_found, 63)
