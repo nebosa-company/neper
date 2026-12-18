@@ -73,16 +73,16 @@ fn tab_path(i: usize) -> str {
 }
 
 fn tab_ceiling(i: usize) -> usize {
-    if i == 0usize { ret 23960usize }
-    if i == 1usize { ret 15602usize }
+    if i == 0usize { ret 23020usize }
+    if i == 1usize { ret 14662usize }
     if i == 2usize { ret 17387usize }
-    if i == 3usize { ret 40081usize }
-    if i == 4usize { ret 12727usize }
-    if i == 5usize { ret 12738usize }
-    if i == 6usize { ret 23160usize }
-    if i == 7usize { ret 23746usize }
-    if i == 8usize { ret 18716usize }
-    ret 14050usize
+    if i == 3usize { ret 39141usize }
+    if i == 4usize { ret 11787usize }
+    if i == 5usize { ret 11798usize }
+    if i == 6usize { ret 22220usize }
+    if i == 7usize { ret 22806usize }
+    if i == 8usize { ret 17776usize }
+    ret 13110usize
 }
 
 fn say(label: str, n: usize) {
@@ -146,6 +146,14 @@ fn tab_underlined(h: *testing.Harness, a: *mem.Arena) -> bool {
         x += 1usize
     }
     ret true
+}
+
+// Card Type's Details Level list has v3's drop-down chevron; its darkest pixels (#6E6E6E) are two columns of a 2 px stroke, which no run of 11 sees
+fn chevron_drawn(h: *testing.Harness, a: *mem.Arena) -> bool {
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret false }
+    let stride = usize(shot.stride)
+    ret shot.pixels[94usize * stride + 379usize * 4usize] < 130u8 && shot.pixels[97usize * stride + 382usize * 4usize] < 130u8
 }
 
 fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
@@ -306,6 +314,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (rt, bt) = dg.build(&frame, &grid, &theme, 1280.0)
         check(bt == ok && settle(&harness, rt, now + i64(tab) * 3000000000i64) == ok, 50)
         check(measure(&harness, a, tab_path(tab), 8usize, 31usize, 31usize, 52usize, tab_name(tab), tab_ceiling(tab)), 51 + i32(tab))
+        if tab == 5usize { check(chevron_drawn(&harness, a), 71) }
         tab += 1usize
     }
     os.exit(0)

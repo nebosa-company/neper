@@ -15003,6 +15003,24 @@ fn stat_tick_node(a: *mem.Arena, x: f32, y: f32, color: u32) -> (widget.Node, er
 }
 
 // Card Type's banner: v3 puts the Details Level list where the other tabs put their words.
+// v3's drop-down chevron on the details combo, read off the capture: (x - 340, row - 23, grey) of every pixel that is not the
+// combo's #FDFDFD, 28 of them, in banner coordinates from x 347
+fn stat_chevron(a: *mem.Arena) -> (widget.Node, err) {
+    let xs: [28]f32 = [28]f32{ 348.0, 355.0, 347.0, 356.0, 347.0, 356.0, 348.0, 355.0, 349.0, 354.0, 348.0, 355.0, 349.0, 354.0, 350.0, 353.0, 349.0, 354.0, 350.0, 353.0, 351.0, 352.0, 350.0, 353.0, 351.0, 352.0, 351.0, 352.0 }
+    let ys: [28]f32 = [28]f32{ 18.0, 18.0, 18.0, 18.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 21.0, 21.0, 21.0, 21.0, 21.0, 21.0, 22.0, 22.0, 22.0, 22.0, 23.0, 23.0 }
+    let greys: [28]u32 = [28]u32{ 0xDDDDDDu32, 0xDDDDDDu32, 0xF8F8F8u32, 0xF8F8F8u32, 0xF7F7F7u32, 0xF6F6F6u32, 0x6E6E6Eu32, 0x6E6E6Eu32, 0xCCCCCCu32, 0xCCCCCCu32, 0xF2F2F2u32, 0xF2F2F2u32, 0x6E6E6Eu32, 0x6E6E6Eu32, 0xCCCCCCu32, 0xCCCCCCu32, 0xF2F2F2u32, 0xF2F2F2u32, 0x6E6E6Eu32, 0x6E6E6Eu32, 0xCCCCCCu32, 0xCCCCCCu32, 0xF2F2F2u32, 0xF2F2F2u32, 0x6E6E6Eu32, 0x6E6E6Eu32, 0xF5F5F5u32, 0xF5F5F5u32 }
+    let (dots, dots_error) = mem.alloc[widget.Node](a, 28usize)
+    if dots_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 28usize {
+        let (dot, dot_error) = st_rect(a, xs[i], ys[i], 1.0, 1.0, greys[i], greys[i], 0.0)
+        if dot_error != ok { ret (zero, dot_error) }
+        dots[i] = dot
+        i += 1usize
+    }
+    ret (st_place(a, 1.0, 0.0, widget.stack(0u64, control.sized_style(941.0, 39.0), dots[0usize..28usize])), ok)
+}
+
 fn stat_details_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (bar, bar_error) = st_rect(a, 0.0, 0.0, 941.0, 39.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
     if bar_error != ok { ret (zero, bar_error) }
@@ -15012,7 +15030,7 @@ fn stat_details_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if box_error != ok { ret (zero, box_error) }
     let (word, word_error) = st_words(a, grid, 168.0, 13.0, "General", 0x000000u32, false)
     if word_error != ok { ret (zero, word_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     parts[0usize] = bar
     parts[1usize] = st_place(a, 11.0, 12.0, label)
@@ -15027,7 +15045,11 @@ fn stat_details_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (edge, edge_error) = st_rect(a, 168.0, 30.0, 192.0, 1.0, 0xBABABAu32, 0xBABABAu32, 0.0)
     if edge_error != ok { ret (zero, edge_error) }
     parts[6usize] = edge
-    ret (widget.stack(0u64, control.sized_style(941.0, 39.0), parts[0usize..7usize]), ok)
+    // the drop-down chevron as v3 antialiases it: pixel by pixel from x 347, row 41 of the window (banner row 18)
+    let (chev, chev_error) = stat_chevron(a)
+    if chev_error != ok { ret (zero, chev_error) }
+    parts[7usize] = chev
+    ret (widget.stack(0u64, control.sized_style(941.0, 39.0), parts[0usize..8usize]), ok)
 }
 
 fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
@@ -16314,6 +16336,16 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (content, content_error) = stat_content(a, grid)
     if content_error != ok { ret (zero, content_error) }
     rows[n] = content
+    if grid.sw_tab != 9u8 {
+        // v3's tab page starts with a white row above the frames of its list or chart (row 62 of the window)
+        let (white, white_error) = st_rect(a, 0.0, 0.0, 941.0, 1.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+        if white_error != ok { ret (zero, white_error) }
+        let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+        if pair_error != ok { ret (zero, control.TooLarge) }
+        pair[0usize] = content
+        pair[1usize] = white
+        rows[n] = widget.stack(0u64, style.defaults(), pair[0usize..2usize])
+    }
     n += 1usize
     let (button, button_error) = v3_button_edge(a, grid, "Close", 0.0, grid.key + MENU_KEY + 852300u64, &close[0usize], true, 6.0, 0x0078D4u32)
     if button_error != ok { ret (zero, button_error) }
