@@ -14455,6 +14455,7 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     }
     if kind == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, widget.padded(0u64, 0.0, drop, 0.0, lift, style.defaults(), one(a, label)))), ok) }
     if kind == 2u8 || kind == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
+    if kind == 6u8 || kind == 7u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0 + f32(kind - 5u8), 0.0, style.defaults(), one(a, label)))), ok) }
     var inset = 2.0f32
     if kind == 4u8 { inset = 4.0f32 }
     if kind == 5u8 { inset = 3.0f32 }
@@ -14495,7 +14496,8 @@ fn st_header(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f3
     var c = 0usize
     while c < titles.len {
         var title_align = aligns[c]
-        if title_align == 3u8 { title_align = 0u8 }
+        if title_align == 3u8 || title_align == 6u8 || title_align == 7u8 { title_align = 0u8 }
+        if title_align == 5u8 { title_align = 4u8 }
         let (cell, cell_error) = st_text_cell(a, grid, titles[c], widths[c], grid.look.header_height, title_align, 0x000000u32, grid.look.header)
         if cell_error != ok { ret (zero, cell_error) }
         cells[c] = cell
@@ -16742,7 +16744,7 @@ fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [6]str = [6]str{ "Characteristic", "Power", "Toughness", "CMC", "Mana Product", "# of Rules" }
     let widths: [6]f32 = [6]f32{ 175.0, 150.0, 150.0, 150.0, 150.0, 150.0 }
-    let aligns: [6]u8 = [6]u8{ 4u8, 3u8, 3u8, 3u8, 3u8, 3u8 }
+    let aligns: [6]u8 = [6]u8{ 5u8, 3u8, 3u8, 6u8, 6u8, 7u8 }
     let cells: [114]str = [114]str{ "Count (N)", "2", "2", "9", "3", "10", "Missing (N*)", "8", "8", "1", "7", "0", "Arithmetic Mean", "2.500", "2.500", "2.556", "5.000", "1.000", "Trimmed Mean (5%)", "2.500", "2.500", "2.556", "5.000", "1.000", "Harmonic Mean", "2.400", "2.400", "2.400", "5.000", "1.000", "Geometric Mean", "2.449", "2.449", "2.473", "5.000", "1.000", "MSSD", "0.500", "0.500", "0.500", "0.000", "0.000", "Mode", "-INF", "-INF", "2", "5", "1", "Mode Frequency", "0", "0", "5", "3", "10", "Standard Deviation", "0.707", "0.707", "0.726", "0.000", "0.000", "Population Std Dev", "0.500", "0.500", "0.685", "0.000", "0.000", "Sum", "5", "5", "23", "15", "10", "Sum of Squares", "13", "13", "63", "75", "10", "Variance", "0.500", "0.500", "0.528", "0.000", "0.000", "Total Variance", "0.500", "0.500", "4.222", "0.000", "0.000", "Population Variance", "0.250", "0.250", "0.469", "0.000", "0.000", "Minimum", "2", "2", "2", "5", "1", "Quartile 1 (Q1)", "2.000", "2.000", "2.000", "5.000", "1.000", "Median", "2.500", "2.500", "2.000", "5.000", "1.000" }
     let no_inks: [0]u32 = zero
     // v3's list: 18 px rows, a 1 px frame, and a 15 px scroll bar (a 2 px thumb) at the right
@@ -16758,7 +16760,7 @@ fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     // the column lines of v3's list, the first pixel after each column
-    let (lines, lines_error) = mem.alloc[widget.Node](a, 27usize)
+    let (lines, lines_error) = mem.alloc[widget.Node](a, 33usize)
     if lines_error != ok { ret (zero, control.TooLarge) }
     lines[0usize] = tbl
     // v3 draws a #DCDCDC line under each 18 px row, across the first column too
@@ -16777,12 +16779,18 @@ fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if k == 3usize { edge = 623.0 }
         if k == 4usize { edge = 773.0 }
         if k == 5usize { edge = 922.0 }
-        let (line, line_error) = st_rect(a, edge, 0.0, 1.0, 366.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        // the header's column lines are the lighter #E5E5E5 (white at the last edge), the body's #DCDCDC from row 19
+        var head_ink = 0xE5E5E5u32
+        if k == 5usize { head_ink = 0xFFFFFFu32 }
+        let (head_line, head_error) = st_rect(a, edge, 0.0, 1.0, 19.0, head_ink, head_ink, 0.0)
+        if head_error != ok { ret (zero, head_error) }
+        lines[27usize + k] = head_line
+        let (line, line_error) = st_rect(a, edge, 19.0, 1.0, 347.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
         if line_error != ok { ret (zero, line_error) }
         lines[1usize + k] = line
         k += 1usize
     }
-    parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..27usize])
+    parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..33usize])
     parts[1usize] = widget.stack(0u64, track, one(a, thumb))
     var frame = control.sized_style(941.0, 368.0)
     let grid_row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, frame, parts[0usize..2usize])
@@ -16798,7 +16806,7 @@ fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     fl[2usize] = fb
     fl[3usize] = fv
     fl[4usize] = fr
-    ret (widget.stack(0u64, control.sized_style(943.0, 370.0), fl[0usize..5usize]), ok)
+    ret (widget.stack(0u64, control.sized_style(943.0, 368.0), fl[0usize..5usize]), ok)
 }
 
 // ---- small absolute-layout pieces for the controls on the Statistics tabs ----
