@@ -4923,4 +4923,5 @@ D8019	1430	G012: the Statistics tab strip is the library's `control.tabs_of`, fi
 D8020	1019	G012: the Options page list carries v3's page pictures and its measured edges
 D8021	637	G012: the Options shortcut table has v3's row pictures
 D8022	606	G012: the Options table's frame is drawn as four lines
-D8023	479	G012: the Options list has v3's slim scroll bar
+D8023	480	G012: the Options list has v3's slim scroll bar
+D8024	821	G012: the Options header bar is v3's grey ramp

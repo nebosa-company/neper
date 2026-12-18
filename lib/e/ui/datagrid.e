@@ -14695,9 +14695,26 @@ fn opt_header(a: *mem.Arena, grid: *Grid, name: str) -> (widget.Node, err) {
     layers[0usize] = widget.positioned(0u64, 6.0, 5.0, style.defaults(), one(a, title))
     layers[1usize] = widget.positioned(0u64, 6.8, 5.0, style.defaults(), one(a, shadow))
     layers[2usize] = widget.positioned(0u64, 442.0, 5.0, style.defaults(), one(a, general))
+    // v3's bar is 505 x 24 with a left-to-right grey ramp (#808080 to #C0C0C0), a light top row and a dark bottom row, on the page's grey
+    let (ramp, ramp_error) = mem.alloc[paint.Stop](a, 2usize)
+    if ramp_error != ok { ret (zero, control.TooLarge) }
+    ramp[0usize] = paint.Stop { offset: 0.0, color: gl.rgb(0x808080u32) }
+    ramp[1usize] = paint.Stop { offset: 1.0, color: gl.rgb(0xC0C0C0u32) }
+    var face = control.sized_style(505.0, 24.0)
+    face.background = paint.Brush { Linear: paint.LinearGradient { start: geometry.Point { x: 211.0, y: 0.0 }, end: geometry.Point { x: 716.0, y: 0.0 }, stops: ramp[0usize..2usize] } }
+    let (hdr, hdr_error) = mem.alloc[widget.Node](a, 4usize)
+    if hdr_error != ok { ret (zero, control.TooLarge) }
+    var no_kids: []const widget.Node = zero
+    hdr[0usize] = widget.positioned(0u64, 5.0, 5.0, style.defaults(), one(a, widget.box(0u64, face, no_kids)))
+    let (hdr_top, hdr_top_error) = st_rect(a, 5.0, 5.0, 505.0, 1.0, 0xA6A6A6u32, 0xA6A6A6u32, 0.0)
+    let (hdr_bottom, hdr_bottom_error) = st_rect(a, 5.0, 28.0, 505.0, 1.0, 0x919191u32, 0x919191u32, 0.0)
+    if hdr_top_error != ok || hdr_bottom_error != ok { ret (zero, control.TooLarge) }
+    hdr[1usize] = hdr_top
+    hdr[2usize] = hdr_bottom
+    hdr[3usize] = widget.stack(0u64, control.sized_style(511.0, 30.0), layers[0usize..3usize])
     var bar = control.sized_style(511.0, 30.0)
-    bar.background = paint.Brush { Solid: gl.rgb(0x8C8C8Cu32) }
-    ret (widget.stack(0u64, bar, layers[0usize..3usize]), ok)
+    bar.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    ret (widget.stack(0u64, bar, hdr[0usize..4usize]), ok)
 }
 
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
