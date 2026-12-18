@@ -14681,7 +14681,7 @@ fn opt_pages(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if page_pair_error != ok { ret (zero, control.TooLarge) }
         page_pair[0usize] = page_pic
         page_pair[1usize] = widget.padded(0u64, 25.0, 9.0, 0.0, 0.0, style.defaults(), one(a, label))
-        cells[i] = widget.region(grid.key + MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, button, one(a, widget.stack(0u64, style.defaults(), page_pair[0usize..2usize])))
+        cells[i] = widget.region(grid.key + MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, button, one(a, widget.stack(0u64, style.defaults(), page_pair[0usize..2usize])))
         i += 1usize
     }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(197.0, 416.0), cells[0usize..11usize]), ok)
@@ -14857,7 +14857,9 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     foot[1usize] = cancel_button
     foot[2usize] = apply_button
     rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize]), ok)
+    var no_submit: widget.Submit = zero
+    let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize])
+    ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
 }
 
 fn stat_tab_name(i: usize) -> str {
@@ -16300,7 +16302,7 @@ fn stat_content(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     ret (widget.aligned(0u64, .Center, .Center, blank, one(a, note)), ok)
 }
 
-// Escape closes the Statistics window as its Close button does.
+// Escape closes the Statistics or the Options window as its Close button does.
 fn on_stat_escape(ctx: *void) -> err {
     let grid = mem.cast[*Grid](ctx)
     grid.sw_open = 0u8

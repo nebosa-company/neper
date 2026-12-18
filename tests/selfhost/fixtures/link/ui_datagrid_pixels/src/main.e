@@ -312,6 +312,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     now += 2000000000i64
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-03-shortcuts@1x.png", 8usize, 31usize, 31usize, 52usize, "options off ", OPTIONS_CEILING) , 31)
 
+    // Escape closes the Options window
+    let (opt_box, opt_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852100u64 + 2u64).element)
+    check(opt_found, 107)
+    check(testing.tap(&harness, opt_box.x + opt_box.width * 0.5, opt_box.y + opt_box.height * 0.5) == ok, 108)
+    check(grid.sw_open == 2u8, 109)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 110)
+    check(grid.sw_open == 0u8, 111)
+
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
