@@ -54033,3 +54033,6 @@ The Options buttons are TcxButton, lfFlat with NativeStyle (options.vcl.form.dfm
 
 ## D8085 — G014: the MTG Studio screens leave e.ui.datagrid for the application module
 `datagrid.e` is the generic TcxGrid equivalent; Messages, Options (Shortcuts) and Statistics, `DeckStats`, `MessageList` and their `Grid` fields are application code. They move behind one application-window hook to `D:\repos\mtg.studio.src\version-5\mtg.e` (owner, 2026-12-19; the folder does not exist yet, the repository has `v5/`, so the name is confirmed first). Queued as G014 directly after G012; design, steps and acceptance in `docs/grid-app-split.md`. Nothing moved yet.
+
+## D8086 — G014: the application module goes to a new folder `version-5`
+Owner, 2026-12-19: `D:\repos\mtg.studio.src\version-5\mtg.e`, a new folder beside `v5/` and `version-3/` (D8085 left the name open). It is created when the move starts; until then the module is developed and tested under `examples/mtg/` here, and the fixtures import it from there.

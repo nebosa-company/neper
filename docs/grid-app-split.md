@@ -7,10 +7,10 @@ its public API.
 
 ## Target
 
-`D:\repos\mtg.studio.src\version-5\mtg.e` (the owner's choice, 2026-12-19). That folder does not exist yet: the
-repository has `v5/` (the Flutter app and the `cardgrid` sample) and `version-3/` (the Delphi reference). G014
-starts by confirming the folder name with the owner. `mtg.studio.src` is the owner's repository, so nothing is
-written there until the name is confirmed; the module can be developed under `examples/mtg/` first and moved.
+`D:\repos\mtg.studio.src\version-5\mtg.e` (the owner's choice, 2026-12-19, confirmed as a new folder next to `v5/`
+and `version-3/`). It does not exist yet and is created by G014's step 3. `mtg.studio.src` is the owner's
+repository, so the folder is created there only when the move starts, and committed by the owner; the module is
+developed and tested under `examples/mtg/` in this repository and copied over.
 
 ## What stays (generic, TcxGrid has an equivalent)
 
@@ -68,7 +68,7 @@ application-window hook in place of them:
 
 - Another session edits `datagrid.e` during G012. Do the move after G012 lands, or from a worktree on top of it.
 - The fixtures live in this repository and the app module in `mtg.studio.src`: the link step needs the module on
-  the import path. Until the folder is settled, the module sits under `examples/mtg/` in this repository.
+  the import path. The fixtures import it from `examples/mtg/` here; the copy in `version-5` is the shipped one.
 - Bootstrap limits (MAX_LOCALS, token counts) when the 2,500-line block is split.
 - The G012 and L165 rows describe the three windows as grid parity. Their evidence is rewritten when the move
   lands, so the pixel ceilings sit with the app and the grid rows keep only the generic checks.

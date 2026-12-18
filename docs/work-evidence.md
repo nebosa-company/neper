@@ -766,7 +766,7 @@ Requirement (owner, 2026-10-13, docs/grid.md 1.1): the grid UI and behaviour are
 
 ### G014 — Split the MTG Studio screens (Messages, Options, Statistics) out of e.ui.datagrid into the application module (0%)
 
-Opened 2026-12-19: datagrid.e must be the generic TcxGrid equivalent; the three windows, DeckStats, MessageList and their Grid fields (sw_*, opt_*, deck_stats, messages) are application code. Design, steps, acceptance and risks: docs/grid-app-split.md. Target module: D:\repos\mtg.studio.src\version-5\mtg.e (folder does not exist; the repo has v5/ and version-3/, confirm the name first). Acceptance: no application type or field left in datagrid.e or Grid, ui_datagrid_pixels ceilings unchanged, a fixture builds an unrelated window through the app-window hook. Start after G012 lands.
+Opened 2026-12-19: datagrid.e must be the generic TcxGrid equivalent; the three windows, DeckStats, MessageList and their Grid fields (sw_*, opt_*, deck_stats, messages) are application code. Design, steps, acceptance and risks: docs/grid-app-split.md. Target module: D:\repos\mtg.studio.src\version-5\mtg.e (a new folder next to v5/ and version-3/, confirmed by the owner 2026-12-19; developed under examples/mtg/ here first). Acceptance: no application type or field left in datagrid.e or Grid, ui_datagrid_pixels ceilings unchanged, a fixture builds an unrelated window through the app-window hook. Start after G012 lands.
 
 ### L165 — UI looks: one widget set in a Windows (MTG Studio v3) look, then macOS/iOS and Android (40%)
 
