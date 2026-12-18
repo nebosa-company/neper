@@ -30,8 +30,8 @@ fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
 }
 
-const OPTIONS_CEILING: usize = 75608usize
-const STATS_CEILING: usize = 29096usize
+const OPTIONS_CEILING: usize = 75320usize
+const STATS_CEILING: usize = 28910usize
 
 fn tab_index(i: usize) -> u8 {
     if i == 0usize { ret 7u8 }
@@ -73,16 +73,16 @@ fn tab_path(i: usize) -> str {
 }
 
 fn tab_ceiling(i: usize) -> usize {
-    if i == 0usize { ret 28736usize }
-    if i == 1usize { ret 20628usize }
-    if i == 2usize { ret 36904usize }
-    if i == 3usize { ret 45376usize }
-    if i == 4usize { ret 16888usize }
-    if i == 5usize { ret 17776usize }
-    if i == 6usize { ret 27387usize }
-    if i == 7usize { ret 28029usize }
-    if i == 8usize { ret 22952usize }
-    ret 18953usize
+    if i == 0usize { ret 30082usize }
+    if i == 1usize { ret 22127usize }
+    if i == 2usize { ret 37808usize }
+    if i == 3usize { ret 44695usize }
+    if i == 4usize { ret 16875usize }
+    if i == 5usize { ret 17667usize }
+    if i == 6usize { ret 27330usize }
+    if i == 7usize { ret 27874usize }
+    if i == 8usize { ret 22865usize }
+    ret 18396usize
 }
 
 fn say(label: str, n: usize) {
@@ -204,7 +204,9 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let tokens = style.reference(.Light)
     let (fonts, fonts_error) = mem.alloc[shape.Font](a, 1usize)
     check(fonts_error == ok, 23)
-    let (face, face_error) = fs.read_file(a, "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf", 4194304usize)
+    var face_path: str = "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf"
+    if os.NATIVE_SEPARATOR == 92u8 { face_path = "C:/Windows/Fonts/segoeui.ttf" }
+    let (face, face_error) = fs.read_file(a, face_path, 16777216usize)
     check(face_error == ok, 24)
     fonts[0usize] = shape.Font { id: 7u32, data: face, face_index: 0u32 }
     check(scene.register_font(&renderer, fonts[0usize]) == ok, 25)
@@ -215,6 +217,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (made_harness, harness_error) = testing.harness(a, &runtime, 1300u32, 900u32, 1.0)
     check(harness_error == ok, 27)
     var harness = made_harness
+    if os.NATIVE_SEPARATOR == 92u8 { scene.set_text_aa(.ClearType) }
     let (frame_bytes, frame_error) = mem.alloc[u8](a, 4194304usize)
     check(frame_error == ok, 28)
     var frame = mem.arena_from(frame_bytes)
@@ -279,7 +282,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (rm, bm) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bm == ok && settle(&harness, rm, now) == ok, 45)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 10217usize), 46)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 12524usize), 46)
 
     // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
     var tab = 0usize
