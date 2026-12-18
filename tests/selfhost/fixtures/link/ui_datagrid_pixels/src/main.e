@@ -332,6 +332,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let hover_off = region_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-button-statistics-close@1x.png", 867usize, 473usize, 71usize, 20usize, 890usize, 494usize)
     say("close hover off ", hover_off)
     check(hover_off <= 400usize, 76)
+    // v3 draws no hover on a Statistics tab: the strip hovered is the strip at rest
+    let strip_rest = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-statistics-rest@1x.png", 8usize, 31usize, 941usize, 24usize, 31usize, 52usize)
+    say("tabs rest off ", strip_rest)
+    check(strip_rest <= 6500usize, 81)
+    let (tab_box, tab_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852200u64 + 2u64).element)
+    check(tab_found, 77)
+    check(testing.hover(&harness, tab_box.x + tab_box.width * 0.5, tab_box.y + tab_box.height * 0.5) == ok, 78)
+    mem.reset(&frame, 0usize)
+    let (r2t, b2t) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b2t == ok && settle(&harness, r2t, now + 2000000000i64) == ok, 79)
+    let strip_hover = region_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-tab-statistics-3@1x.png", 8usize, 31usize, 941usize, 24usize, 31usize, 52usize)
+    say("tabs hover off ", strip_hover)
+    check(strip_hover <= strip_rest + 20usize, 80)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
     var lines: dg.MessageList = zero

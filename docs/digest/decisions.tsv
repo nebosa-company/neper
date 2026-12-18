@@ -4926,4 +4926,5 @@ D8022	606	G012: the Options table's frame is drawn as four lines
 D8023	480	G012: the Options list has v3's slim scroll bar
 D8024	822	G012: the Options header bar is v3's grey ramp
 D8025	473	G012: the Options title bar is dark like the capture's
-D8026	1002	G012: the grid's v3 buttons hover, and the fixture checks the Close button's states against v3's captures
+D8026	1003	G012: the grid's v3 buttons hover, and the fixture checks the Close button's states against v3's captures
+D8027	789	G012: a Statistics tab has no hover look, and the fixture keeps it so
