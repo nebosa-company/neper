@@ -531,6 +531,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerUp: cu }) == ok, 227)
     check(testing.press_key(&harness, 27u32, zero) == ok, 228)
     check(!grid.chooser_open, 229)
+    // Escape closes the find panel once focus is in its field
+    dg.show_find_panel(&grid, true)
+    mem.reset(&frame, 0usize)
+    let (r1fp, b1fp) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1fp == ok && settle(&harness, r1fp, now + 7500000000i64) == ok, 230)
+    check(grid.find_visible, 231)
+    let (fb, fb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.FIND_KEY).element)
+    check(fb_found, 232)
+    var fd: input.Pointer = testing.pointer_at(fb.x + fb.width * 0.5, fb.y + fb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: fd }) == ok, 233)
+    var fu: input.Pointer = testing.pointer_at(fb.x + fb.width * 0.5, fb.y + fb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerUp: fu }) == ok, 234)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 235)
+    check(!grid.find_visible, 236)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

@@ -53955,3 +53955,6 @@ The grid drew the Details Level combo from a rounded rectangle, a #BABABA line a
 
 ## D8059 — G012: Escape closes the column chooser
 The chooser's panel is wrapped in a cancel scope (key CHOOSER_KEY + 4) whose cancel action is the close mark's own, so Escape closes the window once focus is inside it (the close mark is a focusable button). The pixel fixture opens the chooser, presses the close mark down and releases away (focus stays on it) and presses Escape; it exited 229 before the scope and 0 after. Enter has no default action here. The find panel, the filter pop-ups, the data bar style dialog and the overlay menus still do not take Escape. Linux and macOS not run.
+
+## D8060 — G012: Escape closes the find panel
+The find bar's row is wrapped in a cancel scope (key FIND_KEY + 6) whose cancel action is the Close button's own, so Escape in the search field closes the panel and clears the search. The pixel fixture opens the panel, presses and releases on the field (focus goes into it) and presses Escape; it exited 236 before the scope and 0 after. The filter pop-ups, the data bar style dialog and the overlay menus still do not take Escape. Linux and macOS not run.

@@ -1305,7 +1305,9 @@ fn find_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     parts[2usize] = previous
     parts[3usize] = next
     parts[4usize] = close
-    ret (widget.padded(0u64, 8.0, 4.0, 8.0, 4.0, style.defaults(), one(a, widget.flex(grid.key + FIND_KEY + 5u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, style.defaults(), parts[0usize..5usize]))), ok)
+    var find_none: widget.Submit = zero
+    let row = widget.padded(0u64, 8.0, 4.0, 8.0, 4.0, style.defaults(), one(a, widget.flex(grid.key + FIND_KEY + 5u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, style.defaults(), parts[0usize..5usize])))
+    ret (widget.scope(grid.key + FIND_KEY + 6u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: find_none, cancel_action: widget.Submit { ctx: me, invoke: on_find_close }, keys: zero }, style.defaults(), one(a, row)), ok)
 }
 
 // A cell's text with every matched span of the query over the highlight colour; false (and `out`
