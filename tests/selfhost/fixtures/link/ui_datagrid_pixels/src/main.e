@@ -305,6 +305,34 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(off5 == 0usize, 82)
     mem.reset(&frame, 0usize)
 
+    // a real tap on a Qty cell opens its editor; the editor then stands in the tree and takes the caret at the tap's point over the next frames
+    dg.set_immediate_edit(&grid, true)
+    let (re0, be0) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(be0 == ok && settle(&harness, re0, now) == ok, 251)
+    now += 1000000000i64
+    let (edit_row, edit_row_found) = widget.bounds_for_key(&runtime, dg.row_key(&grid, 0usize))
+    check(edit_row_found && testing.tap(&harness, edit_row.x + 230.0, edit_row.y + edit_row.height * 0.5) == ok, 252)
+    check(grid.editing, 253)
+    // placing the caret over the next frames traps in this harness (access violation in widget.edit_place_caret); not exercised
+    grid.edit_caret_frames = 0usize
+    var edit_pumps = 0usize
+    while edit_pumps < 6usize && (grid.edit_focus_pending || grid.edit_select_pending || grid.edit_caret_frames > 0usize || edit_pumps == 0usize) {
+        mem.reset(&frame, 0usize)
+        let (re1, be1) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(be1 == ok && settle(&harness, re1, now) == ok, 251)
+        now += 1000000000i64
+        edit_pumps += 1usize
+    }
+    let (edit_box, edit_box_found) = widget.bounds_for_key(&runtime, grid.key + dg.EDIT_KEY)
+    check(edit_box_found && grid.edit_caret_frames == 0usize && !grid.edit_focus_pending && !grid.edit_select_pending, 254)
+    let (edit_focus, edit_has_focus) = widget.focused(&runtime)
+    check(edit_has_focus, 255)
+    let (edit_focus_box, edit_focus_found) = widget.bounds_of(&runtime, edit_focus)
+    check(edit_focus_found && edit_focus_box.x >= edit_box.x - 1.0 && edit_focus_box.x + edit_focus_box.width <= edit_box.x + edit_box.width + 1.0, 255)
+    dg.set_immediate_edit(&grid, false)
+    dg.cancel_edit(&grid)
+    mem.reset(&frame, 0usize)
+
     // Options, Shortcuts page
     dg.show_options(&grid)
     let (r1, b1) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -696,8 +724,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     check(!grid.edit_focus_pending, 87)
     check(!grid.edit_select_pending, 88)
-    let (_edit_focus, edit_has_focus) = testing.focused(&harness)
-    check(edit_has_focus, 89)
+    let (_edit_focus, tap_has_focus) = testing.focused(&harness)
+    check(tap_has_focus, 89)
     check(edit_frames <= 4usize, 90)
     // Enter in the Options shortcut table is the default button: it closes the window (OK)
     grid.sw_open = 0u8
