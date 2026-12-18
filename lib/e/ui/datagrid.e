@@ -14795,9 +14795,12 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (edit, box_error) = v3_edit(a, grid, "Ctrl + N", 329.0)
     if box_error != ok { ret (zero, box_error) }
     let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, edit))
-    let (set_button, set_error) = v3_idle(a, grid, "Set", 0.0, true)
+    let (idle, idle_error) = mem.alloc[DesignTap](a, 1usize)
+    if idle_error != ok { ret (zero, control.TooLarge) }
+    idle[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    let (set_button, set_error) = v3_button_edge(a, grid, "Set", 0.0, grid.key + MENU_KEY + 852403u64, &idle[0usize], true, 0.0, 0xADADADu32)
     if set_error != ok { ret (zero, set_error) }
-    let (reset_button, reset_error) = v3_idle(a, grid, "Reset", 0.0, true)
+    let (reset_button, reset_error) = v3_button_edge(a, grid, "Reset", 0.0, grid.key + MENU_KEY + 852404u64, &idle[0usize], true, 0.0, 0xADADADu32)
     if reset_error != ok { ret (zero, reset_error) }
     let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
     if foot_error != ok { ret (zero, control.TooLarge) }
