@@ -313,11 +313,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (edit_row, edit_row_found) = widget.bounds_for_key(&runtime, dg.row_key(&grid, 0usize))
     check(edit_row_found && testing.tap(&harness, edit_row.x + 230.0, edit_row.y + edit_row.height * 0.5) == ok, 252)
     check(grid.editing, 253)
-    // placing the caret over the next frames traps in this harness (access violation in widget.edit_place_caret); not exercised
-    grid.edit_caret_frames = 0usize
     var edit_pumps = 0usize
     while edit_pumps < 6usize && (grid.edit_focus_pending || grid.edit_select_pending || grid.edit_caret_frames > 0usize || edit_pumps == 0usize) {
-        mem.reset(&frame, 0usize)
         let (re1, be1) = dg.build(&frame, &grid, &theme, 1280.0)
         check(be1 == ok && settle(&harness, re1, now) == ok, 251)
         now += 1000000000i64
