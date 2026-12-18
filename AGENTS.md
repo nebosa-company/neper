@@ -22,6 +22,10 @@
   way took twice the output tokens per byte and cost 4-5x as much per KB of new code
   (`python scripts/lang-stats.py`). A script is for content it computes: constants,
   tables, generated fixtures.
+- `lib/e` is a generic library (`e.ui.datagrid` is the TcxGrid equivalent). MTG Studio
+  screens, data types and fixtures' app code (Messages, Options, Statistics, decks) belong
+  to the application in `D:\repos\mtg.studio.src\version-5\`, never in `lib/e`; until the
+  move (G014, `docs/grid-app-split.md`) they live in `examples/mtg/`.
 - Read the digests before the logs: `docs/digest/queue.tsv` (one row per open item)
   and `docs/digest/decisions.tsv` (one row per decision, with its size); then
   `grep -n "^## D<n> " docs/decisions.md` for the one entry. Regenerate with
