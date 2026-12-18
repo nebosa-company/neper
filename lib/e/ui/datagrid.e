@@ -14720,9 +14720,9 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     grid.look.header_height = held_head
     if grid_error != ok { ret (zero, grid_error) }
     // the row pictures of v3's list (read off the capture): rows 0 to 10, 14 and 16 of the first column
-    let (marks, marks_error) = mem.alloc[widget.Node](a, 14usize)
+    let (marks, marks_error) = mem.alloc[widget.Node](a, 18usize)
     if marks_error != ok { ret (zero, control.TooLarge) }
-    marks[0usize] = grid_node
+    marks[0usize] = st_place(a, 0.0, 0.0, grid_node)
     var mark_count = 1usize
     var mark_row = 0usize
     while mark_row < 17usize {
@@ -14738,7 +14738,16 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         }
         mark_row += 1usize
     }
-    let table_stack = widget.stack(0u64, control.sized_style(494.0, 332.0), marks[0usize..mark_count])
+    let (edge_top, edge_top_error) = st_rect(a, 0.0, 0.0, 496.0, 1.0, 0x93979Fu32, 0x93979Fu32, 0.0)
+    let (edge_bottom, edge_bottom_error) = st_rect(a, 0.0, 333.0, 496.0, 1.0, 0x93979Fu32, 0x93979Fu32, 0.0)
+    let (edge_left, edge_left_error) = st_rect(a, 0.0, 0.0, 1.0, 334.0, 0x93979Fu32, 0x93979Fu32, 0.0)
+    let (edge_right, edge_right_error) = st_rect(a, 495.0, 0.0, 1.0, 334.0, 0x93979Fu32, 0x93979Fu32, 0.0)
+    if edge_top_error != ok || edge_bottom_error != ok || edge_left_error != ok || edge_right_error != ok { ret (zero, control.TooLarge) }
+    marks[mark_count] = edge_top
+    marks[mark_count + 1usize] = edge_bottom
+    marks[mark_count + 2usize] = edge_left
+    marks[mark_count + 3usize] = edge_right
+    let table_stack = widget.stack(0u64, control.sized_style(496.0, 334.0), marks[0usize..mark_count + 4usize])
     let (edit, box_error) = v3_edit(a, grid, "Ctrl + N", 329.0)
     if box_error != ok { ret (zero, box_error) }
     let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, edit))
@@ -14754,7 +14763,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var framed = control.sized_style(496.0, 334.0)
-    framed.border = style.Border { width: 1.0, color: gl.rgb(0x93979Fu32) }
+    framed.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     parts[0usize] = widget.padded(0u64, 10.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, table_stack))))
     let row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, control.sized_style(496.0, 23.0), foot[0usize..3usize])
     parts[1usize] = widget.padded(0u64, 2.0, 7.0, 0.0, 0.0, style.defaults(), one(a, row))
