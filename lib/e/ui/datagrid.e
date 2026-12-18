@@ -14769,7 +14769,7 @@ fn opt_key_name(k: u32) -> str {
     ret "?"
 }
 
-fn opt_chord_text(a: *mem.Arena, code: u32) -> (str, err) {
+fn opt_chord_text(a: *mem.Arena, code: u32, sep: str) -> (str, err) {
     let parts: [4]str = [4]str{ "Ctrl", "Shift", "Alt", opt_key_name(code & 65535u32) }
     let (p, p_error) = mem.alloc[str](a, 4usize)
     if p_error != ok { ret ("", p_error) }
@@ -14781,7 +14781,7 @@ fn opt_chord_text(a: *mem.Arena, code: u32) -> (str, err) {
     if (code & 262144u32) != 0u32 { p[n] = parts[2usize]
         n += 1usize }
     p[n] = parts[3usize]
-    let (joined, joined_error) = str.join(a, p[0usize..n + 1usize], " + ")
+    let (joined, joined_error) = str.join(a, p[0usize..n + 1usize], sep)
     ret (joined, joined_error)
 }
 
@@ -14794,7 +14794,17 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [4]str = [4]str{ "", "Group", "Command", "Shortcut" }
     let widths: [4]f32 = [4]f32{ 22.0, 130.0, 195.0, 147.0 }
     let aligns: [4]u8 = [4]u8{ 0u8, 4u8, 4u8, 4u8 }
-    let cells: [72]str = [72]str{ "", "File", "New", "Ctrl+N", "", "File", "Open", "Ctrl+O", "", "File", "Save", "Ctrl+S", "", "File", "Save As", "", "", "File", "Save All", "Ctrl+Shift+S", "", "File", "Close", "", "", "File", "Close All", "Ctrl+Shift+F4", "", "File", "Delete Deck", "", "", "File", "Properties", "Ctrl+I", "", "File", "Legality", "F6", "", "File", "Statistics", "F7", "", "File", "Deck from Card Pool", "Ctrl+F2", "", "File", "Collection from Card Pool", "Ctrl+F3", "", "File", "Deck from Collection", "Ctrl+F4", "", "File", "Toggle Mode", "F12", "", "File", "Toggle Mode in Reverse", "Shift+F12", "", "File", "Import", "", "", "File", "Update Prices", "" }
+    var cells: [72]str = [72]str{ "", "File", "New", "Ctrl+N", "", "File", "Open", "Ctrl+O", "", "File", "Save", "Ctrl+S", "", "File", "Save As", "", "", "File", "Save All", "Ctrl+Shift+S", "", "File", "Close", "", "", "File", "Close All", "Ctrl+Shift+F4", "", "File", "Delete Deck", "", "", "File", "Properties", "Ctrl+I", "", "File", "Legality", "F6", "", "File", "Statistics", "F7", "", "File", "Deck from Card Pool", "Ctrl+F2", "", "File", "Collection from Card Pool", "Ctrl+F3", "", "File", "Deck from Collection", "Ctrl+F4", "", "File", "Toggle Mode", "F12", "", "File", "Toggle Mode in Reverse", "Shift+F12", "", "File", "Import", "", "", "File", "Update Prices", "" }
+    var fill_row = 0usize
+    while fill_row < 18usize {
+        let assigned = grid.opt_code[fill_row]
+        if assigned != 0u32 {
+            let (chord_cell, chord_cell_error) = opt_chord_text(a, assigned, "+")
+            if chord_cell_error != ok { ret (zero, chord_cell_error) }
+            cells[fill_row * 4usize + 3usize] = chord_cell
+        }
+        fill_row += 1usize
+    }
     let no_inks: [0]u32 = zero
     // v3's list: a 21 px header and 18 px rows
     let held_row = grid.look.row_height
@@ -14863,7 +14873,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var shown_code = grid.opt_code[usize(grid.opt_row)]
     if grid.opt_pend != 0u32 { shown_code = grid.opt_pend }
     if shown_code != 0u32 {
-        let (chord, chord_error) = opt_chord_text(a, shown_code)
+        let (chord, chord_error) = opt_chord_text(a, shown_code, " + ")
         if chord_error != ok { ret (zero, chord_error) }
         shown = chord
     }

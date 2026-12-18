@@ -4941,4 +4941,5 @@ D8037	709	G012: Options OK and Cancel hover and press like the other v3 buttons
 D8038	772	G012: Options Set and Reset are live buttons with the v3 states
 D8039	766	G012: a tap on a row of the Options Shortcuts table selects it
 D8040	579	G012: the Options edit box shows the selected row's shortcut
-D8041	1110	G012: Set and Reset act on the selected Options row; the edit box records a chord
+D8041	1111	G012: Set and Reset act on the selected Options row; the edit box records a chord
+D8042	523	G012: the Options table shows chords assigned with Set
