@@ -14944,7 +14944,8 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (zero, control.TooLarge) }
     held[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, strip, layers[0usize..34usize]))
-    var outer = control.sized_style(941.0, 25.0)
+    var outer = control.sized_style(941.0, 24.0)
+    if grid.sw_tab == 9u8 || grid.sw_tab == 2u8 { outer = control.sized_style(941.0, 25.0) }
     outer.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     ret (widget.stack(0u64, outer, held[0usize..1usize]), ok)
 }
@@ -15026,9 +15027,12 @@ fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         let (details, details_error) = stat_details_banner(a, grid)
         ret (details, details_error)
     }
+    let size_was = grid.look.text_size
+    grid.look.text_size = 10.0f32
     let (words, words_error) = flat_text(a, grid, stat_banner_text(usize(grid.sw_tab)), gl.rgb(0x000000u32))
-    if words_error != ok { ret (zero, words_error) }
     let (more, more_error) = flat_text(a, grid, "Probability is the measure of how likely an event is.", gl.rgb(0x000000u32))
+    grid.look.text_size = size_was
+    if words_error != ok { ret (zero, words_error) }
     if more_error != ok { ret (zero, more_error) }
     var lines = one(a, words)
     if grid.sw_tab == 7u8 {
@@ -15038,10 +15042,19 @@ fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         pair[1usize] = more
         lines = pair[0usize..2usize]
     }
-    var bar = control.sized_style(941.0, 38.0)
+    // v3's banner: a #A0A0A0 line along its top (row 25 of the window) and down its left side, none below
+    let (top, top_error) = st_rect(a, 0.0, 2.0, 940.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if top_error != ok { ret (zero, top_error) }
+    let (left, left_error) = st_rect(a, 0.0, 2.0, 1.0, 37.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if left_error != ok { ret (zero, left_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = top
+    parts[1usize] = left
+    parts[2usize] = st_place(a, 0.0, 3.0, widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Center, gap: 0.0 }, control.sized_style(941.0, 36.0), lines))
+    var bar = control.sized_style(941.0, 39.0)
     bar.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
-    bar.border = style.Border { width: 1.0, color: gl.rgb(0xBBBBBBu32) }
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Center, gap: 0.0 }, bar, lines), ok)
+    ret (widget.stack(0u64, bar, parts[0usize..3usize]), ok)
 }
 
 fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
