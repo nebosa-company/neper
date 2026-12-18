@@ -176,6 +176,7 @@ dz_tab: u8,
 sw_open: u8,
 sw_tab: u8,
 sw_page: u8,
+opt_row: u8,
 deck_stats: DeckStats,
 messages: MessageList,
 dz_checks: u64,
@@ -13165,6 +13166,7 @@ fn on_design_tap(ctx: *void, g: widget.Gesture) -> err {
             t.grid.wiz_open = false
         }
         if t.kind == 21u8 { t.grid.sw_page = u8(t.value) }
+        if t.kind == 23u8 { t.grid.opt_row = u8(t.value) }
         if t.kind == 9u8 { t.grid.dz_pick_color = windows_basic(t.value) ^ 0xFFFFFFu32 }
         if t.kind == 10u8 { dz_apply_color(t.grid) }
         if t.kind == 11u8 { dz_add_custom(t.grid) }
@@ -14747,13 +14749,13 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     grid.look.row_height = 18.0
     grid.look.header_height = 21.0
     grid.look.selected = gl.rgb(0xD5E4EEu32)
-    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..72usize], no_inks[0usize..0usize], 255usize, 0usize, false, "", 494.0, 332.0)
+    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..72usize], no_inks[0usize..0usize], 255usize, usize(grid.opt_row), false, "", 494.0, 332.0)
     grid.look.selected = held_pick
     grid.look.row_height = held_row
     grid.look.header_height = held_head
     if grid_error != ok { ret (zero, grid_error) }
     // the row pictures of v3's list (read off the capture): rows 0 to 10, 14 and 16 of the first column
-    let (marks, marks_error) = mem.alloc[widget.Node](a, 22usize)
+    let (marks, marks_error) = mem.alloc[widget.Node](a, 40usize)
     if marks_error != ok { ret (zero, control.TooLarge) }
     marks[0usize] = st_place(a, 0.0, 0.0, grid_node)
     var mark_count = 1usize
@@ -14770,6 +14772,17 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             mark_count += 1usize
         }
         mark_row += 1usize
+    }
+    // a tap on a row selects it
+    let (row_taps, row_taps_error) = mem.alloc[DesignTap](a, 18usize)
+    if row_taps_error != ok { ret (zero, control.TooLarge) }
+    var tap_row = 0usize
+    while tap_row < 18usize {
+        row_taps[tap_row] = DesignTap { grid: grid, kind: 23u8, value: tap_row }
+        let row_face = control.sized_style(480.0, 18.0)
+        marks[mark_count] = st_place(a, 0.0, 21.0 + 18.0 * f32(tap_row), widget.region(grid.key + MENU_KEY + 852410u64 + u64(tap_row), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&row_taps[tap_row]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, row_face, zero))
+        mark_count += 1usize
+        tap_row += 1usize
     }
     // the list's slim scroll bar as v3 draws it: a 15 px #F0F0F0 track at x 694 of the window and a 3 px thumb at its top
     let (sb_track, sb_track_error) = st_rect(a, 480.0, 1.0, 15.0, 332.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)

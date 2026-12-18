@@ -374,6 +374,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
     say("set hover off ", set_hover)
     check(set_hover <= set_rest + 40usize, 138)
     check(testing.hover(&harness, 5.0, 5.0) == ok, 139)
+    // a tap on a row of the Shortcuts table selects it: the highlight leaves row 0 and the model follows
+    dg.show_options(&grid)
+    mem.reset(&frame, 0usize)
+    let (r1g, b1g) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1g == ok && settle(&harness, r1g, now + 9000000000i64) == ok, 140)
+    let (shot_a, shot_a_error) = testing.snapshot(&harness, a)
+    check(shot_a_error == ok, 141)
+    check(shot_a.pixels[121usize * usize(shot_a.stride) + 423usize * 4usize] == 213u8, 142)
+    let (rowb, rowb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 5u64).element)
+    check(rowb_found, 143)
+    check(testing.tap(&harness, rowb.x + 100.0, rowb.y + rowb.height * 0.5) == ok, 144)
+    check(grid.opt_row == 5u8, 145)
+    mem.reset(&frame, 0usize)
+    let (r1h, b1h) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1h == ok && settle(&harness, r1h, now + 9500000000i64) == ok, 146)
+    let (shot_b, shot_b_error) = testing.snapshot(&harness, a)
+    check(shot_b_error == ok, 147)
+    check(shot_b.pixels[121usize * usize(shot_b.stride) + 423usize * 4usize] != 213u8, 148)
+    grid.opt_row = 0u8
 
     // Statistics, Colors tab
     dg.show_statistics(&grid)
