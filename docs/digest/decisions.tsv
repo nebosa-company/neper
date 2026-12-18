@@ -4952,4 +4952,5 @@ D8048	864	G012: Escape closes the Designer
 D8049	746	G012: Escape closes the print preview
 D8050	687	G012: Escape closes Page Setup, back to the preview
 D8051	788	G012: the Advanced list draws v3's row lines
-D8052	443	G012: the Advanced first column takes the 4 px text inset
+D8052	444	G012: the Advanced first column takes the 4 px text inset
+D8053	732	G012: the Advanced column lines sit where v3's do

@@ -16707,7 +16707,7 @@ fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     // the column lines of v3's list, the first pixel after each column
-    let (lines, lines_error) = mem.alloc[widget.Node](a, 26usize)
+    let (lines, lines_error) = mem.alloc[widget.Node](a, 27usize)
     if lines_error != ok { ret (zero, control.TooLarge) }
     lines[0usize] = tbl
     // v3 draws a #DCDCDC line under each 18 px row, across the first column too
@@ -16715,17 +16715,23 @@ fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     while rr < 20usize {
         let (hl, hl_error) = st_rect(a, 0.0, 36.0 + 18.0 * f32(rr), 925.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
         if hl_error != ok { ret (zero, hl_error) }
-        lines[6usize + rr] = hl
+        lines[7usize + rr] = hl
         rr += 1usize
     }
     var k = 0usize
-    while k < 5usize {
-        let (line, line_error) = st_rect(a, 175.0 + 150.0 * f32(k), 0.0, 1.0, 366.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+    while k < 6usize {
+        var edge = 176.0f32
+        if k == 1usize { edge = 325.0 }
+        if k == 2usize { edge = 475.0 }
+        if k == 3usize { edge = 624.0 }
+        if k == 4usize { edge = 774.0 }
+        if k == 5usize { edge = 923.0 }
+        let (line, line_error) = st_rect(a, edge, 0.0, 1.0, 366.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
         if line_error != ok { ret (zero, line_error) }
         lines[1usize + k] = line
         k += 1usize
     }
-    parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..26usize])
+    parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..27usize])
     parts[1usize] = widget.stack(0u64, track, one(a, thumb))
     var frame = control.sized_style(941.0, 368.0)
     frame.border = style.Border { width: 1.0, color: gl.rgb(0x828790u32) }

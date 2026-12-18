@@ -53934,3 +53934,6 @@ v3's Advanced list has a #DCDCDC line under each 18 px row (rows 100, 118, 136 .
 
 ## D8052 — G012: the Advanced first column takes the 4 px text inset
 The Characteristic column's text starts at x 3 in the capture (ours at 1): align 4 as on the Options table. Advanced 22,413 to 21,778 (ceiling 21,790); the five data columns stay at align 3 (all five at 4 gave 29,529, and the first alone at 12, the lowered variant, 22,898). The caption (v3's is wider than ours) and the frame are still unfitted. Linux and macOS not run.
+
+## D8053 — G012: the Advanced column lines sit where v3's do
+v3's column lines on the Advanced list are at x 175, 324, 474, 623, 773 and 922 of the capture (columns of 149 or 150, the last one before the scroll bar), where ours were at 174, 324, 474, 624 and 774 and had no sixth. The lines are placed from those, one pixel right in the line stack's own coordinates (176, 325, 475, 624, 774, 923). Advanced 21,778 to 19,774 (ceiling 19,780). The first column's width and the data columns' text are not moved with them (v3's columns are 149 or 150 wide, ours 150), the frame is still undrawn (laid over this content it raised the count, D8051 and after), and the caption is a size no face of ours reaches. Linux and macOS not run.
