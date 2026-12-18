@@ -4934,4 +4934,5 @@ D8030	817	G012: the grid's v3 buttons have v3's pressed look, checked on Close
 D8031	765	G012: the grid's v3 buttons take keyboard focus; Tab then Space presses Close
 D8032	759	G012: Escape closes the Statistics window
 D8033	705	G012: Escape closes the Options window; its page buttons take focus
-D8034	631	G012: Up and Down on the Options category list move the page
+D8034	632	G012: Up and Down on the Options category list move the page
+D8035	763	G012: the Options page keys belong to the category list's scope

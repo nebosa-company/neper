@@ -14684,7 +14684,18 @@ fn opt_pages(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         cells[i] = widget.region(grid.key + MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, button, one(a, widget.stack(0u64, style.defaults(), page_pair[0usize..2usize])))
         i += 1usize
     }
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(197.0, 416.0), cells[0usize..11usize]), ok)
+    let (steps, steps_error) = mem.alloc[DesignTap](a, 2usize)
+    if steps_error != ok { ret (zero, control.TooLarge) }
+    steps[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    steps[1usize] = DesignTap { grid: grid, kind: 255u8, value: 1usize }
+    let (arrows, arrows_error) = mem.alloc[widget.Shortcut](a, 2usize)
+    if arrows_error != ok { ret (zero, control.TooLarge) }
+    var plain: input.Modifiers = zero
+    var no_submit: widget.Submit = zero
+    arrows[0usize] = widget.Shortcut { key: 38u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[0usize]), invoke: on_opt_page_step } }
+    arrows[1usize] = widget.Shortcut { key: 40u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[1usize]), invoke: on_opt_page_step } }
+    let list = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(197.0, 416.0), cells[0usize..11usize])
+    ret (widget.scope(grid.key + MENU_KEY + 852196u64, widget.Scope { traps_focus: false, shortcuts: arrows[0usize..2usize], default_action: no_submit, cancel_action: no_submit, keys: zero }, style.defaults(), one(a, list)), ok)
 }
 
 // The grey section bar of a page: the page's name in bold, "General" at the right.
@@ -14858,17 +14869,8 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     foot[2usize] = apply_button
     rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
     var no_submit: widget.Submit = zero
-    let (steps, steps_error) = mem.alloc[DesignTap](a, 2usize)
-    if steps_error != ok { ret (zero, control.TooLarge) }
-    steps[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
-    steps[1usize] = DesignTap { grid: grid, kind: 255u8, value: 1usize }
-    let (arrows, arrows_error) = mem.alloc[widget.Shortcut](a, 2usize)
-    if arrows_error != ok { ret (zero, control.TooLarge) }
-    var plain: input.Modifiers = zero
-    arrows[0usize] = widget.Shortcut { key: 38u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[0usize]), invoke: on_opt_page_step } }
-    arrows[1usize] = widget.Shortcut { key: 40u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[1usize]), invoke: on_opt_page_step } }
     let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize])
-    ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: false, shortcuts: arrows[0usize..2usize], default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
+    ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
 }
 
 fn stat_tab_name(i: usize) -> str {
