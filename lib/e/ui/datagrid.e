@@ -16914,7 +16914,27 @@ fn stat_spin_arrow(a: *mem.Arena, x: f32, y: f32, back: bool) -> (widget.Node, e
     ret (st_place(a, x, y, mark), ok)
 }
 
+fn st_spin_noop(ctx: *void, value: i64) -> err { ret ok }
+fn st_spin_text_noop(ctx: *void, value: str) -> err { ret ok }
+
 fn st_spin(a: *mem.Arena, grid: *Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (buffer, buffer_error) = mem.alloc[u8](a, 24usize)
+    if buffer_error != ok { ret (zero, control.TooLarge) }
+    var number = 0i64
+    if text.len > 0usize { number = i64(text[0usize]) - 48i64 }
+    let change = widget.Change[i64] { ctx: mem.cast[*void](grid), invoke: st_spin_noop }
+    let typed = widget.Change[str] { ctx: mem.cast[*void](grid), invoke: st_spin_text_noop }
+    let (spin, spin_error) = control.windows_spin(a, grid.key + MENU_KEY + 852500u64 + u64(x), &wt, "value", buffer, number, 0i64, 99i64, 1i64, change, typed, w)
+    if spin_error != ok { ret (zero, spin_error) }
+    ret (st_place(a, x, y, spin), ok)
+}
+
+// The Start Hand window's spin is the rounded v3 variant, which the library's square Windows spin does not draw.
+fn st_spin_round(a: *mem.Arena, grid: *Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     let (edit, edit_error) = st_rect(a, x, y, w, 22.0, 0xFFFFFFu32, 0xECECECu32, 0.0)
@@ -17238,7 +17258,7 @@ fn stat_hand_top(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (size, size_error) = st_words(a, grid, 167.0, 3.0, "Hand Size", 0x000000u32, false)
     if size_error != ok { ret (zero, size_error) }
     parts[0usize] = size
-    let (spin, spin_error) = st_spin(a, grid, 167.0, 26.0, 69.0, "7")
+    let (spin, spin_error) = st_spin_round(a, grid, 167.0, 26.0, 69.0, "7")
     if spin_error != ok { ret (zero, spin_error) }
     parts[1usize] = spin
     let names: [5]str = [5]str{ "New Hand", "Mulligan", "Draw Card", "Draw All", "Setup..." }

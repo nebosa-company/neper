@@ -4982,4 +4982,5 @@ D8078	1043	G012: the library button's native ring gets the Options form's sub-pi
 D8079	881	G012: the Advanced list's columns, header lines and Close button follow v3
 D8080	706	G012: the Advanced list's numbers sit one pixel higher
 D8081	902	G012: v3's column titles are 10 px
-D8082	717	G012: the Statistics windows' Close button is 73 x 21
+D8082	718	G012: the Statistics windows' Close button is 73 x 21
+D8083	783	G012: the Probability window's spin box is the library's Windows spin
