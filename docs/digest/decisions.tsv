@@ -4906,4 +4906,5 @@ D8002	1102	G012: the chosen Statistics tab has v3's dotted focus rectangle, and 
 D8003	1087	G012: Messages uses v3's warning picture and sort mark, and its list is clipped where v3 clips it
 D8004	1174	G012: an edition's ink comes from its block, as v3 inks it
 D8005	1053	G012: Mana Product is counted from the deck, as v3 counts it
-D8006	1012	G012: the legend's check mark and pie swatch have v3's shapes
+D8006	1013	G012: the legend's check mark and pie swatch have v3's shapes
+D8007	812	G012: the chart axes have v3's ticks and its light value-axis line

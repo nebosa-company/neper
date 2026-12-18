@@ -15660,8 +15660,21 @@ fn stat_chart_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
         try sc_rect(b, left, base - c.unit * c.step * f32(k), c.right - 41.0, 1.0, 0xC8C8C8u32)
         k += 1usize
     }
-    try sc_rect(b, left, top, 1.0, 323.0, 0x828790u32)
+    try sc_rect(b, left, top, 1.0, 323.0, 0xC8C8C8u32)
+    // v3's value axis: a 5 px tick on each gridline and two 3 px ones between (a third of a step apart), on whole pixels
+    let third = c.unit * c.step / 3.0
+    var mark = 1usize
+    while base - third * f32(mark) >= top {
+        let at = f32(i32(base - third * f32(mark) + 0.5))
+        if mark % 3usize == 0usize { try sc_rect(b, left - 5.0, at, 5.0, 1.0, 0xC8C8C8u32) } else { try sc_rect(b, left - 2.0, at, 3.0, 1.0, 0xC8C8C8u32) }
+        mark += 1usize
+    }
     let slot = (c.right - 41.0) / 11.0
+    var tick = 0usize
+    while tick < 11usize {
+        try sc_rect(b, f32(i32(left + 1.0 + slot * (f32(tick) + 0.5))), base + 2.0, 1.0, 5.0, 0xC8C8C8u32)
+        tick += 1usize
+    }
     var cat = 0usize
     while cat < 11usize {
         let x0 = left + 1.0 + slot * f32(cat)
