@@ -4983,4 +4983,5 @@ D8079	881	G012: the Advanced list's columns, header lines and Close button follo
 D8080	706	G012: the Advanced list's numbers sit one pixel higher
 D8081	902	G012: v3's column titles are 10 px
 D8082	718	G012: the Statistics windows' Close button is 73 x 21
-D8083	783	G012: the Probability window's spin box is the library's Windows spin
+D8083	784	G012: the Probability window's spin box is the library's Windows spin
+D8084	1441	G012: the library button's focus rectangle is the crisp GDI one resampled by the ring's phase

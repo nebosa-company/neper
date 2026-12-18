@@ -2687,13 +2687,15 @@ fn windows_button_shown(a: *mem.Arena, t: *const Theme, look: style.ResolvedCont
     let (layers, layers_error) = mem.alloc[widget.Node](a, 3usize)
     if layers_error != ok { ret (zero, TooLarge) }
     var n = 0usize
+    var dots_kind = 0u32
     if ringed {
         // a button of a DPI-scaled form draws its focus rectangle with the ring, shifted with it
-        var dots_kind = 0u32
         if focus && (shift_x != 0.0 || shift_y != 0.0) && t.tokens.palette != .Dark && !crisp {
             dots_kind = 1u32
             if state.pressed { dots_kind = 2u32 }
         }
+        // a form shown at a fractional offset (ring_x, ring_y) draws the crisp focus rectangle resampled by the same phase
+        if focus && (ring_x != 0.0 || ring_y != 0.0) && t.tokens.palette != .Dark && !crisp { dots_kind = 3u32 }
         var phase_x = shift_x
         var phase_y = shift_y
         if ring_x != 0.0 || ring_y != 0.0 {
@@ -2708,7 +2710,7 @@ fn windows_button_shown(a: *mem.Arena, t: *const Theme, look: style.ResolvedCont
     layers[n] = centred
     n += 1usize
     if focus {
-        if ringed && ((shift_x == 0.0 && shift_y == 0.0) || t.tokens.palette == .Dark || crisp) {
+        if ringed && dots_kind != 3u32 && ((shift_x == 0.0 && shift_y == 0.0) || t.tokens.palette == .Dark || crisp) {
             let (dots, dots_error) = winbutton.focus_node(a, state.pressed, look.min_width, look.min_height, t.tokens.palette == .Dark, crisp, face)
             if dots_error != ok { ret (zero, dots_error) }
             layers[n] = widget.positioned(0u64, 0.0, 0.0, style.defaults(), mem_one_node(a, dots))

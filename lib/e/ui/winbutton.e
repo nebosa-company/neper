@@ -292,6 +292,19 @@ fn ring_value(d: *const Ring, x: i32, y: i32, w: i32, h: i32) -> u32 {
 // The focus rectangle's pixel (x, y) of the visible box (`focus_paint` below as a query), 0 where there is none.
 fn dot_value(d: *const Ring, x: i32, y: i32, w: i32, h: i32) -> u32 {
     if d.dots == 0u32 { ret 0u32 }
+    if d.dots == 3u32 {
+        // the crisp focus rectangle of a DPI-scaled form (GDI DrawFocusRect: a 1 px pen of every second pixel, inverting the face, i.e. black
+        // on a light button); `dots_over` resamples it by the ring's phase, as v3's forms are shown
+        let rx3 = x + 1
+        let ry3 = y + 1
+        let rw3 = w + 2
+        let rh3 = h + 1
+        if ry3 == 3 || ry3 == rh3 - 4 {
+            if rx3 == 4 || rx3 == rw3 - 5 || (rx3 >= 6 && rx3 <= rw3 - 7 && (rx3 - 6) % 2 == 0) { ret 0xFF000000u32 }
+        }
+        if (rx3 == 3 || rx3 == rw3 - 4) && ry3 >= 4 && ry3 <= rh3 - 4 && ry3 % 2 == 0 { ret 0xFF000000u32 }
+        ret 0u32
+    }
     var dark = 0xFF555555u32
     var light = 0xFFAAAAAAu32
     var dark_corner = 0xFF505355u32
@@ -406,7 +419,9 @@ fn bilinear_value(d: *const Ring, ox: i32, oy: i32, w: i32, h: i32) -> u32 {
 // (a dot is one pixel of an opaque colour; the share of the pixel the dots take is the sum of the weights of the taps that hold one).
 fn dots_over(d: *const Ring, ox: i32, oy: i32, w: i32, h: i32, base: u32) -> u32 {
     let fx = phase_x(d, ox, w)
-    let fy = phase_y(d, oy, h)
+    var fy = phase_y(d, oy, h)
+    // the rails sit a third of a pixel lower than the dots' pixel grid (band3 below), and the crisp dots follow the rails
+    if d.dots == 3u32 { fy += 1.0 / 3.0 }
     var share: f32 = 0.0
     var red: f32 = 0.0
     var green: f32 = 0.0

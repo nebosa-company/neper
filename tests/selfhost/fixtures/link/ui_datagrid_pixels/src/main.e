@@ -515,7 +515,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(b1m == ok && settle(&harness, r1m, now + 9950000000i64) == ok, 184)
     let cancel_focus = region_off(&harness, a, "docs/ui/looks/ref/windows/states/button-focused-options-cancel@1x.png", 551usize, 457usize, 74usize, 22usize, 574usize, 478usize)
     say("cancel focus off ", cancel_focus)
-    check(cancel_focus <= 340usize, 185)
+    check(cancel_focus <= 320usize, 185)
     grid.opt_row = 0u8
     grid.opt_row = 0u8
 
