@@ -98,7 +98,8 @@ application-window hook in place of them:
 
 ## Risks
 
-- Another session edits `datagrid.e` during G012. Do the move after G012 lands, or from a worktree on top of it.
+- Another session edits `datagrid.e` for G012. G014 runs first (D8088): that session stops adding or fitting
+  app screens in `lib/e/ui`, and the move starts from its latest commit, in a worktree if it still has uncommitted edits.
 - The fixtures live in this repository and the app module in `mtg.studio.src`: the link step needs the module on
   the import path. The fixtures import it from `examples/mtg/` here; the copy in `version-5` is the shipped one.
 - Bootstrap limits (MAX_LOCALS, token counts) when the 2,500-line block is split.
