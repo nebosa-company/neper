@@ -14380,7 +14380,7 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     box.background = paint.Brush { Solid: fill }
     if align == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, label)), ok) }
     if align == 2u8 || align == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
-    ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, 4.0, 0.0, 0.0, 0.0, style.defaults(), one(a, label)))), ok)
+    ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, 2.0, 0.0, 0.0, 4.0, style.defaults(), one(a, label)))), ok)
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.

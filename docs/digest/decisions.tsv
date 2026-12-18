@@ -4908,4 +4908,5 @@ D8004	1174	G012: an edition's ink comes from its block, as v3 inks it
 D8005	1053	G012: Mana Product is counted from the deck, as v3 counts it
 D8006	1013	G012: the legend's check mark and pie swatch have v3's shapes
 D8007	813	G012: the chart axes have v3's ticks and its light value-axis line
-D8008	1090	G012: the pixel fixture renders Segoe UI in ClearType on Windows
+D8008	1091	G012: the pixel fixture renders Segoe UI in ClearType on Windows
+D8009	798	G012: table cell text sits where Segoe UI puts it (2 px in, 2 px up)
