@@ -635,6 +635,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(hb2_found, 47)
     check(testing.drag(&harness, geometry.Point { x: ib.x + ib.width * 0.5, y: ib.y + ib.height * 0.5 }, geometry.Point { x: hb2.x + hb2.width * 0.5, y: hb2.y + hb2.height * 0.5 }, 6usize) == ok, 48)
     check(!grid.hidden[0usize] && !grid.hidden[1usize], 49)
+    // a header dropped on the group box asks to group by its column
+    dg.show_group_box(&grid, true)
+    mem.reset(&frame, 0usize)
+    let (r1gb, b1gb) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1gb == ok && settle(&harness, r1gb, now + 8300000000i64) == ok, 53)
+    let (gbb, gbb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.GROUP_BOX_KEY).element)
+    check(gbb_found, 54)
+    let (hb3, hb3_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + 1u64).element)
+    check(hb3_found, 55)
+    check(testing.drag(&harness, geometry.Point { x: hb3.x + hb3.width * 0.5, y: hb3.y + hb3.height * 0.5 }, geometry.Point { x: gbb.x + gbb.width * 0.5, y: gbb.y + gbb.height * 0.5 }, 6usize) == ok, 56)
+    let (grouped_column, grouped) = dg.take_group_drop(&grid)
+    check(grouped, 57)
+    check(grouped_column == 0usize, 58)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

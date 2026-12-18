@@ -53979,3 +53979,6 @@ The first attempt grabbed the header by its text ("Name") and no drop arrived: t
 
 ## D8067 — G012: a check drags a hidden column back from the Column window onto a header
 After D8066's drop hides a column, the fixture rebuilds, drags the Column window's first item (key CHOOSER_KEY + 8) onto the grid's first header (key + 1) through `testing.drag`, and both columns are shown again. With the final expectation inverted the check exits 49, the right one 0. The two ids it adds (51 and 52) are unused ones: 45 and 46 are taken. Together with D8065 and D8066 this makes three pointer-driven drags in the grid. The group-box chip drop and animation still have no pointer-driven check. Linux and macOS not run.
+
+## D8068 — G012: a check drops a header on the group box with real pointer events
+With the group box shown, the fixture drags the grid's first header (key + 1) onto the box (GROUP_BOX_KEY) through `testing.drag`, and `take_group_drop` answers that column 0 was dropped. With the expected column wrong (1) the check exits 58, the right one 0. This is the fourth pointer-driven drag in the grid (D8065 title bar, D8066 header onto the Column window, D8067 the item back, this one). The grouping chip dragged out of the box and animation have no pointer-driven check. Linux and macOS not run.
