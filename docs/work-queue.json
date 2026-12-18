@@ -2128,11 +2128,11 @@
    "category": "library",
    "group": "UI",
    "order": 192.5,
-   "title": "Split the MTG Studio screens (Messages, Options, Statistics) out of e.ui.datagrid into the application module",
+   "title": "Move the MTG Studio code out of lib/e/ui (datagrid screens, card cells, menu and dialog tables, images) into the application module",
    "score": 0,
    "model": "opus",
    "thinking": "high",
-   "evidence": "Opened 2026-12-19: datagrid.e must be the generic TcxGrid equivalent; the three windows, DeckStats, MessageList and their Grid fields (sw_*, opt_*, deck_stats, messages) are application code. Design, steps, acceptance and risks: docs/grid-app-split.md. Target module: D:\\repos\\mtg.studio.src\\version-5\\mtg.e (a new folder next to v5/ and version-3/, confirmed by the owner 2026-12-19; developed under examples/mtg/ here first). Acceptance: no application type or field left in datagrid.e or Grid, ui_datagrid_pixels ceilings unchanged, a fixture builds an unrelated window through the app-window hook. Start after G012 lands.",
+   "evidence": "Opened 2026-12-19: datagrid.e must be the generic TcxGrid equivalent; the three windows, DeckStats, MessageList and their Grid fields (sw_*, opt_*, deck_stats, messages) are application code. Design, steps, acceptance and risks: docs/grid-app-split.md. Target module: D:\\repos\\mtg.studio.src\\version-5\\mtg.e (a new folder next to v5/ and version-3/, confirmed by the owner 2026-12-19; developed under examples/mtg/ here first). Widened 2026-12-19 after a survey: gridcards.e, delphiimg.e, dlggrid.e, windlg88.e, winmenuicon.e, winpageicon.e and the set and edition pictures are application code, and control.e and gridlook.e carry MTG captions and rules (table in the doc). Acceptance: no lib/e file names MTG Studio, an edition, a rarity, a deck or its menu commands; no application type or field left in datagrid.e or Grid, ui_datagrid_pixels ceilings unchanged, a fixture builds an unrelated window through the app-window hook. Start after G012 lands.",
    "tags": [
     "mtg-studio"
    ]

@@ -33,6 +33,32 @@ look code, not application code; they stay and become public where the app needs
 The block is the span from the "read-only v3 tables for the Messages, Options > Shortcuts and Statistics windows"
 comment to the end of `statistics_panel`, about 2,500 lines.
 
+## What else in lib/e/ui is application code (survey 2026-12-19, by grep and file headers)
+
+G014 covers the whole of `lib/e/ui`, not only `datagrid.e`. Classes: **move** (application), **split** (generic
+file with application strings or constants inside), **keep** (generic or a look of generic controls; the
+v3 captures are only its measuring stick).
+
+| File | Class | What it holds |
+|---|---|---|
+| `gridcards.e` (94) | move | legality letter chips and the foil symbol of MTG Studio cards |
+| `delphiimg.e` (generated, 47 images) | move | coins, importance hearts, tab pictures from MTG Studio v3's resources; the generator `scripts/gen_delphiimg.py` moves with it |
+| `dlggrid.e` (309) | move | a dialog grid whose rows are editions ("Mystery Booster Commander Edition") |
+| `windlg88.e` (1,374) | move | dialog captions: "Edition Name", "&Rarity", "&Mana Analyser" |
+| `winmenuicon.e` (3,031) | move | menu label to icon table: "&About MTG Studio", "&Edition Availability...", "Deck &Availability..." |
+| `winpageicon.e` (22) | move | Statistics tab names to icons |
+| `winsetpic.e`, `wintreeicon.e`, `wintreeicon1.e` | move | v3's collection set pictures and the edition pictures of the Filter tree |
+| `windlg.e` (generated), `winedpic.e` (generated) | decide | dialog art and spin pictures cut from v3 captures; generic if the look needs them, else move |
+| `control.e` | split | `if strs.eq(label, "Rarity") { ret 29.0 }` (a caption width), an ink-width case for "MTG Studio Download (all editions + promos)", and comments naming Options, Deck Properties and Deck Legality |
+| `gridlook.e` (1,899) | split | the v3 look (tokens from `docs/grid-parity/tokens.json`) stays; rules about "the collection grid's Edition column" and "the main window's Rarity groups" move |
+| `datagrid.e` | split | the three windows and their data and fields (the main part of this document) |
+| `winbutton.e`, `winedit.e`, `winmark.e`, `winring.e`, `winnative.e`, `winpx.e`, `wintile.e`, `winchrome.e`, `winhint.e`, `winradio.e`, `vgridlook.e`, `toolbarcustom.e` | keep | the Windows look of generic controls (button, edit, check mark, vertical grid, toolbar arrangement); `winchrome.e` holds v3's program icon, which moves |
+| `style.e`, `navigation.e`, `collection.e` | check | a few MTG Studio mentions; read before deciding |
+
+Not yet opened: the `looks_*` files (round files of the ten looks; they mention cards and Options only as demo
+content) and `linux_card.e`. Step 1 reads them. The rule for every file: a generic control may be *drawn like* v3;
+it may not *know* a deck, an edition, a rarity or a menu command of MTG Studio.
+
 ## The seam
 
 The grid reaches the three windows from `wiz_panel` (the panel dispatcher), `on_window_close` (closing window
@@ -46,8 +72,9 @@ application-window hook in place of them:
 
 ## Steps
 
-1. Grep `lib/e/ui/dlggrid.e` and `examples/looks/*` for uses of the three windows, and list every grid helper the
-   moved code calls. Make those `pub`.
+1. Read the unopened files of the survey table, settle the "decide" and "check" rows, and grep every user of the
+   files that move (`examples/looks/*`, fixtures, the generators in `scripts/`). List every grid helper the
+   moved code calls and make those `pub`.
 2. Add the hook and route the three windows through it with the code still in `datagrid.e`. The pixel fixtures
    must give the same counts.
 3. Move the code and the fields to the app module. The hook's context carries the app struct.
@@ -61,6 +88,8 @@ application-window hook in place of them:
 
 - `datagrid.e` contains no `deck`, `message`, `shortcut` or `statistics` application type, and `Grid` has no field
   for them.
+- No file under `lib/e` names MTG Studio, an edition, a rarity, a deck or one of its menu commands (a grep for
+  those words finds only comments about measurement sources in the keep rows).
 - `ui_datagrid_pixels` ceilings are unchanged: a changed count means the move changed pixels.
 - A fixture builds a second, unrelated window through the hook (a regression test that the grid is generic).
 
