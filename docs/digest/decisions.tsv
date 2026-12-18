@@ -4917,4 +4917,5 @@ D8013	896	G012: the Statistics tab labels are 10 px and 1 px lower
 D8014	776	G012: the Statistics tabs underline their mnemonic letters
 D8015	1000	G012: the Statistics banner is v3's: a top and left line, 10 px text, no bottom border
 D8016	755	G012: Card Type's details banner and Start Hand's top take the same rows as the other tabs
-D8017	893	G012: Card Type's combo has v3's chevron, and the tab pages start with a white row
+D8017	894	G012: Card Type's combo has v3's chevron, and the tab pages start with a white row
+D8018	980	G012: the Colors tab is measured against its own capture, and the pie's Total is 16 px grey

@@ -31,7 +31,7 @@ fn check(holds: bool, code: i32) {
 }
 
 const OPTIONS_CEILING: usize = 71018usize
-const STATS_CEILING: usize = 26508usize
+const STATS_CEILING: usize = 11696usize
 
 fn tab_index(i: usize) -> u8 {
     if i == 0usize { ret 7u8 }
@@ -77,8 +77,8 @@ fn tab_ceiling(i: usize) -> usize {
     if i == 1usize { ret 14662usize }
     if i == 2usize { ret 17387usize }
     if i == 3usize { ret 39141usize }
-    if i == 4usize { ret 11787usize }
-    if i == 5usize { ret 11798usize }
+    if i == 4usize { ret 11657usize }
+    if i == 5usize { ret 11786usize }
     if i == 6usize { ret 22220usize }
     if i == 7usize { ret 22806usize }
     if i == 8usize { ret 17776usize }
@@ -274,7 +274,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (r2, b2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/stat-colors@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
     check(tab_underlined(&harness, a), 70)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)

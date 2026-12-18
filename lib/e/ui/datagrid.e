@@ -16244,7 +16244,10 @@ fn stat_chart_node(a: *mem.Arena, grid: *Grid, tab: u8) -> (widget.Node, err) {
         if b_error != ok { ret (zero, b_error) }
         var sb = b
         if str.push(&sb, "Total: ") != ok || str.push_usize(&sb, usize(stats.total)) != ok { ret (zero, control.TooLarge) }
-        let (total, total_error) = st_words(a, grid, ch.cx - 28.0, 322.0, str.done(&sb), 0x7F7F7Fu32, false)
+        let size_was = grid.look.text_size
+        grid.look.text_size = 16.0f32
+        let (total, total_error) = st_words(a, grid, ch.cx - 29.0, 317.0, str.done(&sb), 0x787878u32, false)
+        grid.look.text_size = size_was
         if total_error != ok { ret (zero, total_error) }
         parts[used] = total
         used += 1usize
