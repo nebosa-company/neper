@@ -22,6 +22,9 @@ PICKS = [
     ("TabColors", "decker", 224), ("TabEditions", "decker", 223), ("TabAnalyser", "decker", 225), ("TabProduct", "decker", 112),
     ("TabPower", "decker", 111), ("TabProbability", "decker", 226), ("TabSlots", "decker", 24), ("TabHand", "decker", 213), ("TabAdvanced", "decker", 104),
     ("MsgWarning", "decker", 205),
+    # the Options page list (options.vcl.form.dfm indices); "shot" is read off the 100 % Options capture where no ilDecker index matches it (alpha = not white)
+    ("OptInterface", "decker", 198), ("OptDecks", "shot", 1), ("OptShortcuts", "decker", 200), ("OptPasswords", "decker", 201), ("OptInternet", "decker", 102),
+    ("OptRules", "shot", 5), ("OptPrices", "shot", 6), ("OptGrids", "decker", 158), ("OptDefaults", "shot", 8), ("OptCardArt", "decker", 149), ("OptMorph", "shot", 10),
 ]
 
 
@@ -85,6 +88,13 @@ def main():
     for name, kind, src in PICKS:
         if kind == "symbol":
             im = Image.open("%s/bin/data/png/symbols/%s.png" % (ROOT, src)).convert("RGBA")
+        elif kind == "shot":
+            sh = Image.open("docs/ui/looks/ref/windows/dialogs/options-03-shortcuts@1x.png").convert("RGB").crop((20, 46 + 36 * src, 36, 62 + 36 * src))
+            im = Image.new("RGBA", sh.size)
+            for yy in range(sh.size[1]):
+                for xx in range(sh.size[0]):
+                    p = sh.getpixel((xx, yy))
+                    im.putpixel((xx, yy), p + (255 if min(p) < 249 else 0,))
         elif kind == "off":
             im = disabled(bmp32(dk[src]))
         else:

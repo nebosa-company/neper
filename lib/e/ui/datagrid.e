@@ -14662,12 +14662,21 @@ fn opt_pages(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if label_error != ok { ret (zero, label_error) }
         var button = control.sized_style(186.0, 34.0)
         button.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-        if usize(grid.sw_page) == i { button.background = paint.Brush { Solid: gl.rgb(0xAFC2EAu32) } }
-        button.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
+        button.border = style.Border { width: 1.0, color: gl.rgb(0xD7D7D7u32) }
+        if usize(grid.sw_page) == i {
+            button.background = paint.Brush { Solid: gl.rgb(0xACBFE8u32) }
+            button.border = style.Border { width: 1.0, color: gl.rgb(0x5B81D1u32) }
+        }
         var gap: f32 = 2.0
-        if i == 0usize { gap = 6.0 }
-        button.margin = style.EdgeLengths { left: style.Length { Px: 6.0 }, top: style.Length { Px: gap }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
-        cells[i] = widget.region(grid.key + MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, button, one(a, widget.padded(0u64, 34.0, 9.0, 0.0, 0.0, style.defaults(), one(a, label))))
+        if i == 0usize { gap = 7.0 }
+        button.margin = style.EdgeLengths { left: style.Length { Px: 7.0 }, top: style.Length { Px: gap }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        let (page_pic, page_pic_error) = stat_picture(a, 7.0, 8.0, 23usize + i)
+        if page_pic_error != ok { ret (zero, page_pic_error) }
+        let (page_pair, page_pair_error) = mem.alloc[widget.Node](a, 2usize)
+        if page_pair_error != ok { ret (zero, control.TooLarge) }
+        page_pair[0usize] = page_pic
+        page_pair[1usize] = widget.padded(0u64, 25.0, 9.0, 0.0, 0.0, style.defaults(), one(a, label))
+        cells[i] = widget.region(grid.key + MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, button, one(a, widget.stack(0u64, style.defaults(), page_pair[0usize..2usize])))
         i += 1usize
     }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(197.0, 416.0), cells[0usize..11usize]), ok)
