@@ -513,6 +513,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerUp: suu }) == ok, 220)
     check(testing.press_key(&harness, 27u32, zero) == ok, 221)
     check(!grid.pv_setup && grid.print_open, 222)
+    // Escape closes the column chooser once focus is in it
+    grid.sw_open = 0u8
+    grid.pv_setup = false
+    grid.print_open = false
+    grid.wiz_open = false
+    dg.show_chooser(&grid, true)
+    mem.reset(&frame, 0usize)
+    let (r1c2, b1c2) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1c2 == ok && settle(&harness, r1c2, now + 7400000000i64) == ok, 223)
+    check(grid.chooser_open, 224)
+    let (chb, chb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.CHOOSER_KEY + 1u64).element)
+    check(chb_found, 225)
+    var cd: input.Pointer = testing.pointer_at(chb.x + chb.width * 0.5, chb.y + chb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: cd }) == ok, 226)
+    var cu: input.Pointer = testing.pointer_at(5.0, 5.0)
+    check(testing.send(&harness, input.Event { PointerUp: cu }) == ok, 227)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 228)
+    check(!grid.chooser_open, 229)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

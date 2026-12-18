@@ -4958,4 +4958,5 @@ D8054	886	G012: the Advanced list has v3's frame and sits one pixel inside it
 D8055	597	G012: the Options Shortcuts table has v3's frame greys
 D8056	430	G012: the Options page list starts one pixel left
 D8057	627	G012: the Options page list is 187 px wide and has its scroll bar line
-D8058	691	G012: the Card Type details combo is the library's combo
+D8058	692	G012: the Card Type details combo is the library's combo
+D8059	596	G012: Escape closes the column chooser

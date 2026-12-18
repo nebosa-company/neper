@@ -53952,3 +53952,6 @@ v3's page list ends at x 191 (a #D1D1D1 edge), one pixel past ours, so its butto
 
 ## D8058 — G012: the Card Type details combo is the library's combo
 The grid drew the Details Level combo from a rounded rectangle, a #BABABA line and 28 pixel nodes read off the capture for the chevron. `winedit.combo_chrome` (style 0: #D0D0D0 sides, #BABABA foot, #FDFDFD face, the #6E6E6E chevron tile) draws the same pixels, so the grid now calls it and `stat_chevron` is deleted; the fixture's chevron check (the 28 pixels) passes unchanged on the library's chevron. Card Type 11,769 to 11,765. This is the first of the non-grid controls ported to the library (D8019 was the tab strip); the spin box, checkbox, buttons and group box are still the grid's own. Linux and macOS not run.
+
+## D8059 — G012: Escape closes the column chooser
+The chooser's panel is wrapped in a cancel scope (key CHOOSER_KEY + 4) whose cancel action is the close mark's own, so Escape closes the window once focus is inside it (the close mark is a focusable button). The pixel fixture opens the chooser, presses the close mark down and releases away (focus stays on it) and presses Escape; it exited 229 before the scope and 0 after. Enter has no default action here. The find panel, the filter pop-ups, the data bar style dialog and the overlay menus still do not take Escape. Linux and macOS not run.

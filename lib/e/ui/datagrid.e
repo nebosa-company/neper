@@ -6427,7 +6427,8 @@ fn chooser_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if window_nodes_error != ok { ret (zero, control.TooLarge) }
     window_nodes[0usize] = padded_window
     let dropping = widget.region(grid.key + CHOOSER_KEY + 3u64, widget.Region { gesture: widget.GestureAction { ctx: me, invoke: on_chooser_drop }, gestures: widget.GESTURE_DROP, enabled: true, focusable: false }, style.defaults(), window_nodes[0usize..1usize])
-    ret (dropping, ok)
+    var chooser_none: widget.Submit = zero
+    ret (widget.scope(grid.key + CHOOSER_KEY + 4u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: chooser_none, cancel_action: widget.Submit { ctx: me, invoke: on_chooser_close }, keys: zero }, style.defaults(), one(a, dropping)), ok)
 }
 
 // The tab row under the title bar of a band grid's Customization window: Bands and Columns, the
