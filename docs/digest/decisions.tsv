@@ -4989,4 +4989,5 @@ D8085	570	G014: the MTG Studio screens leave e.ui.datagrid for the application m
 D8086	358	G014: the application module goes to a new folder `version-5`
 D8085	1906	G012: text lays out with GDI's line metrics and centres on whole pixels, so the cell padding is gone
 D8087	583	G014 covers all of lib/e/ui, not only the grid
-D8086	709	G012: a cell's text inset is DX's 2 px text offset plus the cell's own left rule
+D8086	710	G012: a cell's text inset is DX's 2 px text offset plus the cell's own left rule
+D8088	474	G014 goes ahead of G012

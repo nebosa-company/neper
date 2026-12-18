@@ -54045,3 +54045,6 @@ A survey (grep and file headers, 2026-12-19) found MTG Studio application code b
 
 ## D8086 — G012: a cell's text inset is DX's 2 px text offset plus the cell's own left rule
 `TcxCustomGridCellViewInfo.GetTextAreaBounds` insets the cell by `cxGridCellTextOffset` (2) and the content bounds already sit inside the cell's border, so the 3 and 4 px insets of `st_text_cell` were 2 plus a 1 px rule (Editions and Advanced's first column) and 2 plus a 2 px one (the rules and sort lists). They are written that way now (`inset = 2 + rule`), with no change of pixels. The ceilings were tightened to the measured counts after D8085's tab-underline change, which took 51 off every Statistics tab. Windows x64: ui_datagrid_pixels, _windows, ui_datagrid and _deckcount pass; Linux and macOS not run.
+
+## D8088 — G014 goes ahead of G012
+Owner, 2026-12-19: the application module move (G014) is worked before the rest of G012, so the screens G012 still has to fit (about 35 of the captured v3 windows) are built in `examples/mtg/` and `version-5`, not in `lib/e/ui`. G014 sits between G011 and G012 in `docs/work-queue.json`; G012's app-screen parity pauses at its current ceilings (D8083 and later); its generic grid checks may continue. Nothing about G012's score changes.
