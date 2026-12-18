@@ -14685,7 +14685,7 @@ fn opt_header(a: *mem.Arena, grid: *Grid, name: str) -> (widget.Node, err) {
 fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [4]str = [4]str{ "", "Group", "Command", "Shortcut" }
     let widths: [4]f32 = [4]f32{ 22.0, 130.0, 195.0, 147.0 }
-    let aligns: [4]u8 = [4]u8{ 0u8, 0u8, 0u8, 0u8 }
+    let aligns: [4]u8 = [4]u8{ 0u8, 4u8, 4u8, 4u8 }
     let cells: [72]str = [72]str{ "", "File", "New", "Ctrl+N", "", "File", "Open", "Ctrl+O", "", "File", "Save", "Ctrl+S", "", "File", "Save As", "", "", "File", "Save All", "Ctrl+Shift+S", "", "File", "Close", "", "", "File", "Close All", "Ctrl+Shift+F4", "", "File", "Delete Deck", "", "", "File", "Properties", "Ctrl+I", "", "File", "Legality", "F6", "", "File", "Statistics", "F7", "", "File", "Deck from Card Pool", "Ctrl+F2", "", "File", "Collection from Card Pool", "Ctrl+F3", "", "File", "Deck from Collection", "Ctrl+F4", "", "File", "Toggle Mode", "F12", "", "File", "Toggle Mode in Reverse", "Shift+F12", "", "File", "Import", "", "", "File", "Update Prices", "" }
     let no_inks: [0]u32 = zero
     // v3's list: a 21 px header and 18 px rows
@@ -14716,7 +14716,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if parts_error != ok { ret (zero, control.TooLarge) }
     var framed = control.sized_style(496.0, 334.0)
     framed.border = style.Border { width: 1.0, color: gl.rgb(0x93979Fu32) }
-    parts[0usize] = widget.padded(0u64, 9.0, 8.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, grid_node))))
+    parts[0usize] = widget.padded(0u64, 10.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, grid_node))))
     let row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, control.sized_style(496.0, 23.0), foot[0usize..3usize])
     parts[1usize] = widget.padded(0u64, 2.0, 7.0, 0.0, 0.0, style.defaults(), one(a, row))
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
