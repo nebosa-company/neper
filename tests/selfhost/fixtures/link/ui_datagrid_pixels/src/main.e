@@ -338,6 +338,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(grid.sw_open == 0u8, 125)
         which += 1usize
     }
+    // Tab stays inside the Options window (150 Tabs, then Escape still closes it)
+    dg.show_options(&grid)
+    mem.reset(&frame, 0usize)
+    let (r1n, b1n) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1n == ok && settle(&harness, r1n, now + 6900000000i64) == ok, 191)
+    let (ent, ent_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 2u64).element)
+    check(ent_found, 192)
+    check(testing.tap(&harness, ent.x + 100.0, ent.y + ent.height * 0.5) == ok, 193)
+    var trap_tabs = 0usize
+    while trap_tabs < 150usize {
+        check(testing.tab(&harness, false) == ok, 194)
+        trap_tabs += 1usize
+    }
+    check(testing.press_key(&harness, 27u32, zero) == ok, 195)
+    check(grid.sw_open == 0u8, 196)
+    grid.opt_row = 0u8
     // the OK button hovered, against v3's capture of it (the footer is the same on every page)
     dg.show_options(&grid)
     mem.reset(&frame, 0usize)

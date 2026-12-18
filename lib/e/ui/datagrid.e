@@ -14751,6 +14751,45 @@ fn opt_header(a: *mem.Arena, grid: *Grid, name: str) -> (widget.Node, err) {
 }
 
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
+fn on_opt_chord(ctx: *void) -> err {
+    let t = mem.cast[*DesignTap](ctx)
+    t.grid.opt_pend = u32(t.value)
+    ret ok
+}
+
+// The edit box records a chord through shortcuts, not a key-taking scope (that took Tab too and trapped the focus in the box):
+// F1 to F12, 0 to 9 and A to Z in each of the eight Ctrl, Shift and Alt combinations.
+fn opt_record_shortcuts(a: *mem.Arena, grid: *Grid) -> ([]widget.Shortcut, err) {
+    let total = 58usize * 8usize
+    let (taps, taps_error) = mem.alloc[DesignTap](a, total)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (list, list_error) = mem.alloc[widget.Shortcut](a, total)
+    if list_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    var combo = 0usize
+    while combo < 8usize {
+        var m: input.Modifiers = zero
+        m.control = (combo & 1usize) != 0usize
+        m.shift = (combo & 2usize) != 0usize
+        m.alt = (combo & 4usize) != 0usize
+        var k = 0usize
+        while k < 58usize {
+            var code = 0u32
+            if k < 12usize { code = 112u32 + u32(k) } else if k < 22usize { code = 48u32 + u32(k - 12usize) } else { code = 65u32 + u32(k - 22usize) }
+            var chord = code
+            if m.control { chord = chord | 65536u32 }
+            if m.shift { chord = chord | 131072u32 }
+            if m.alt { chord = chord | 262144u32 }
+            taps[i] = DesignTap { grid: grid, kind: 26u8, value: usize(chord) }
+            list[i] = widget.Shortcut { key: code, modifiers: m, action: widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: on_opt_chord } }
+            i += 1usize
+            k += 1usize
+        }
+        combo += 1usize
+    }
+    ret (list[0usize..total], ok)
+}
+
 // A chord is its key in the low 16 bits and Ctrl, Shift, Alt in bits 16 to 18; 0 is none.
 fn on_opt_key(ctx: *void, ev: input.KeyEvent) -> err {
     let grid = mem.cast[*Grid](ctx)
@@ -14900,7 +14939,9 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var no_submit2: widget.Submit = zero
     let focus_edit = widget.region(grid.key + MENU_KEY + 852440u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&kdata[0usize]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, style.defaults(), one(a, edit))
     kdata[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
-    let recorder = widget.scope(grid.key + MENU_KEY + 852441u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit2, cancel_action: no_submit2, keys: widget.Change[input.KeyEvent] { ctx: mem.cast[*void](grid), invoke: on_opt_key } }, style.defaults(), one(a, focus_edit))
+    let (rec_keys, rec_error) = opt_record_shortcuts(a, grid)
+    if rec_error != ok { ret (zero, rec_error) }
+    let recorder = widget.scope(grid.key + MENU_KEY + 852441u64, widget.Scope { traps_focus: false, shortcuts: rec_keys, default_action: no_submit2, cancel_action: no_submit2, keys: zero }, style.defaults(), one(a, focus_edit))
     let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, recorder))
     let (idle, idle_error) = mem.alloc[DesignTap](a, 2usize)
     if idle_error != ok { ret (zero, control.TooLarge) }
@@ -16357,7 +16398,7 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
     var no_submit: widget.Submit = zero
     let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize])
-    ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
+    ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: true, shortcuts: zero, default_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
 }
 
 fn stat_tab_name(i: usize) -> str {
