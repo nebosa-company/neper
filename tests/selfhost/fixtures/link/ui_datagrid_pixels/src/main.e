@@ -365,6 +365,21 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.tap(&harness, pick_box.x + pick_box.width * 0.5, pick_box.y + pick_box.height * 0.5) == ok, 83)
     check(grid.sw_tab == 4u8, 84)
     grid.sw_tab = 0u8
+    // keys: Tab reaches the Close button, Space presses it, and the window closes
+    var reached = false
+    var tabs_sent = 0usize
+    while tabs_sent < 40usize && !reached {
+        check(testing.tab(&harness, false) == ok, 96)
+        tabs_sent += 1usize
+        let (fe, has_fe) = testing.focused(&harness)
+        let ce = testing.by_key(&harness, grid.key + dg.MENU_KEY + 852300u64).element
+        if has_fe && fe.slot == ce.slot && fe.generation == ce.generation { reached = true }
+    }
+    say("tabs to Close ", tabs_sent)
+    check(reached, 97)
+    check(grid.sw_open != 0u8, 98)
+    check(testing.press_key(&harness, 32u32, zero) == ok, 99)
+    check(grid.sw_open == 0u8, 100)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
     var lines: dg.MessageList = zero
