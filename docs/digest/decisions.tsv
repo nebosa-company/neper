@@ -4945,4 +4945,5 @@ D8041	1111	G012: Set and Reset act on the selected Options row; the edit box rec
 D8042	524	G012: the Options table shows chords assigned with Set
 D8043	689	G012: Up and Down move the selected row in the Options table
 D8044	697	G012: Escape closes the Messages window
-D8045	913	G012: the Options OK button draws v3's default-button ring
+D8045	914	G012: the Options OK button draws v3's default-button ring
+D8046	1048	G012: the Options default ring moves to a Tab-focused Cancel, with v3's focus rectangle

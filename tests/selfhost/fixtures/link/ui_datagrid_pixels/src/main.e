@@ -433,6 +433,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.opt_row == 4u8 && grid.sw_page == 2u8, 174)
     check(testing.press_key(&harness, 38u32, zero) == ok, 175)
     check(grid.opt_row == 3u8, 176)
+    // Tab until Cancel holds focus: the default ring moves to it, against v3's focused capture
+    let (cb, cb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852402u64).element)
+    check(cb_found, 182)
+    var cdown: input.Pointer = testing.pointer_at(cb.x + cb.width * 0.5, cb.y + cb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: cdown }) == ok, 187)
+    var cup: input.Pointer = testing.pointer_at(5.0, 5.0)
+    check(testing.send(&harness, input.Event { PointerUp: cup }) == ok, 188)
+    check(grid.sw_open == 2u8, 189)
+    check(testing.tab(&harness, true) == ok, 183)
+    check(testing.tab(&harness, false) == ok, 190)
+    mem.reset(&frame, 0usize)
+    let (r1m, b1m) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1m == ok && settle(&harness, r1m, now + 9950000000i64) == ok, 184)
+    let cancel_focus = region_off(&harness, a, "docs/ui/looks/ref/windows/states/button-focused-options-cancel@1x.png", 551usize, 457usize, 74usize, 22usize, 574usize, 478usize)
+    say("cancel focus off ", cancel_focus)
+    check(cancel_focus <= 340usize, 185)
     grid.opt_row = 0u8
     grid.opt_row = 0u8
 
