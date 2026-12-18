@@ -53844,3 +53844,6 @@ Thirteen row pictures (rows 0 to 10, 14 and 16 of the first column) are read off
 
 ## D8022 — G012: the Options table's frame is drawn as four lines
 A `widget.box` with a border and children drew no border in the Options table (its child covered it; the same showed on the Advanced frame, not yet fixed), so the frame is now four 1 px #93979F rect nodes over the grid, which stands at the stack's origin, with a white box background. Options 61,443 to 61,083. Open: v3's frame is one px further right and down (left line x 214, top row 71 and lighter), the right and bottom lines are not in the capture as dark lines, and moving the lines there measured worse. Linux and macOS not run.
+
+## D8023 — G012: the Options list has v3's slim scroll bar
+A 15 px #F0F0F0 track (window x 694 to 708) over the right of the list and a 3 px thumb (#BBBBBB, #858585, #B9B9B9; 34 px tall from row 89) at its top, read off `options-03-shortcuts@1x.png`. It is drawn over the grid rather than the grid's columns narrowed, so rows still run under it; the thumb height is not tied to the row count and the track is not interactive. Options 61,083 to 58,146. Linux and macOS not run.

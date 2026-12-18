@@ -4922,4 +4922,5 @@ D8018	981	G012: the Colors tab is measured against its own capture, and the pie'
 D8019	1430	G012: the Statistics tab strip is the library's `control.tabs_of`, fitted to the 100 % captures
 D8020	1019	G012: the Options page list carries v3's page pictures and its measured edges
 D8021	637	G012: the Options shortcut table has v3's row pictures
-D8022	605	G012: the Options table's frame is drawn as four lines
+D8022	606	G012: the Options table's frame is drawn as four lines
+D8023	479	G012: the Options list has v3's slim scroll bar
