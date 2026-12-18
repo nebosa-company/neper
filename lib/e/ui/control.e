@@ -53,6 +53,7 @@ use e.ui.winnative
 use e.ui.winradio
 use e.ui.wintile
 use e.ui.winpageicon
+use e.ui.delphiimg
 use e.ui.wintoolicon
 use e.ui.winpx
 
@@ -10025,9 +10026,17 @@ fn tabs_of(a: *mem.Arena, key: widget.Key, t: *const Theme, labels: []const str,
             if i + 1usize < labels.len && i + 1usize != selected && !chosen {
                 var sep_h: f32 = 21.0
                 if options.icons.len > 0usize { sep_h = 22.0 }
-                let (ultra_sep, ultra_sep_error) = win3_ultra_node(a, 3u32, 1.0, sep_h)
+                var sep_kind = 3u32
+                if options.icons.len > 0usize && !win_dark(t) { sep_kind = 7u32 }
+                let (ultra_sep, ultra_sep_error) = win3_ultra_node(a, sep_kind, 1.0, sep_h)
                 if ultra_sep_error != ok { ret (zero, ultra_sep_error) }
                 items[windex] = ultra_sep
+                windex += 1usize
+            } else if options.icons.len > 0usize && !win_dark(t) && !chosen && i + 1usize == selected {
+                // the hairline's column stays in the tab's width when the chosen tab follows (the 100 % captures)
+                let (gap_node, gap_error) = win3_ultra_node(a, 1u32, 1.0, 22.0)
+                if gap_error != ok { ret (zero, gap_error) }
+                items[windex] = gap_node
                 windex += 1usize
             }
             item_count = windex
@@ -10186,6 +10195,7 @@ fn tabs_of(a: *mem.Arena, key: widget.Key, t: *const Theme, labels: []const str,
         var ultra_h: f32 = 23.0
         if options.icons.len > 0usize { ultra_h = 24.0 }
         var ultra_kind = 2u32
+        if options.icons.len > 0usize && !win_dark(t) { ultra_kind = 5u32 }
         if options.icons.len == 0usize { ultra_kind = 4u32 }
         let (ultra_lines, ultra_lines_error) = win3_ultra_node(a, ultra_kind, 0.0, 0.0)
         if ultra_lines_error != ok { ret (zero, ultra_lines_error) }
@@ -19799,6 +19809,30 @@ fn win3_ultra_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
         try win3_rect(b, x, y + 4.0, 1.0, 14.0, light)
         ret win3_rect(b, x, y + 18.0, 1.0, 1.0, style.hex(14671839u32))
     }
+    // The strips with pictures (Statistics), fitted to the 100 % stat-*@1x captures: kind 5 the strip's one black rule, 6 the
+    // chosen tab (a black frame, its foot row open on the page), 7 a hairline, 8 the dotted focus rectangle.
+    if f.kind == 5u32 { ret win3_rect(b, x, y + h - 1.0, w, 1.0, style.hex(0u32)) }
+    if f.kind == 6u32 {
+        try win3_rect(b, x, y + 1.0, w + 1.0, h, style.hex(15790320u32))
+        try win3_rect(b, x, y + 1.0, w + 1.0, 1.0, style.hex(0u32))
+        try win3_rect(b, x, y + 1.0, 1.0, h - 1.0, style.hex(0u32))
+        ret win3_rect(b, x + w, y + 1.0, 1.0, h - 1.0, style.hex(0u32))
+    }
+    if f.kind == 7u32 { ret win3_rect(b, x + 1.0, y + 4.0, 1.0, 15.0, style.hex(10526880u32)) }
+    if f.kind == 9u32 { ret win3_rect(b, f32(i64(x)), f32(i64(y + 0.5)), w, 1.0, style.hex(0u32)) }
+    if f.kind == 8u32 {
+        var dy = 2u32
+        while dy <= 19u32 {
+            var dx = 2u32
+            while dx <= u32(w) - 2u32 {
+                let edge = dy == 2u32 || dy == 19u32 || dx == 2u32 || dx == u32(w) - 2u32
+                if edge && ((dx + dy) & 1u32) == 1u32 { try win3_rect(b, x + f32(dx), y + f32(dy) + 1.0, 1.0, 1.0, style.hex(986895u32)) }
+                dx += 1u32
+            }
+            dy += 1u32
+        }
+        ret ok
+    }
     if f.kind == 1u32 { ret ok }
     // looks5 group d: kind 4, the strip of tabs without pictures (About), sits on another phase: #5A5A5A, #9B9B9B.
     if f.kind == 4u32 {
@@ -19850,8 +19884,24 @@ fn win5_tab_text(label: str, unhinted: f32, chosen: bool) -> f32 {
     ret f32(u32(unhinted + 0.5))
 }
 
+// The tab picture: the 100 % Statistics captures carry v3's own image-list bitmap (e.ui.delphiimg, ids 13 and 14 to 21); the
+// older strips keep the tile cut from the page-control capture.
+fn win3_tab_tile(a: *mem.Arena, art: usize, fitted: bool) -> (widget.Node, err) {
+    if fitted {
+        var id = 13usize
+        if art > 2usize { id = 11usize + art }
+        var px = delphiimg.img(id)
+        let (own, own_error) = wintile.tile_node(a, delphiimg.img_w(id), delphiimg.img_h(id), px[0usize..delphiimg.img_w(id) * delphiimg.img_h(id)])
+        ret (own, own_error)
+    }
+    let atlas = winpageicon.atlas()
+    let (cut, cut_error) = wintile.tile_node(a, 16usize, 16usize, atlas[art * 256usize..art * 256usize + 256usize])
+    ret (cut, cut_error)
+}
+
 // One ultra-flat tab (and, for `sep`, the hairline after it as a second node).
 fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, chosen: bool, enabled: bool, raw_state: style.ControlState, action: *const widget.Submit, has_icon: bool, picture_kind: GlyphKind) -> (widget.Node, err) {
+    let fitted = has_icon && !win_dark(t)
     let (dialog_t, dialog_error) = win3_dialog_theme(a, t)
     if dialog_error != ok { ret (zero, dialog_error) }
     var state = raw_state
@@ -19880,7 +19930,13 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
         let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
         if pair_error != ok { ret (zero, TooLarge) }
         pair[0usize] = word
-        pair[1usize] = widget.positioned(0u64, before, whole_base + 1.0, style.defaults(), mem_one_node(a, widget.box(0u64, rule, zero)))
+        var mark_node = widget.box(0u64, rule, zero)
+        if fitted {
+            let (snapped, snapped_error) = win3_ultra_node(a, 9u32, f32(i64(mark_adv + 0.5)), 1.0)
+            if snapped_error != ok { ret (zero, snapped_error) }
+            mark_node = snapped
+        }
+        pair[1usize] = widget.positioned(0u64, before, whole_base + 2.0, style.defaults(), mem_one_node(a, mark_node))
         said = widget.stack(0u64, style.defaults(), pair[0usize..2usize])
     }
     let (look_style, look_error) = text_style_faced(a, &dialog_t, caption)
@@ -19900,8 +19956,7 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
         // v3's own bitmap of the tab (e.ui.winpageicon), in the light look only
         let art = winpageicon.find(plain_label)
         if art < 1000usize && !win_dark(t) {
-            let atlas = winpageicon.atlas()
-            let (tile, tile_error) = wintile.tile_node(a, 16usize, 16usize, atlas[art * 256usize..art * 256usize + 256usize])
+            let (tile, tile_error) = win3_tab_tile(a, art, fitted)
             if tile_error != ok { ret (zero, tile_error) }
             row_parts[0usize] = tile
             // looks33: the pictures stand at y 36 of the live Statistics captures, 2 px above the tab line box's middle
@@ -19909,8 +19964,12 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
                 let (lifted, lifted_error) = mem.alloc[widget.Node](a, 1usize)
                 if lifted_error != ok { ret (zero, TooLarge) }
                 lifted[0usize] = tile
+                var lift_left: f32 = 0.0 - 1.0
+                var lift_top: f32 = 0.0
+                if fitted { lift_left = 0.0 }
+                if fitted && !chosen { lift_top = 1.0 }
                 var lift = style.defaults()
-                lift.margin = style.EdgeLengths { left: style.Length { Px: 0.0 - 1.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+                lift.margin = style.EdgeLengths { left: style.Length { Px: lift_left }, top: style.Length { Px: lift_top }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
                 row_parts[0usize] = widget.padded(0u64, 0.0, 0.0, 0.0, 4.0, lift, lifted[0usize..1usize])
             }
         }
@@ -19927,8 +19986,13 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
         w += 22.0
     }
     if chosen { w += 2.0 }
+    // the 100 % stat-*@1x captures: Colors (unchosen) is 60 wide with its hairline, one less than the older capture the table was measured on
+    if fitted && !chosen && strs.eq(plain_label, "Colors") { w -= 1.0 }
+    // the chosen tab lays out one narrower than its frame, whose right column is the next tab's first
+    if fitted && chosen { w -= 1.0 }
     var face_kind = 1u32
     if chosen { face_kind = 0u32 }
+    if chosen && fitted { face_kind = 6u32 }
     let (face, face_error) = win3_ultra_node(a, face_kind, 0.0, 0.0)
     if face_error != ok { ret (zero, face_error) }
     var line = style.defaults()
@@ -19938,10 +20002,12 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
     if has_icon { left = 4.0 }
     if chosen { left = 4.0 }
     // looks33: the chosen tab of the live Statistics captures holds its picture and caption a pixel further right
-    if chosen && has_icon && !win_dark(t) { left = 5.0 }
+    if chosen && has_icon && !win_dark(t) { left = 4.0 }
     var below: f32 = 2.0
     if has_icon { below = 0.0 }
-    line.padding = edges(left, 2.0, 0.0, below)
+    var line_top: f32 = 2.0
+    if chosen && fitted { line_top = 4.0 }
+    line.padding = edges(left, line_top, 0.0, below)
     let (layers, layers_error) = mem.alloc[widget.Node](a, 3usize)
     if layers_error != ok { ret (zero, TooLarge) }
     layers[0usize] = face
@@ -19951,7 +20017,12 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
     if win_dark(t) && !chosen && has_icon && !strs.eq(plain_label, "Colors") { picture_gap = 4.0 }
     layers[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: picture_gap }, line, row_parts[0usize..count])
     var shown = 2usize
-    if chosen && state.focused && state.focus_visible {
+    if chosen && state.focused && state.focus_visible && fitted {
+        let (fitted_dots, fitted_dots_error) = win3_ultra_node(a, 8u32, w, h)
+        if fitted_dots_error != ok { ret (zero, fitted_dots_error) }
+        layers[2usize] = fitted_dots
+        shown = 3usize
+    } else if chosen && state.focused && state.focus_visible {
         let (dots, dots_error) = win3_dots(a, style.hex(5921370u32), max_zero(w - 4.0), h - 3.0)
         if dots_error != ok { ret (zero, dots_error) }
         let (dot_held, dot_held_error) = mem.alloc[widget.Node](a, 1usize)

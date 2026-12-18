@@ -31,7 +31,7 @@ fn check(holds: bool, code: i32) {
 }
 
 const OPTIONS_CEILING: usize = 71018usize
-const STATS_CEILING: usize = 11696usize
+const STATS_CEILING: usize = 11679usize
 
 fn tab_index(i: usize) -> u8 {
     if i == 0usize { ret 7u8 }
@@ -73,16 +73,16 @@ fn tab_path(i: usize) -> str {
 }
 
 fn tab_ceiling(i: usize) -> usize {
-    if i == 0usize { ret 23020usize }
-    if i == 1usize { ret 14662usize }
-    if i == 2usize { ret 17387usize }
-    if i == 3usize { ret 39141usize }
-    if i == 4usize { ret 11657usize }
-    if i == 5usize { ret 11786usize }
-    if i == 6usize { ret 22220usize }
-    if i == 7usize { ret 22806usize }
-    if i == 8usize { ret 17776usize }
-    ret 13110usize
+    if i == 0usize { ret 22931usize }
+    if i == 1usize { ret 14566usize }
+    if i == 2usize { ret 17285usize }
+    if i == 3usize { ret 38969usize }
+    if i == 4usize { ret 11639usize }
+    if i == 5usize { ret 11769usize }
+    if i == 6usize { ret 22195usize }
+    if i == 7usize { ret 22784usize }
+    if i == 8usize { ret 17689usize }
+    ret 13053usize
 }
 
 fn say(label: str, n: usize) {
@@ -222,7 +222,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(renderer_error == ok, 22)
     var renderer = made_renderer
     let tokens = style.reference(.Light)
-    let (fonts, fonts_error) = mem.alloc[shape.Font](a, 1usize)
+    let (fonts, fonts_error) = mem.alloc[shape.Font](a, 2usize)
     check(fonts_error == ok, 23)
     var face_path: str = "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf"
     if os.NATIVE_SEPARATOR == 92u8 { face_path = "C:/Windows/Fonts/segoeui.ttf" }
@@ -230,10 +230,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(face_error == ok, 24)
     fonts[0usize] = shape.Font { id: 7u32, data: face, face_index: 0u32 }
     check(scene.register_font(&renderer, fonts[0usize]) == ok, 25)
+    // v3's dialog text is Tahoma 11 px: the library's Windows controls take font 1 (id 8) to the lead (control.win3_dialog_theme)
+    var theme_fonts = fonts[0usize..2usize]
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let (tahoma, tahoma_error) = fs.read_file(a, "C:/Windows/Fonts/tahoma.ttf", 16777216usize)
+        check(tahoma_error == ok, 24)
+        fonts[1usize] = shape.Font { id: 8u32, data: tahoma, face_index: 0u32 }
+        check(scene.register_font(&renderer, fonts[1usize]) == ok, 25)
+        theme_fonts = fonts[0usize..2usize]
+    }
     let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 4096usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 16384usize })
     check(runtime_error == ok, 26)
     var runtime = made_runtime
-    let theme = control.Theme { tokens: &tokens, fonts: fonts, language: "", runtime: &runtime }
+    let theme = control.Theme { tokens: &tokens, fonts: theme_fonts, language: "", runtime: &runtime }
     let (made_harness, harness_error) = testing.harness(a, &runtime, 1300u32, 900u32, 1.0)
     check(harness_error == ok, 27)
     var harness = made_harness

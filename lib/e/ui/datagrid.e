@@ -14803,20 +14803,6 @@ fn stat_tab_name(i: usize) -> str {
     ret "Advanced"
 }
 
-// The width of a tab: v3 puts a 22 px picture before the name, so the name is drawn after that space.
-fn stat_tab_w(i: usize) -> f32 {
-    if i == 0usize { ret 60.0 }
-    if i == 1usize { ret 59.0 }
-    if i == 2usize { ret 80.0 }
-    if i == 3usize { ret 67.0 }
-    if i == 4usize { ret 101.0 }
-    if i == 5usize { ret 96.0 }
-    if i == 6usize { ret 105.0 }
-    if i == 7usize { ret 80.0 }
-    if i == 8usize { ret 82.0 }
-    if i == 9usize { ret 82.0 }
-    ret 75.5
-}
 
 fn stat_banner_text(i: usize) -> str {
     if i == 0usize { ret "Card breakdown by card colors." }
@@ -14831,122 +14817,54 @@ fn stat_banner_text(i: usize) -> str {
     ret "Descriptive statistics on main deck card characteristics."
 }
 
-// A tab's face, laid over the strip so the name is not cut at the tab's border: v3's 16 px picture 9 px in, the name 31 px in.
-fn stat_tab_face(a: *mem.Arena, x: f32, i: usize, label: widget.Node) -> (widget.Node, err) {
-    var id = 13usize
-    if i > 2usize { id = 11usize + i }
-    let (pic, pic_error) = stat_picture(a, 4.0, 4.0, id)
-    if pic_error != ok { ret (zero, pic_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
-    if parts_error != ok { ret (zero, control.TooLarge) }
-    parts[0usize] = widget.padded(0u64, 26.0, 6.0, 0.0, 0.0, style.defaults(), one(a, label))
-    parts[1usize] = pic
-    ret (st_place(a, x, 0.0, widget.stack(0u64, style.defaults(), parts[0usize..2usize])), ok)
+// The tab caption with v3's mnemonic marked ('&'), read off the captures' underlines.
+fn stat_tab_caption(i: usize) -> str {
+    if i == 0usize { ret "&Colors" }
+    if i == 1usize { ret "&Rarity" }
+    if i == 2usize { ret "Card &Type" }
+    if i == 3usize { ret "&Editions" }
+    if i == 4usize { ret "&Mana Analyser" }
+    if i == 7usize { ret "&Probability" }
+    if i == 8usize { ret "Mana &Slots" }
+    if i == 9usize { ret "Start &Hand" }
+    ret stat_tab_name(i)
 }
 
-// The dotted focus rectangle inside the chosen tab: one dark pixel in two (x + y odd) along a rectangle 2 px inside the frame, rows 4 to 21.
-fn stat_tab_focus(a: *mem.Arena, x: f32, w: f32) -> (widget.Node, err) {
-    let (dots, dots_error) = mem.alloc[widget.Node](a, 80usize)
-    if dots_error != ok { ret (zero, control.TooLarge) }
-    var n = 0usize
-    var dy = 4usize
-    while dy <= 21usize {
-        var dx = 2usize
-        while dx <= usize(w) - 2usize {
-            let edge = dy == 4usize || dy == 21usize || dx == 2usize || dx == usize(w) - 2usize
-            if edge && (dx + dy) % 2usize == 1usize && n < 80usize {
-                let (dot, dot_error) = st_rect(a, x + f32(dx), f32(dy), 1.0, 1.0, 0x0F0F0Fu32, 0x0F0F0Fu32, 0.0)
-                if dot_error != ok { ret (zero, dot_error) }
-                dots[n] = dot
-                n += 1usize
-            }
-            dx += 1usize
-        }
-        dy += 1usize
-    }
-    ret (widget.stack(0u64, control.sized_style(941.0, 25.0), dots[0usize..n]), ok)
+fn stat_tab_pick(ctx: *void) -> err {
+    let t = mem.cast[*DesignTap](ctx)
+    t.grid.sw_tab = u8(t.value)
+    ret ok
 }
 
-// The tab strip: eleven tabs, the chosen one white, each with v3's picture.
+// The tab strip: the library's Windows page-control tabs (control.tabs_of) on the eleven Statistics tabs.
 fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    let (cells, cells_error) = mem.alloc[widget.Node](a, 12usize)
-    if cells_error != ok { ret (zero, control.TooLarge) }
-    let (faces, faces_error) = mem.alloc[widget.Node](a, 12usize)
-    if faces_error != ok { ret (zero, control.TooLarge) }
-    let (layers, layers_error) = mem.alloc[widget.Node](a, 34usize)
-    if layers_error != ok { ret (zero, control.TooLarge) }
-    let (seps, seps_error) = mem.alloc[widget.Node](a, 10usize)
-    if seps_error != ok { ret (zero, control.TooLarge) }
-    var left = 0.0f32
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (labels, labels_error) = mem.alloc[str](a, 11usize)
+    if labels_error != ok { ret (zero, control.TooLarge) }
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 11usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    let (icons, icons_error) = mem.alloc[control.GlyphKind](a, 11usize)
+    if icons_error != ok { ret (zero, control.TooLarge) }
     let (taps, taps_error) = mem.alloc[DesignTap](a, 11usize)
     if taps_error != ok { ret (zero, control.TooLarge) }
     var i = 0usize
     while i < 11usize {
+        labels[i] = stat_tab_caption(i)
         taps[i] = DesignTap { grid: grid, kind: 20u8, value: i }
-        let size_was = grid.look.text_size
-        grid.look.text_size = 10.0f32
-        let (label, label_error) = flat_text(a, grid, stat_tab_name(i), gl.rgb(0x000000u32))
-        grid.look.text_size = size_was
-        if label_error != ok { ret (zero, label_error) }
-        var tab = control.sized_style(stat_tab_w(i), 25.0)
-        cells[i] = widget.region(grid.key + MENU_KEY + 852200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, tab, faces[0usize..0usize])
-        let (face, face_error) = stat_tab_face(a, 5.0 + left, i, label)
-        if face_error != ok { ret (zero, face_error) }
-        faces[i] = face
-        left += stat_tab_w(i)
-        let (sep, sep_error) = st_rect(a, 5.0 + left, 4.0, 1.0, 17.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
-        if sep_error != ok { ret (zero, sep_error) }
-        if i < 10usize { seps[i] = sep }
+        picks[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: stat_tab_pick }
+        icons[i] = .Picture
         i += 1usize
     }
-    var at = 5.0f32
-    var sel = usize(grid.sw_tab)
-    var m = 0usize
-    while m < sel {
-        at += stat_tab_w(m)
-        m += 1usize
-    }
-    let (rule, rule_error) = st_rect(a, 0.0, 22.0, 941.0, 1.0, 0x000000u32, 0x000000u32, 0.0)
-    if rule_error != ok { ret (zero, rule_error) }
-    let (box, box_error) = st_rect(a, at, 2.0, stat_tab_w(sel) + 1.0, 21.0, 0xF0F0F0u32, 0x000000u32, 0.0)
-    if box_error != ok { ret (zero, box_error) }
-    let (gap, gap_error) = st_rect(a, at + 1.0, 22.0, stat_tab_w(sel) - 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
-    if gap_error != ok { ret (zero, gap_error) }
-    layers[0usize] = rule
-    layers[1usize] = st_place(a, 5.0, 0.0, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(936.0, 25.0), cells[0usize..11usize]))
-    var layer = 0usize
-    while layer < 10usize {
-        layers[2usize + layer] = seps[layer]
-        layer += 1usize
-    }
-    layers[12usize] = box
-    layers[13usize] = gap
-    let (focus, focus_error) = stat_tab_focus(a, at, stat_tab_w(sel))
-    if focus_error != ok { ret (zero, focus_error) }
-    layers[25usize] = focus
-    // v3 underlines one letter of each label (its mnemonic): x of the first pixel and the width, read off the capture
-    let marks: [8]f32 = [8]f32{ 31.0, 91.0, 176.0, 230.0, 297.0, 599.0, 708.0, 788.0 }
-    let spans: [8]f32 = [8]f32{ 7.0, 7.0, 6.0, 6.0, 8.0, 6.0, 6.0, 7.0 }
-    var mark = 0usize
-    while mark < 8usize {
-        let (line, line_error) = st_rect(a, marks[mark], 19.0, spans[mark], 1.0, 0x000000u32, 0x000000u32, 0.0)
-        if line_error != ok { ret (zero, line_error) }
-        layers[26usize + mark] = line
-        mark += 1usize
-    }
-    var face = 0usize
-    while face < 11usize {
-        layers[14usize + face] = faces[face]
-        face += 1usize
-    }
-    var strip = control.sized_style(941.0, 25.0)
-    strip.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
-    if held_error != ok { ret (zero, control.TooLarge) }
-    held[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, strip, layers[0usize..34usize]))
+    var options = control.tabs_options()
+    options.icons = icons[0usize..11usize]
+    let (strip, strip_error) = control.tabs_of(a, grid.key + MENU_KEY + 852199u64, &wt, labels[0usize..11usize], usize(grid.sw_tab), picks[0usize..11usize], options)
+    if strip_error != ok { ret (zero, strip_error) }
     var outer = control.sized_style(941.0, 24.0)
     outer.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    ret (widget.stack(0u64, outer, held[0usize..1usize]), ok)
+    ret (widget.stack(0u64, outer, one(a, st_place(a, 1.0, 1.0, strip))), ok)
 }
 
 // The grey banner under the tabs, 40 high; the Probability one has a second line.
