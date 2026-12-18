@@ -14378,9 +14378,11 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     if label_error != ok { ret (zero, label_error) }
     var box = control.sized_style(width, height)
     box.background = paint.Brush { Solid: fill }
-    if align == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, label)), ok) }
+    if align == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 0.0, 4.0, style.defaults(), one(a, label)))), ok) }
     if align == 2u8 || align == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
-    ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, 2.0, 0.0, 0.0, 4.0, style.defaults(), one(a, label)))), ok)
+    var inset = 2.0f32
+    if align == 4u8 { inset = 4.0f32 }
+    ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, inset, 0.0, 0.0, 4.0, style.defaults(), one(a, label)))), ok)
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.
@@ -15456,39 +15458,48 @@ fn stat_mana_slots(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 fn stat_hand_deck(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [2]str = [2]str{ "No", "Card" }
     let widths: [2]f32 = [2]f32{ 28.0, 168.0 }
-    let aligns: [2]u8 = [2]u8{ 0u8, 0u8 }
+    let aligns: [2]u8 = [2]u8{ 1u8, 4u8 }
     let cells: [6]str = [6]str{ "1", "Swiftfoot Boots (2)", "2", "Jet Collector (2)", "3", "Mind Stone (2)" }
     let inks: [3]u32 = [3]u32{ 0x808080u32, 0x1E9A1Eu32, 0x808080u32 }
+    let row_was = grid.look.row_height
+    grid.look.row_height = 18.0f32
     let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..6usize], inks[0usize..3usize], 255usize, 255usize, false, "", 196.0, 321.0)
+    grid.look.row_height = row_was
     if tbl_error != ok { ret (zero, tbl_error) }
     let cols: [1]f32 = [1]f32{ 29.0 }
-    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, 323.0, 3usize, 37.0, 19.0, cols[0usize..1usize], 76.0)
+    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, 323.0, 3usize, 36.0, 18.0, cols[0usize..1usize], 76.0)
     ret (st_place(a, 3.0, 77.0, ruled), ruled_error)
 }
 
 fn stat_hand_hand(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [2]str = [2]str{ "No", "Card (CMC)" }
     let widths: [2]f32 = [2]f32{ 39.0, 408.0 }
-    let aligns: [2]u8 = [2]u8{ 0u8, 0u8 }
+    let aligns: [2]u8 = [2]u8{ 1u8, 4u8 }
     let cells: [14]str = [14]str{ "1", "Thought Vessel (2)", "2", "Chromatic Lantern (3)", "3", "Euru, Acorn Scrounger (4)", "4", "Chaos Warp (3)", "5", "Dust to Dust (3)", "6", "Fellwar Stone (2)", "7", "Jeweled Amulet (0)" }
     let inks: [7]u32 = [7]u32{ 0x808080u32, 0x808080u32, 0xFF6A2Au32, 0xFF2020u32, 0x606060u32, 0x808080u32, 0x808080u32 }
+    let row_was = grid.look.row_height
+    grid.look.row_height = 18.0f32
     let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..14usize], inks[0usize..7usize], 255usize, 255usize, false, "", 447.0, 321.0)
+    grid.look.row_height = row_was
     if tbl_error != ok { ret (zero, tbl_error) }
     let cols: [1]f32 = [1]f32{ 40.0 }
-    let (ruled, ruled_error) = st_ruled(a, tbl, 449.0, 323.0, 7usize, 37.0, 19.0, cols[0usize..1usize], 152.0)
+    let (ruled, ruled_error) = st_ruled(a, tbl, 449.0, 323.0, 7usize, 36.0, 18.0, cols[0usize..1usize], 152.0)
     ret (st_place(a, 244.0, 77.0, ruled), ruled_error)
 }
 
 fn stat_hand_pile(a: *mem.Arena, grid: *Grid, y: f32, h: f32) -> (widget.Node, err) {
     let titles: [2]str = [2]str{ "No", "Card" }
     let widths: [2]f32 = [2]f32{ 28.0, 168.0 }
-    let aligns: [2]u8 = [2]u8{ 0u8, 0u8 }
+    let aligns: [2]u8 = [2]u8{ 1u8, 4u8 }
     let none: [0]str = zero
     let no_inks: [0]u32 = zero
+    let row_was = grid.look.row_height
+    grid.look.row_height = 18.0f32
     let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], none[0usize..0usize], no_inks[0usize..0usize], 255usize, 255usize, false, "<No cards were found in the deck>", 196.0, h - 2.0)
+    grid.look.row_height = row_was
     if tbl_error != ok { ret (zero, tbl_error) }
     let cols: [1]f32 = [1]f32{ 24.0 }
-    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, h, 0usize, 37.0, 19.0, cols[0usize..1usize], 18.0)
+    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, h, 0usize, 36.0, 18.0, cols[0usize..1usize], 18.0)
     ret (st_place(a, 736.0, y, ruled), ruled_error)
 }
 
