@@ -545,6 +545,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerUp: fu }) == ok, 234)
     check(testing.press_key(&harness, 27u32, zero) == ok, 235)
     check(!grid.find_visible, 236)
+    // the filter operator pop-up is a modal overlay: Escape fires its dismiss
+    dg.show_find_panel(&grid, false)
+    grid.filter_visible = true
+    grid.filter_pop = 1usize
+    mem.reset(&frame, 0usize)
+    let (r1p, b1p) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1p == ok && settle(&harness, r1p, now + 7600000000i64) == ok, 237)
+    check(grid.filter_pop == 1usize, 238)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 239)
+    check(grid.filter_pop == 0usize, 240)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

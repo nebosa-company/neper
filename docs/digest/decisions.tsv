@@ -4960,4 +4960,5 @@ D8056	430	G012: the Options page list starts one pixel left
 D8057	627	G012: the Options page list is 187 px wide and has its scroll bar line
 D8058	692	G012: the Card Type details combo is the library's combo
 D8059	597	G012: Escape closes the column chooser
-D8060	505	G012: Escape closes the find panel
+D8060	506	G012: Escape closes the find panel
+D8061	624	G012: Escape on the filter pop-up is the overlay's own dismiss

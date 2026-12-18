@@ -53958,3 +53958,6 @@ The chooser's panel is wrapped in a cancel scope (key CHOOSER_KEY + 4) whose can
 
 ## D8060 — G012: Escape closes the find panel
 The find bar's row is wrapped in a cancel scope (key FIND_KEY + 6) whose cancel action is the Close button's own, so Escape in the search field closes the panel and clears the search. The pixel fixture opens the panel, presses and releases on the field (focus goes into it) and presses Escape; it exited 236 before the scope and 0 after. The filter pop-ups, the data bar style dialog and the overlay menus still do not take Escape. Linux and macOS not run.
+
+## D8061 — G012: Escape on the filter pop-up is the overlay's own dismiss
+The filter operator pop-up (and the grid's menus) are modal overlays with a dismiss action, and `widget.e` fires the topmost modal's dismiss on Escape (code 27), so no scope is needed: the pixel fixture now holds that with a check (open the pop-up, Escape, `filter_pop` back to 0). It passed on its first run, never seen failing, because the behaviour was already there; it stands as the regression guard. The data bar style dialog is the one Escape still unproven (it needs the rules wizard built through its real entry). Linux and macOS not run.
