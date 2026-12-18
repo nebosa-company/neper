@@ -177,6 +177,8 @@ sw_open: u8,
 sw_tab: u8,
 sw_page: u8,
 opt_row: u8,
+opt_pend: u32,
+opt_code: [18]u32,
 deck_stats: DeckStats,
 messages: MessageList,
 dz_checks: u64,
@@ -13167,6 +13169,14 @@ fn on_design_tap(ctx: *void, g: widget.Gesture) -> err {
         }
         if t.kind == 21u8 { t.grid.sw_page = u8(t.value) }
         if t.kind == 23u8 { t.grid.opt_row = u8(t.value) }
+        if t.kind == 24u8 && t.grid.opt_pend != 0u32 {
+            t.grid.opt_code[usize(t.grid.opt_row)] = t.grid.opt_pend
+            t.grid.opt_pend = 0u32
+        }
+        if t.kind == 25u8 {
+            t.grid.opt_code[usize(t.grid.opt_row)] = 0u32
+            t.grid.opt_pend = 0u32
+        }
         if t.kind == 9u8 { t.grid.dz_pick_color = windows_basic(t.value) ^ 0xFFFFFFu32 }
         if t.kind == 10u8 { dz_apply_color(t.grid) }
         if t.kind == 11u8 { dz_add_custom(t.grid) }
@@ -14736,6 +14746,45 @@ fn opt_header(a: *mem.Arena, grid: *Grid, name: str) -> (widget.Node, err) {
 }
 
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
+// A chord is its key in the low 16 bits and Ctrl, Shift, Alt in bits 16 to 18; 0 is none.
+fn on_opt_key(ctx: *void, ev: input.KeyEvent) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    var k = ev.key.logical
+    if k == 0u32 { k = ev.key.physical }
+    if k == 16u32 || k == 17u32 || k == 18u32 { ret ok }
+    var code = k
+    if ev.modifiers.control { code = code | 65536u32 }
+    if ev.modifiers.shift { code = code | 131072u32 }
+    if ev.modifiers.alt { code = code | 262144u32 }
+    grid.opt_pend = code
+    ret ok
+}
+
+fn opt_key_name(k: u32) -> str {
+    let f: [12]str = [12]str{ "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" }
+    let c: [36]str = [36]str{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" }
+    if k >= 112u32 && k <= 123u32 { ret f[usize(k - 112u32)] }
+    if k >= 48u32 && k <= 57u32 { ret c[usize(k - 48u32)] }
+    if k >= 65u32 && k <= 90u32 { ret c[usize(k - 65u32) + 10usize] }
+    ret "?"
+}
+
+fn opt_chord_text(a: *mem.Arena, code: u32) -> (str, err) {
+    let parts: [4]str = [4]str{ "Ctrl", "Shift", "Alt", opt_key_name(code & 65535u32) }
+    let (p, p_error) = mem.alloc[str](a, 4usize)
+    if p_error != ok { ret ("", p_error) }
+    var n = 0usize
+    if (code & 65536u32) != 0u32 { p[n] = parts[0usize]
+        n += 1usize }
+    if (code & 131072u32) != 0u32 { p[n] = parts[1usize]
+        n += 1usize }
+    if (code & 262144u32) != 0u32 { p[n] = parts[2usize]
+        n += 1usize }
+    p[n] = parts[3usize]
+    let (joined, joined_error) = str.join(a, p[0usize..n + 1usize], " + ")
+    ret (joined, joined_error)
+}
+
 fn opt_edit_text(row: u8) -> str {
     let t: [18]str = [18]str{ "Ctrl + N", "Ctrl + O", "Ctrl + S", "", "Ctrl + Shift + S", "", "Ctrl + Shift + F4", "", "Ctrl + I", "F6", "F7", "Ctrl + F2", "Ctrl + F3", "Ctrl + F4", "F12", "Shift + F12", "", "" }
     ret t[usize(row)]
@@ -14810,15 +14859,30 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     marks[mark_count + 2usize] = edge_left
     marks[mark_count + 3usize] = edge_right
     let table_stack = widget.stack(0u64, control.sized_style(496.0, 334.0), marks[0usize..mark_count + 4usize])
-    let (edit, box_error) = v3_edit(a, grid, opt_edit_text(grid.opt_row), 329.0)
+    var shown = opt_edit_text(grid.opt_row)
+    var shown_code = grid.opt_code[usize(grid.opt_row)]
+    if grid.opt_pend != 0u32 { shown_code = grid.opt_pend }
+    if shown_code != 0u32 {
+        let (chord, chord_error) = opt_chord_text(a, shown_code)
+        if chord_error != ok { ret (zero, chord_error) }
+        shown = chord
+    }
+    let (edit, box_error) = v3_edit(a, grid, shown, 329.0)
     if box_error != ok { ret (zero, box_error) }
-    let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, edit))
-    let (idle, idle_error) = mem.alloc[DesignTap](a, 1usize)
+    let (kdata, kdata_error) = mem.alloc[DesignTap](a, 2usize)
+    if kdata_error != ok { ret (zero, control.TooLarge) }
+    var no_submit2: widget.Submit = zero
+    let focus_edit = widget.region(grid.key + MENU_KEY + 852440u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&kdata[0usize]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, style.defaults(), one(a, edit))
+    kdata[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    let recorder = widget.scope(grid.key + MENU_KEY + 852441u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit2, cancel_action: no_submit2, keys: widget.Change[input.KeyEvent] { ctx: mem.cast[*void](grid), invoke: on_opt_key } }, style.defaults(), one(a, focus_edit))
+    let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, recorder))
+    let (idle, idle_error) = mem.alloc[DesignTap](a, 2usize)
     if idle_error != ok { ret (zero, control.TooLarge) }
-    idle[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    idle[0usize] = DesignTap { grid: grid, kind: 24u8, value: 0usize }
+    idle[1usize] = DesignTap { grid: grid, kind: 25u8, value: 0usize }
     let (set_button, set_error) = v3_button_edge(a, grid, "Set", 0.0, grid.key + MENU_KEY + 852403u64, &idle[0usize], true, 0.0, 0xADADADu32)
     if set_error != ok { ret (zero, set_error) }
-    let (reset_button, reset_error) = v3_button_edge(a, grid, "Reset", 0.0, grid.key + MENU_KEY + 852404u64, &idle[0usize], true, 0.0, 0xADADADu32)
+    let (reset_button, reset_error) = v3_button_edge(a, grid, "Reset", 0.0, grid.key + MENU_KEY + 852404u64, &idle[1usize], true, 0.0, 0xADADADu32)
     if reset_error != ok { ret (zero, reset_error) }
     let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
     if foot_error != ok { ret (zero, control.TooLarge) }

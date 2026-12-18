@@ -402,6 +402,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(b1i == ok && settle(&harness, r1i, now + 9700000000i64) == ok, 151)
     check(testing.by_text(&harness, "F6").count >= 1usize, 152)
     check(testing.by_text(&harness, "Ctrl + N").count == 0usize, 153)
+    // typing a chord in the box, Set keeps it for the row, Reset gives the default back
+    let (eb, eb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852440u64).element)
+    check(eb_found, 155)
+    check(testing.tap(&harness, eb.x + 20.0, eb.y + eb.height * 0.5) == ok, 156)
+    check(testing.press_key(&harness, 118u32, zero) == ok, 157)
+    check(grid.opt_pend == 118u32, 158)
+    mem.reset(&frame, 0usize)
+    let (r1j, b1j) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1j == ok && settle(&harness, r1j, now + 9800000000i64) == ok, 159)
+    check(testing.by_text(&harness, "F7").count >= 1usize, 160)
+    let (setb2, setb2_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852403u64).element)
+    check(setb2_found, 161)
+    check(testing.tap(&harness, setb2.x + 10.0, setb2.y + setb2.height * 0.5) == ok, 162)
+    check(grid.opt_code[9usize] == 118u32 && grid.opt_pend == 0u32, 163)
+    let (resb, resb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852404u64).element)
+    check(resb_found, 164)
+    check(testing.tap(&harness, resb.x + 10.0, resb.y + resb.height * 0.5) == ok, 165)
+    check(grid.opt_code[9usize] == 0u32, 166)
     grid.opt_row = 0u8
     grid.opt_row = 0u8
 
