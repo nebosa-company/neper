@@ -14868,7 +14868,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     grid.look.header_height = held_head
     if grid_error != ok { ret (zero, grid_error) }
     // the row pictures of v3's list (read off the capture): rows 0 to 10, 14 and 16 of the first column
-    let (marks, marks_error) = mem.alloc[widget.Node](a, 40usize)
+    let (marks, marks_error) = mem.alloc[widget.Node](a, 48usize)
     if marks_error != ok { ret (zero, control.TooLarge) }
     marks[0usize] = st_place(a, 0.0, 0.0, grid_node)
     var mark_count = 1usize
@@ -14908,16 +14908,20 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     marks[mark_count + 2usize] = sb_b
     marks[mark_count + 3usize] = sb_c
     mark_count += 4usize
-    let (edge_top, edge_top_error) = st_rect(a, 0.0, 0.0, 496.0, 1.0, 0x93979Fu32, 0x93979Fu32, 0.0)
-    let (edge_bottom, edge_bottom_error) = st_rect(a, 0.0, 333.0, 496.0, 1.0, 0x93979Fu32, 0x93979Fu32, 0.0)
+    let (edge_top, edge_top_error) = st_rect(a, 0.0, 0.0, 496.0, 1.0, 0xAAADB3u32, 0xAAADB3u32, 0.0)
+    let (edge_bottom, edge_bottom_error) = st_rect(a, 0.0, 333.0, 496.0, 1.0, 0xCED0D4u32, 0xCED0D4u32, 0.0)
     let (edge_left, edge_left_error) = st_rect(a, 0.0, 0.0, 1.0, 334.0, 0x93979Fu32, 0x93979Fu32, 0.0)
-    let (edge_right, edge_right_error) = st_rect(a, 495.0, 0.0, 1.0, 334.0, 0x93979Fu32, 0x93979Fu32, 0.0)
-    if edge_top_error != ok || edge_bottom_error != ok || edge_left_error != ok || edge_right_error != ok { ret (zero, control.TooLarge) }
+    let (edge_right, edge_right_error) = st_rect(a, 495.0, 0.0, 1.0, 334.0, 0xBBBDC1u32, 0xBBBDC1u32, 0.0)
+    let (inner_top, inner_top_error) = st_rect(a, 1.0, 1.0, 494.0, 1.0, 0xD2D3D7u32, 0xD2D3D7u32, 0.0)
+    let (inner_left, inner_left_error) = st_rect(a, 1.0, 2.0, 1.0, 331.0, 0xECEDEEu32, 0xECEDEEu32, 0.0)
+    if edge_top_error != ok || edge_bottom_error != ok || edge_left_error != ok || edge_right_error != ok || inner_top_error != ok || inner_left_error != ok { ret (zero, control.TooLarge) }
+    marks[mark_count + 4usize] = inner_top
+    marks[mark_count + 5usize] = inner_left
     marks[mark_count] = edge_top
     marks[mark_count + 1usize] = edge_bottom
     marks[mark_count + 2usize] = edge_left
     marks[mark_count + 3usize] = edge_right
-    let table_stack = widget.stack(0u64, control.sized_style(496.0, 334.0), marks[0usize..mark_count + 4usize])
+    let table_stack = widget.stack(0u64, control.sized_style(496.0, 334.0), marks[0usize..mark_count + 6usize])
     let (rsteps, rsteps_error) = mem.alloc[DesignTap](a, 2usize)
     if rsteps_error != ok { ret (zero, control.TooLarge) }
     rsteps[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
