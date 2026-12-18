@@ -31,7 +31,7 @@ fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
 }
 
-const OPTIONS_CEILING: usize = 52600usize
+const OPTIONS_CEILING: usize = 52420usize
 const STATS_CEILING: usize = 11679usize
 
 fn tab_index(i: usize) -> u8 {
@@ -414,7 +414,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(okb_found, 127)
     let ok_rest = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-options-interface-rest@1x.png", 469usize, 457usize, 74usize, 22usize, 492usize, 478usize)
     say("ok rest off ", ok_rest)
-    check(ok_rest <= 380usize, 132)
+    check(ok_rest <= 270usize, 132)
     check(testing.hover(&harness, okb.x + okb.width * 0.5, okb.y + okb.height * 0.5) == ok, 128)
     mem.reset(&frame, 0usize)
     let (r1d, b1d) = dg.build(&frame, &grid, &theme, 1280.0)

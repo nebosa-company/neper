@@ -71,7 +71,7 @@ type Theme = struct { tokens: *const style.ThemeTokens, fonts: []const shape.Fon
 // of the ring of such a button (the native ring drawn at a fractional position); when both are zero `shift_x`, `shift_y` serve.
 // Windows light always draws (`windows_crisp`): the ring and focus rectangle of the true 1:1 v3 captures (docs/ui/looks/ref/windows-1to1): a box W - 2 by H - 2,
 // one pixel rails, no sub-pixel phase (every shift above is ignored), the focus dots the face inverted on alternate pixels.
-type ButtonOptions = struct { variant: style.ControlVariant, enabled: bool, loading: bool, width: f32, height: f32, shift_x: f32, shift_y: f32, focused: bool, ring_x: f32, ring_y: f32, ring_x2: f32, ring_y2: f32, circular: bool }
+type ButtonOptions = struct { variant: style.ControlVariant, enabled: bool, loading: bool, width: f32, height: f32, shift_x: f32, shift_y: f32, focused: bool, ring_x: f32, ring_y: f32, ring_x2: f32, ring_y2: f32, circular: bool, scaled: bool }
 // (D1453) `weight` (0: the face's own), `italic` and `mono` ask for a face: the
 // theme's fonts that match best lead the fallback chain (`text_style_faced`).
 // (D1458) `size`, when above 0, sets the text's size in place of its role's,
@@ -2468,7 +2468,7 @@ fn placeholder(a: *mem.Arena, key: widget.Key, t: *const Theme, width: f32, heig
 // ------------------------------------------------------- the button family (D818, P1-06)
 
 fn button_options() -> ButtonOptions {
-    ret ButtonOptions { variant: .Filled, enabled: true, loading: false, width: 0.0, height: 0.0, shift_x: 0.0, shift_y: 0.0, focused: false, ring_x: 0.0, ring_y: 0.0, ring_x2: 0.0, ring_y2: 0.0, circular: false }
+    ret ButtonOptions { variant: .Filled, enabled: true, loading: false, width: 0.0, height: 0.0, shift_x: 0.0, shift_y: 0.0, focused: false, ring_x: 0.0, ring_y: 0.0, ring_x2: 0.0, ring_y2: 0.0, circular: false, scaled: false }
 }
 
 // The control state of a keyed element under the page's runtime, with what the
@@ -2742,7 +2742,7 @@ fn windows_button(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, p
     }
     var look = style.windows_resolve(t.tokens, variant, state)
     look.corners = corners
-    let crisp = windows_crisp(t)
+    let crisp = windows_crisp(t) && !options.scaled
     if !show_label { look.min_width = 29.33 }
     // The native ring (looks3 group a): a whole button, not a split's head, not the plain one.
     var rk: u32 = 9u32

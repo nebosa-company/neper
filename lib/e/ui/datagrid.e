@@ -14384,6 +14384,31 @@ fn v3_button(a: *mem.Arena, grid: *Grid, text: str, wide: f32, key: u64, tap: *D
 }
 
 // The same button with its border in `edge`: #0078D4 marks the default button.
+fn v3_library_button(a: *mem.Arena, grid: *Grid, text: str, key: u64, tap: *DesignTap, left: f32, ox: f32, oy: f32) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (act, act_error) = mem.alloc[widget.Submit](a, 1usize)
+    if act_error != ok { ret (zero, control.TooLarge) }
+    act[0usize] = widget.Submit { ctx: mem.cast[*void](tap), invoke: on_design_press }
+    var o = control.button_options()
+    o.scaled = true
+    o.ring_x = ox
+    o.ring_y = oy
+    o.shift_x = 0.0 - 1.0
+    o.shift_y = 0.0 - 1.0
+    let (button, button_error) = control.windows_button(a, key, &wt, text, zero, false, true, false, style.Corners { top_left: 3.0, top_right: 3.0, bottom_right: 3.0, bottom_left: 3.0 }, &act[0usize], o)
+    if button_error != ok { ret (zero, button_error) }
+    var gap = style.defaults()
+    gap.margin = style.EdgeLengths { left: style.Length { Px: left }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+    ret (widget.box(0u64, gap, one(a, button)), ok)
+}
+
+fn on_design_press(ctx: *void) -> err {
+    ret on_design_tap(ctx, widget.Gesture { Tap: geometry.Point { x: 0.0, y: 0.0 } })
+}
+
 fn v3_button_edge(a: *mem.Arena, grid: *Grid, text: str, wide: f32, key: u64, tap: *DesignTap, live: bool, top: f32, edge: u32) -> (widget.Node, err) {
     let (face, face_error) = v3_button_label(a, grid, text, live)
     if face_error != ok { ret (zero, face_error) }
@@ -16432,24 +16457,29 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     let (ok_live, ok_live_error) = v3_button_edge(a, grid, "OK", 0.0, grid.key + MENU_KEY + 852401u64, &shut[0usize], true, 0.0, 0xADADADu32)
     if ok_live_error != ok { ret (zero, ok_live_error) }
-    let (cancel_live, cancel_live_error) = v3_button_edge(a, grid, "Cancel", 0.0, grid.key + MENU_KEY + 852402u64, &shut[2usize], true, 0.0, 0xADADADu32)
-    if cancel_live_error != ok { ret (zero, cancel_live_error) }
     let cancel_state = control.control_state(grid.theme, grid.key + MENU_KEY + 852402u64, true, false)
-    var cancel_ringed = cancel_live
+    var cancel_ringed: widget.Node = zero
     var ok_ringed = ok_live
     if cancel_state.focus_visible {
-        let (cr, cr_error) = v3_focus_ring(a, grid, cancel_live)
+        let (hand, hand_error) = v3_button_edge(a, grid, "Cancel", 0.0, grid.key + MENU_KEY + 852402u64, &shut[2usize], true, 0.0, 0xADADADu32)
+        if hand_error != ok { ret (zero, hand_error) }
+        let (cr, cr_error) = v3_focus_ring(a, grid, hand)
         if cr_error != ok { ret (zero, cr_error) }
         cancel_ringed = cr
     } else {
+        let (lib, lib_error) = v3_library_button(a, grid, "Cancel", grid.key + MENU_KEY + 852402u64, &shut[2usize], 8.0, 0.5, 0.5)
+        if lib_error != ok { ret (zero, lib_error) }
+        cancel_ringed = lib
         let (orr, orr_error) = v3_default_ring(a, grid, ok_live)
         if orr_error != ok { ret (zero, orr_error) }
         ok_ringed = orr
     }
-    foot[0usize] = widget.padded(0u64, 452.0, 0.0, 0.0, 0.0, style.defaults(), one(a, ok_ringed))
+    var ok_pad: f32 = 456.0
+    if cancel_state.focus_visible { ok_pad = 452.0 }
+    foot[0usize] = widget.padded(0u64, ok_pad, 0.0, 0.0, 0.0, style.defaults(), one(a, ok_ringed))
     foot[1usize] = cancel_ringed
     foot[2usize] = apply_button
-    rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
+    rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(780.0, 30.0), foot[0usize..3usize])))
     var no_submit: widget.Submit = zero
     let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize])
     ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: true, shortcuts: zero, default_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
