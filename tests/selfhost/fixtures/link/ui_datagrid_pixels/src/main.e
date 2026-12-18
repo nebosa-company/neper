@@ -580,6 +580,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerUp: du }) == ok, 247)
     check(testing.press_key(&harness, 27u32, zero) == ok, 248)
     check(!grid.fmt_open, 249)
+    // the Statistics tab strip: a click focuses a tab and the arrow keys move the selection
+    grid.wiz_open = false
+    dg.show_statistics(&grid)
+    grid.sw_tab = 0u8
+    mem.reset(&frame, 0usize)
+    let (r1t, b1t) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1t == ok && settle(&harness, r1t, now + 7900000000i64) == ok, 250)
+    let (tb, tb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852199u64 + 1u64).element)
+    check(tb_found, 251)
+    var td: input.Pointer = testing.pointer_at(tb.x + tb.width * 0.5, tb.y + tb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: td }) == ok, 252)
+    var tu: input.Pointer = testing.pointer_at(tb.x + tb.width * 0.5, tb.y + tb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerUp: tu }) == ok, 253)
+    check(grid.sw_tab == 0u8, 254)
+    check(testing.press_key(&harness, 39u32, zero) == ok, 255)
+    check(grid.sw_tab == 1u8, 256)
+    check(testing.press_key(&harness, 37u32, zero) == ok, 257)
+    check(grid.sw_tab == 0u8, 258)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

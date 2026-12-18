@@ -4962,4 +4962,5 @@ D8058	692	G012: the Card Type details combo is the library's combo
 D8059	597	G012: Escape closes the column chooser
 D8060	506	G012: Escape closes the find panel
 D8061	625	G012: Escape on the filter pop-up is the overlay's own dismiss
-D8062	964	G012: the rules wizard builds, and Escape closes the Data Bar style window
+D8062	965	G012: the rules wizard builds, and Escape closes the Data Bar style window
+D8063	417	G012: the arrow keys move the Statistics tab strip (already the library's)
