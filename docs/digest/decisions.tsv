@@ -4929,4 +4929,5 @@ D8025	473	G012: the Options title bar is dark like the capture's
 D8026	1003	G012: the grid's v3 buttons hover, and the fixture checks the Close button's states against v3's captures
 D8027	790	G012: a Statistics tab has no hover look, and the fixture keeps it so
 D8028	759	G012: a tap on a Statistics tab raises its page (checked); Left/Right on the tab strip does not work and is not built
-D8029	903	G012: correction to D8028: the Statistics tabs do take focus; the Left/Right key is still unexplained
+D8029	904	G012: correction to D8028: the Statistics tabs do take focus; the Left/Right key is still unexplained
+D8030	816	G012: the grid's v3 buttons have v3's pressed look, checked on Close

@@ -24,6 +24,7 @@ use e.ui.datagrid as dg
 use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.testing
+use e.ui.input
 use e.ui.widget
 
 fn check(holds: bool, code: i32) {
@@ -332,6 +333,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let hover_off = region_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-button-statistics-close@1x.png", 867usize, 473usize, 71usize, 20usize, 890usize, 494usize)
     say("close hover off ", hover_off)
     check(hover_off <= 400usize, 76)
+    // pressed: the face turns #CCE4F7 with a #005499 edge; the pointer leaves before the release, so no Close happens
+    let down_at = testing.pointer_at(close_box.x + close_box.width * 0.5, close_box.y + close_box.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: down_at }) == ok, 91)
+    mem.reset(&frame, 0usize)
+    let (r2p, b2p) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b2p == ok && settle(&harness, r2p, now + 1500000000i64) == ok, 92)
+    let pressed_off = region_off(&harness, a, "docs/ui/looks/ref/windows/states/button-pressed-statistics-close@1x.png", 867usize, 473usize, 71usize, 20usize, 890usize, 494usize)
+    say("close pressed off ", pressed_off)
+    check(pressed_off <= 600usize, 93)
+    var up_at = testing.pointer_at(close_box.x - 200.0, close_box.y - 150.0)
+    check(testing.send(&harness, input.Event { PointerMove: up_at }) == ok, 95)
+    up_at.buttons = 0u32
+    check(testing.send(&harness, input.Event { PointerUp: up_at }) == ok, 94)
     // v3 draws no hover on a Statistics tab: the strip hovered is the strip at rest
     let strip_rest = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-statistics-rest@1x.png", 8usize, 31usize, 941usize, 24usize, 31usize, 52usize)
     say("tabs rest off ", strip_rest)
