@@ -4933,4 +4933,5 @@ D8029	904	G012: correction to D8028: the Statistics tabs do take focus; the Left
 D8030	817	G012: the grid's v3 buttons have v3's pressed look, checked on Close
 D8031	765	G012: the grid's v3 buttons take keyboard focus; Tab then Space presses Close
 D8032	759	G012: Escape closes the Statistics window
-D8033	704	G012: Escape closes the Options window; its page buttons take focus
+D8033	705	G012: Escape closes the Options window; its page buttons take focus
+D8034	631	G012: Up and Down on the Options category list move the page

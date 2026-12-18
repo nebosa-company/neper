@@ -317,6 +317,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(opt_found, 107)
     check(testing.tap(&harness, opt_box.x + opt_box.width * 0.5, opt_box.y + opt_box.height * 0.5) == ok, 108)
     check(grid.sw_open == 2u8, 109)
+    // Down and Up on the category list move the page
+    check(testing.press_key(&harness, 40u32, zero) == ok, 112)
+    check(grid.sw_page == 3u8, 113)
+    check(testing.press_key(&harness, 38u32, zero) == ok, 114)
+    check(grid.sw_page == 2u8, 115)
     check(testing.press_key(&harness, 27u32, zero) == ok, 110)
     check(grid.sw_open == 0u8, 111)
 

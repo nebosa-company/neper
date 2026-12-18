@@ -14858,8 +14858,17 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     foot[2usize] = apply_button
     rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
     var no_submit: widget.Submit = zero
+    let (steps, steps_error) = mem.alloc[DesignTap](a, 2usize)
+    if steps_error != ok { ret (zero, control.TooLarge) }
+    steps[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    steps[1usize] = DesignTap { grid: grid, kind: 255u8, value: 1usize }
+    let (arrows, arrows_error) = mem.alloc[widget.Shortcut](a, 2usize)
+    if arrows_error != ok { ret (zero, control.TooLarge) }
+    var plain: input.Modifiers = zero
+    arrows[0usize] = widget.Shortcut { key: 38u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[0usize]), invoke: on_opt_page_step } }
+    arrows[1usize] = widget.Shortcut { key: 40u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[1usize]), invoke: on_opt_page_step } }
     let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize])
-    ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
+    ret (widget.scope(grid.key + MENU_KEY + 852197u64, widget.Scope { traps_focus: false, shortcuts: arrows[0usize..2usize], default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
 }
 
 fn stat_tab_name(i: usize) -> str {
@@ -16300,6 +16309,17 @@ fn stat_content(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var blank = control.sized_style(941.0, 368.0)
     blank.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     ret (widget.aligned(0u64, .Center, .Center, blank, one(a, note)), ok)
+}
+
+// Up and Down on the Options category list move the page one, stopping at the ends.
+fn on_opt_page_step(ctx: *void) -> err {
+    let t = mem.cast[*DesignTap](ctx)
+    if t.value == 1usize {
+        if t.grid.sw_page < 10u8 { t.grid.sw_page = t.grid.sw_page + 1u8 }
+    } else if t.grid.sw_page > 0u8 {
+        t.grid.sw_page = t.grid.sw_page - 1u8
+    }
+    ret ok
 }
 
 // Escape closes the Statistics or the Options window as its Close button does.
