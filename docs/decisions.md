@@ -53967,3 +53967,6 @@ The Conditional Formatting wizard trapped when built in the pixel fixture ("cont
 
 ## D8063 — G012: the arrow keys move the Statistics tab strip (already the library's)
 `control.tabs_of` handles Left and Right itself, so no grid code was needed: the pixel fixture presses a tab, then Right (the selection steps to the next tab) and Left (back). It passed on its first run, never seen failing, and stands as the regression guard for the strip the library now draws (D8019). Linux and macOS not run.
+
+## D8064 — G012: the tab arrow-key check rebuilds between the keys, and uses unused ids
+D8063's commit left the pixel fixture red: its three new checks were numbered 256 to 258, and a process exit code is eight bits, so 258 exited as 2 (and 256 would have exited 0, a false pass). The checks take unused ids (12 to 19, 29, 32). Left only returns the selection after a rebuild, which the app does every frame, so the fixture rebuilds and settles between Right and Left (the strip's key handling reads the selection it was built with). Linux and macOS not run.

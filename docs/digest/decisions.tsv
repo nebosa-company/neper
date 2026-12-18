@@ -4963,4 +4963,5 @@ D8059	597	G012: Escape closes the column chooser
 D8060	506	G012: Escape closes the find panel
 D8061	625	G012: Escape on the filter pop-up is the overlay's own dismiss
 D8062	965	G012: the rules wizard builds, and Escape closes the Data Bar style window
-D8063	417	G012: the arrow keys move the Statistics tab strip (already the library's)
+D8063	418	G012: the arrow keys move the Statistics tab strip (already the library's)
+D8064	561	G012: the tab arrow-key check rebuilds between the keys, and uses unused ids
