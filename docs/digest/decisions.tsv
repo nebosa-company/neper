@@ -4988,4 +4988,5 @@ D8084	1442	G012: the library button's focus rectangle is the crisp GDI one resam
 D8085	570	G014: the MTG Studio screens leave e.ui.datagrid for the application module
 D8086	358	G014: the application module goes to a new folder `version-5`
 D8085	1906	G012: text lays out with GDI's line metrics and centres on whole pixels, so the cell padding is gone
-D8087	582	G014 covers all of lib/e/ui, not only the grid
+D8087	583	G014 covers all of lib/e/ui, not only the grid
+D8086	709	G012: a cell's text inset is DX's 2 px text offset plus the cell's own left rule

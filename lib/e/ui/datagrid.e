@@ -14470,9 +14470,11 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     }
     if kind == 1u8 { ret (st_whole(.Center, box, one(a, widget.padded(0u64, 0.0, drop, 0.0, lift, style.defaults(), one(a, label)))), ok) }
     if kind == 2u8 || kind == 3u8 { ret (st_whole(.End, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
-    var inset = 2.0f32
-    if kind == 4u8 { inset = 4.0f32 }
-    if kind == 5u8 { inset = 3.0f32 }
+    // DX's text area is the cell inset by cxGridCellTextOffset (2) inside the cell's own left rule: kind 5 has a 1 px rule, kind 4 a 2 px one
+    var rule = 0.0f32
+    if kind == 4u8 { rule = 2.0f32 }
+    if kind == 5u8 { rule = 1.0f32 }
+    let inset = 2.0f32 + rule
     ret (st_whole(.Start, box, one(a, widget.padded(0u64, inset, drop, 0.0, lift, style.defaults(), one(a, label)))), ok)
 }
 

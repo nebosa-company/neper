@@ -54042,3 +54042,6 @@ DX centres a cell's text by GDI's text height (cxGridCommon `cxGridCellTextOffse
 
 ## D8087 — G014 covers all of lib/e/ui, not only the grid
 A survey (grep and file headers, 2026-12-19) found MTG Studio application code beyond `datagrid.e`: `gridcards.e`, `delphiimg.e`, `dlggrid.e`, `windlg88.e`, `winmenuicon.e`, `winpageicon.e` and the set and edition pictures, plus MTG captions and rules inside `control.e` and `gridlook.e`. G014's scope is every such file; the rule is that a generic control may be drawn like v3 but may not know a deck, an edition, a rarity or one of its menu commands. Classes (move, split, keep, decide) are in `docs/grid-app-split.md`.
+
+## D8086 — G012: a cell's text inset is DX's 2 px text offset plus the cell's own left rule
+`TcxCustomGridCellViewInfo.GetTextAreaBounds` insets the cell by `cxGridCellTextOffset` (2) and the content bounds already sit inside the cell's border, so the 3 and 4 px insets of `st_text_cell` were 2 plus a 1 px rule (Editions and Advanced's first column) and 2 plus a 2 px one (the rules and sort lists). They are written that way now (`inset = 2 + rule`), with no change of pixels. The ceilings were tightened to the measured counts after D8085's tab-underline change, which took 51 off every Statistics tab. Windows x64: ui_datagrid_pixels, _windows, ui_datagrid and _deckcount pass; Linux and macOS not run.
