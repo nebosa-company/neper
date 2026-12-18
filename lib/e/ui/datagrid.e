@@ -14864,8 +14864,13 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if apply_error != ok { ret (zero, apply_error) }
     let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
     if foot_error != ok { ret (zero, control.TooLarge) }
-    foot[0usize] = widget.padded(0u64, 452.0, 0.0, 0.0, 0.0, style.defaults(), one(a, ok_button))
-    foot[1usize] = cancel_button
+    let (shut, shut_error) = mem.alloc[DesignTap](a, 1usize)
+    if shut_error != ok { ret (zero, control.TooLarge) }
+    shut[0usize] = DesignTap { grid: grid, kind: 22u8, value: 0usize }
+    let ok_live = widget.region(grid.key + MENU_KEY + 852401u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&shut[0usize]), invoke: on_design_tap }, gestures: 1u8 | 4u8, enabled: true, focusable: true }, style.defaults(), one(a, ok_button))
+    let cancel_live = widget.region(grid.key + MENU_KEY + 852402u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&shut[0usize]), invoke: on_design_tap }, gestures: 1u8 | 4u8, enabled: true, focusable: true }, style.defaults(), one(a, cancel_button))
+    foot[0usize] = widget.padded(0u64, 452.0, 0.0, 0.0, 0.0, style.defaults(), one(a, ok_live))
+    foot[1usize] = cancel_live
     foot[2usize] = apply_button
     rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(700.0, 30.0), foot[0usize..3usize])))
     var no_submit: widget.Submit = zero

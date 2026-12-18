@@ -324,6 +324,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.sw_page == 2u8, 115)
     check(testing.press_key(&harness, 27u32, zero) == ok, 110)
     check(grid.sw_open == 0u8, 111)
+    // OK and Cancel close the Options window (the settings are not kept yet)
+    var which = 0usize
+    while which < 2usize {
+        dg.show_options(&grid)
+        mem.reset(&frame, 0usize)
+        let (r1b, b1b) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(b1b == ok && settle(&harness, r1b, now + 6000000000i64 + i64(which) * 500000000i64) == ok, 121)
+        let (btn, btn_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852401u64 + u64(which)).element)
+        check(btn_found, 122)
+        check(grid.sw_open == 2u8, 123)
+        check(testing.tap(&harness, btn.x + btn.width * 0.5, btn.y + btn.height * 0.5) == ok, 124)
+        check(grid.sw_open == 0u8, 125)
+        which += 1usize
+    }
 
     // Statistics, Colors tab
     dg.show_statistics(&grid)
