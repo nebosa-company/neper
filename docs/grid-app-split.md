@@ -48,7 +48,7 @@ v3 captures are only its measuring stick).
 | `winmenuicon.e` (3,031) | move | menu label to icon table: "&About MTG Studio", "&Edition Availability...", "Deck &Availability..." |
 | `winpageicon.e` (22) | move | Statistics tab names to icons |
 | `winsetpic.e`, `wintreeicon.e`, `wintreeicon1.e` | move | v3's collection set pictures and the edition pictures of the Filter tree |
-| `winedpic.e` (generated, 20) | keep, one decision | spin arrows, the ellipsis button, the picture header and the sort glyph are generic edit and grid chrome (used by `looks_x86.e`); `fav_hot` (the hot favourite star) is a card-favourite picture: decide whether the grid's indicator column keeps it or the app supplies it |
+| `winedpic.e` (generated, 20) | keep | spin arrows, the ellipsis button, the picture header, the sort glyph and `fav_hot`, the hot header of a Star column (star and filter button on the hot fill, baked from `data_grid_hover3.png`). The star column is a generic boolean column kind of the grid (`collection.e` and `datagrid.e` draw it for any boolean), so the picture is look data, drawn like v3, with no MTG knowledge; only the `Favorite` wording in comments and the generator is reworded to "star column" |
 | `windlg.e` (generated, 49) | move | the artwork of v3's Options dialog, baked by `scripts/gen_windlg.py` from `options-01-interface@1x.png`: tiles 0-10 are the 16 x 16 category icons in the nav list (Interface, Decks, Shortcuts, Passwords, Internet Authentication, Rules, Prices, Grids, Defaults, Card Art, Morph, in the order of the `options-01` to `options-11` captures; confirm against the nav list at the move) and tile 11 is the 16 x 16 check icon of the Options header. Only `examples/looks/dialog.e` uses them. They belong with the Options window and the generator moves too |
 | `control.e` | split | `if strs.eq(label, "Rarity") { ret 29.0 }` (a caption width), an ink-width case for "MTG Studio Download (all editions + promos)", and comments naming Options, Deck Properties and Deck Legality |
 | `gridlook.e` (1,899) | split | the v3 look (tokens from `docs/grid-parity/tokens.json`) stays; rules about "the collection grid's Edition column" and "the main window's Rarity groups" move |
@@ -59,8 +59,7 @@ v3 captures are only its measuring stick).
 | `looks_x87.e` | keep, reword comments | the group box chip pictures come from the "Edition" chip of the v3 capture; the code is a generic group-box chip |
 | `looks_x84.e`, `looks_h.e`, `looks_z85.e` | keep | a comment names the Deck Properties capture as the measuring source; `looks_h` and `looks_z85` are about generic collection sheets |
 
-Surveyed 2026-12-19 (grep for the terms above plus a read of each hit). What still needs a decision in step 1:
-`winedpic.e`'s `fav_hot`. The rule for every file: a generic control may be
+Surveyed 2026-12-19 (grep for the terms above plus a read of each hit). No decision is left open; every file in the survey is classed. The rule for every file: a generic control may be
 *drawn like* v3; it may not *know* a deck, an edition, a rarity or a menu command of MTG Studio.
 
 ## The seam
@@ -76,7 +75,7 @@ application-window hook in place of them:
 
 ## Steps
 
-1. Settle the "decide" row of the survey table (`fav_hot`), and grep every user of the
+1. Grep every user of the
    files that move (`examples/looks/*`, fixtures, the generators in `scripts/`). List every grid helper the
    moved code calls and make those `pub`.
 2. Add the hook and route the three windows through it with the code still in `datagrid.e`. The pixel fixtures
