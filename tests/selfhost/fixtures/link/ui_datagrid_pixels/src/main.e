@@ -82,7 +82,7 @@ fn tab_ceiling(i: usize) -> usize {
     if i == 6usize { ret 27330usize }
     if i == 7usize { ret 27874usize }
     if i == 8usize { ret 22865usize }
-    ret 19221usize
+    ret 18179usize
 }
 
 fn say(label: str, n: usize) {

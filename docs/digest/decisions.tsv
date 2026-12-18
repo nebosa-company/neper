@@ -4911,4 +4911,5 @@ D8007	813	G012: the chart axes have v3's ticks and its light value-axis line
 D8008	1091	G012: the pixel fixture renders Segoe UI in ClearType on Windows
 D8009	799	G012: table cell text sits where Segoe UI puts it (2 px in, 2 px up)
 D8010	1015	G012: the Start Hand lists have v3's 18 px rows, centred No column and 4 px text inset
-D8011	672	G012: the Options Shortcuts table sits 1 px right and 1 px down, its text 4 px in
+D8011	673	G012: the Options Shortcuts table sits 1 px right and 1 px down, its text 4 px in
+D8012	703	G012: the Editions list has a 19 px header, a 3 px inset and text 1 px lower

@@ -14378,11 +14378,21 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     if label_error != ok { ret (zero, label_error) }
     var box = control.sized_style(width, height)
     box.background = paint.Brush { Solid: fill }
-    if align == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 0.0, 4.0, style.defaults(), one(a, label)))), ok) }
-    if align == 2u8 || align == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
+    // align 8 and up: the same kinds with 1 px above and below instead of 4 below (v3 Editions text sits 1 px lower)
+    var kind = align
+    var lift = 4.0f32
+    var drop = 0.0f32
+    if align >= 8u8 {
+        kind = align - 8u8
+        lift = 1.0f32
+        drop = 1.0f32
+    }
+    if kind == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, widget.padded(0u64, 0.0, drop, 0.0, lift, style.defaults(), one(a, label)))), ok) }
+    if kind == 2u8 || kind == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
     var inset = 2.0f32
-    if align == 4u8 { inset = 4.0f32 }
-    ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, inset, 0.0, 0.0, 4.0, style.defaults(), one(a, label)))), ok)
+    if kind == 4u8 { inset = 4.0f32 }
+    if kind == 5u8 { inset = 3.0f32 }
+    ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, inset, drop, 0.0, lift, style.defaults(), one(a, label)))), ok)
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.
@@ -15028,7 +15038,7 @@ fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if n > 19usize { n = 19usize }
     let titles: [3]str = [3]str{ "Edition", "Abbreviation", "Quantity" }
     let widths: [3]f32 = [3]f32{ 313.0, 313.0, 314.0 }
-    let aligns: [3]u8 = [3]u8{ 0u8, 1u8, 1u8 }
+    let aligns: [3]u8 = [3]u8{ 13u8, 9u8, 9u8 }
     let (cells, cells_error) = mem.alloc[str](a, 3usize * n + 1usize)
     if cells_error != ok { ret (zero, control.TooLarge) }
     let (inks, inks_error) = mem.alloc[u32](a, n + 1usize)
@@ -15047,8 +15057,11 @@ fn stat_editions(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     let held_row = grid.look.row_height
     grid.look.row_height = 18.0
+    let held_head = grid.look.header_height
+    grid.look.header_height = 19.0f32
     let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..3usize * n], inks[0usize..n], 2usize, 255usize, false, "", 941.0, 368.0)
     grid.look.row_height = held_row
+    grid.look.header_height = held_head
     if tbl_error != ok { ret (zero, tbl_error) }
     // v3's list rules: a #DCDCDC line under each 18 px row and one between the columns
     let (parts, parts_error) = mem.alloc[widget.Node](a, n + 3usize)
