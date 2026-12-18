@@ -4939,4 +4939,5 @@ D8035	764	G012: the Options page keys belong to the category list's scope
 D8036	775	G012: Options OK and Cancel are live and close the window
 D8037	709	G012: Options OK and Cancel hover and press like the other v3 buttons
 D8038	772	G012: Options Set and Reset are live buttons with the v3 states
-D8039	765	G012: a tap on a row of the Options Shortcuts table selects it
+D8039	766	G012: a tap on a row of the Options Shortcuts table selects it
+D8040	578	G012: the Options edit box shows the selected row's shortcut

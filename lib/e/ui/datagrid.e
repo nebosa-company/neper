@@ -14736,6 +14736,11 @@ fn opt_header(a: *mem.Arena, grid: *Grid, name: str) -> (widget.Node, err) {
 }
 
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
+fn opt_edit_text(row: u8) -> str {
+    let t: [18]str = [18]str{ "Ctrl + N", "Ctrl + O", "Ctrl + S", "", "Ctrl + Shift + S", "", "Ctrl + Shift + F4", "", "Ctrl + I", "F6", "F7", "Ctrl + F2", "Ctrl + F3", "Ctrl + F4", "F12", "Shift + F12", "", "" }
+    ret t[usize(row)]
+}
+
 fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let titles: [4]str = [4]str{ "", "Group", "Command", "Shortcut" }
     let widths: [4]f32 = [4]f32{ 22.0, 130.0, 195.0, 147.0 }
@@ -14805,7 +14810,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     marks[mark_count + 2usize] = edge_left
     marks[mark_count + 3usize] = edge_right
     let table_stack = widget.stack(0u64, control.sized_style(496.0, 334.0), marks[0usize..mark_count + 4usize])
-    let (edit, box_error) = v3_edit(a, grid, "Ctrl + N", 329.0)
+    let (edit, box_error) = v3_edit(a, grid, opt_edit_text(grid.opt_row), 329.0)
     if box_error != ok { ret (zero, box_error) }
     let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, edit))
     let (idle, idle_error) = mem.alloc[DesignTap](a, 1usize)

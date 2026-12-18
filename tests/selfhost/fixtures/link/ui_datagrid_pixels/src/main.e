@@ -392,6 +392,17 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (shot_b, shot_b_error) = testing.snapshot(&harness, a)
     check(shot_b_error == ok, 147)
     check(shot_b.pixels[121usize * usize(shot_b.stride) + 423usize * 4usize] != 213u8, 148)
+    // the edit box shows the selected row's shortcut
+    check(testing.by_text(&harness, "Ctrl + N").count == 0usize, 149)
+    let (row9, row9_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 9u64).element)
+    check(row9_found, 154)
+    check(testing.tap(&harness, row9.x + 100.0, row9.y + row9.height * 0.5) == ok, 150)
+    mem.reset(&frame, 0usize)
+    let (r1i, b1i) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1i == ok && settle(&harness, r1i, now + 9700000000i64) == ok, 151)
+    check(testing.by_text(&harness, "F6").count >= 1usize, 152)
+    check(testing.by_text(&harness, "Ctrl + N").count == 0usize, 153)
+    grid.opt_row = 0u8
     grid.opt_row = 0u8
 
     // Statistics, Colors tab
