@@ -14945,7 +14945,6 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if held_error != ok { ret (zero, control.TooLarge) }
     held[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, strip, layers[0usize..34usize]))
     var outer = control.sized_style(941.0, 24.0)
-    if grid.sw_tab == 9u8 || grid.sw_tab == 2u8 { outer = control.sized_style(941.0, 25.0) }
     outer.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     ret (widget.stack(0u64, outer, held[0usize..1usize]), ok)
 }
@@ -15005,21 +15004,30 @@ fn stat_tick_node(a: *mem.Arena, x: f32, y: f32, color: u32) -> (widget.Node, er
 
 // Card Type's banner: v3 puts the Details Level list where the other tabs put their words.
 fn stat_details_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    let (bar, bar_error) = st_rect(a, 0.0, 0.0, 941.0, 38.0, 0xF0F0F0u32, 0xBBBBBBu32, 0.0)
+    let (bar, bar_error) = st_rect(a, 0.0, 0.0, 941.0, 39.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
     if bar_error != ok { ret (zero, bar_error) }
     let (label, label_error) = caption_node(a, grid, "&Details Level:", gl.rgb(0x000000u32))
     if label_error != ok { ret (zero, label_error) }
-    let (box, box_error) = st_rect(a, 165.0, 8.0, 196.0, 21.0, 0xFDFDFDu32, 0xD0D0D0u32, 2.0)
+    let (box, box_error) = st_rect(a, 166.0, 10.0, 196.0, 21.0, 0xFDFDFDu32, 0xD0D0D0u32, 2.0)
     if box_error != ok { ret (zero, box_error) }
-    let (word, word_error) = st_words(a, grid, 171.0, 11.0, "General", 0x000000u32, false)
+    let (word, word_error) = st_words(a, grid, 168.0, 13.0, "General", 0x000000u32, false)
     if word_error != ok { ret (zero, word_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     parts[0usize] = bar
-    parts[1usize] = st_place(a, 11.0, 11.0, label)
+    parts[1usize] = st_place(a, 11.0, 12.0, label)
     parts[2usize] = box
     parts[3usize] = word
-    ret (widget.stack(0u64, control.sized_style(941.0, 38.0), parts[0usize..4usize]), ok)
+    let (top, top_error) = st_rect(a, 0.0, 2.0, 940.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if top_error != ok { ret (zero, top_error) }
+    let (left, left_error) = st_rect(a, 0.0, 2.0, 1.0, 37.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if left_error != ok { ret (zero, left_error) }
+    parts[4usize] = top
+    parts[5usize] = left
+    let (edge, edge_error) = st_rect(a, 168.0, 30.0, 192.0, 1.0, 0xBABABAu32, 0xBABABAu32, 0.0)
+    if edge_error != ok { ret (zero, edge_error) }
+    parts[6usize] = edge
+    ret (widget.stack(0u64, control.sized_style(941.0, 39.0), parts[0usize..7usize]), ok)
 }
 
 fn stat_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
@@ -16295,6 +16303,12 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         let (banner, banner_error) = stat_banner(a, grid)
         if banner_error != ok { ret (zero, banner_error) }
         rows[n] = banner
+        n += 1usize
+    } else {
+        var gap = control.sized_style(941.0, 1.0)
+        gap.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+        var no_children: []const widget.Node = zero
+        rows[n] = widget.box(0u64, gap, no_children)
         n += 1usize
     }
     let (content, content_error) = stat_content(a, grid)

@@ -75,10 +75,10 @@ fn tab_path(i: usize) -> str {
 fn tab_ceiling(i: usize) -> usize {
     if i == 0usize { ret 23960usize }
     if i == 1usize { ret 15602usize }
-    if i == 2usize { ret 18327usize }
+    if i == 2usize { ret 17387usize }
     if i == 3usize { ret 40081usize }
     if i == 4usize { ret 12727usize }
-    if i == 5usize { ret 17338usize }
+    if i == 5usize { ret 12738usize }
     if i == 6usize { ret 23160usize }
     if i == 7usize { ret 23746usize }
     if i == 8usize { ret 18716usize }
