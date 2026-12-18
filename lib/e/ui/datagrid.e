@@ -14839,7 +14839,7 @@ fn stat_tab_face(a: *mem.Arena, x: f32, i: usize, label: widget.Node) -> (widget
     if pic_error != ok { ret (zero, pic_error) }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    parts[0usize] = widget.padded(0u64, 26.0, 5.0, 0.0, 0.0, style.defaults(), one(a, label))
+    parts[0usize] = widget.padded(0u64, 26.0, 6.0, 0.0, 0.0, style.defaults(), one(a, label))
     parts[1usize] = pic
     ret (st_place(a, x, 0.0, widget.stack(0u64, style.defaults(), parts[0usize..2usize])), ok)
 }
@@ -14883,7 +14883,10 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var i = 0usize
     while i < 11usize {
         taps[i] = DesignTap { grid: grid, kind: 20u8, value: i }
+        let size_was = grid.look.text_size
+        grid.look.text_size = 10.0f32
         let (label, label_error) = flat_text(a, grid, stat_tab_name(i), gl.rgb(0x000000u32))
+        grid.look.text_size = size_was
         if label_error != ok { ret (zero, label_error) }
         var tab = control.sized_style(stat_tab_w(i), 25.0)
         cells[i] = widget.region(grid.key + MENU_KEY + 852200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, tab, faces[0usize..0usize])
