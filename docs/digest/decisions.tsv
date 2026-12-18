@@ -4977,4 +4977,5 @@ D8073	878	G012: Options Apply keeps the shortcut table, Cancel gives back what w
 D8074	994	G012: a real tap opens a cell editor that stands in the tree and holds the keyboard
 D8075	966	G012: the caret crash of D8074 was the fixture's frame arena, and the caret check now runs
 D8076	677	G012: a check holds the header hint's delay at frozen time
-D8077	878	G012: the Options Cancel button at rest is the library's Windows button
+D8077	879	G012: the Options Cancel button at rest is the library's Windows button
+D8078	1042	G012: the library button's native ring gets the Options form's sub-pixel phase

@@ -14396,9 +14396,7 @@ fn v3_library_button(a: *mem.Arena, grid: *Grid, text: str, key: u64, tap: *Desi
     o.scaled = true
     o.ring_x = ox
     o.ring_y = oy
-    o.shift_x = 0.0 - 1.0
-    o.shift_y = 0.0 - 1.0
-    let (button, button_error) = control.windows_button(a, key, &wt, text, zero, false, true, false, style.Corners { top_left: 3.0, top_right: 3.0, bottom_right: 3.0, bottom_left: 3.0 }, &act[0usize], o)
+    let (button, button_error) = control.windows_button(a, key, &wt, text, zero, false, true, false, style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }, &act[0usize], o)
     if button_error != ok { ret (zero, button_error) }
     var gap = style.defaults()
     gap.margin = style.EdgeLengths { left: style.Length { Px: left }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
@@ -16467,7 +16465,7 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if cr_error != ok { ret (zero, cr_error) }
         cancel_ringed = cr
     } else {
-        let (lib, lib_error) = v3_library_button(a, grid, "Cancel", grid.key + MENU_KEY + 852402u64, &shut[2usize], 8.0, 0.5, 0.5)
+        let (lib, lib_error) = v3_library_button(a, grid, "Cancel", grid.key + MENU_KEY + 852402u64, &shut[2usize], 8.0, 0.7, 0.8)
         if lib_error != ok { ret (zero, lib_error) }
         cancel_ringed = lib
         let (orr, orr_error) = v3_default_ring(a, grid, ok_live)
