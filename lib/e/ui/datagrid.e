@@ -14494,6 +14494,9 @@ fn stat_sort_glyph(a: *mem.Arena) -> (widget.Node, err) {
 fn st_header(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f32, aligns: []const u8, sort_col: usize) -> (widget.Node, err) {
     let (cells, cells_error) = mem.alloc[widget.Node](a, titles.len + 1usize)
     if cells_error != ok { ret (zero, control.TooLarge) }
+    // v3's column titles are set a size smaller than the cells
+    let body_size = grid.look.text_size
+    grid.look.text_size = 10.0
     var c = 0usize
     while c < titles.len {
         var title_align = aligns[c]
@@ -14513,6 +14516,7 @@ fn st_header(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f3
         }
         c += 1usize
     }
+    grid.look.text_size = body_size
     var line = style.defaults()
     line.border = style.Border { width: 1.0, color: grid.look.header_line }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, line, cells[0usize..titles.len]), ok)
