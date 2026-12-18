@@ -53931,3 +53931,6 @@ Every line of Page Setup (`setup_line`, keys +850400 and the line's index) is a 
 
 ## D8051 — G012: the Advanced list draws v3's row lines
 v3's Advanced list has a #DCDCDC line under each 18 px row (rows 100, 118, 136 ... of the capture), across the first column too; ours drew only the alternating fills. `stat_advanced` lays 20 such 925 x 1 lines at y 36 + 18 per row of its line stack (35 and 37 gave 57,107 and 56,934, 36 gave 22,413). Advanced goes from 38,969 to 22,413 (ceiling 22,420). The earlier frame attempts were not the cause: the 1 px frame (#828790 at x 0 and 940, y 63 and 430, content one pixel inside) is still undrawn and, laid over the current content, made the count worse (41,214), so it needs the content shifted with it and a header height fitted. The text, and the tab's caption size (v3's is wider), are not fitted. Linux and macOS not run.
+
+## D8052 — G012: the Advanced first column takes the 4 px text inset
+The Characteristic column's text starts at x 3 in the capture (ours at 1): align 4 as on the Options table. Advanced 22,413 to 21,778 (ceiling 21,790); the five data columns stay at align 3 (all five at 4 gave 29,529, and the first alone at 12, the lowered variant, 22,898). The caption (v3's is wider than ours) and the frame are still unfitted. Linux and macOS not run.
