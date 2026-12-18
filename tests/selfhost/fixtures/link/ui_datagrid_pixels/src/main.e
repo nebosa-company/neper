@@ -156,6 +156,40 @@ fn chevron_drawn(h: *testing.Harness, a: *mem.Arena) -> bool {
     ret shot.pixels[94usize * stride + 379usize * 4usize] < 130u8 && shot.pixels[97usize * stride + 382usize * 4usize] < 130u8
 }
 
+// the pixels of a rectangle of the capture (sx, sy, w, hh) that differ by more than 8 levels from the window's client at (ax, ay)
+fn region_off(h: *testing.Harness, a: *mem.Arena, path: str, sx: usize, sy: usize, w: usize, hh: usize, ax: usize, ay: usize) -> usize {
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    let sstride = usize(shot.stride)
+    let dstride = usize(decoded.stride)
+    var off = 0usize
+    var y = 0usize
+    while y < hh {
+        var x = 0usize
+        while x < w {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                let got = i32(shot.pixels[(ay + y) * sstride + (ax + x) * 4usize + k])
+                let want = i32(decoded.pixels[(sy + y) * dstride + (sx + x) * 4usize + k])
+                var d = got - want
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            x += 1usize
+        }
+        y += 1usize
+    }
+    ret off
+}
+
 fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
     var step = 0i64
     while step < 6i64 {
@@ -285,6 +319,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/stat-colors@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
     check(tab_underlined(&harness, a), 70)
+    // the Close button at rest, then hovered, against v3's state captures (docs/ui/looks/ref/windows/states)
+    let rest_off = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-statistics-rest@1x.png", 867usize, 473usize, 71usize, 20usize, 890usize, 494usize)
+    say("close rest off ", rest_off)
+    check(rest_off <= 400usize, 75)
+    let (close_box, close_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852300u64).element)
+    check(close_found, 72)
+    check(testing.hover(&harness, close_box.x + close_box.width * 0.5, close_box.y + close_box.height * 0.5) == ok, 73)
+    mem.reset(&frame, 0usize)
+    let (r2h, b2h) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b2h == ok && settle(&harness, r2h, now + 1000000000i64) == ok, 74)
+    let hover_off = region_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-button-statistics-close@1x.png", 867usize, 473usize, 71usize, 20usize, 890usize, 494usize)
+    say("close hover off ", hover_off)
+    check(hover_off <= 400usize, 76)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
     var lines: dg.MessageList = zero

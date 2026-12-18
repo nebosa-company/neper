@@ -14355,9 +14355,10 @@ fn v3_button_edge(a: *mem.Arena, grid: *Grid, text: str, wide: f32, key: u64, ta
     box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
     box.border = style.Border { width: 1.0, color: gl.rgb(edge) }
     box.radius = 3.0
+    if live && control.control_state(grid.theme, key, true, false).hovered { box.background = paint.Brush { Solid: gl.rgb(0xE0EEF9u32) } }
     box.margin = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: top }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
     if !live { ret (widget.box(0u64, box, one(a, face)), ok) }
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](tap), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, box, one(a, face)), ok)
+    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](tap), invoke: on_design_tap }, gestures: 1u8 | 4u8, enabled: true, focusable: false }, box, one(a, face)), ok)
 }
 
 // A flat edit or combo face, 21 high: white, a 1 px #ABABAB border, the text left.
