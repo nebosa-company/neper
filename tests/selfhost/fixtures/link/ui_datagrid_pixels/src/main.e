@@ -611,6 +611,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let win_y_was = grid.win_y[2usize]
     check(testing.drag(&harness, geometry.Point { x: gb.x + 40.0, y: gb.y + 8.0 }, geometry.Point { x: gb.x + 90.0, y: gb.y + 38.0 }, 5usize) == ok, 35)
     check(grid.win_x[2usize] == win_x_was + 50.0 && grid.win_y[2usize] == win_y_was + 30.0, 36)
+    // a header dragged onto the Column window takes its column out of the grid
+    grid.sw_open = 0u8
+    grid.wiz_open = false
+    dg.show_chooser(&grid, true)
+    mem.reset(&frame, 0usize)
+    let (r1hd, b1hd) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1hd == ok && settle(&harness, r1hd, now + 8100000000i64) == ok, 37)
+    let (hb, hb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + 1u64).element)
+    check(hb_found, 38)
+    let (cw, cw_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.CHOOSER_KEY + 3u64).element)
+    check(cw_found, 39)
+    check(!grid.hidden[0usize] && !grid.hidden[1usize], 42)
+    check(testing.drag(&harness, geometry.Point { x: hb.x + hb.width * 0.5, y: hb.y + hb.height * 0.5 }, geometry.Point { x: cw.x + cw.width * 0.5, y: cw.y + cw.height * 0.5 }, 6usize) == ok, 43)
+    check(grid.hidden[0usize] || grid.hidden[1usize], 44)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

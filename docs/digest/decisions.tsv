@@ -4965,4 +4965,5 @@ D8061	625	G012: Escape on the filter pop-up is the overlay's own dismiss
 D8062	965	G012: the rules wizard builds, and Escape closes the Data Bar style window
 D8063	418	G012: the arrow keys move the Statistics tab strip (already the library's)
 D8064	562	G012: the tab arrow-key check rebuilds between the keys, and uses unused ids
-D8065	707	G012: a check drags a window by its title bar with real pointer events
+D8065	708	G012: a check drags a window by its title bar with real pointer events
+D8066	775	G012: a check drags a header onto the Column window with real pointer events
