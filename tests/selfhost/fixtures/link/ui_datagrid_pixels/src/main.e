@@ -345,6 +345,12 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let strip_hover = region_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-tab-statistics-3@1x.png", 8usize, 31usize, 941usize, 24usize, 31usize, 52usize)
     say("tabs hover off ", strip_hover)
     check(strip_hover <= strip_rest + 20usize, 80)
+    // a tap on a tab raises its page
+    let (pick_box, pick_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852200u64 + 4u64).element)
+    check(pick_found, 82)
+    check(testing.tap(&harness, pick_box.x + pick_box.width * 0.5, pick_box.y + pick_box.height * 0.5) == ok, 83)
+    check(grid.sw_tab == 4u8, 84)
+    grid.sw_tab = 0u8
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
     var lines: dg.MessageList = zero
