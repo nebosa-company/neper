@@ -910,6 +910,40 @@ fn main(a: *mem.Arena, args: []str) -> err {
         if tab == 5usize { check(chevron_drawn(&harness, a), 71) }
         tab += 1usize
     }
+
+    // View > Sort of v3 (TSortColumnsForm, the window with its frame): the columns of its Card Pool
+    var sort_specs: [15]dg.ColumnSpec = zero
+    sort_specs[0usize] = dg.ColumnSpec { title: "Favorite", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[1usize] = dg.ColumnSpec { title: "ES", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[2usize] = dg.ColumnSpec { title: "Name", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[3usize] = dg.ColumnSpec { title: "Legal", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[4usize] = dg.ColumnSpec { title: "Edition", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[5usize] = dg.ColumnSpec { title: "Color", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[6usize] = dg.ColumnSpec { title: "Type", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[7usize] = dg.ColumnSpec { title: "Rarity", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[8usize] = dg.ColumnSpec { title: "Cost", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[9usize] = dg.ColumnSpec { title: "P/T", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[10usize] = dg.ColumnSpec { title: "Text", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[11usize] = dg.ColumnSpec { title: "Flavor", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[12usize] = dg.ColumnSpec { title: "Artist", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[13usize] = dg.ColumnSpec { title: "Number", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    sort_specs[14usize] = dg.ColumnSpec { title: "Qty", width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+    let (sort_made, sort_made_error) = dg.create(a, t, &groupings[0usize], sort_specs[0..], dg.no_events(), 1000u64)
+    check(sort_made_error == ok, 62)
+    var sort_grid = sort_made
+    dg.set_look(&sort_grid, gl.v3())
+    dg.open_sort_dialog(&sort_grid)
+    sort_grid.sort_marks[4usize] = 2u8
+    sort_grid.sort_marks[7usize] = 1u8
+    mem.reset(&frame, 0usize)
+    let (rs, bs) = dg.build(&frame, &sort_grid, &theme, 1280.0)
+    check(bs == ok && settle(&harness, rs, now + 40000000000i64) == ok, 60)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-sort@1x.png", 0usize, 0usize, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), "sort off ", 12680usize), 61)
+    // a click on a row cycles its order (None, then Ascending)
+    let (sr, sr_found) = widget.bounds_of(&runtime, testing.by_key(&harness, sort_grid.key + dg.MENU_KEY + 700000u64).element)
+    check(sr_found, 63)
+    check(testing.tap(&harness, sr.x + 20.0, sr.y + 8.0) == ok, 64)
+    check(sort_grid.sort_marks[0usize] == 1u8, 65)
     os.exit(0)
     ret ok
 }

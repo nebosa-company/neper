@@ -2764,6 +2764,43 @@ fn window_title(a: *mem.Arena, grid: *Grid, which: u8, text: str, width: f32, he
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), pair[0usize..2usize]), ok)
 }
 
+// The title bar of v3's dialogs in the Windows 11 frame: 31 high #1F2022, the caption in white, a white cross at the right
+// (the close region turns red under the pointer).
+fn window_title_v3(a: *mem.Arena, grid: *Grid, which: u8, text: str, width: f32, height: f32) -> (widget.Node, err) {
+    let (drags, drags_error) = mem.alloc[WinDrag](a, 1usize)
+    if drags_error != ok { ret (zero, control.TooLarge) }
+    drags[0usize] = WinDrag { grid: grid, which: which }
+    let (label, label_error) = flat_text(a, grid, text, gl.rgb(0xFFFFFFu32))
+    if label_error != ok { ret (zero, label_error) }
+    var bar = control.sized_style(width - 46.0, height)
+    bar.background = paint.Brush { Solid: gl.rgb(0x1F2022u32) }
+    let bar_key = grid.key + MENU_KEY + 899800u64 + u64(which) * 2u64
+    let title_region = widget.region(bar_key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&drags[0usize]), invoke: on_window_title }, gestures: 3u8, enabled: true, focusable: false }, bar, one(a, st_place(a, 38.0, 8.0, label)))
+    let close_key = bar_key + 1u64
+    let close_state = control.control_state(grid.theme, close_key, true, false)
+    var close_style = control.sized_style(46.0, height)
+    close_style.background = paint.Brush { Solid: gl.rgb(0x1F2022u32) }
+    if close_state.hovered { close_style.background = paint.Brush { Solid: gl.rgb(0xC42B1Cu32) } }
+    let (dots, dots_error) = mem.alloc[widget.Node](a, 22usize)
+    if dots_error != ok { ret (zero, control.TooLarge) }
+    var d = 0usize
+    while d < 10usize {
+        let (down, down_error) = st_rect(a, 18.0 + f32(d), 11.0 + f32(d), 1.0, 1.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+        if down_error != ok { ret (zero, down_error) }
+        let (up, up_error) = st_rect(a, 18.0 + f32(d), 20.0 - f32(d), 1.0, 1.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+        if up_error != ok { ret (zero, up_error) }
+        dots[2usize * d] = down
+        dots[2usize * d + 1usize] = up
+        d += 1usize
+    }
+    let close_region = widget.region(close_key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&drags[0usize]), invoke: on_window_close }, gestures: 1u8 | 4u8, enabled: true, focusable: false }, close_style, one(a, widget.stack(0u64, control.sized_style(46.0, height), dots[0usize..20usize])))
+    let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+    if pair_error != ok { ret (zero, control.TooLarge) }
+    pair[0usize] = title_region
+    pair[1usize] = close_region
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), pair[0usize..2usize]), ok)
+}
+
 // ---- the Sort dialog (v3's View > Sort...: every column with None / Ascending / Descending) ----
 
 type SortRow = struct { grid: *Grid, spec: usize }
@@ -2863,7 +2900,7 @@ fn on_sort_act(ctx: *void, g: widget.Gesture) -> err {
 fn sort_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, act: *SortAct, default_button: bool) -> (widget.Node, err) {
     let (label, label_error) = flat_text(a, grid, label_text, gl.rgb(0x000000u32))
     if label_error != ok { ret (zero, label_error) }
-    var box = control.sized_style(100.0, 27.0)
+    var box = control.sized_style(75.0, 23.0)
     box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
     box.radius = 4.0
     var edge = gl.rgb(0xADADADu32)
@@ -2882,33 +2919,38 @@ fn sort_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, act
     ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_sort_act }, gestures: 1u8, enabled: true, focusable: false }, box, held[0usize..1usize]), ok)
 }
 
+// v3's TSortColumnsForm as the capture has it (view-sort@1x.png, 367 x 347 with its frame): the 31 px title bar, the 8 px frame, the
+// #F0F0F0 client, the list in a 331 x 259 frame at (18, 41) with 19 px rows, and the buttons 75 x 23 at y 310.
 fn sort_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    let width: f32 = 528.0
-    let (rows, rows_error) = mem.alloc[widget.Node](a, grid.all.len + 4usize)
+    let width: f32 = 367.0
+    let (rows, rows_error) = mem.alloc[widget.Node](a, grid.all.len + 2usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
     let (picks, picks_error) = mem.alloc[SortRow](a, grid.all.len + 1usize)
     if picks_error != ok { ret (zero, control.TooLarge) }
     let (acts, acts_error) = mem.alloc[SortAct](a, 3usize)
     if acts_error != ok { ret (zero, control.TooLarge) }
-    var n = 0usize
-    // the title bar
-    let (title_row, title_error) = window_title(a, grid, 0u8, "Sort [Card Pool]", width, 44.0, true)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 12usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (client, client_error) = st_rect(a, 8.0, 31.0, 351.0, 308.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if client_error != ok { ret (zero, client_error) }
+    parts[0usize] = client
+    let (title_row, title_error) = window_title_v3(a, grid, 0u8, "Sort [Card Pool]", width, 31.0)
     if title_error != ok { ret (zero, title_error) }
-    rows[n] = title_row
-    n += 1usize
-    // the column header
-    let (head_a, head_a_error) = flat_text(a, grid, "Column", gl.rgb(0x000000u32))
-    if head_a_error != ok { ret (zero, head_a_error) }
-    let (head_b, head_b_error) = flat_text(a, grid, "Sort Order", gl.rgb(0x000000u32))
-    if head_b_error != ok { ret (zero, head_b_error) }
-    let (head_cells, head_cells_error) = mem.alloc[widget.Node](a, 2usize)
+    parts[1usize] = title_row
+    // the list frame, then the clipped site inside it: the header, and a zebra row per column
+    let (frame, frame_error) = st_rect(a, 18.0, 41.0, 331.0, 259.0, 0xFFFFFFu32, 0x828790u32, 0.0)
+    if frame_error != ok { ret (zero, frame_error) }
+    parts[2usize] = frame
+    var n = 0usize
+    let (head_name, head_name_error) = st_text_cell(a, grid, "Column", 155.0, 19.0, 0u8, 0x000000u32, gl.rgb(0xFFFFFFu32))
+    if head_name_error != ok { ret (zero, head_name_error) }
+    let (head_order, head_order_error) = st_text_cell(a, grid, "Sort Order", 173.0, 19.0, 0u8, 0x000000u32, gl.rgb(0xFFFFFFu32))
+    if head_order_error != ok { ret (zero, head_order_error) }
+    let (head_cells, head_cells_error) = mem.alloc[widget.Node](a, 3usize)
     if head_cells_error != ok { ret (zero, control.TooLarge) }
-    head_cells[0usize] = widget.padded(0u64, 4.0, 4.0, 0.0, 0.0, control.sized_style(236.0, 26.0), one(a, head_a))
-    head_cells[1usize] = widget.padded(0u64, 4.0, 4.0, 0.0, 0.0, control.sized_style(230.0, 26.0), one(a, head_b))
-    var head_style = control.sized_style(width - 16.0, 26.0)
-    head_style.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    head_style.margin = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: 8.0 }, right: style.Length { Px: 8.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, head_style, head_cells[0usize..2usize])
+    head_cells[0usize] = head_name
+    head_cells[1usize] = head_order
+    rows[n] = st_place(a, 0.0, 0.0, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 1.0 }, control.sized_style(329.0, 19.0), head_cells[0usize..2usize]))
     n += 1usize
     var listed = 0usize
     var spec = 0usize
@@ -2920,39 +2962,60 @@ fn sort_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             var words = "None"
             if mark == 1u8 { words = "Ascending" }
             if mark == 2u8 { words = "Descending" }
-            let (name_node, name_error) = flat_text(a, grid, grid.all[spec].title, gl.rgb(0x000000u32))
+            var zebra = gl.rgb(0xFFFFFFu32)
+            if listed % 2usize == 0usize { zebra = gl.rgb(0xEFEFEFu32) }
+            let (name_cell, name_error) = st_text_cell(a, grid, grid.all[spec].title, 155.0, 17.0, 0u8, 0x000000u32, zebra)
             if name_error != ok { ret (zero, name_error) }
-            let (order_node, order_error) = flat_text(a, grid, words, gl.rgb(0x000000u32))
+            let (order_cell, order_error) = st_text_cell(a, grid, words, 173.0, 17.0, 6u8, 0x000000u32, zebra)
             if order_error != ok { ret (zero, order_error) }
-            let (cells, cells_error) = mem.alloc[widget.Node](a, 3usize)
+            let (cells, cells_error) = mem.alloc[widget.Node](a, 2usize)
             if cells_error != ok { ret (zero, control.TooLarge) }
-            cells[0usize] = widget.padded(0u64, 4.0, 6.0, 0.0, 0.0, control.sized_style(236.0, 28.0), one(a, name_node))
+            cells[0usize] = name_cell
+            cells[1usize] = order_cell
             var icon_text = ""
             if mark == 1u8 { icon_text = "a-z" }
             if mark == 2u8 { icon_text = "z-a" }
-            var glyph_style = control.sized_style(30.0, 18.0)
+            var glyph_style = control.sized_style(20.0, 13.0)
             if mark != 0u8 {
                 glyph_style.border = style.Border { width: 1.0, color: gl.rgb(0xA0A0A0u32) }
-                glyph_style.radius = 4.0
+                glyph_style.radius = 3.0
             }
             let (glyph_text, glyph_error) = flat_text(a, grid, icon_text, gl.rgb(0x555555u32))
             if glyph_error != ok { ret (zero, glyph_error) }
-            cells[1usize] = widget.aligned(0u64, .Center, .Center, glyph_style, one(a, glyph_text))
-            cells[2usize] = widget.padded(0u64, 6.0, 6.0, 0.0, 0.0, control.sized_style(200.0, 28.0), one(a, order_node))
-            var row_style = control.sized_style(width - 16.0, 28.0)
-            var zebra = gl.rgb(0xFFFFFFu32)
-            if listed % 2usize == 0usize { zebra = gl.rgb(0xF0F0F0u32) }
-            row_style.background = paint.Brush { Solid: zebra }
-            row_style.margin = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 8.0 }, bottom: style.Length { Px: 0.0 } }
-            let (row_line, row_line_error) = mem.alloc[widget.Node](a, 1usize)
-            if row_line_error != ok { ret (zero, control.TooLarge) }
-            row_line[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, style.defaults(), cells[0usize..3usize])
-            rows[n] = widget.region(grid.key + MENU_KEY + 700000u64 + u64(spec), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[spec]), invoke: on_sort_row }, gestures: 1u8, enabled: true, focusable: false }, row_style, row_line[0usize..1usize])
+            let (stack, stack_error) = mem.alloc[widget.Node](a, 4usize)
+            if stack_error != ok { ret (zero, control.TooLarge) }
+            // a row ends in two rules, #E2E2E2 and #F3F3F3
+            let (rule_a, rule_a_error) = st_rect(a, 0.0, 17.0, 329.0, 1.0, 0xE2E2E2u32, 0xE2E2E2u32, 0.0)
+            if rule_a_error != ok { ret (zero, rule_a_error) }
+            let (rule_b, rule_b_error) = st_rect(a, 0.0, 18.0, 329.0, 1.0, 0xF3F3F3u32, 0xF3F3F3u32, 0.0)
+            if rule_b_error != ok { ret (zero, rule_b_error) }
+            stack[2usize] = rule_a
+            stack[3usize] = rule_b
+            stack[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 1.0 }, style.defaults(), cells[0usize..2usize])
+            stack[1usize] = st_place(a, 157.0, 3.0, widget.aligned(0u64, .Center, .Center, glyph_style, one(a, glyph_text)))
+            rows[n] = st_place(a, 0.0, 1.0 + 19.0 * f32(n), widget.region(grid.key + MENU_KEY + 700000u64 + u64(spec), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[spec]), invoke: on_sort_row }, gestures: 1u8, enabled: true, focusable: false }, control.sized_style(329.0, 19.0), one(a, widget.stack(0u64, control.sized_style(329.0, 19.0), stack[0usize..4usize]))))
             n += 1usize
             listed += 1usize
         }
         spec += 1usize
     }
+    var site = control.sized_style(313.0, 257.0)
+    site.overflow = .Clip
+    site.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (head_rule, head_rule_error) = st_rect(a, 0.0, 19.0, 329.0, 1.0, 0xF4F4F4u32, 0xF4F4F4u32, 0.0)
+    if head_rule_error != ok { ret (zero, head_rule_error) }
+    rows[n] = head_rule
+    n += 1usize
+    parts[3usize] = st_place(a, 19.0, 42.0, widget.stack(0u64, site, rows[0usize..n]))
+    let (rule, rule_error) = st_rect(a, 174.0, 43.0, 1.0, 256.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+    if rule_error != ok { ret (zero, rule_error) }
+    parts[9usize] = rule
+    let (track, track_error) = st_rect(a, 332.0, 43.0, 16.0, 256.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if track_error != ok { ret (zero, track_error) }
+    parts[4usize] = track
+    let (thumb, thumb_error) = st_rect(a, 339.0, 59.0, 2.0, 135.0, 0x858585u32, 0x858585u32, 0.0)
+    if thumb_error != ok { ret (zero, thumb_error) }
+    parts[5usize] = thumb
     // Clear, OK, Cancel
     acts[0usize] = SortAct { grid: grid, kind: 0u8 }
     acts[1usize] = SortAct { grid: grid, kind: 1u8 }
@@ -2963,23 +3026,14 @@ fn sort_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if ok_error != ok { ret (zero, ok_error) }
     let (cancel_button, cancel_error) = sort_button(a, grid, grid.key + MENU_KEY + 699992u64, "Cancel", &acts[2usize], false)
     if cancel_error != ok { ret (zero, cancel_error) }
-    let (buttons, buttons_error) = mem.alloc[widget.Node](a, 3usize)
-    if buttons_error != ok { ret (zero, control.TooLarge) }
-    buttons[0usize] = clear_button
-    buttons[1usize] = ok_button
-    buttons[2usize] = cancel_button
-    var button_row = control.sized_style(width - 16.0, 46.0)
-    button_row.margin = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: 8.0 }, right: style.Length { Px: 8.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .SpaceBetween, cross: .Center, gap: 8.0 }, button_row, buttons[0usize..3usize])
-    n += 1usize
-    var body_style = control.sized_style(width, 44.0 + 34.0 + f32(listed) * 28.0 + 54.0 + 8.0)
-    body_style.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
-    body_style.border = style.Border { width: 1.0, color: gl.rgb(0x6D6D6Du32) }
-    body_style.radius = 8.0
-    body_style.overflow = .Clip
+    parts[6usize] = st_place(a, 18.0, 310.0, clear_button)
+    parts[7usize] = st_place(a, 193.0, 310.0, ok_button)
+    parts[8usize] = st_place(a, 274.0, 310.0, cancel_button)
+    var body_style = control.sized_style(width, 347.0)
+    body_style.background = paint.Brush { Solid: gl.rgb(0x000000u32) }
     let (inner, inner_error) = mem.alloc[widget.Node](a, 1usize)
     if inner_error != ok { ret (zero, control.TooLarge) }
-    inner[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), rows[0usize..n])
+    inner[0usize] = widget.stack(0u64, control.sized_style(width, 347.0), parts[0usize..10usize])
     let (framed_body, framed_body_error) = window_body(a, grid, 0u8, body_style, inner[0usize..1usize])
     ret (framed_body, framed_body_error)
 }
@@ -7299,7 +7353,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
         let (dialog, dialog_error) = sort_dialog_panel(a, grid)
         if dialog_error != ok { ret (zero, dialog_error) }
         let size = widget.surface_size(theme.runtime)
-        window_place(grid, 0u8, 528.0, 190.0, size.width)
+        window_place(grid, 0u8, 367.0, 190.0, size.width)
         let (shown, shown_error) = mem.alloc[widget.Node](a, 1usize)
         if shown_error != ok { ret (zero, control.TooLarge) }
         shown[0usize] = dialog
@@ -14474,6 +14528,7 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     var rule = 0.0f32
     if kind == 4u8 { rule = 2.0f32 }
     if kind == 5u8 { rule = 1.0f32 }
+    if kind == 6u8 { rule = 21.0f32 }
     let inset = 2.0f32 + rule
     ret (st_whole(.Start, box, one(a, widget.padded(0u64, inset, drop, 0.0, lift, style.defaults(), one(a, label)))), ok)
 }
