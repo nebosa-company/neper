@@ -4943,4 +4943,5 @@ D8039	766	G012: a tap on a row of the Options Shortcuts table selects it
 D8040	579	G012: the Options edit box shows the selected row's shortcut
 D8041	1111	G012: Set and Reset act on the selected Options row; the edit box records a chord
 D8042	524	G012: the Options table shows chords assigned with Set
-D8043	688	G012: Up and Down move the selected row in the Options table
+D8043	689	G012: Up and Down move the selected row in the Options table
+D8044	696	G012: Escape closes the Messages window

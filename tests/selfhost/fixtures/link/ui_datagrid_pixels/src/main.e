@@ -543,6 +543,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rm, bm) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bm == ok && settle(&harness, rm, now) == ok, 45)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 7890usize), 46)
+    // Escape closes the Messages window once focus is in it
+    let (mb, mb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852194u64).element)
+    check(mb_found, 181)
+    check(testing.tap(&harness, mb.x + 50.0, mb.y + 10.0) == ok, 177)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 178)
+    check(grid.sw_open == 0u8, 179)
+    dg.show_messages(&grid)
+    mem.reset(&frame, 0usize)
+    let (rm2, bm2) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(bm2 == ok && settle(&harness, rm2, now + 100000000i64) == ok, 180)
 
     // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
     var tab = 0usize

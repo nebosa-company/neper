@@ -14545,7 +14545,9 @@ fn show_statistics(grid: *Grid) {
 fn sw_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if grid.sw_open == 1u8 {
         let (node, node_error) = messages_panel(a, grid)
-        ret (node, node_error)
+        if node_error != ok { ret (zero, node_error) }
+        var no_submit: widget.Submit = zero
+        ret (widget.scope(grid.key + MENU_KEY + 852195u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, node)), ok)
     }
     if grid.sw_open == 2u8 {
         let (node, node_error) = options_panel(a, grid)
@@ -14601,7 +14603,10 @@ fn messages_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize + 2usize * n + 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var used = 0usize
-    parts[used] = grid_node
+    let (nothing, nothing_error) = mem.alloc[DesignTap](a, 1usize)
+    if nothing_error != ok { ret (zero, control.TooLarge) }
+    nothing[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    parts[used] = widget.region(grid.key + MENU_KEY + 852194u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&nothing[0usize]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, style.defaults(), one(a, grid_node))
     used += 1usize
     r = 0usize
     while r < shown {
