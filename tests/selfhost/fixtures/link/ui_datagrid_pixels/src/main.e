@@ -648,6 +648,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (grouped_column, grouped) = dg.take_group_drop(&grid)
     check(grouped, 57)
     check(grouped_column == 0usize, 58)
+    // a grouping chip dragged out of the group box takes its grouping away
+    var chip_levels: [1]grp.GroupLevel = zero
+    chip_levels[0usize] = grp.GroupLevel { column: 0usize, descending: false, fold: true }
+    var chip_keys: [1]view.Key = zero
+    chip_keys[0usize] = view.column_key(0usize, false, true)
+    check(grp.group_by(&groupings[0usize], chip_levels[0usize..1usize], chip_keys[0usize..1usize], &scratch) == ok, 59)
+    grid.command = 0u8
+    mem.reset(&frame, 0usize)
+    let (r1ch, b1ch) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1ch == ok && settle(&harness, r1ch, now + 8400000000i64) == ok, 60)
+    let (chpb, chpb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.GROUP_BOX_KEY + 16u64).element)
+    check(chpb_found, 61)
+    let (gbb2, gbb2_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.GROUP_BOX_KEY).element)
+    check(gbb2_found, 62)
+    check(testing.drag(&harness, geometry.Point { x: chpb.x + chpb.width * 0.5, y: chpb.y + chpb.height * 0.5 }, geometry.Point { x: chpb.x + chpb.width * 0.5, y: gbb2.y + gbb2.height + 80.0 }, 6usize) == ok, 63)
+    check(grid.command == dg.CMD_CLEAR_GROUPING, 64)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
