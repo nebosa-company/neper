@@ -48,16 +48,20 @@ v3 captures are only its measuring stick).
 | `winmenuicon.e` (3,031) | move | menu label to icon table: "&About MTG Studio", "&Edition Availability...", "Deck &Availability..." |
 | `winpageicon.e` (22) | move | Statistics tab names to icons |
 | `winsetpic.e`, `wintreeicon.e`, `wintreeicon1.e` | move | v3's collection set pictures and the edition pictures of the Filter tree |
-| `windlg.e` (generated), `winedpic.e` (generated) | decide | dialog art and spin pictures cut from v3 captures; generic if the look needs them, else move |
+| `winedpic.e` (generated, 20) | keep, one decision | spin arrows, the ellipsis button, the picture header and the sort glyph are generic edit and grid chrome (used by `looks_x86.e`); `fav_hot` (the hot favourite star) is a card-favourite picture: decide whether the grid's indicator column keeps it or the app supplies it |
+| `windlg.e` (generated, 49) | decide | twelve unnamed art tiles of v3's dialogs, used by `looks_x86.e` and `examples/looks/dialog.e`; name them, then keep what is window chrome and move what shows an MTG Studio picture |
 | `control.e` | split | `if strs.eq(label, "Rarity") { ret 29.0 }` (a caption width), an ink-width case for "MTG Studio Download (all editions + promos)", and comments naming Options, Deck Properties and Deck Legality |
 | `gridlook.e` (1,899) | split | the v3 look (tokens from `docs/grid-parity/tokens.json`) stays; rules about "the collection grid's Edition column" and "the main window's Rarity groups" move |
 | `datagrid.e` | split | the three windows and their data and fields (the main part of this document) |
 | `winbutton.e`, `winedit.e`, `winmark.e`, `winring.e`, `winnative.e`, `winpx.e`, `wintile.e`, `winchrome.e`, `winhint.e`, `winradio.e`, `vgridlook.e`, `toolbarcustom.e` | keep | the Windows look of generic controls (button, edit, check mark, vertical grid, toolbar arrangement); `winchrome.e` holds v3's program icon, which moves |
-| `style.e`, `navigation.e`, `collection.e` | check | a few MTG Studio mentions; read before deciding |
+| `style.e`, `navigation.e`, `collection.e` | keep, reword comments | comments only: the Windows look is described as "MTG Studio v3's look", `navigation.e` uses "Edition & Card" as the example of a literal ampersand, `collection.e` mentions Deck Properties' Computed rows. No code knows MTG Studio |
+| `looks.e` and the `looks_*`, `linux_*`, `matglyph*`, `matshade` files (about 50) | keep | grep for deck, edition, rarity, mana, legality, card and foil finds nothing in them except the cases below; they draw generic controls in ten looks |
+| `looks_x87.e` | keep, reword comments | the group box chip pictures come from the "Edition" chip of the v3 capture; the code is a generic group-box chip |
+| `looks_x84.e`, `looks_h.e`, `looks_z85.e` | keep | a comment names the Deck Properties capture as the measuring source; `looks_h` and `looks_z85` are about generic collection sheets |
 
-Not yet opened: the `looks_*` files (round files of the ten looks; they mention cards and Options only as demo
-content) and `linux_card.e`. Step 1 reads them. The rule for every file: a generic control may be *drawn like* v3;
-it may not *know* a deck, an edition, a rarity or a menu command of MTG Studio.
+Surveyed 2026-12-19 (grep for the terms above plus a read of each hit). What still needs a decision in step 1:
+`winedpic.e`'s `fav_hot`, and the twelve tiles of `windlg.e`. The rule for every file: a generic control may be
+*drawn like* v3; it may not *know* a deck, an edition, a rarity or a menu command of MTG Studio.
 
 ## The seam
 
@@ -72,7 +76,7 @@ application-window hook in place of them:
 
 ## Steps
 
-1. Read the unopened files of the survey table, settle the "decide" and "check" rows, and grep every user of the
+1. Settle the two "decide" rows of the survey table (`fav_hot`, `windlg.e`), and grep every user of the
    files that move (`examples/looks/*`, fixtures, the generators in `scripts/`). List every grid helper the
    moved code calls and make those `pub`.
 2. Add the hook and route the three windows through it with the code still in `datagrid.e`. The pixel fixtures
