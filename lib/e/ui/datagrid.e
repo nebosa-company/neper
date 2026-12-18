@@ -5135,7 +5135,7 @@ fn setup_line(a: *mem.Arena, grid: *Grid, taps: []SetupTap, at: usize, kind: u8,
     if label_error != ok { ret (zero, label_error) }
     var line = control.sized_style(width, 24.0)
     if listed && chosen { line.background = paint.Brush { Solid: gl.rgb(0x0078D7u32) } }
-    ret (widget.region(grid.key + MENU_KEY + 850400u64 + u64(at), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[at]), invoke: on_setup_tap }, gestures: 1u8, enabled: true, focusable: false }, line, one(a, widget.padded(0u64, 6.0, 3.0, 0.0, 0.0, style.defaults(), one(a, label)))), ok)
+    ret (widget.region(grid.key + MENU_KEY + 850400u64 + u64(at), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[at]), invoke: on_setup_tap }, gestures: 1u8, enabled: true, focusable: true }, line, one(a, widget.padded(0u64, 6.0, 3.0, 0.0, 0.0, style.defaults(), one(a, label)))), ok)
 }
 
 // The Page tab of the dialog: the paper list, the orientation and the print order.
@@ -5998,7 +5998,9 @@ fn wiz_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     if grid.print_open && grid.pv_setup {
         let (setup_node, setup_error) = page_setup_panel(a, grid)
-        ret (setup_node, setup_error)
+        if setup_error != ok { ret (zero, setup_error) }
+        var su_none: widget.Submit = zero
+        ret (widget.scope(grid.key + MENU_KEY + 852188u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: su_none, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_setup_escape }, keys: zero }, style.defaults(), one(a, setup_node)), ok)
     }
     if grid.print_open {
         let (print_node, print_error) = print_panel(a, grid)
@@ -17867,6 +17869,12 @@ fn on_opt_page_step(ctx: *void) -> err {
 }
 
 // Escape closes the Statistics or the Options window as its Close button does.
+fn on_setup_escape(ctx: *void) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.pv_setup = false
+    ret ok
+}
+
 fn on_designer_escape(ctx: *void) -> err {
     let grid = mem.cast[*Grid](ctx)
     grid.print_open = false

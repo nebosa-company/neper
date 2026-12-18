@@ -4949,4 +4949,5 @@ D8045	914	G012: the Options OK button draws v3's default-button ring
 D8046	1049	G012: the Options default ring moves to a Tab-focused Cancel, with v3's focus rectangle
 D8047	1083	G012: the Options window traps Tab, and the chord box no longer swallows it
 D8048	864	G012: Escape closes the Designer
-D8049	745	G012: Escape closes the print preview
+D8049	746	G012: Escape closes the print preview
+D8050	686	G012: Escape closes Page Setup, back to the preview
