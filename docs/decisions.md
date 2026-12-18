@@ -53970,3 +53970,6 @@ The Conditional Formatting wizard trapped when built in the pixel fixture ("cont
 
 ## D8064 — G012: the tab arrow-key check rebuilds between the keys, and uses unused ids
 D8063's commit left the pixel fixture red: its three new checks were numbered 256 to 258, and a process exit code is eight bits, so 258 exited as 2 (and 256 would have exited 0, a false pass). The checks take unused ids (12 to 19, 29, 32). Left only returns the selection after a rebuild, which the app does every frame, so the fixture rebuilds and settles between Right and Left (the strip's key handling reads the selection it was built with). Linux and macOS not run.
+
+## D8065 — G012: a check drags a window by its title bar with real pointer events
+The Statistics window's title bar (key MENU_KEY + 899800 + 2 x the window) follows a pointer drag: the pixel fixture presses on it, moves five steps and releases through `testing.drag`, and requires the window's position to move by exactly the drag's 50 x 30. A wrong expectation (51) exits 36, the right one 0, so the check can fail. The behaviour was already there (`on_window_title`); this is the regression guard, and the first drag in the grid driven through pointer events rather than by calling a handler. Dropping a header on the Column window, and animation, have no pointer-driven check. Linux and macOS not run.

@@ -601,6 +601,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(b1u == ok && settle(&harness, r1u, now + 7950000000i64) == ok, 32)
     check(testing.press_key(&harness, 37u32, zero) == ok, 19)
     check(grid.sw_tab == 0u8, 29)
+    // a window follows its title bar when the pointer drags it
+    mem.reset(&frame, 0usize)
+    let (r1wd, b1wd) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1wd == ok && settle(&harness, r1wd, now + 8000000000i64) == ok, 33)
+    let (gb, gb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 899800u64 + 4u64).element)
+    check(gb_found, 34)
+    let win_x_was = grid.win_x[2usize]
+    let win_y_was = grid.win_y[2usize]
+    check(testing.drag(&harness, geometry.Point { x: gb.x + 40.0, y: gb.y + 8.0 }, geometry.Point { x: gb.x + 90.0, y: gb.y + 38.0 }, 5usize) == ok, 35)
+    check(grid.win_x[2usize] == win_x_was + 50.0 && grid.win_y[2usize] == win_y_was + 30.0, 36)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
