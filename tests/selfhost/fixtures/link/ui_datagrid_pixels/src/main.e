@@ -77,7 +77,7 @@ fn tab_ceiling(i: usize) -> usize {
     if i == 0usize { ret 22931usize }
     if i == 1usize { ret 14566usize }
     if i == 2usize { ret 17285usize }
-    if i == 3usize { ret 19780usize }
+    if i == 3usize { ret 17000usize }
     if i == 4usize { ret 11639usize }
     if i == 5usize { ret 11769usize }
     if i == 6usize { ret 22195usize }

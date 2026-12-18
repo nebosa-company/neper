@@ -13860,7 +13860,6 @@ fn dz_pick_list(a: *mem.Arena, grid: *Grid, items: []const str, width: f32, heig
     }
     var frame = control.sized_style(width, height)
     frame.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    frame.border = style.Border { width: 1.0, color: gl.rgb(0x828790u32) }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, frame, rows[0usize..items.len]), ok)
 }
 
@@ -16720,12 +16719,12 @@ fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     var k = 0usize
     while k < 6usize {
-        var edge = 176.0f32
-        if k == 1usize { edge = 325.0 }
-        if k == 2usize { edge = 475.0 }
-        if k == 3usize { edge = 624.0 }
-        if k == 4usize { edge = 774.0 }
-        if k == 5usize { edge = 923.0 }
+        var edge = 175.0f32
+        if k == 1usize { edge = 324.0 }
+        if k == 2usize { edge = 474.0 }
+        if k == 3usize { edge = 623.0 }
+        if k == 4usize { edge = 773.0 }
+        if k == 5usize { edge = 922.0 }
         let (line, line_error) = st_rect(a, edge, 0.0, 1.0, 366.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
         if line_error != ok { ret (zero, line_error) }
         lines[1usize + k] = line
@@ -16734,9 +16733,20 @@ fn stat_advanced(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..27usize])
     parts[1usize] = widget.stack(0u64, track, one(a, thumb))
     var frame = control.sized_style(941.0, 368.0)
-    frame.border = style.Border { width: 1.0, color: gl.rgb(0x828790u32) }
     let grid_row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, frame, parts[0usize..2usize])
-    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), one(a, st_place(a, 0.0, 2.0, grid_row))), ok)
+    let (fl, fl_error) = mem.alloc[widget.Node](a, 5usize)
+    if fl_error != ok { ret (zero, control.TooLarge) }
+    fl[0usize] = st_place(a, 1.0, 2.0, grid_row)
+    let (ft, ft_error) = st_rect(a, 1.0, 1.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (fb, fb_error) = st_rect(a, 1.0, 368.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (fv, fv_error) = st_rect(a, 1.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    let (fr, fr_error) = st_rect(a, 941.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    if ft_error != ok || fb_error != ok || fv_error != ok || fr_error != ok { ret (zero, control.TooLarge) }
+    fl[1usize] = ft
+    fl[2usize] = fb
+    fl[3usize] = fv
+    fl[4usize] = fr
+    ret (widget.stack(0u64, control.sized_style(943.0, 370.0), fl[0usize..5usize]), ok)
 }
 
 // ---- small absolute-layout pieces for the controls on the Statistics tabs ----
