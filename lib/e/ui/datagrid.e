@@ -13347,7 +13347,7 @@ fn dz_buttons(a: *mem.Arena, grid: *Grid, tap: *DesignTap) -> (widget.Node, err)
         } else if i == 4usize && grid.dz_dirty {
             cells[i] = widget.region(grid.key + MENU_KEY + 851204u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&apply_tap[0usize]), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, box, one(a, held))
         } else if i >= 2usize && i < 4usize {
-            cells[i] = widget.region(grid.key + MENU_KEY + 851200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](tap), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: false }, box, one(a, held))
+            cells[i] = widget.region(grid.key + MENU_KEY + 851200u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](tap), invoke: on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, box, one(a, held))
         } else {
             cells[i] = widget.box(0u64, box, one(a, held))
         }
@@ -13405,7 +13405,9 @@ fn designer_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var panel = control.sized_style(770.0, 500.0)
     panel.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
     panel.border = style.Border { width: 1.0, color: gl.rgb(0x8E9092u32) }
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, panel, rows[0usize..3usize]), ok)
+    var dz_none: widget.Submit = zero
+    let dz_body = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, panel, rows[0usize..3usize])
+    ret (widget.scope(grid.key + MENU_KEY + 852190u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: dz_none, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_designer_escape }, keys: zero }, style.defaults(), one(a, dz_body)), ok)
 }
 
 fn dz_style_name(i: usize) -> str {
@@ -17863,6 +17865,14 @@ fn on_opt_page_step(ctx: *void) -> err {
 }
 
 // Escape closes the Statistics or the Options window as its Close button does.
+fn on_designer_escape(ctx: *void) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.print_open = false
+    grid.wiz_open = false
+    grid.pv_design = false
+    ret ok
+}
+
 fn on_stat_escape(ctx: *void) -> err {
     let grid = mem.cast[*Grid](ctx)
     grid.sw_open = 0u8

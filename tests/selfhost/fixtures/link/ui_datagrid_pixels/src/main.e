@@ -468,6 +468,21 @@ fn main(a: *mem.Arena, args: []str) -> err {
     grid.opt_row = 0u8
     grid.opt_row = 0u8
 
+    // Escape closes the Designer once focus is in it
+    grid.sw_open = 0u8
+    dg.show_designer(&grid)
+    mem.reset(&frame, 0usize)
+    let (r1q, b1q) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1q == ok && settle(&harness, r1q, now + 7100000000i64) == ok, 202)
+    check(grid.print_open && grid.pv_design, 203)
+    let (dzb, dzb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 851203u64).element)
+    check(dzb_found, 204)
+    var dzd: input.Pointer = testing.pointer_at(dzb.x + dzb.width * 0.5, dzb.y + dzb.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: dzd }) == ok, 205)
+    var dzu: input.Pointer = testing.pointer_at(5.0, 5.0)
+    check(testing.send(&harness, input.Event { PointerUp: dzu }) == ok, 208)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 206)
+    check(!grid.pv_design && !grid.print_open, 207)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
