@@ -14822,7 +14822,7 @@ fn v3_idle(a: *mem.Arena, grid: *Grid, text: str, wide: f32, black: bool) -> (wi
 fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (rows, rows_error) = mem.alloc[widget.Node](a, 3usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
-    let (title, title_error) = window_title(a, grid, 2u8, "Options", 712.0, 31.0, false)
+    let (title, title_error) = window_title(a, grid, 2u8, "Options", 712.0, 31.0, true)
     if title_error != ok { ret (zero, title_error) }
     rows[0usize] = title
     let (pages, pages_error) = opt_pages(a, grid)
