@@ -25,6 +25,9 @@ PICKS = [
     # the Options page list (options.vcl.form.dfm indices); "shot" is read off the 100 % Options capture where no ilDecker index matches it (alpha = not white)
     ("OptInterface", "decker", 198), ("OptDecks", "shot", 1), ("OptShortcuts", "decker", 200), ("OptPasswords", "decker", 201), ("OptInternet", "decker", 102),
     ("OptRules", "shot", 5), ("OptPrices", "shot", 6), ("OptGrids", "decker", 158), ("OptDefaults", "shot", 8), ("OptCardArt", "decker", 149), ("OptMorph", "shot", 10),
+    # the Options shortcut table's row pictures (ilDecker indices of the actions; none matches the capture, so read off it; alpha = differs from the row's colour)
+    ("OptRow0", "rowshot", 0), ("OptRow1", "rowshot", 1), ("OptRow2", "rowshot", 2), ("OptRow3", "rowshot", 3), ("OptRow4", "rowshot", 4), ("OptRow5", "rowshot", 5), ("OptRow6", "rowshot", 6),
+    ("OptRow7", "rowshot", 7), ("OptRow8", "rowshot", 8), ("OptRow9", "rowshot", 9), ("OptRow10", "rowshot", 10), ("OptRow14", "rowshot", 14), ("OptRow16", "rowshot", 16),
 ]
 
 
@@ -95,6 +98,15 @@ def main():
                 for xx in range(sh.size[0]):
                     p = sh.getpixel((xx, yy))
                     im.putpixel((xx, yy), p + (255 if min(p) < 249 else 0,))
+        elif kind == "rowshot":
+            sh = Image.open("docs/ui/looks/ref/windows/dialogs/options-03-shortcuts@1x.png").convert("RGB")
+            bg = sh.getpixel((216, 95 + 18 * src))
+            sh = sh.crop((218, 92 + 18 * src, 234, 108 + 18 * src))
+            im = Image.new("RGBA", sh.size)
+            for yy in range(sh.size[1]):
+                for xx in range(sh.size[0]):
+                    p = sh.getpixel((xx, yy))
+                    im.putpixel((xx, yy), p + (255 if max(abs(p[i] - bg[i]) for i in range(3)) > 12 else 0,))
         elif kind == "off":
             im = disabled(bmp32(dk[src]))
         else:

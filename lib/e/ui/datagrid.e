@@ -14719,6 +14719,26 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     grid.look.row_height = held_row
     grid.look.header_height = held_head
     if grid_error != ok { ret (zero, grid_error) }
+    // the row pictures of v3's list (read off the capture): rows 0 to 10, 14 and 16 of the first column
+    let (marks, marks_error) = mem.alloc[widget.Node](a, 14usize)
+    if marks_error != ok { ret (zero, control.TooLarge) }
+    marks[0usize] = grid_node
+    var mark_count = 1usize
+    var mark_row = 0usize
+    while mark_row < 17usize {
+        var mark_id = 1000usize
+        if mark_row <= 10usize { mark_id = 34usize + mark_row }
+        if mark_row == 14usize { mark_id = 45usize }
+        if mark_row == 16usize { mark_id = 46usize }
+        if mark_id < 1000usize {
+            let (mark_pic, mark_error) = stat_picture(a, 4.0, 21.0 + 18.0 * f32(mark_row), mark_id)
+            if mark_error != ok { ret (zero, mark_error) }
+            marks[mark_count] = mark_pic
+            mark_count += 1usize
+        }
+        mark_row += 1usize
+    }
+    let table_stack = widget.stack(0u64, control.sized_style(494.0, 332.0), marks[0usize..mark_count])
     let (edit, box_error) = v3_edit(a, grid, "Ctrl + N", 329.0)
     if box_error != ok { ret (zero, box_error) }
     let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), one(a, edit))
@@ -14735,7 +14755,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if parts_error != ok { ret (zero, control.TooLarge) }
     var framed = control.sized_style(496.0, 334.0)
     framed.border = style.Border { width: 1.0, color: gl.rgb(0x93979Fu32) }
-    parts[0usize] = widget.padded(0u64, 10.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, grid_node))))
+    parts[0usize] = widget.padded(0u64, 10.0, 9.0, 0.0, 0.0, style.defaults(), one(a, widget.box(0u64, framed, one(a, table_stack))))
     let row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, control.sized_style(496.0, 23.0), foot[0usize..3usize])
     parts[1usize] = widget.padded(0u64, 2.0, 7.0, 0.0, 0.0, style.defaults(), one(a, row))
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)

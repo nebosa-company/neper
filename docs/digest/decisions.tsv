@@ -4920,4 +4920,5 @@ D8016	755	G012: Card Type's details banner and Start Hand's top take the same ro
 D8017	894	G012: Card Type's combo has v3's chevron, and the tab pages start with a white row
 D8018	981	G012: the Colors tab is measured against its own capture, and the pie's Total is 16 px grey
 D8019	1430	G012: the Statistics tab strip is the library's `control.tabs_of`, fitted to the 100 % captures
-D8020	1018	G012: the Options page list carries v3's page pictures and its measured edges
+D8020	1019	G012: the Options page list carries v3's page pictures and its measured edges
+D8021	636	G012: the Options shortcut table has v3's row pictures
