@@ -14873,7 +14873,7 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if cells_error != ok { ret (zero, control.TooLarge) }
     let (faces, faces_error) = mem.alloc[widget.Node](a, 12usize)
     if faces_error != ok { ret (zero, control.TooLarge) }
-    let (layers, layers_error) = mem.alloc[widget.Node](a, 26usize)
+    let (layers, layers_error) = mem.alloc[widget.Node](a, 34usize)
     if layers_error != ok { ret (zero, control.TooLarge) }
     let (seps, seps_error) = mem.alloc[widget.Node](a, 10usize)
     if seps_error != ok { ret (zero, control.TooLarge) }
@@ -14924,6 +14924,16 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (focus, focus_error) = stat_tab_focus(a, at, stat_tab_w(sel))
     if focus_error != ok { ret (zero, focus_error) }
     layers[25usize] = focus
+    // v3 underlines one letter of each label (its mnemonic): x of the first pixel and the width, read off the capture
+    let marks: [8]f32 = [8]f32{ 31.0, 91.0, 176.0, 230.0, 297.0, 599.0, 708.0, 788.0 }
+    let spans: [8]f32 = [8]f32{ 7.0, 7.0, 6.0, 6.0, 8.0, 6.0, 6.0, 7.0 }
+    var mark = 0usize
+    while mark < 8usize {
+        let (line, line_error) = st_rect(a, marks[mark], 19.0, spans[mark], 1.0, 0x000000u32, 0x000000u32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        layers[26usize + mark] = line
+        mark += 1usize
+    }
     var face = 0usize
     while face < 11usize {
         layers[14usize + face] = faces[face]
@@ -14933,7 +14943,7 @@ fn stat_tabs(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     strip.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (zero, control.TooLarge) }
-    held[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, strip, layers[0usize..26usize]))
+    held[0usize] = st_place(a, 1.0, 1.0, widget.stack(0u64, strip, layers[0usize..34usize]))
     var outer = control.sized_style(941.0, 25.0)
     outer.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     ret (widget.stack(0u64, outer, held[0usize..1usize]), ok)

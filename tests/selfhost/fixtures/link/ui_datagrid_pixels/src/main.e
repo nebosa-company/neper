@@ -136,6 +136,18 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
     ret off <= ceiling
 }
 
+// v3 underlines the mnemonic of each Statistics tab label (the C of Colors): seven dark pixels on one row, which no run of 11 sees
+fn tab_underlined(h: *testing.Harness, a: *mem.Arena) -> bool {
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret false }
+    var x = 62usize
+    while x <= 68usize {
+        if shot.pixels[71usize * usize(shot.stride) + x * 4usize] > 40u8 { ret false }
+        x += 1usize
+    }
+    ret true
+}
+
 fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
     var step = 0i64
     while step < 6i64 {
@@ -255,6 +267,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (r2, b2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
+    check(tab_underlined(&harness, a), 70)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
     var lines: dg.MessageList = zero
