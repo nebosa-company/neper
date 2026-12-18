@@ -4720,6 +4720,13 @@ fn swatch_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, frame, lines[0usize..count]), ok)
 }
 
+fn on_fmt_escape(ctx: *void) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.fmt_open = false
+    grid.fmt_pick = 0u8
+    ret ok
+}
+
 fn on_fmt_close(ctx: *void, g: widget.Gesture) -> err {
     let grid = mem.cast[*Grid](ctx)
     switch g {
@@ -4776,7 +4783,7 @@ fn fmt_button(a: *mem.Arena, grid: *Grid, text: str, key: u64) -> (widget.Node, 
     box.border = style.Border { width: 1.0, color: gl.rgb(0xADADADu32) }
     box.radius = 4.0
     box.margin = style.EdgeLengths { left: style.Length { Px: 0.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 10.0 }, bottom: style.Length { Px: 0.0 } }
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_fmt_close }, gestures: 1u8, enabled: true, focusable: false }, box, one(a, widget.padded(0u64, 36.0, 6.0, 0.0, 0.0, style.defaults(), one(a, label)))), ok)
+    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_fmt_close }, gestures: 1u8, enabled: true, focusable: true }, box, one(a, widget.padded(0u64, 36.0, 6.0, 0.0, 0.0, style.defaults(), one(a, label)))), ok)
 }
 
 // The caption cell of a style-window row: 14 in, 110 wide, the text dimmed or not.
@@ -5978,7 +5985,8 @@ fn fmt_layers(a: *mem.Arena, grid: *Grid, base: widget.Node) -> (widget.Node, er
     let (layers, layers_error) = mem.alloc[widget.Node](a, 3usize)
     if layers_error != ok { ret (zero, control.TooLarge) }
     layers[0usize] = base
-    layers[1usize] = widget.padded(0u64, 70.0, 20.0, 0.0, 0.0, style.defaults(), one(a, over))
+    var fmt_none: widget.Submit = zero
+    layers[1usize] = widget.padded(0u64, 70.0, 20.0, 0.0, 0.0, style.defaults(), one(a, widget.scope(grid.key + MENU_KEY + 852187u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: fmt_none, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_fmt_escape }, keys: zero }, style.defaults(), one(a, over))))
     if grid.fmt_pick == 0u8 { ret (widget.stack(0u64, style.defaults(), layers[0usize..2usize]), ok) }
     // the colour editor of the row asked for, over the dialog
     let (swatches, swatches_error) = swatch_panel(a, grid)
@@ -6077,7 +6085,8 @@ fn wiz_panel_base(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     foot.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 8.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
     // the Preview strip (v3: a gradient for the colour scales, a bar for the data bar, boxes for the icons)
     if grid.wiz_type <= 3u8 {
-        var strip_cells: [8]widget.Node = zero
+        let (strip_cells, strip_cells_error) = mem.alloc[widget.Node](a, 8usize)
+        if strip_cells_error != ok { ret (zero, control.TooLarge) }
         var strip_count = 0usize
         if grid.wiz_type == 0u8 {
             var bar_back = control.sized_style(240.0, 20.0)

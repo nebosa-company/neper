@@ -555,6 +555,31 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.filter_pop == 1usize, 238)
     check(testing.press_key(&harness, 27u32, zero) == ok, 239)
     check(grid.filter_pop == 0usize, 240)
+    // the rules wizard builds (its Preview strip held a slice of a dead stack array), and Escape closes the
+    // Data Bar Rule Style Settings window once focus is in it
+    grid.filter_visible = false
+    grid.sw_open = 0u8
+    grid.print_open = false
+    grid.wiz_open = true
+    grid.wiz_type = 0u8
+    grid.wiz_palette = 0u8
+    grid.wiz_bar_style = 0u8
+    mem.reset(&frame, 0usize)
+    let (r1w, b1w) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1w == ok && settle(&harness, r1w, now + 7700000000i64) == ok, 241)
+    check(dg.on_wiz_format(mem.cast[*void](&grid), widget.Gesture { Tap: geometry.Point { x: 0.0, y: 0.0 } }) == ok, 242)
+    check(grid.fmt_open, 243)
+    mem.reset(&frame, 0usize)
+    let (r1fm, b1fm) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1fm == ok && settle(&harness, r1fm, now + 7800000000i64) == ok, 244)
+    let (db, db_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 850362u64).element)
+    check(db_found, 245)
+    var dd: input.Pointer = testing.pointer_at(db.x + db.width * 0.5, db.y + db.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: dd }) == ok, 246)
+    var du: input.Pointer = testing.pointer_at(5.0, 5.0)
+    check(testing.send(&harness, input.Event { PointerUp: du }) == ok, 247)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 248)
+    check(!grid.fmt_open, 249)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
