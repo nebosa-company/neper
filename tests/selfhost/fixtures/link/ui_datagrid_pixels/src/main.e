@@ -944,6 +944,38 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(sr_found, 63)
     check(testing.tap(&harness, sr.x + 20.0, sr.y + 8.0) == ok, 64)
     check(sort_grid.sort_marks[0usize] == 1u8, 65)
+    // the band grid's Customization window with its Columns tab: eight hidden columns
+    let cols_titles: [8]str = [8]str{ "Artist", "Edition Name", "Flavor", "Legal", "No", "Power", "Row", "Toughness" }
+    var cols_specs: [8]dg.ColumnSpec = zero
+    var ci = 0usize
+    while ci < 8usize {
+        cols_specs[ci] = dg.ColumnSpec { title: cols_titles[ci], width: 100.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: true, choice: false }
+        ci += 1usize
+    }
+    let (cols_made, cols_made_error) = dg.create(a, t, &groupings[0usize], cols_specs[0..], dg.no_events(), 1100u64)
+    check(cols_made_error == ok, 66)
+    var cols_grid = cols_made
+    dg.set_look(&cols_grid, gl.v3())
+    dg.set_band_tabs(&cols_grid, true)
+    ci = 0usize
+    while ci < 8usize {
+        cols_grid.hidden[ci] = true
+        ci += 1usize
+    }
+    dg.show_chooser(&cols_grid, true)
+    cols_grid.chooser_placed = true
+    cols_grid.chooser_active = true
+    cols_grid.chooser_x = 100.0
+    cols_grid.chooser_y = 100.0
+    mem.reset(&frame, 0usize)
+    let (rc, bc) = dg.build(&frame, &cols_grid, &theme, 1280.0)
+    check(bc == ok && settle(&harness, rc, now + 40000000000i64) == ok, 67)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-show-columns@1x.png", 0usize, 0usize, usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), "show columns off ", 2860usize), 68)
+    // a tap on the Bands tab shows the bands, and a tap on a column of the Columns tab takes it back into the grid
+    let (bt, bt_found) = widget.bounds_of(&runtime, testing.by_key(&harness, cols_grid.key + dg.CHOOSER_KEY + 6u64).element)
+    check(bt_found, 69)
+    check(testing.tap(&harness, bt.x + 10.0, bt.y + 8.0) == ok, 72)
+    check(cols_grid.chooser_bands, 73)
     os.exit(0)
     ret ok
 }

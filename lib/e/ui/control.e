@@ -4389,7 +4389,7 @@ fn radio_group(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, labe
 // pixels (121 to 135 levels over 130 px) and why the offset depends on where the control stands. The other
 // windows' rectangles are drawn without the scale (crisp dots of 90 and 165 levels).
 // `lw`, `tw`: the window coordinates of the rectangle's left column and top row (negative: unknown, no scale).
-type Dotted = struct { color: paint.Color, s: f32, line: f32, lw: f32, tw: f32, span: f32, whole: bool }
+type Dotted = struct { color: paint.Color, s: f32, line: f32, lw: f32, tw: f32, span: f32, high: f32, whole: bool }
 // The dots are the inverse of the face (DrawFocusRect's XOR): a dot over a face of 240 is 15, over 249 it is 6.
 
 // A rectangle `w` x `h` at (x, y) as the pixels it covers, each filled with its share of the colour's alpha (the
@@ -4459,12 +4459,12 @@ fn dotted_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
         while cx < last {
             if cx % 2 == 1 {
                 try winpx.fill(b, wx + f32(cx), wy, 1.0, 1.0, d.color)
-                try winpx.fill(b, wx + f32(cx), wy + 14.0, 1.0, 1.0, d.color)
+                try winpx.fill(b, wx + f32(cx), wy + d.high, 1.0, 1.0, d.color)
             }
             cx += 1
         }
         var cy: i32 = 1
-        while cy < 14 {
+        while cy < i32(d.high) {
             if cy % 2 == 1 { try winpx.fill(b, wx, wy + f32(cy), 1.0, 1.0, d.color) }
             // the pattern runs on along the line, so the right side's dots follow the rectangle's width
             if (cy + last) % 2 == 1 { try winpx.fill(b, wx + d.span, wy + f32(cy), 1.0, 1.0, d.color) }
@@ -4515,7 +4515,7 @@ fn dotted_focus(a: *mem.Arena, color: paint.Color, width: f32, height: f32, geom
     let (dots, dots_error) = mem.alloc[Dotted](a, 1usize)
     if dots_error != ok { ret (zero, TooLarge) }
     let ink = (255.0 - geom.face) / 255.0
-    dots[0usize] = Dotted { color: paint.rgba(ink, ink, ink, 1.0), s: geom.s, line: geom.line, lw: geom.lw, tw: geom.tw, span: width - 2.0, whole: geom.whole }
+    dots[0usize] = Dotted { color: paint.rgba(ink, ink, ink, 1.0), s: geom.s, line: geom.line, lw: geom.lw, tw: geom.tw, span: width - 2.0, high: height - 2.0, whole: geom.whole }
     var none: []const widget.Node = zero
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&dots[0usize]), measure: mark_measure, paint: dotted_paint, state: widget.bytes_of[Dotted](&dots[0usize]) } }, style: sized_style(width, height), children: none }, ok)
 }

@@ -6374,7 +6374,205 @@ fn wiz_panel_base(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     ret (framed_body, framed_body_error)
 }
 
+// A chooser label: the grid's text, or `size` px when it is not 0 (v3's Customization window sets its text smaller than the grid's).
+fn chooser_label(a: *mem.Arena, grid: *Grid, text: str, size: f32, out: *widget.Node) -> err {
+    if size == 0.0 { ret text_node(a, grid, text, false, .Text, out) }
+    var options = control.text_options()
+    options.wrap = .None
+    options.color = .Text
+    options.size = size
+    let (node, node_error) = control.text(a, 0u64, text, cells_theme(grid), options)
+    if node_error != ok { ret node_error }
+    *out = node
+    ret ok
+}
+
+// One hidden column in the chooser's list: its title, #D9EBF9 under the pointer, a tap or a drag takes it back.
+fn chooser_item(a: *mem.Arena, grid: *Grid, pick: *ChooserItem, o: usize, left: f32, top: f32, size: f32, selected: bool) -> (widget.Node, err) {
+    var label: widget.Node = zero
+    let label_error = chooser_label(a, grid, grid.all[o].title, size, &label)
+    if label_error != ok { ret (zero, label_error) }
+    let item_key = grid.key + CHOOSER_KEY + 8u64 + u64(o)
+    let item_state = control.control_state(grid.theme, item_key, true, false)
+    var item_style = style.defaults()
+    item_style.width = style.Length { Percent: 100.0 }
+    item_style.height = style.Length { Px: 19.0 }
+    item_style.padding = style.EdgeLengths { left: style.Length { Px: left }, top: style.Length { Px: top }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+    if item_state.hovered || selected { item_style.background = paint.Brush { Solid: gl.rgb(0xD9EBF9u32) } }
+    ret (widget.region(item_key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](pick), invoke: on_chooser_item }, gestures: 7u8, enabled: true, focusable: false }, item_style, one(a, label)), ok)
+}
+
+// The Customization window of a band grid at v3's size (view-show-columns@1x.png, 180 x 300 with the frame): the 8 px frame,
+// a light 31 px title bar (the caption, a red close when the window is active), the #F0F0F0 client, and a flat page control
+// (Bands, Columns) over the list: 19 px rows on white, #F0F0F0 below the last one.
+fn chooser_panel_v3(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    let me = mem.cast[*void](grid)
+    let (picks, picks_error) = mem.alloc[ChooserItem](a, grid.all.len + 1usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    let (rows, rows_error) = mem.alloc[widget.Node](a, grid.all.len + grid.band_names.len + 1usize)
+    if rows_error != ok { ret (zero, control.TooLarge) }
+    var listed = 0usize
+    var o = 0usize
+    while o < grid.band_names.len && grid.chooser_bands {
+        var band_label: widget.Node = zero
+        let band_error = chooser_label(a, grid, grid.band_names[o], 10.67, &band_label)
+        if band_error != ok { ret (zero, band_error) }
+        var band_style = style.defaults()
+        band_style.width = style.Length { Percent: 100.0 }
+        band_style.height = style.Length { Px: 19.0 }
+        band_style.padding = style.EdgeLengths { left: style.Length { Px: 2.0 }, top: style.Length { Px: 1.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        rows[listed] = widget.box(0u64, band_style, one(a, band_label))
+        listed += 1usize
+        o += 1usize
+    }
+    o = 0usize
+    while o < grid.all.len {
+        if !grid.chooser_bands && grid.hidden[o] && grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
+            picks[listed] = ChooserItem { grid: grid, spec: o }
+            let (item, item_error) = chooser_item(a, grid, &picks[listed], o, 2.0, 1.0, 10.67, listed == 0usize && grid.chooser_active)
+            if item_error != ok { ret (zero, item_error) }
+            rows[listed] = item
+            listed += 1usize
+        }
+        o += 1usize
+    }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 17usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var n = 0usize
+    let (frame, frame_error) = st_rect(a, 0.0, 0.0, 180.0, 300.0, 0x000000u32, 0x000000u32, 0.0)
+    if frame_error != ok { ret (zero, frame_error) }
+    parts[n] = frame
+    n += 1usize
+    let (client, client_error) = st_rect(a, 8.0, 31.0, 164.0, 262.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if client_error != ok { ret (zero, client_error) }
+    parts[n] = client
+    n += 1usize
+    let (page, page_error) = st_rect(a, 10.0, 53.0, 158.0, 237.0, 0xF9F9F9u32, 0xE5E5E5u32, 0.0)
+    if page_error != ok { ret (zero, page_error) }
+    parts[n] = page
+    n += 1usize
+    var k = 0usize
+    while k < 2usize {
+        var caption = "Bands"
+        var on_tap = on_chooser_tab_bands
+        var chosen = grid.chooser_bands
+        var tab_x = 12.0f32
+        var tab_w = 41.0f32
+        if k == 1usize {
+            caption = "Columns"
+            on_tap = on_chooser_tab_columns
+            chosen = !grid.chooser_bands
+            tab_x = 53.0
+            tab_w = 55.0
+        }
+        var tab_y = 35.0f32
+        var tab_h = 19.0f32
+        var tab_fill = 0xEEEEEEu32
+        if chosen {
+            tab_y = 33.0
+            tab_h = 21.0
+            tab_fill = 0xF9F9F9u32
+        }
+        var tab = control.sized_style(tab_w, tab_h)
+        tab.background = paint.Brush { Solid: gl.rgb(tab_fill) }
+        tab.border = style.Border { width: 1.0, color: gl.rgb(0xE8E8E8u32) }
+        var tab_label: widget.Node = zero
+        let tab_label_error = chooser_label(a, grid, caption, 10.67, &tab_label)
+        if tab_label_error != ok { ret (zero, tab_label_error) }
+        var label_x = 5.0f32
+        if chosen { label_x = 6.0 }
+        let label = st_place(a, label_x, 2.0, tab_label)
+        let region = widget.region(grid.key + CHOOSER_KEY + 6u64 + u64(k), widget.Region { gesture: widget.GestureAction { ctx: me, invoke: on_tap }, gestures: 1u8, enabled: true, focusable: false }, tab, one(a, widget.stack(0u64, control.sized_style(tab_w - 2.0, tab_h - 2.0), one(a, label))))
+        parts[n] = st_place(a, tab_x, tab_y, region)
+        n += 1usize
+        if chosen {
+            let (cover, cover_error) = st_rect(a, tab_x + 1.0, 53.0, tab_w - 2.0, 1.0, 0xF9F9F9u32, 0xF9F9F9u32, 0.0)
+            if cover_error != ok { ret (zero, cover_error) }
+            parts[n] = cover
+            n += 1usize
+        }
+        k += 1usize
+    }
+    let (well, well_error) = st_rect(a, 14.0, 57.0, 152.0, 229.0, 0xF0F0F0u32, 0xA1A1A1u32, 0.0)
+    if well_error != ok { ret (zero, well_error) }
+    parts[n] = well
+    n += 1usize
+    let (white, white_error) = st_rect(a, 15.0, 58.0, 150.0, 1.0 + 19.0 * f32(listed), 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+    if white_error != ok { ret (zero, white_error) }
+    parts[n] = white
+    n += 1usize
+    let list_style = control.sized_style(150.0, 19.0 * f32(listed))
+    parts[n] = st_place(a, 15.0, 59.0, widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Stretch, gap: 0.0 }, list_style, rows[0usize..listed]))
+    n += 1usize
+    if listed > 0usize && grid.chooser_active {
+        // the list box has the focus: its first item is the selected one, in DrawFocusRect's dots over #D9EBF9
+        let (dots, dots_error) = control.dotted_focus(a, gl.rgb(0x000000u32), 150.0, 21.0, control.DotGeom { s: 0.0, line: 0.0, lw: 0.0 - 1.0, tw: 0.0 - 1.0, face: 217.0, whole: true })
+        if dots_error != ok { ret (zero, dots_error) }
+        parts[n] = st_place(a, 15.0, 58.0, dots)
+        n += 1usize
+    }
+    // the title bar: the caption (grey when the window is not active), the close
+    let (bar, bar_error) = st_rect(a, 0.0, 0.0, 180.0, 31.0, 0xF0F3F7u32, 0xF0F3F7u32, 0.0)
+    if bar_error != ok { ret (zero, bar_error) }
+    parts[n] = bar
+    n += 1usize
+    var title_ink = 0xA0A0A0u32
+    if grid.chooser_active { title_ink = 0x000000u32 }
+    var title_caption = "Column"
+    if grid.band_names.len > 0usize || grid.band_tabs { title_caption = "Customization" }
+    var title_words = control.text_options()
+    title_words.wrap = .None
+    title_words.size = 12.0
+    let (caption_text, caption_error) = control.colored_text(a, 0u64, title_caption, grid.theme, title_words, gl.rgb(title_ink))
+    if caption_error != ok { ret (zero, caption_error) }
+    let caption_words = st_place(a, 16.0, 7.0, caption_text)
+    let title_region = widget.region(grid.key + CHOOSER_KEY + 2u64, widget.Region { gesture: widget.GestureAction { ctx: me, invoke: on_chooser_title }, gestures: 3u8, enabled: true, focusable: false }, control.sized_style(150.0, 31.0), one(a, widget.stack(0u64, control.sized_style(150.0, 31.0), one(a, caption_words))))
+    parts[n] = title_region
+    n += 1usize
+    let (close_act, close_error) = mem.alloc[widget.Submit](a, 1usize)
+    if close_error != ok { ret (zero, control.TooLarge) }
+    close_act[0usize] = widget.Submit { ctx: me, invoke: on_chooser_close }
+    // v3's close glyph: a bold x, 5 wide and 4 high, white over the red (its edge pixels a shade less)
+    let (cross, cross_error) = mem.alloc[widget.Node](a, 14usize)
+    if cross_error != ok { ret (zero, control.TooLarge) }
+    let cross_x: [14]f32 = [14]f32{ 7.0, 8.0, 10.0, 11.0, 8.0, 9.0, 10.0, 8.0, 9.0, 10.0, 7.0, 8.0, 10.0, 11.0 }
+    let cross_y: [14]f32 = [14]f32{ 8.0, 8.0, 8.0, 8.0, 9.0, 9.0, 9.0, 10.0, 10.0, 10.0, 11.0, 11.0, 11.0, 11.0 }
+    let cross_c: [14]u32 = [14]u32{ 0xF4DEDEu32, 0xFBF4F4u32, 0xF4DEDEu32, 0xFFFFFFu32, 0xF4DEDEu32, 0xFFFFFFu32, 0xFBF4F4u32, 0xF4DEDEu32, 0xFFFFFFu32, 0xFBF4F4u32, 0xF4DEDEu32, 0xFBF4F4u32, 0xF4DEDEu32, 0xFFFFFFu32 }
+    var d = 0usize
+    while d < 14usize {
+        let (dot, dot_error) = st_rect(a, cross_x[d], cross_y[d], 1.0, 1.0, cross_c[d], cross_c[d], 0.0)
+        if dot_error != ok { ret (zero, dot_error) }
+        cross[d] = dot
+        d += 1usize
+    }
+    let close_state = control.control_state(grid.theme, grid.key + CHOOSER_KEY + 1u64, true, false)
+    var close_look = style.resolve(grid.theme.tokens, .Plain, close_state)
+    var close_fill = gl.rgb(0xDADADAu32)
+    if grid.chooser_active { close_fill = gl.rgb(0xC75050u32) }
+    if close_state.hovered { close_fill = gl.rgb(0xE04343u32) }
+    close_look.background = close_fill
+    close_look.border_width = 0.0
+    close_look.radius = 0.0
+    close_look.custom_padding = true
+    close_look.padding = 0.0
+    close_look.padding_y = 0.0
+    close_look.min_width = 19.0
+    close_look.min_height = 20.0
+    let (close_button, close_button_error) = control.pressable_states(a, grid.key + CHOOSER_KEY + 1u64, grid.theme, 3u8, "Close", close_look, true, false, 0u32, 0u32, 0u64, &close_act[0usize], widget.stack(0u64, control.sized_style(19.0, 20.0), cross[0usize..14usize]))
+    if close_button_error != ok { ret (zero, close_button_error) }
+    parts[n] = st_place(a, 152.0, 9.0, close_button)
+    n += 1usize
+    let window = widget.stack(0u64, control.sized_style(180.0, 300.0), parts[0usize..n])
+    let dropping = widget.region(grid.key + CHOOSER_KEY + 3u64, widget.Region { gesture: widget.GestureAction { ctx: me, invoke: on_chooser_drop }, gestures: widget.GESTURE_DROP, enabled: true, focusable: false }, style.defaults(), one(a, window))
+    var chooser_none: widget.Submit = zero
+    ret (widget.scope(grid.key + CHOOSER_KEY + 4u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: chooser_none, cancel_action: widget.Submit { ctx: me, invoke: on_chooser_close }, keys: zero }, style.defaults(), one(a, dropping)), ok)
+}
+
 fn chooser_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    if grid.look.on && (grid.band_names.len > 0usize || grid.band_tabs) {
+        let (v3_panel, v3_error) = chooser_panel_v3(a, grid)
+        ret (v3_panel, v3_error)
+    }
     let me = mem.cast[*void](grid)
     let (items, items_error) = mem.alloc[widget.Node](a, grid.all.len + 2usize)
     if items_error != ok { ret (zero, control.TooLarge) }
@@ -6460,20 +6658,9 @@ fn chooser_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     while o < grid.all.len {
         if !grid.chooser_bands && grid.hidden[o] && grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
             picks[listed] = ChooserItem { grid: grid, spec: o }
-            var label: widget.Node = zero
-            let label_error = text_node(a, grid, grid.all[o].title, false, .Text, &label)
-            if label_error != ok { ret (zero, label_error) }
-            let item_key = grid.key + CHOOSER_KEY + 8u64 + u64(o)
-            let item_state = control.control_state(grid.theme, item_key, true, false)
-            var item_style = style.defaults()
-            item_style.width = style.Length { Percent: 100.0 }
-            item_style.height = style.Length { Px: 19.0 }
-            item_style.padding = style.EdgeLengths { left: style.Length { Px: 3.0 }, top: style.Length { Px: 1.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
-            if item_state.hovered { item_style.background = paint.Brush { Solid: gl.rgb(0xD9EBF9u32) } }
-            let (label_nodes, label_nodes_error) = mem.alloc[widget.Node](a, 1usize)
-            if label_nodes_error != ok { ret (zero, control.TooLarge) }
-            label_nodes[0usize] = label
-            rows[listed] = widget.region(item_key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[listed]), invoke: on_chooser_item }, gestures: 7u8, enabled: true, focusable: false }, item_style, label_nodes[0usize..1usize])
+            let (item, item_error) = chooser_item(a, grid, &picks[listed], o, 3.0, 1.0, 0.0, false)
+            if item_error != ok { ret (zero, item_error) }
+            rows[listed] = item
             listed += 1usize
         }
         o += 1usize
