@@ -31,7 +31,7 @@ fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
 }
 
-const OPTIONS_CEILING: usize = 53360usize
+const OPTIONS_CEILING: usize = 52600usize
 const STATS_CEILING: usize = 11679usize
 
 fn tab_index(i: usize) -> u8 {

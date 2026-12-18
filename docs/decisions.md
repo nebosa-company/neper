@@ -53946,3 +53946,6 @@ v3's table frame is not one colour: #AAADB3 along the top with a #D2D3D7 line in
 
 ## D8056 — G012: the Options page list starts one pixel left
 v3's page list has its left edge at x 5 of the capture where ours was at 6, so the list is laid one pixel left in its own 197 px column. Options 53,587 to 53,344 (ceiling 53,360). The list's row gradients (v3's #DDDDDD, #E2E2E2, #F0F0F0, #D8D8D8 over four rows where ours is a flat #D7D7D7 border) and its scroll bar at x 197 are not drawn. Linux and macOS not run.
+
+## D8057 — G012: the Options page list is 187 px wide and has its scroll bar line
+v3's page list ends at x 191 (a #D1D1D1 edge), one pixel past ours, so its buttons are 187 px wide, and a #ACACAC line runs down x 197 for the list's height (the scroll bar's left edge). The line is a 1x414 rectangle at x 198 of the list's own stack, which renders at 197 because the stack is laid one pixel left (D8056). Options 53,344 to 52,588 (ceiling 52,600). The scroll bar's thumb and arrows, and the row gradients (four rows of #DDDDDD, #E2E2E2, #F0F0F0, #D8D8D8 where ours is a flat #D7D7D7), are not drawn. Linux and macOS not run.

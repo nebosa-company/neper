@@ -14687,7 +14687,7 @@ fn opt_pages(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         taps[i] = DesignTap { grid: grid, kind: 21u8, value: i }
         let (label, label_error) = flat_text(a, grid, opt_page_name(i), gl.rgb(0x000000u32))
         if label_error != ok { ret (zero, label_error) }
-        var button = control.sized_style(186.0, 34.0)
+        var button = control.sized_style(187.0, 34.0)
         button.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
         button.border = style.Border { width: 1.0, color: gl.rgb(0xD7D7D7u32) }
         if usize(grid.sw_page) == i {
@@ -16375,7 +16375,13 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     right[1usize] = body
     let (halves, halves_error) = mem.alloc[widget.Node](a, 2usize)
     if halves_error != ok { ret (zero, control.TooLarge) }
-    halves[0usize] = widget.stack(0u64, control.sized_style(197.0, 416.0), one(a, st_place(a, -1.0, 0.0, pages)))
+    let (bar_line, bar_error) = st_rect(a, 198.0, 1.0, 1.0, 414.0, 0xACACACu32, 0xACACACu32, 0.0)
+    if bar_error != ok { ret (zero, bar_error) }
+    let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+    if pair_error != ok { ret (zero, control.TooLarge) }
+    pair[0usize] = st_place(a, -1.0, 0.0, pages)
+    pair[1usize] = bar_line
+    halves[0usize] = widget.stack(0u64, control.sized_style(197.0, 416.0), pair[0usize..2usize])
     halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 416.0), right[0usize..2usize])
     rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(712.0, 416.0), halves[0usize..2usize])
     let (apply_button, apply_error) = v3_idle(a, grid, "Apply", 0.0, true)
