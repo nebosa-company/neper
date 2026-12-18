@@ -117,12 +117,50 @@ fn metrics_of(choice: FontChoice) -> Metrics {
     if down < 0i32 { down = 0i32 }
     let exact_ascent = f32(ascent) * choice.size / f32(em)
     let exact_descent = f32(down) * choice.size / f32(em)
+    if gdi_lines {
+        let sized = vdmx_of(d, i32(math.floor[f32](choice.size + 0.5)))
+        if sized.ascent > 0.0 { ret sized }
+    }
     if chromium_lines && win_ascent + win_descent > 0i32 {
         // What Chromium on Windows does with DirectWrite's metrics (the OS/2 usWinAscent and usWinDescent of the pixel size) is
         // to round each to a whole pixel; Blink then leaves them as they are (measured on Roboto, 64 sizes and line heights).
         ret Metrics { ascent: math.floor[f32](f32(win_ascent) * choice.size / f32(em) + 0.5), descent: math.floor[f32](f32(win_descent) * choice.size / f32(em) + 0.5) }
     }
     ret Metrics { ascent: exact_ascent, descent: exact_descent }
+}
+
+// The whole pixel ascent and descent GDI answers for a font at `ppem` (TEXTMETRIC): the font's VDMX table, the first ratio group's record
+// for that height. Zero ascent when the font has none.
+fn vdmx_of(d: []const u8, ppem: i32) -> Metrics {
+    let none = Metrics { ascent: 0.0, descent: 0.0 }
+    let count = usize(read16(d, 4usize))
+    var at = 0usize
+    var i = 0usize
+    while i < count {
+        let record = 12usize + 16usize * i
+        if read32(d, record) == 1447316824u32 { at = usize(read32(d, record + 8usize)) }
+        i += 1usize
+    }
+    if at == 0usize || ppem <= 0i32 { ret none }
+    let ratios = usize(read16(d, at + 4usize))
+    if ratios == 0usize { ret none }
+    let group = at + usize(read16(d, at + 6usize + 4usize * ratios))
+    let records = usize(read16(d, group))
+    var k = 0usize
+    while k < records {
+        let entry = group + 4usize + 6usize * k
+        if read16(d, entry) == ppem { ret Metrics { ascent: f32(read16(d, entry + 2usize)), descent: f32(0i32 - read16(d, entry + 4usize)) } }
+        k += 1usize
+    }
+    ret none
+}
+
+// The Windows look lays a line out as GDI does (set by `ui.looks.set_look`): the VDMX ascent and descent of the whole pixel size, and the half
+// leading floored, so text in a cell centres the way DrawText's DT_VCENTER centres it (a 13 high Segoe UI line at 11 px).
+var gdi_lines: bool = false
+
+fn set_gdi_lines(on: bool) {
+    gdi_lines = on
 }
 
 // The Android look lays a line out as Blink does (set by `ui.looks.set_look`): whole pixel ascent and descent (`metrics_of`) and the half leading floored.
@@ -618,7 +656,7 @@ fn build_line(a: *mem.Arena, items: []const Item, style: Style, source: str, cut
     var height = natural
     if style.line_height > 0.0 { height = style.line_height }
     var baseline = top + ascent + (height - natural) / 2.0
-    if chromium_lines { baseline = top + ascent + math.floor[f32]((height - natural) / 2.0) }
+    if chromium_lines || gdi_lines { baseline = top + ascent + math.floor[f32]((height - natural) / 2.0) }
     var x: f32 = 0.0
     if options.width > 0.0 {
         var align = options.align

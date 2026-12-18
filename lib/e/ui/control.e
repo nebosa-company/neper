@@ -19938,7 +19938,7 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
             if snapped_error != ok { ret (zero, snapped_error) }
             mark_node = snapped
         }
-        pair[1usize] = widget.positioned(0u64, before, whole_base + 2.0, style.defaults(), mem_one_node(a, mark_node))
+        pair[1usize] = widget.positioned(0u64, before, math.ceil[f32](whole_base - 0.01) + 1.0, style.defaults(), mem_one_node(a, mark_node))
         said = widget.stack(0u64, style.defaults(), pair[0usize..2usize])
     }
     let (look_style, look_error) = text_style_faced(a, &dialog_t, caption)

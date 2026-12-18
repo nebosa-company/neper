@@ -78,6 +78,7 @@ use e.gfx.paint
 use e.gfx.geometry
 use e.gfx.scene
 use e.ui.layout as ui_layout
+use e.text.layout as text_layout
 use e.ui.overlay
 use e.ui.undo
 use e.ui.style
@@ -667,6 +668,8 @@ fn set_look(grid: *Grid, look: gl.Look) {
     grid.look = look
     grid.base_look = look
     if look.on { grid.row_height = look.row_height }
+    // v3 is a GDI application: its text is laid out with GDI's whole pixel metrics
+    text_layout.set_gdi_lines(look.on)
 }
 
 // Options > Grids > Font Size of v3 (Small 7, Medium 8, Large 10, Extra Large 12 points): the text
@@ -14445,28 +14448,32 @@ fn v3_edit(a: *mem.Arena, grid: *Grid, text: str, width: f32) -> (widget.Node, e
 
 // ---- read-only v3 tables for the Messages, Options > Shortcuts and Statistics windows (TcxGridTableView, flat) ----
 
+// A cell's text on whole pixels: DT_VCENTER puts the line at (height - line) / 2 rounded down, and a half pixel would blur the glyphs.
+fn st_whole(horizontal: ui_layout.CrossAlign, box: style.Style, children: []const widget.Node) -> widget.Node {
+    ret widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .CenterWhole, cross: horizontal, gap: 0.0 }, box, children)
+}
+
 fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, align: u8, ink: u32, fill: paint.Color) -> (widget.Node, err) {
     let (label, label_error) = flat_text(a, grid, text, gl.rgb(ink))
     if label_error != ok { ret (zero, label_error) }
     var box = control.sized_style(width, height)
     box.background = paint.Brush { Solid: fill }
-    // align 8 and up: the same kinds with 1 px above and below instead of 4 below (v3 Editions text sits 1 px lower)
+    // align 8 and up: the row's 1 px rule is at its top (v3 Editions), outside the content the text centres in
     var kind = align
-    var lift = 4.0f32
+    var lift = 0.0f32
     var drop = 0.0f32
     // align 16 and up: right-aligned, 1 px higher, the right inset 4 + (align - 16) (v3's Advanced numbers)
-    if align >= 16u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0 + f32(align - 16u8), 2.0, style.defaults(), one(a, label)))), ok) }
+    if align >= 16u8 { ret (st_whole(.End, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0 + f32(align - 16u8), 0.0, style.defaults(), one(a, label)))), ok) }
     if align >= 8u8 {
         kind = align - 8u8
-        lift = 1.0f32
-        drop = 1.0f32
+        drop = 2.0f32
     }
-    if kind == 1u8 { ret (widget.aligned(0u64, .Center, .Center, box, one(a, widget.padded(0u64, 0.0, drop, 0.0, lift, style.defaults(), one(a, label)))), ok) }
-    if kind == 2u8 || kind == 3u8 { ret (widget.aligned(0u64, .End, .Center, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
+    if kind == 1u8 { ret (st_whole(.Center, box, one(a, widget.padded(0u64, 0.0, drop, 0.0, lift, style.defaults(), one(a, label)))), ok) }
+    if kind == 2u8 || kind == 3u8 { ret (st_whole(.End, box, one(a, widget.padded(0u64, 0.0, 0.0, 4.0, 0.0, style.defaults(), one(a, label)))), ok) }
     var inset = 2.0f32
     if kind == 4u8 { inset = 4.0f32 }
     if kind == 5u8 { inset = 3.0f32 }
-    ret (widget.aligned(0u64, .Start, .Center, box, one(a, widget.padded(0u64, inset, drop, 0.0, lift, style.defaults(), one(a, label)))), ok)
+    ret (st_whole(.Start, box, one(a, widget.padded(0u64, inset, drop, 0.0, lift, style.defaults(), one(a, label)))), ok)
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.
@@ -15495,7 +15502,7 @@ fn stat_details_banner(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     parts[0usize] = bar
-    parts[1usize] = st_place(a, 11.0, 12.0, label)
+    parts[1usize] = st_place(a, 11.0, 13.0, label)
     parts[2usize] = st_place(a, 166.0, 10.0, box)
     parts[3usize] = word
     let (top, top_error) = st_rect(a, 0.0, 2.0, 940.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
@@ -15693,15 +15700,16 @@ fn st_rect(a: *mem.Arena, x: f32, y: f32, w: f32, h: f32, fill: u32, line: u32, 
 }
 
 // Words at (x, y); bold is the faux-bold of the Designer.
+// `y` is the top of the 15 high line box: GDI's 13 high Segoe UI text (ascent 11) sits a half leading, 1 px, inside it (the `+ 1.0`)
 fn st_words(a: *mem.Arena, grid: *Grid, x: f32, y: f32, text: str, ink: u32, bold: bool) -> (widget.Node, err) {
     let (first, first_error) = flat_text(a, grid, text, gl.rgb(ink))
     if first_error != ok { ret (zero, first_error) }
     if bold {
         let (heavy, heavy_error) = faux_bold(a, grid, text, first)
         if heavy_error != ok { ret (zero, heavy_error) }
-        ret (st_place(a, x, y, heavy), ok)
+        ret (st_place(a, x, y + 1.0, heavy), ok)
     }
-    ret (st_place(a, x, y, first), ok)
+    ret (st_place(a, x, y + 1.0, first), ok)
 }
 
 // A group box: a 1 px #DCDCDC frame with its caption over the top edge.

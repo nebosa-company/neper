@@ -31,7 +31,7 @@ fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
 }
 
-const OPTIONS_CEILING: usize = 52170usize
+const OPTIONS_CEILING: usize = 52075usize
 const STATS_CEILING: usize = 11470usize
 
 fn tab_index(i: usize) -> u8 {
@@ -74,16 +74,16 @@ fn tab_path(i: usize) -> str {
 }
 
 fn tab_ceiling(i: usize) -> usize {
-    if i == 0usize { ret 22410usize }
-    if i == 1usize { ret 14340usize }
-    if i == 2usize { ret 16990usize }
-    if i == 3usize { ret 13920usize }
-    if i == 4usize { ret 11430usize }
-    if i == 5usize { ret 11560usize }
-    if i == 6usize { ret 21990usize }
-    if i == 7usize { ret 22580usize }
-    if i == 8usize { ret 17480usize }
-    ret 12750usize
+    if i == 0usize { ret 22130usize }
+    if i == 1usize { ret 13940usize }
+    if i == 2usize { ret 16780usize }
+    if i == 3usize { ret 13625usize }
+    if i == 4usize { ret 11445usize }
+    if i == 5usize { ret 11620usize }
+    if i == 6usize { ret 21890usize }
+    if i == 7usize { ret 22540usize }
+    if i == 8usize { ret 17450usize }
+    ret 12695usize
 }
 
 fn say(label: str, n: usize) {
@@ -886,7 +886,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (rm, bm) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bm == ok && settle(&harness, rm, now) == ok, 45)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 7860usize), 46)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 7775usize), 46)
     // Escape closes the Messages window once focus is in it
     let (mb, mb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852194u64).element)
     check(mb_found, 181)
