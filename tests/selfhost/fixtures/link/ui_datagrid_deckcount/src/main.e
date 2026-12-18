@@ -11,7 +11,7 @@ fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
 }
 
-fn add(t: *table.Table, row: usize, qty: i32, color: str, rarity: str, kind: str, cmc: i32, power: str, tough: str, edition: str, code: str) {
+fn add(t: *table.Table, row: usize, qty: i32, color: str, rarity: str, kind: str, cmc: i32, power: str, tough: str, edition: str, code: str, block: i32) {
     let (got, append_error) = table.append_row(t)
     check(append_error == ok && got == row, 3)
     table.set_i32(t, 0usize, row, qty)
@@ -23,10 +23,11 @@ fn add(t: *table.Table, row: usize, qty: i32, color: str, rarity: str, kind: str
     check(table.set_str(t, 6usize, row, tough) == ok, 4)
     check(table.set_str(t, 7usize, row, edition) == ok, 4)
     check(table.set_str(t, 8usize, row, code) == ok, 4)
+    table.set_i32(t, 9usize, row, block)
 }
 
 fn main(a: *mem.Arena, args: []str) -> err {
-    var spec: [9]table.Spec = zero
+    var spec: [10]table.Spec = zero
     spec[0usize] = table.Spec { name: "Qty", kind: table.Kind.I32, heap_bytes: 0usize, dict_cap: 0usize }
     spec[1usize] = table.Spec { name: "Color", kind: table.Kind.Str, heap_bytes: 256usize, dict_cap: 0usize }
     spec[2usize] = table.Spec { name: "Rarity", kind: table.Kind.Str, heap_bytes: 256usize, dict_cap: 0usize }
@@ -36,6 +37,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     spec[6usize] = table.Spec { name: "Toughness", kind: table.Kind.Str, heap_bytes: 128usize, dict_cap: 0usize }
     spec[7usize] = table.Spec { name: "Edition", kind: table.Kind.Str, heap_bytes: 512usize, dict_cap: 0usize }
     spec[8usize] = table.Spec { name: "Code", kind: table.Kind.Str, heap_bytes: 128usize, dict_cap: 0usize }
+    spec[9usize] = table.Spec { name: "Block", kind: table.Kind.I32, heap_bytes: 0usize, dict_cap: 0usize }
     let (made, made_error) = table.create(a, spec[0..], 8usize)
     check(made_error == ok, 1)
     let (tables, tables_error) = mem.alloc[table.Table](a, 1usize)
@@ -43,13 +45,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     tables[0usize] = made
     let t = &tables[0usize]
     table.begin_load(t)
-    add(t, 0usize, 2i32, "G", "Common", "Creature - Elf", 2i32, "2", "2", "Alpha", "ALP")
-    add(t, 1usize, 1i32, "RG", "Rare", "Instant", 3i32, "", "", "Beta", "BET")
-    add(t, 2usize, 3i32, "", "Common", "Land", 0i32, "", "", "Alpha", "ALP")
-    add(t, 3usize, 1i32, "R", "Mythic", "Creature - Dragon", 4i32, "*", "5", "Beta", "BET")
-    add(t, 4usize, 0i32, "W", "Rare", "Sorcery", 1i32, "", "", "Gamma", "GAM")
+    add(t, 0usize, 2i32, "G", "Common", "Creature - Elf", 2i32, "2", "2", "Alpha", "ALP", 2i32)
+    add(t, 1usize, 1i32, "RG", "Rare", "Instant", 3i32, "", "", "Beta", "BET", 1i32)
+    add(t, 2usize, 3i32, "", "Common", "Land", 0i32, "", "", "Alpha", "ALP", 2i32)
+    add(t, 3usize, 1i32, "R", "Mythic", "Creature - Dragon", 4i32, "*", "5", "Beta", "BET", 1i32)
+    add(t, 4usize, 0i32, "W", "Rare", "Sorcery", 1i32, "", "", "Gamma", "GAM", 10i32)
     table.end_load(t)
-    let s = dg.count_deck_stats(t, dg.StatColumns { qty: 1usize, color: 2usize, rarity: 3usize, kind: 4usize, cmc: 5usize, power: 6usize, toughness: 7usize, edition: 8usize, code: 9usize })
+    let s = dg.count_deck_stats(t, dg.StatColumns { qty: 1usize, color: 2usize, rarity: 3usize, kind: 4usize, cmc: 5usize, power: 6usize, toughness: 7usize, edition: 8usize, code: 9usize, block: 10usize })
 
     check(s.total == 7u32, 10)
     check(s.pies[0usize].n == 4usize, 11)
@@ -64,8 +66,12 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(s.toughness[2usize] == 4.0 && s.toughness[4usize] == 5.0, 20)
     check(s.editions == 2usize && str.eq(s.edition_names[0usize], "Alpha") && s.edition_counts[0usize] == 5u32 && str.eq(s.edition_codes[1usize], "BET") && s.edition_counts[1usize] == 2u32, 21)
 
+    // v3 inks an edition by its block: Core Sets black, Expansions red, Commander blue, Draft Innovation pink, a block it does not name black
+    check(s.edition_inks[0usize] == 0x000000u32 && s.edition_inks[1usize] == 0xFF0000u32, 23)
+    check(dg.edition_ink(10i64) == 0x0000FFu32 && dg.edition_ink(4i64) == 0xFF1493u32 && dg.edition_ink(100i64) == 0xFF4500u32 && dg.edition_ink(99i64) == 0x000000u32, 24)
+
     // no Qty column: a row is a card
-    let one = dg.count_deck_stats(t, dg.StatColumns { qty: 0usize, color: 2usize, rarity: 0usize, kind: 0usize, cmc: 5usize, power: 0usize, toughness: 0usize, edition: 0usize, code: 0usize })
+    let one = dg.count_deck_stats(t, dg.StatColumns { qty: 0usize, color: 2usize, rarity: 0usize, kind: 0usize, cmc: 5usize, power: 0usize, toughness: 0usize, edition: 0usize, code: 0usize, block: 0usize })
     check(one.total == 5u32 && one.curve[1usize] == 1.0 && one.editions == 0usize, 22)
     os.exit(0)
     ret ok

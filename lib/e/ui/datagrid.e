@@ -15702,14 +15702,14 @@ fn stat_sample() -> DeckStats {
     s.edition_codes[5usize] = "ICE"
     s.edition_codes[6usize] = "MBC"
     s.edition_codes[7usize] = "DRK"
-    s.edition_inks[0usize] = 0x0000FFu32
-    s.edition_inks[1usize] = 0xFF0000u32
-    s.edition_inks[2usize] = 0x000000u32
-    s.edition_inks[3usize] = 0x0000FFu32
-    s.edition_inks[4usize] = 0xFF0000u32
-    s.edition_inks[5usize] = 0xFF0000u32
-    s.edition_inks[6usize] = 0xFF1493u32
-    s.edition_inks[7usize] = 0xFF0000u32
+    s.edition_inks[0usize] = edition_ink(10i64)
+    s.edition_inks[1usize] = edition_ink(1i64)
+    s.edition_inks[2usize] = edition_ink(2i64)
+    s.edition_inks[3usize] = edition_ink(10i64)
+    s.edition_inks[4usize] = edition_ink(1i64)
+    s.edition_inks[5usize] = edition_ink(1i64)
+    s.edition_inks[6usize] = edition_ink(4i64)
+    s.edition_inks[7usize] = edition_ink(1i64)
     s.edition_counts[0usize] = 1u32
     s.edition_counts[1usize] = 1u32
     s.edition_counts[2usize] = 1u32
@@ -15762,7 +15762,34 @@ fn stat_sample() -> DeckStats {
 // The columns of a deck table the counting reads, each as column index + 1 (0: the table has none).
 // `qty` weights a row (one card a row when absent); `color` holds the letters W U B R G; `kind` the type line;
 // `cmc` and `power`/`toughness` are numbers or text of numbers (`*` and the like are skipped).
-type StatColumns = struct { qty: usize, color: usize, rarity: usize, kind: usize, cmc: usize, power: usize, toughness: usize, edition: usize, code: usize }
+// The ink v3 gives an edition's row by its block (`SetBlockColor`, custom_draw.pas): the normal sets follow the release
+// pattern, special blocks take other colours; a block it does not name keeps the table's black.
+fn edition_ink(block: i64) -> u32 {
+    if block == 1i64 { ret 0xFF0000u32 }
+    if block == 3i64 || block == 7i64 { ret 0x9400D3u32 }
+    if block == 4i64 || block == 14i64 { ret 0xFF1493u32 }
+    if block == 5i64 { ret 0x4682B4u32 }
+    if block == 6i64 { ret 0xB22222u32 }
+    if block == 8i64 { ret 0xFF7F50u32 }
+    if block == 9i64 { ret 0xCD853Fu32 }
+    if block == 10i64 { ret 0x0000FFu32 }
+    if block == 11i64 { ret 0x9932CCu32 }
+    if block == 12i64 { ret 0xA52A2Au32 }
+    if block == 13i64 { ret 0xFF6347u32 }
+    if block == 15i64 { ret 0xE9967Au32 }
+    if block == 16i64 { ret 0x2E8B57u32 }
+    if block == 17i64 { ret 0xD2691Eu32 }
+    if block == 18i64 { ret 0xDC143Cu32 }
+    if block == 19i64 { ret 0xFF8C00u32 }
+    if block == 20i64 { ret 0x008000u32 }
+    if block == 21i64 { ret 0xDEB887u32 }
+    if block == 22i64 { ret 0x8A2BE2u32 }
+    if block == 23i64 { ret 0x556B2Fu32 }
+    if block == 100i64 { ret 0xFF4500u32 }
+    ret 0x000000u32
+}
+
+type StatColumns = struct { qty: usize, color: usize, rarity: usize, kind: usize, cmc: usize, power: usize, toughness: usize, edition: usize, code: usize, block: usize }
 
 fn stat_cell(t: *const table.Table, col: usize, row: usize) -> str {
     if col == 0usize || col > table.column_count(t) { ret "" }
@@ -15867,6 +15894,8 @@ fn count_deck_stats(t: *const table.Table, c: StatColumns) -> DeckStats {
             if e == s.editions && e < 19usize {
                 s.edition_names[e] = edition
                 s.edition_codes[e] = stat_cell(t, c.code, row)
+                let (block, has_block) = stat_number(t, c.block, row)
+                if has_block { s.edition_inks[e] = edition_ink(block) }
                 s.editions += 1usize
             }
             if e < s.editions { s.edition_counts[e] += u32(weight) }
