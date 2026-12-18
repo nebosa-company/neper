@@ -699,6 +699,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (_edit_focus, edit_has_focus) = testing.focused(&harness)
     check(edit_has_focus, 89)
     check(edit_frames <= 4usize, 90)
+    // Enter in the Options shortcut table is the default button: it closes the window (OK)
+    grid.sw_open = 0u8
+    grid.editing = false
+    dg.show_options(&grid)
+    mem.reset(&frame, 0usize)
+    let (r1en, b1en) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1en == ok && settle(&harness, r1en, now + 8800000000i64) == ok, 116)
+    check(grid.sw_open != 0u8, 117)
+    let (enr, enr_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 3u64).element)
+    check(enr_found, 118)
+    var end: input.Pointer = testing.pointer_at(enr.x + enr.width * 0.5, enr.y + enr.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: end }) == ok, 119)
+    var enu: input.Pointer = testing.pointer_at(5.0, 5.0)
+    check(testing.send(&harness, input.Event { PointerUp: enu }) == ok, 120)
+    check(testing.press_key(&harness, 13u32, zero) == ok, 167)
+    check(grid.sw_open == 0u8, 186)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

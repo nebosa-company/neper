@@ -14939,13 +14939,14 @@ fn opt_shortcuts(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if rsteps_error != ok { ret (zero, control.TooLarge) }
     rsteps[0usize] = DesignTap { grid: grid, kind: 255u8, value: 0usize }
     rsteps[1usize] = DesignTap { grid: grid, kind: 255u8, value: 1usize }
-    let (rkeys, rkeys_error) = mem.alloc[widget.Shortcut](a, 2usize)
+    let (rkeys, rkeys_error) = mem.alloc[widget.Shortcut](a, 3usize)
     if rkeys_error != ok { ret (zero, control.TooLarge) }
     var rplain: input.Modifiers = zero
     var rno_submit: widget.Submit = zero
     rkeys[0usize] = widget.Shortcut { key: 38u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](&rsteps[0usize]), invoke: on_opt_row_step } }
     rkeys[1usize] = widget.Shortcut { key: 40u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](&rsteps[1usize]), invoke: on_opt_row_step } }
-    let table_scoped = widget.scope(grid.key + MENU_KEY + 852442u64, widget.Scope { traps_focus: false, shortcuts: rkeys[0usize..2usize], default_action: rno_submit, cancel_action: rno_submit, keys: zero }, style.defaults(), one(a, table_stack))
+    rkeys[2usize] = widget.Shortcut { key: 13u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape } }
+    let table_scoped = widget.scope(grid.key + MENU_KEY + 852442u64, widget.Scope { traps_focus: false, shortcuts: rkeys[0usize..3usize], default_action: rno_submit, cancel_action: rno_submit, keys: zero }, style.defaults(), one(a, table_stack))
     var shown = opt_edit_text(grid.opt_row)
     var shown_code = grid.opt_code[usize(grid.opt_row)]
     if grid.opt_pend != 0u32 { shown_code = grid.opt_pend }
