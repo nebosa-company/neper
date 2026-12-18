@@ -16300,6 +16300,14 @@ fn stat_content(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     ret (widget.aligned(0u64, .Center, .Center, blank, one(a, note)), ok)
 }
 
+// Escape closes the Statistics window as its Close button does.
+fn on_stat_escape(ctx: *void) -> err {
+    let grid = mem.cast[*Grid](ctx)
+    grid.sw_open = 0u8
+    grid.wiz_open = false
+    ret ok
+}
+
 fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (rows, rows_error) = mem.alloc[widget.Node](a, 6usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
@@ -16343,7 +16351,9 @@ fn statistics_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if button_error != ok { ret (zero, button_error) }
     rows[n] = widget.padded(0u64, 851.0, 5.0, 0.0, 0.0, style.defaults(), one(a, button))
     n += 1usize
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(943.0, 503.0), rows[0usize..n]), ok)
+    var no_submit: widget.Submit = zero
+    let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(943.0, 503.0), rows[0usize..n])
+    ret (widget.scope(grid.key + MENU_KEY + 852198u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, panel)), ok)
 }
 
 // ---- value list filter (the funnel on a column header) ------------------------------

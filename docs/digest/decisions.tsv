@@ -4931,4 +4931,5 @@ D8027	790	G012: a Statistics tab has no hover look, and the fixture keeps it so
 D8028	759	G012: a tap on a Statistics tab raises its page (checked); Left/Right on the tab strip does not work and is not built
 D8029	904	G012: correction to D8028: the Statistics tabs do take focus; the Left/Right key is still unexplained
 D8030	817	G012: the grid's v3 buttons have v3's pressed look, checked on Close
-D8031	764	G012: the grid's v3 buttons take keyboard focus; Tab then Space presses Close
+D8031	765	G012: the grid's v3 buttons take keyboard focus; Tab then Space presses Close
+D8032	758	G012: Escape closes the Statistics window

@@ -380,6 +380,17 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.sw_open != 0u8, 98)
     check(testing.press_key(&harness, 32u32, zero) == ok, 99)
     check(grid.sw_open == 0u8, 100)
+    // Escape closes the dialog as in v3
+    dg.show_statistics(&grid)
+    mem.reset(&frame, 0usize)
+    let (r2e, b2e) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b2e == ok && settle(&harness, r2e, now + 5000000000i64) == ok, 101)
+    check(grid.sw_open != 0u8, 102)
+    let (esc_box, esc_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852200u64 + 2u64).element)
+    check(esc_found, 103)
+    check(testing.tap(&harness, esc_box.x + esc_box.width * 0.5, esc_box.y + esc_box.height * 0.5) == ok, 106)
+    check(testing.press_key(&harness, 27u32, zero) == ok, 104)
+    check(grid.sw_open == 0u8, 105)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
     var lines: dg.MessageList = zero
