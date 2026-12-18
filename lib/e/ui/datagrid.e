@@ -15762,6 +15762,16 @@ fn stat_sample() -> DeckStats {
 // The columns of a deck table the counting reads, each as column index + 1 (0: the table has none).
 // `qty` weights a row (one card a row when absent); `color` holds the letters W U B R G; `kind` the type line;
 // `cmc` and `power`/`toughness` are numbers or text of numbers (`*` and the like are skipped).
+// Where the six production columns (White, Blue, Black, Red, Green, Colorless) stack in the Mana Product chart: v3 adds the
+// series Red, White, Blue, Black, Green, Colorless.
+fn product_series(k: usize) -> usize {
+    if k == 0usize { ret 1usize }
+    if k == 1usize { ret 2usize }
+    if k == 2usize { ret 3usize }
+    if k == 3usize { ret 0usize }
+    ret k
+}
+
 // The ink v3 gives an edition's row by its block (`SetBlockColor`, custom_draw.pas): the normal sets follow the release
 // pattern, special blocks take other colours; a block it does not name keeps the table's black.
 fn edition_ink(block: i64) -> u32 {
@@ -15789,7 +15799,7 @@ fn edition_ink(block: i64) -> u32 {
     ret 0x000000u32
 }
 
-type StatColumns = struct { qty: usize, color: usize, rarity: usize, kind: usize, cmc: usize, power: usize, toughness: usize, edition: usize, code: usize, block: usize }
+type StatColumns = struct { qty: usize, color: usize, rarity: usize, kind: usize, cmc: usize, power: usize, toughness: usize, edition: usize, code: usize, block: usize, produce: usize }
 
 fn stat_cell(t: *const table.Table, col: usize, row: usize) -> str {
     if col == 0usize || col > table.column_count(t) { ret "" }
@@ -15887,6 +15897,12 @@ fn count_deck_stats(t: *const table.Table, c: StatColumns) -> DeckStats {
         if has_power && power > 0i64 { s.power[turn] += f32(power) * weight }
         let (tough, has_tough) = stat_number(t, c.toughness, row)
         if has_tough && tough > 0i64 { s.toughness[turn] += f32(tough) * weight }
+        var k = 0usize
+        while k < 6usize && c.produce != 0usize {
+            let (made, has_made) = stat_number(t, c.produce + k, row)
+            if has_made && made > 0i64 { s.product[product_series(k) * 11usize + turn] += f32(made) * weight }
+            k += 1usize
+        }
         let edition = stat_cell(t, c.edition, row)
         if edition.len > 0usize {
             var e = 0usize
