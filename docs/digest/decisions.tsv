@@ -4972,4 +4972,5 @@ D8068	593	G012: a check drops a header on the group box with real pointer events
 D8069	606	G012: a check drags a grouping chip out of the group box with real pointer events
 D8070	564	G012: a check drops one grouping chip on another with real pointer events
 D8071	888	G012: a check holds the cell editor's frame-by-frame settling
-D8072	934	G012: Enter in the Options shortcut table is the default button, with no change to widget.e
+D8072	935	G012: Enter in the Options shortcut table is the default button, with no change to widget.e
+D8073	877	G012: Options Apply keeps the shortcut table, Cancel gives back what was last kept

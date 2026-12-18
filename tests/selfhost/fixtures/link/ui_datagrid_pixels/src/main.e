@@ -715,6 +715,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerUp: enu }) == ok, 120)
     check(testing.press_key(&harness, 13u32, zero) == ok, 167)
     check(grid.sw_open == 0u8, 186)
+    // Apply commits an edited shortcut table and stays open; Cancel gives back what Apply last kept and closes
+    dg.show_options(&grid)
+    grid.opt_code[0usize] = 65u32
+    mem.reset(&frame, 0usize)
+    let (r1ap, b1ap) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1ap == ok && settle(&harness, r1ap, now + 8900000000i64) == ok, 197)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852407u64), 198)
+    check(grid.opt_saved[0usize] == 65u32, 199)
+    grid.opt_code[0usize] = 66u32
+    mem.reset(&frame, 0usize)
+    let (r1ca2, b1ca2) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1ca2 == ok && settle(&harness, r1ca2, now + 9000000000i64) == ok, 200)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852402u64), 201)
+    check(grid.opt_code[0usize] == 65u32 && grid.sw_open == 0u8, 250)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8

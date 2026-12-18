@@ -180,6 +180,7 @@ sw_page: u8,
 opt_row: u8,
 opt_pend: u32,
 opt_code: [18]u32,
+    opt_saved: [18]u32,
 deck_stats: DeckStats,
 messages: MessageList,
 dz_checks: u64,
@@ -13190,6 +13191,13 @@ fn on_design_tap(ctx: *void, g: widget.Gesture) -> err {
             t.grid.opt_code[usize(t.grid.opt_row)] = t.grid.opt_pend
             t.grid.opt_pend = 0u32
         }
+        if t.kind == 26u8 { t.grid.opt_saved = t.grid.opt_code }
+        if t.kind == 27u8 {
+            t.grid.opt_code = t.grid.opt_saved
+            t.grid.opt_pend = 0u32
+            t.grid.sw_open = 0u8
+            t.grid.wiz_open = false
+        }
         if t.kind == 25u8 {
             t.grid.opt_code[usize(t.grid.opt_row)] = 0u32
             t.grid.opt_pend = 0u32
@@ -14551,6 +14559,7 @@ fn show_options(grid: *Grid) {
     grid.print_open = false
     grid.sw_open = 2u8
     grid.sw_page = 2u8
+    grid.opt_saved = grid.opt_code
 }
 
 fn show_statistics(grid: *Grid) {
@@ -16398,16 +16407,32 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     halves[0usize] = widget.stack(0u64, control.sized_style(197.0, 416.0), pair[0usize..2usize])
     halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 416.0), right[0usize..2usize])
     rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(712.0, 416.0), halves[0usize..2usize])
-    let (apply_button, apply_error) = v3_idle(a, grid, "Apply", 0.0, true)
-    if apply_error != ok { ret (zero, apply_error) }
     let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
     if foot_error != ok { ret (zero, control.TooLarge) }
-    let (shut, shut_error) = mem.alloc[DesignTap](a, 1usize)
+    let (shut, shut_error) = mem.alloc[DesignTap](a, 3usize)
     if shut_error != ok { ret (zero, control.TooLarge) }
     shut[0usize] = DesignTap { grid: grid, kind: 22u8, value: 0usize }
+    shut[1usize] = DesignTap { grid: grid, kind: 26u8, value: 0usize }
+    shut[2usize] = DesignTap { grid: grid, kind: 27u8, value: 0usize }
+    var opt_dirty = false
+    var oi = 0usize
+    while oi < 18usize {
+        if grid.opt_code[oi] != grid.opt_saved[oi] { opt_dirty = true }
+        oi += 1usize
+    }
+    var apply_button: widget.Node = zero
+    if opt_dirty {
+        let (live_apply, live_apply_error) = v3_button_edge(a, grid, "Apply", 0.0, grid.key + MENU_KEY + 852407u64, &shut[1usize], true, 0.0, 0xADADADu32)
+        if live_apply_error != ok { ret (zero, live_apply_error) }
+        apply_button = live_apply
+    } else {
+        let (idle_apply, idle_apply_error) = v3_idle(a, grid, "Apply", 0.0, true)
+        if idle_apply_error != ok { ret (zero, idle_apply_error) }
+        apply_button = idle_apply
+    }
     let (ok_live, ok_live_error) = v3_button_edge(a, grid, "OK", 0.0, grid.key + MENU_KEY + 852401u64, &shut[0usize], true, 0.0, 0xADADADu32)
     if ok_live_error != ok { ret (zero, ok_live_error) }
-    let (cancel_live, cancel_live_error) = v3_button_edge(a, grid, "Cancel", 0.0, grid.key + MENU_KEY + 852402u64, &shut[0usize], true, 0.0, 0xADADADu32)
+    let (cancel_live, cancel_live_error) = v3_button_edge(a, grid, "Cancel", 0.0, grid.key + MENU_KEY + 852402u64, &shut[2usize], true, 0.0, 0xADADADu32)
     if cancel_live_error != ok { ret (zero, cancel_live_error) }
     let cancel_state = control.control_state(grid.theme, grid.key + MENU_KEY + 852402u64, true, false)
     var cancel_ringed = cancel_live
