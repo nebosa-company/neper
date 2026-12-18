@@ -338,6 +338,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(grid.sw_open == 0u8, 125)
         which += 1usize
     }
+    // the OK button hovered, against v3's capture of it (the footer is the same on every page)
+    dg.show_options(&grid)
+    mem.reset(&frame, 0usize)
+    let (r1c, b1c) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1c == ok && settle(&harness, r1c, now + 7000000000i64) == ok, 126)
+    let (okb, okb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852401u64).element)
+    check(okb_found, 127)
+    let ok_rest = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-options-interface-rest@1x.png", 469usize, 457usize, 74usize, 22usize, 492usize, 478usize)
+    say("ok rest off ", ok_rest)
+    check(ok_rest <= 520usize, 132)
+    check(testing.hover(&harness, okb.x + okb.width * 0.5, okb.y + okb.height * 0.5) == ok, 128)
+    mem.reset(&frame, 0usize)
+    let (r1d, b1d) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(b1d == ok && settle(&harness, r1d, now + 7500000000i64) == ok, 129)
+    let ok_hover = region_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-button-options-ok@1x.png", 469usize, 457usize, 74usize, 22usize, 492usize, 478usize)
+    say("ok hover off ", ok_hover)
+    check(ok_hover <= ok_rest + 40usize, 130)
+    check(testing.hover(&harness, 5.0, 5.0) == ok, 131)
 
     // Statistics, Colors tab
     dg.show_statistics(&grid)

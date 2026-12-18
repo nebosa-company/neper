@@ -14856,10 +14856,6 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     halves[0usize] = pages
     halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 416.0), right[0usize..2usize])
     rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(712.0, 416.0), halves[0usize..2usize])
-    let (ok_button, ok_error) = v3_idle(a, grid, "OK", 0.0, true)
-    if ok_error != ok { ret (zero, ok_error) }
-    let (cancel_button, cancel_error) = v3_idle(a, grid, "Cancel", 0.0, true)
-    if cancel_error != ok { ret (zero, cancel_error) }
     let (apply_button, apply_error) = v3_idle(a, grid, "Apply", 0.0, true)
     if apply_error != ok { ret (zero, apply_error) }
     let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
@@ -14867,8 +14863,10 @@ fn options_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (shut, shut_error) = mem.alloc[DesignTap](a, 1usize)
     if shut_error != ok { ret (zero, control.TooLarge) }
     shut[0usize] = DesignTap { grid: grid, kind: 22u8, value: 0usize }
-    let ok_live = widget.region(grid.key + MENU_KEY + 852401u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&shut[0usize]), invoke: on_design_tap }, gestures: 1u8 | 4u8, enabled: true, focusable: true }, style.defaults(), one(a, ok_button))
-    let cancel_live = widget.region(grid.key + MENU_KEY + 852402u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&shut[0usize]), invoke: on_design_tap }, gestures: 1u8 | 4u8, enabled: true, focusable: true }, style.defaults(), one(a, cancel_button))
+    let (ok_live, ok_live_error) = v3_button_edge(a, grid, "OK", 0.0, grid.key + MENU_KEY + 852401u64, &shut[0usize], true, 0.0, 0xADADADu32)
+    if ok_live_error != ok { ret (zero, ok_live_error) }
+    let (cancel_live, cancel_live_error) = v3_button_edge(a, grid, "Cancel", 0.0, grid.key + MENU_KEY + 852402u64, &shut[0usize], true, 0.0, 0xADADADu32)
+    if cancel_live_error != ok { ret (zero, cancel_live_error) }
     foot[0usize] = widget.padded(0u64, 452.0, 0.0, 0.0, 0.0, style.defaults(), one(a, ok_live))
     foot[1usize] = cancel_live
     foot[2usize] = apply_button
