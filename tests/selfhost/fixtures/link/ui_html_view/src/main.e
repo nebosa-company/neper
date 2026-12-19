@@ -59,6 +59,46 @@ fn selection(a: *mem.Arena, fonts_value: *fontset.Set) -> err {
     ret ok
 }
 
+// A page's text is drawn unhinted (the gray-text mark on its brush): its layout is unhinted, and ClearType's hinted whole-pixel advances
+// would run wider than the room the layout left, closing the space before the next inline box ("for <b>Standard</b>").
+fn text_is_unhinted(a: *mem.Arena, fonts_value: *fontset.Set) -> err {
+    scene.set_text_aa(.ClearType)
+    let (backing, backing_error) = mem.alloc[u8](a, 67108864usize)
+    if backing_error != ok { os.exit(70i32) }
+    var view_arena = mem.arena_from(backing)
+    let no_sheets: []const str = zero
+    let page = "<html><body style=\"margin:0;font:10px Ahem;color:#000\">ab <b>cd</b></body></html>"
+    let (v, open_error) = view.open(&view_arena, page, no_sheets, fonts_value, view.no_images(), 128.0, 128.0)
+    if open_error != ok { os.exit(71i32) }
+    let (bv, be) = scene.builder(a, 4096usize)
+    if be != ok { os.exit(72i32) }
+    var b = bv
+    let custom = view.custom(v)
+    if custom.paint(custom.ctx, &b, geo.rect(0.0, 0.0, 128.0, 128.0)) != ok { os.exit(73i32) }
+    let cmds = scene.finish(&b).commands
+    var texts = 0usize
+    var marked = 0usize
+    var i = 0usize
+    while i < cmds.len {
+        switch cmds[i] {
+        case .Text as t:
+            texts += 1usize
+            switch t.brush {
+            case .Solid as c:
+                if scene.is_gray_text(c) { marked += 1usize }
+            default:
+                texts += 0usize
+            }
+        default:
+            texts += 0usize
+        }
+        i += 1usize
+    }
+    scene.set_text_aa(.Grayscale)
+    if texts == 0usize || marked != texts { os.exit(74i32) }
+    ret ok
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     let (font_bytes, font_error) = fs.read_file(a, "tests/browser/assets/ahem.ttf", 1048576usize)
     if font_error != ok { os.exit(1i32) }
@@ -67,6 +107,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var fonts_value = made
     if fontset.add(&fonts_value, "Ahem", 400u32, false, font_bytes, 0u32) != ok { os.exit(3i32) }
     fontset.set_generic(&fonts_value, "sans-serif", "Ahem")
+    try text_is_unhinted(a, &fonts_value)
     let page = "<html><body style=\"margin:0;background:#fff\"><div style=\"font:20px Ahem;color:#000;width:40px\"><a href=\"/x\" style=\"color:#000\">ab</a></div><div style=\"height:10px;background:#00f\"></div></body></html>"
     let no_sheets: []const str = zero
     // The view owns its own arena: it rewinds it for every paint.

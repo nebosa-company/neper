@@ -29,8 +29,8 @@ fn page_html(a: *mem.Arena, lg: *const Legality) -> (str, err) {
     let (b, b_error) = str.builder(a, 8192usize)
     if b_error != ok { ret ("", b_error) }
     var out = b
-    try str.push(&out, "<html><head><style>body{margin:0;padding:12px 6px 4px;font:11px/15px Verdana,Arial,sans-serif;color:#000}b.ok{color:#008000}b.bad{color:#800000}b.n{color:#000;margin-left:4px}p{margin:0}</style></head><body>")
-    try str.push(&out, "<p>Deck Legality for<b class=n>")
+    try str.push(&out, "<html><head><style>body{margin:0;padding:16px 0 4px 6px;font:11px/13px Verdana,Arial,sans-serif;color:#000}b.ok{color:#008000}b.bad{color:#800000}b.n{color:#000}p{margin:0}</style></head><body>")
+    try str.push(&out, "<p>Deck Legality for <b class=n>")
     try str.push(&out, lg.format)
     try str.push(&out, "</b> format - ")
     if lg.legal { try str.push(&out, "<b class=ok>LEGAL</b>") } else { try str.push(&out, "<b class=bad>NOT LEGAL</b>") }
@@ -38,7 +38,7 @@ fn page_html(a: *mem.Arena, lg: *const Legality) -> (str, err) {
     var i = 0usize
     while i < lg.n {
         try str.push(&out, "<p")
-        if i == 0usize { try str.push(&out, " style=\"margin-top:10px\"") }
+        if i == 0usize { try str.push(&out, " style=\"margin-top:12px\"") }
         try str.push(&out, ">Rule ")
         try str.push_i64(&out, i64(i + 1usize))
         try str.push(&out, ": ")

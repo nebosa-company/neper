@@ -126,6 +126,13 @@ fn alpha_of(c: u32) -> u32 { ret (c >> 24u32) & 255u32 }
 
 fn solid(c: u32) -> pt.Brush { ret pt.Brush { Solid: color_of(c) } }
 
+// A page's text is laid out with unhinted advances, so it is drawn unhinted too: ClearType's hinted, whole-pixel advances would
+// run wider than the layout left room for and close the space before the next inline box.
+fn text_brush(c: u32) -> pt.Brush {
+    if alpha_of(c) == 255u32 && scene.text_aa_mode() == .ClearType { ret pt.Brush { Solid: scene.gray_text(color_of(c)) } }
+    ret solid(c)
+}
+
 fn grect(x: f64, y: f64, w: f64, h: f64) -> geo.Rect { ret geo.rect(f32(x), f32(y), f32(w), f32(h)) }
 
 // A box edge lands on a device pixel (the nearer one), like the other engines: a rectangle keeps at least the pixels its
@@ -939,7 +946,7 @@ fn paint_spaced(p: *Painter, ts: *const style.Style, text: str, x: f64, y: f64) 
         let ch = text[i..j]
         let cl = env.text(env.ctx, ts, ch)
         if mem.address_of(cl) != 0usize {
-            emit(p, scene.Command { Text: scene.DrawText { layout: cl, origin: geo.Point { x: f32(cx), y: f32(y) }, brush: solid(ts.color) } })
+            emit(p, scene.Command { Text: scene.DrawText { layout: cl, origin: geo.Point { x: f32(cx), y: f32(y) }, brush: text_brush(ts.color) } })
         }
         cx += p.l.measure.width(p.l.measure.ctx, ts, ch)
         cx += ts.letter_spacing
@@ -968,12 +975,12 @@ fn paint_text_run_color(p: *Painter, text_box: u32, sty: *const style.Style, tex
                 // Vertical text is set sideways: the run is turned a quarter clockwise about its top-right corner.
                 save(p)
                 emit(p, scene.Command { Transform: geo.Transform { m00: 0.0f32, m01: -1.0f32, m02: f32(snap(x + w)), m10: 1.0f32, m11: 0.0f32, m12: f32(snap(y)) } })
-                emit(p, scene.Command { Text: scene.DrawText { layout: lay, origin: geo.Point { x: 0.0f32, y: 0.0f32 }, brush: solid(ink) } })
+                emit(p, scene.Command { Text: scene.DrawText { layout: lay, origin: geo.Point { x: 0.0f32, y: 0.0f32 }, brush: text_brush(ink) } })
                 restore(p)
             } else if ts0.letter_spacing != 0.0f64 || ts0.word_spacing != 0.0f64 {
                 paint_spaced(p, ts0, text, x, y)
             } else {
-                emit(p, scene.Command { Text: scene.DrawText { layout: lay, origin: geo.Point { x: f32(snap(x)), y: f32(snap(y)) }, brush: solid(ink) } })
+                emit(p, scene.Command { Text: scene.DrawText { layout: lay, origin: geo.Point { x: f32(snap(x)), y: f32(snap(y)) }, brush: text_brush(ink) } })
             }
         }
     }

@@ -85,7 +85,7 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
 }
 
 // v3 underlines the mnemonic of each Statistics tab label (the C of Colors): seven dark pixels on one row, which no run of 11 sees
-const LEGALITY_CEILING: usize = 43700usize
+const LEGALITY_CEILING: usize = 41000usize
 
 // Green (#008000) and maroon (#800000) pixels of the verdict page, inside the sunken panel.
 fn page_ink(h: *testing.Harness, a: *mem.Arena) -> bool {

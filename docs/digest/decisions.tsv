@@ -5009,4 +5009,6 @@ D8101	793	G014: the library keeps no MTG caption; tab ink widths and the PDF tit
 D8102	645	G014: the grid builds with no application project; step 4 closes at 0.85
 D8103	624	G014: the moved fixtures run on Linux x64 and macOS aarch64
 D8104	690	G014: ui_datagrid_hooks proves the application's values reach the library's output
-D8105	728	G014 closes: no lib/e file names the application
+D8105	729	G014 closes: no lib/e file names the application
+D8106	1643	G012: Deck Legality is a window of examples/mtg, its verdict page drawn by e.ui.html_view
+D8107	1140	A page's text is drawn unhinted, which gives back the space D8106 saw lost
