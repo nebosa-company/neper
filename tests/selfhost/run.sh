@@ -2541,6 +2541,11 @@ ui_hooks_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/
 [ "$ui_hooks_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-hooks-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-hooks-selfhost")
+# the Deck Legality window (examples/mtg): the verdict page drawn by e.ui.html_view, the chrome against the v3 capture, Close.
+ui_leg_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_legality/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-legality-selfhost" --arena 768m --project "$repo/examples/mtg")
+[ "$ui_leg_written" = 'executable written' ]
+chmod +x "$test_build/ui-mtg-legality-selfhost"
+(cd "$repo" && "$test_build/ui-mtg-legality-selfhost")
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_pixels/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-pixels-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_pix_written" = 'executable written' ]

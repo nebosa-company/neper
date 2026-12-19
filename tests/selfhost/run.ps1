@@ -2895,6 +2895,15 @@ Push-Location $repo
 $uiHooksExit = $LASTEXITCODE
 Pop-Location
 if ($uiHooksExit -ne 0) { throw "a ui_datagrid_hooks check failed: exit $uiHooksExit" }
+# the Deck Legality window (examples/mtg): the verdict page drawn by e.ui.html_view, the chrome against the v3 capture, Close.
+$uiLegPath = Join-Path $testBuild 'ui-mtg-legality-selfhost.exe'
+$uiLegWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_legality\src\main.e') $repo 'x64' 'windows' $uiLegPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiLegWritten -ne 'executable written') { throw 'ui_mtg_legality emission failed' }
+Push-Location $repo
+& $uiLegPath
+$uiLegExit = $LASTEXITCODE
+Pop-Location
+if ($uiLegExit -ne 0) { throw "a ui_mtg_legality check failed: exit $uiLegExit" }
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 $uiPixPath = Join-Path $testBuild 'ui-datagrid-pixels-selfhost.exe'
 $uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m --project (Join-Path $repo 'examples\mtg')

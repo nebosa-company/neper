@@ -730,6 +730,7 @@
     "ui_datagrid_values",
     "ui_gridcards",
     "ui_gridcupertino_head",
+    "ui_mtg_legality",
     "ui_report_media"
    ]
   },
@@ -973,6 +974,7 @@
     "ui_gridcards",
     "ui_gridcupertino_head",
     "ui_html_view",
+    "ui_mtg_legality",
     "ui_print",
     "ui_report_media",
     "ui_selection3_v2",
@@ -1381,6 +1383,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -2012,6 +2015,7 @@
     "ui_inputs2_v2",
     "ui_inputs3_v2",
     "ui_inputs_v2",
+    "ui_mtg_legality",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
     "ui_navigation4_v2",
@@ -2246,6 +2250,7 @@
     "ui_inputs_v2",
     "ui_layout_adapters",
     "ui_manipulation",
+    "ui_mtg_legality",
     "ui_multiwindow",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -2519,6 +2524,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -2743,6 +2749,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -3559,6 +3566,7 @@
     "ui_inputs_v2",
     "ui_interaction",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -3758,6 +3766,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_multiwindow",
     "ui_navigation",
     "ui_navigation2_v2",
@@ -4062,6 +4071,7 @@
     "ui_interaction",
     "ui_markdown_view",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -4228,7 +4238,8 @@
     "ui_datagrid_undo",
     "ui_datagrid_values",
     "ui_datagrid_windows",
-    "ui_gridcupertino_head"
+    "ui_gridcupertino_head",
+    "ui_mtg_legality"
    ]
   },
   {
@@ -4246,7 +4257,8 @@
     "ui_datagrid_pixels",
     "ui_datagrid_windows",
     "ui_dlggrid_dark",
-    "ui_gridcupertino_head"
+    "ui_gridcupertino_head",
+    "ui_mtg_legality"
    ]
   },
   {
@@ -4330,7 +4342,8 @@
     "ui_datagrid_pixels",
     "ui_datagrid_rules_manager",
     "ui_gridrules",
-    "ui_gridrules_expr"
+    "ui_gridrules_expr",
+    "ui_mtg_legality"
    ]
   },
   {
@@ -4570,6 +4583,7 @@
     "ui_inputs3_v2",
     "ui_interaction",
     "ui_manipulation",
+    "ui_mtg_legality",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -4794,6 +4808,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_multiwindow",
     "ui_navigation",
     "ui_navigation2_v2",
@@ -4918,6 +4933,7 @@
     "ui_layout_primary",
     "ui_manipulation",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_navigation",
     "ui_navigation2_v2",
     "ui_navigation3_v2",
@@ -5055,6 +5071,7 @@
     "ui_manipulation",
     "ui_markdown_view",
     "ui_markdown_view_window",
+    "ui_mtg_legality",
     "ui_multiwindow",
     "ui_navigation",
     "ui_navigation2_v2",
@@ -5210,7 +5227,8 @@
     "ui_datagrid_windows",
     "ui_gridcupertino_head",
     "ui_gridrules",
-    "ui_gridrules_expr"
+    "ui_gridrules_expr",
+    "ui_mtg_legality"
    ]
   },
   {
@@ -5251,7 +5269,8 @@
     "ui_datagrid_undo",
     "ui_datagrid_values",
     "ui_datagrid_windows",
-    "ui_gridcupertino_head"
+    "ui_gridcupertino_head",
+    "ui_mtg_legality"
    ]
   },
   {
@@ -5282,7 +5301,8 @@
     "ui_datagrid_undo",
     "ui_datagrid_values",
     "ui_datagrid_windows",
-    "ui_gridcupertino_head"
+    "ui_gridcupertino_head",
+    "ui_mtg_legality"
    ]
   },
   {
