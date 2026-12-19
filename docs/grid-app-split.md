@@ -64,9 +64,12 @@ Surveyed 2026-12-19 (grep for the terms above plus a read of each hit). No decis
 
 ## The seam
 
-The grid reaches the three windows from `wiz_panel` (the panel dispatcher), `on_window_close` (closing window
-slot 2) and the Options handler that reads `opt_row`, `opt_pend` and `opt_code`. The grid gets one generic
-application-window hook in place of them:
+The grid reaches the three windows from `wiz_panel` (the panel dispatcher), `sw_panel` (`sw_open` 1 Messages, 2
+Options, 3 Statistics), `on_window_close` (closing window slot 2) and the tap handler that dispatches the windows'
+taps by `t.kind`: 20 tab (`sw_tab`), 21 page (`sw_page`), 23 option row (`opt_row`), 24 set shortcut, 26 Apply,
+Cancel, and the reset (`opt_pend`, `opt_code`, `opt_saved`). That handler is the part easiest to miss: the hook
+carries the tap too, as `app_tap(ctx, grid, kind, value)`. The grid gets one generic application-window hook in
+place of all of them:
 
 - `Grid.app_panel`: `fn(*void, *mem.Arena, *Grid, u8) -> (widget.Node, err)`, with `app_ctx: *void` and `app_open: u8`
   (0 = none). `wiz_panel` calls it when `app_open != 0`; `on_window_close` sets `app_open = 0`.
@@ -98,8 +101,11 @@ application-window hook in place of them:
 
 ## Risks
 
-- Another session edits `datagrid.e` for G012. G014 runs first (D8088): that session stops adding or fitting
-  app screens in `lib/e/ui`, and the move starts from its latest commit, in a worktree if it still has uncommitted edits.
+- Another session edits `datagrid.e` for G012. G014 runs first (D8088): that session stops adding or fitting the
+  app screens and the files of the survey table in `lib/e/ui`. Its fits of the grid's own dialogs (Customization,
+  Advanced Filter criteria editor, Rules Manager, Sort, Print, Designer: D8089-D8091 and after) are generic
+  TcxGrid windows, stay in the grid and may continue; the move starts from its latest commit, in a worktree if it
+  still has uncommitted edits in the same functions.
 - The fixtures live in this repository and the app module in `mtg.studio.src`: the link step needs the module on
   the import path. The fixtures import it from `examples/mtg/` here; the copy in `version-5` is the shipped one.
 - Bootstrap limits (MAX_LOCALS, token counts) when the 2,500-line block is split.
