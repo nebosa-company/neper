@@ -144,7 +144,7 @@ type States = struct { hover: f32, focus: f32, pressed: f32, dragged: f32, disab
 type Sizes = struct { control_xs: f32, control_sm: f32, control_md: f32, control_lg: f32, control_xl: f32, target_touch: f32, target_pointer: f32, icon_xs: f32, icon_sm: f32, icon_md: f32, icon_lg: f32, divider: f32, outline_focused: f32 }
 type Metrics = struct { hit_target: f32, control_height: f32, density: f32, focus_ring: f32, focus_offset: f32 }
 type Palette = enum u8 { Light, Dark, HighContrast, Custom, HighContrastDark }
-// `Linux` is the GNOME / libadwaita look (`adwaita`). `Windows` is the MTG Studio v3 look (`windows`): the native-style Windows face of the
+// `Linux` is the GNOME / libadwaita look (`adwaita`). `Windows` is the DevExpress-on-Windows look (`windows`): the native-style Windows face of the
 // DevExpress controls; a control branches on it only where its shape differs.
 type Profile = enum u8 { Neper, DesktopDense, Touch, MaterialLike, CupertinoLike, Windows, Linux }
 type Direction = enum u8 { LeftToRight, RightToLeft }
@@ -695,7 +695,7 @@ fn hexa(value: u32, alpha: f32) -> paint.Color {
     ret paint.rgba(d.red, d.green, d.blue, alpha)
 }
 
-// The Windows look: MTG Studio v3's DevExpress controls as the program draws them, measured
+// The Windows look: the reference application's DevExpress controls as the program draws them, measured
 // from docs/grid-parity (tcxgrid/00-options-*-v3.png at 150 % DPI, tokens.json). Only the Light
 // palette is measured; the others take the Neper colours with the Windows metrics. Controls
 // read the face of a button or field from `SurfaceContainerLowest` (#FDFDFD), the frame of a

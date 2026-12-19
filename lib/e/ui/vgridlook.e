@@ -1,4 +1,4 @@
-// The Windows look of the vertical grid (v3's TcxVerticalGrid, Deck Properties): the frame, the
+// The Windows look of the vertical grid (the reference application's TcxVerticalGrid, its properties dialog): the frame, the
 // category bands and the row cells as one painted node, measured pixel for pixel from the live
 // 100 % capture docs/ui/looks/ref/windows/dialogs/deck-properties@1x.png (the grid crop is
 // docs/ui/looks/ref/windows/vertical_grid.png). The grid's text and editors are laid over this
@@ -202,13 +202,13 @@ fn frame_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
         // the capture's hairlines drift 0.013 px a row (fractional layout): dark C6 -> CE, light D9 -> D2
         // looks5-e: the drift follows the row's place down the grid, not the category (live capture: #C5C5C8 over #DADADB
         // at the first row, #D1D1D3 over #CECED0 at y 234, #D8D8D9 over #C7C7CA at y 337)
-        // looks13-r2: refitted on both Deck Properties states (the first row 0, #C7 at row top 62, #D8 at 320): +2 at row top 62, 0.0659 a pixel
+        // looks13-r2: refitted on both properties-dialog states (the first row 0, #C7 at row top 62, #D8 at 320): +2 at row top 62, 0.0659 a pixel
         var drift = (f.rows[r] - 62.0) * 0.0659 + 2.0
         if drift < 0.0 { drift = 0.0 }
         k = u32(drift + 0.5)
         let dark = 0xC5C5C8u32 + k * 0x010101u32
         let light = 0xDADADBu32 - k * 0x010101u32
-        // looks5-e: a row may be taller than 17 (Deck Properties' Computed rows), with extra cell lines in its header and value
+        // looks5-e: a row may be taller than 17 (the properties dialog's computed rows), with extra cell lines in its header and value
         var rh: f32 = 17.0
         if r < f.heights.len { rh = f.heights[r] }
         var tall = rh + 3.0

@@ -9415,7 +9415,7 @@ fn windows_flat_sized(w: f32, h: f32, color: paint.Color) -> style.Style {
 }
 
 // ---- The Windows look, bars (docs/ui/looks, group `bars`): the dxBar strip, the main menu,
-// the popup menu and the status bar as MTG Studio v3 draws them (TdxBarManager, TdxBarPopupMenu,
+// the popup menu and the status bar as the reference application draws them (TdxBarManager, TdxBarPopupMenu,
 // TdxStatusBar). Colours and metrics are measured from docs/grid-parity (main window, popup menu
 // and status bar captures at 150 %); the hover blues and the progress panel are guesses.
 
@@ -9756,7 +9756,7 @@ fn windows_toolbar(a: *mem.Arena, key: widget.Key, t: *const control.Theme, labe
 fn windows_mnemonic_at(label: str) -> usize {
     var i = 0usize
     while i < label.len {
-        // An `&` before a space is a literal ampersand ("Edition & Card"), not a mnemonic.
+        // An `&` before a space is a literal ampersand ("Find & Replace"), not a mnemonic.
         if label[i] == 38u8 && i + 1usize < label.len && label[i + 1usize] != 32u8 { ret i }
         i += 1usize
     }
@@ -11314,7 +11314,7 @@ fn dark_hover_corners(a: *mem.Arena, width: f32) -> (widget.Node, err) {
     ret (widget.stack(0u64, control.sized_style(width, 22.0), parts[0usize..4usize]), ok)
 }
 
-// A dark menu label without its accelerator mark; an `&` before a space is a literal ampersand ("Edition & Card Name").
+// A dark menu label without its accelerator mark; an `&` before a space is a literal ampersand ("Find & Replace").
 fn windows_dark_mnemonic(a: *mem.Arena, label: str) -> (str, usize, err) {
     if windows_mnemonic_at(label) >= label.len { ret (label, label.len, ok) }
     let (shown, at, shown_error) = winbutton.mnemonic(a, label[windows_mnemonic_at(label)..label.len])

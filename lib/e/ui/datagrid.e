@@ -15,7 +15,7 @@
 //
 // Custom cells. A column of kind `Custom` asks the application for the cell's node (a mana
 // cost, a legality badge, a foil mark: boxes and text composed there), and `row_role` colours
-// the text of a row (colour by rarity). Filter row: a row of small text fields, one per
+// the text of a row (colour by a category). Filter row: a row of small text fields, one per
 // column that asks for one, above the header; each change is the `filter_changed` event (the
 // application builds and applies the filter, as for a sort).
 //
@@ -6853,7 +6853,7 @@ fn plain_caption(a: *mem.Arena, label: str) -> (str, usize, err) {
     ret (buf[0usize..n], at, ok)
 }
 
-// The caption as a node: the mnemonic underlined (v3 draws &Add to Deck as Add to Deck).
+// The caption as a node: the mnemonic underlined (v3 draws &Add as Add).
 fn caption_node(a: *mem.Arena, grid: *Grid, label: str, ink: paint.Color) -> (widget.Node, err) {
     let (plain, at, plain_error) = plain_caption(a, label)
     if plain_error != ok { ret (zero, plain_error) }
@@ -8549,7 +8549,7 @@ fn on_row_enter(ctx: *void) -> err {
     ret ok
 }
 
-// With `set_tab_focus` Tab moves a grey focus cell along the current row and edits nothing (v3's deck view);
+// With `set_tab_focus` Tab moves a grey focus cell along the current row and edits nothing (v3's list view);
 // this answers the row and the shown column of that cell, and whether one is shown.
 fn focus_cell(grid: *const Grid) -> (usize, usize, bool) {
     if !grid.tab_focus || grid.editing || !grid.has_selection { ret (0usize, 0usize, false) }
@@ -9319,7 +9319,7 @@ fn crisp_centre(a: *mem.Arena, grid: *const Grid, column: usize, text: str, node
     if !grid.has_cell_theme || column >= grid.origin.len || grid.aligns[grid.origin[column]] != 2u8 { ret (node, ok) }
     let tail = control.segoe11_width(text)
     if tail == 0.0 { ret (node, ok) }
-    // (the capture: Edition 'MBC' starts 22 in of 69, Color 'N' 25 of 59, Rarity 'U' 20 of 49)
+    // (the capture: a 69 px column's 'MBC' starts 22 in, a 59 px column's 'N' 25 in, a 49 px column's 'U' 20 in)
     var left = grid.columns[column].width - 1.0 - tail
     left = f32(i64(left) / 2i64) - grid.look.pad
     if left < 0.0 { left = 0.0 }
@@ -12131,7 +12131,7 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         let title_error = text_node(a, grid, table.column_name(grid.t, grid.g.levels[i].column), false, .Text, &title)
         if title_error != ok { ret (zero, title_error) }
         if gdi_group_text(grid) {
-            // round 13: the chip's field name in GDI's Tahoma 11 px whole pixel advances, as the capture's (Rarity is 30 px wide)
+            // round 13: the chip's field name in GDI's Tahoma 11 px whole pixel advances, as the capture's (a short field name is 30 px wide)
             var chip_words = control.text_options()
             chip_words.wrap = .None
             chip_words.size = grid.look.text_size
@@ -14772,7 +14772,7 @@ fn st_text_cell(a: *mem.Arena, grid: *Grid, text: str, width: f32, height: f32, 
     if label_error != ok { ret (zero, label_error) }
     var box = control.sized_style(width, height)
     box.background = paint.Brush { Solid: fill }
-    // align 8 and up: the row's 1 px rule is at its top (v3 Editions), outside the content the text centres in
+    // align 8 and up: the row's 1 px rule is at its top (v3's list), outside the content the text centres in
     var kind = align
     var lift = 0.0f32
     var drop = 0.0f32

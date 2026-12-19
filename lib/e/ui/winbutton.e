@@ -1,6 +1,6 @@
 // The Windows look's button ring: v3's TcxButton as the native Windows 11 theme draws it at 96 DPI, painted pixel
 // for pixel from the captures in docs/ui/looks/ref/windows/dialogs (Search for Card, Filter Card Pool and
-// Conditional Formatting draw the crisp ring; the Options, Deck Properties and Deck Legality dialogs show the same
+// Conditional Formatting draw the crisp ring; the Options, properties and legality dialogs show the same
 // ring resampled one pixel wider). The visible box of a button whose control rect is W x H is (W - 2) x (H - 1), at
 // (1, 1) in the rect. Three rings were captured: rest, default (accent) and disabled. Hover and pressed reuse the
 // rest ring with another face (unmeasured). A ring is four 6 x 6 corners, the two-row top and bottom and the
@@ -240,7 +240,7 @@ fn ring_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
 }
 
 // ---- looks5: v3's DPI-scaled forms ------------------------------------------------------------------------------------------
-// Options, Deck Properties, Deck Legality and About draw every button as the crisp one moved by a sub-pixel offset that grows
+// Options, properties, legality and About draw every button as the crisp one moved by a sub-pixel offset that grows
 // with its position in the form (about x / 1440 across and y / 1000 down: measured, `fitshift.py` fits it per capture) with
 // bilinear mixing, a blur at the ring, the focus rectangle and the caption. The renderer fills a rectangle on whole pixels, so
 // the shifted ring is mixed here pixel by pixel and painted as runs of equal colour.
@@ -465,7 +465,7 @@ fn dots_over(d: *const Ring, ox: i32, oy: i32, w: i32, h: i32, base: u32) -> u32
 }
 
 // looks9: the phase grows with the position in the form: v3's DPI-scaled forms are the crisp bitmap stretched by 1.00074 (measured on
-// every Options, Deck Properties, Deck Legality and About button: top and bottom rails differ by 0.0145 over 21 rows, left and right
+// every Options, properties, legality and About button: top and bottom rails differ by 0.0145 over 21 rows, left and right
 // by 0.050 over 72 columns). `dx`, `dy` of a ring are the phase at its top left pixel.
 fn ring_eps() -> f32 { ret 0.00074 }
 

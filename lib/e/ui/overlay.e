@@ -8912,7 +8912,7 @@ fn windows_window(a: *mem.Arena, t: *const control.Theme, width: f32, height: f3
     ret (win, win_error)
 }
 
-// looks5: `bottom` adds the #F5F5F5 row the last row of the Deck Legality, Deck Properties, About, Options and Customization captures is.
+// looks5: `bottom` adds the #F5F5F5 row the last row of the legality, properties, About, Options and Customization dialog captures is.
 fn windows_window_with(a: *mem.Arena, t: *const control.Theme, width: f32, height: f32, children: []const widget.Node, bottom: bool) -> (widget.Node, err) {
     var face = control.sized_style(width, height)
     face.background = paint.Brush { Solid: style.color(t.tokens, .Background) }

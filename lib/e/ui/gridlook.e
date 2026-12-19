@@ -1,9 +1,9 @@
-// The look of the data grid as measured from MTG Studio v3 (docs/grid-parity/tokens.json):
+// The look of the data grid as measured from the reference application (docs/grid-parity/tokens.json):
 // metrics in logical pixels (physical at 100 % DPI) and colours. `e.ui.datagrid` reads one
 // `Look` through `set_look`; `e.ui.collection` draws a table with its `TableLook` part. Both
 // are plain data: a different application look is another `Look`, not another widget.
 //
-// Measured at 150 % DPI from mtgstudio.exe 3.234 (the recordings are in docs/grid-parity):
+// Measured at 150 % DPI from the reference application, version 3.234 (the recordings are in docs/grid-parity):
 // a row is 28.5 physical px (19), the header 32 (21), rows alternate #FFFFFF / #EFEFEF with no
 // line between them, the selected row is #A6D2FF with a 1 px #83878B edge, a group row is
 // #F0F0F0, the footer a #FFFFDD band with #E7EAEA summary cells, the frame #828790.
@@ -60,7 +60,7 @@ type Look = struct {
     // looks5-e: the foot pixels drift with the row's place down the grid (levels per 100 px, 1.0 as measured on the Shortcuts and top grids)
     foot_drift: f32,
     // looks5-e: a grid without the focus paints its selected row in this fill and edge (the Options grids), else as focused
-    // looks5-e: a group row carries "(Count: n)" (the View > Group by captures; the main window's Rarity groups do not)
+    // looks5-e: a group row carries "(Count: n)" (the View > Group by captures; the main window's groups do not)
     group_counts: bool,
     // round 12: the group row focus rectangle drawn over the whole row (the pool grid of the main window shows no counts)
     group_rect: bool,
@@ -99,7 +99,7 @@ type Look = struct {
     // round 40: the pale edge pixels of the footer's first picture column and the indicator rule as the main window capture has them
     // (#BF, #E8EBEF, #C9E1CB; the grid capture of data_grid_bottom has #BC, #EBEEF2, #C7E0C8)
     foot_pale: bool,
-    // looks9-w1: the column (1-based) whose cells never take the selection's fill (the collection grid's Edition column)
+    // looks9-w1: the column (1-based) whose cells never take the selection's fill (the collection grid's picture column)
     plain_col: usize,
     // looks9-w1: the column lines are a 1 px DCDCDC line at a fractional place: coverage soft_a0 at x = soft_x0 of the row, falling soft_slope per px (0 = the old ramp)
     soft_a0: f32,
@@ -164,7 +164,7 @@ fn raw(value: u32) -> paint.Color {
     ret style.hex_raw(value)
 }
 
-// MTG Studio v3's grid.
+// The reference application's grid.
 fn v3() -> Look {
     ret Look {
         on: true,
@@ -592,7 +592,7 @@ fn mark(a: *mem.Arena, shape: Shape, color: paint.Color, inner: paint.Color, wid
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
 
-// ---- pictures from MTG Studio v3's data folder ---------------------------------------------
+// ---- pictures from the reference application's data folder ---------------------------------------------
 
 error BadPicture
 
@@ -666,7 +666,7 @@ fn load_picture(a: *mem.Arena, r: *scene.Renderer, path: str) -> (scene.TextureI
     ret (texture, upload_error)
 }
 
-// ---- vector pictures (v3's edition symbols are SVG) -------------------------------------------
+// ---- vector pictures (the reference application's symbols are SVG) -------------------------------------------
 
 type SvgMark = struct { arena: *mem.Arena, text: str, color: paint.Color }
 
@@ -692,7 +692,7 @@ fn svg_mark(a: *mem.Arena, text: str, color: paint.Color, width: f32, height: f3
 
 // ---- vector pictures fitted to their ink ----------------------------------------------------
 //
-// An edition symbol's drawing sits inside a viewBox with a margin that differs from symbol to
+// A symbol's drawing sits inside a viewBox with a margin that differs from symbol to
 // symbol, but v3 shows each at the size of its row. `svg_fit_mark` measures the drawing extent
 // (the points of its path data, control points included) and scales it so that extent fills
 // the box.

@@ -12041,7 +12041,7 @@ fn reorderable_list_of(a: *mem.Arena, key: widget.Key, t: *const control.Theme, 
 // value cell. `options.height` (when larger than the content) is the grid's whole height.
 // looks5-e: the shape of a row of the Windows property grid when it is not the plain 17 px one: its content height, up to two extra
 // lines in its header cell and in its value cell (x from the grid's left edge, 0 for none) and the captions of its header cells
-// (centred between the lines). An application sets the shapes before it builds the grid (Deck Properties' Computed rows).
+// (centred between the lines). An application sets the shapes before it builds the grid (a properties dialog's computed rows).
 type PropertyShape = struct { height: f32, hs1: f32, hs2: f32, vs1: f32, vs2: f32, l1: str, l2: str, l3: str, tx1: f32, tx2: f32, tx3: f32, px1: f32, px2: f32, px3: f32, pic1: str, pic2: str, pic3: str, pic_w: f32, pic_h: f32 }
 var property_shapes: [64]PropertyShape = zero
 

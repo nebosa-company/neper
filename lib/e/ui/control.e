@@ -62,7 +62,7 @@ use e.ui.winpx
 type Theme = struct { tokens: *const style.ThemeTokens, fonts: []const shape.Font, language: str, runtime: *widget.Runtime }
 // A button's look: its fill, whether it takes presses, and whether it is busy with
 // what it started (the label hidden in place under a progress ring, D942).
-// looks5 (Windows look): `shift_x`, `shift_y` the sub-pixel offset v3's DPI-scaled forms (Options, Deck Properties, Deck Legality, About) draw
+// looks5 (Windows look): `shift_x`, `shift_y` the sub-pixel offset v3's DPI-scaled forms (Options, properties, legality, About) draw
 // their buttons at (see e.ui.winbutton); zero for the crisp dialogs. `focused` draws the keyboard focus on it without the keyboard (a
 // window that has just opened has its default button focused: v3's About), for the looks sheets. `ring_x`, `ring_y` (looks9) the exact
 // phase at the top left of the ring (`ring_x2`, `ring_y2` at the right and bottom edge, else it grows by 0.00074 per pixel)
@@ -16755,7 +16755,7 @@ fn windows_tab(a: *mem.Arena, t: *const Theme, tab_key: widget.Key, label: str, 
     caption.wrap = .None
     var label_ink_node: widget.Node = zero
     if label.len != 0usize || !has_icon {
-        // looks9: v3 underlines the mnemonic ('&Rarity'): the caption without its '&', a 1 px line under that letter at the baseline
+        // looks9: v3 underlines the mnemonic ('&Name'): the caption without its '&', a 1 px line under that letter at the baseline
         let (plain_label, mark_at, mark_error) = winbutton.mnemonic(a, label)
         if mark_error != ok { ret (zero, zero, mark_error) }
         let (said, said_error) = colored_text(a, 0u64, plain_label, t, caption, ink)

@@ -21,7 +21,7 @@
 // (`floor(i * source / target)` to the next box start, at least one pixel) and pack
 // the bits row-major, first bit highest, as `imagehash` does; `hamming_distance`
 // counts the bits two hashes differ in. `phash256` is a different hash, not a wider
-// `phash`: mtg.studio's card-scan index, reproduced bit for bit (see its comment), whose
+// `phash`: the reference application's card-scan index, reproduced bit for bit (see its comment), whose
 // 32-byte results `e.gfx.vision.hamming` compares.
 
 use e.bytes
@@ -442,7 +442,7 @@ fn gray601(image: ConstImage, x: usize, y: usize) -> f64 {
     ret math.trunc[f64](l)
 }
 
-// The 256-bit perceptual hash of mtg.studio's card-scan index (`pHash256Of`, `pHash256`),
+// The 256-bit perceptual hash of the reference application's card-scan index (`pHash256Of`, `pHash256`),
 // bit for bit, so its bytes compare by Hamming distance against that index. Every
 // operation keeps the reference's order: Rec. 601 grayscale at full size; `package:image`'s
 // bilinear resize to 64x64 (sample `i * source / 64`, not pixel-centred), truncated to

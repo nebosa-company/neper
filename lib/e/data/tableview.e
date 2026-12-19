@@ -11,7 +11,7 @@
 //   * a text column that is not a dictionary is ranked once (cached until the column changes)
 //     by a comparison sort of its rows, then handled as a rank;
 //   * a key function `fn(ctx, row) -> u64` is a derived column for an order the table cannot
-//     express (MTG's cost, symbol, colour: build once per row, then it is an integer sort);
+//     express (a mana cost, a symbol, a colour: build once per row, then it is an integer sort);
 //   * a comparer `fn(ctx, row_a, row_b) -> i32` is the slow path: a stable merge sort stage.
 // Nulls sort first ascending and last descending (a descending key reverses the whole
 // order, nulls included), and are one stable partition after the value stage.
