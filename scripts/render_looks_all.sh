@@ -29,7 +29,7 @@ PY
 )
 runs=$(printf '%s' "$runs" | tr -d '\r')
 for c in "${names[@]}"; do
-  r=$("$neper" emit-executable "examples/looks/$c.e" "$root" x64 windows "$out/$c.exe" --arena 4g 2>&1 | tail -1)
+  r=$("$neper" emit-executable "examples/looks/$c.e" "$root" x64 windows "$out/$c.exe" --arena 4g --project "$root/examples/mtg" 2>&1 | tail -1)
   if [ "$r" != "executable written" ]; then fail="$fail compile:$c"; continue; fi
   while read -r app arg; do
     [ "$app" = "$c" ] || continue

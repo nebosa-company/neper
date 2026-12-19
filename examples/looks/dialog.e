@@ -14,10 +14,10 @@ use e.gfx.paint
 use e.mem
 use e.ui.control
 use e.ui.datagrid as dg
-use e.ui.dlggrid as dlg
+use mtg.dlggrid as dlg
 use e.ui.layout as ui_layout
 use e.ui.looks
-use e.ui.looks_x88
+use mtg.looks_x88
 use e.ui.navigation
 use e.ui.overlay
 use e.ui.style

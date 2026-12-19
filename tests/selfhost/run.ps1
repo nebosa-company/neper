@@ -2906,7 +2906,7 @@ if ($LASTEXITCODE -ne 0 -or $uiCupHeadWritten -ne 'executable written') { throw 
 if ($LASTEXITCODE -ne 0) { throw "a ui_gridcupertino_head check failed: exit $LASTEXITCODE" }
 # the Missing Set Cards edition inks read at 4.5:1 on the Windows Dark list face.
 $uiDlgDarkPath = Join-Path $testBuild 'ui-dlggrid-dark-selfhost.exe'
-$uiDlgDarkWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_dlggrid_dark\src\main.e') $repo 'x64' 'windows' $uiDlgDarkPath --arena 768m
+$uiDlgDarkWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_dlggrid_dark\src\main.e') $repo 'x64' 'windows' $uiDlgDarkPath --arena 768m --project (Join-Path $repo 'examples\mtg')
 if ($LASTEXITCODE -ne 0 -or $uiDlgDarkWritten -ne 'executable written') { throw 'ui_dlggrid_dark emission failed' }
 & $uiDlgDarkPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_dlggrid_dark check failed: exit $LASTEXITCODE" }

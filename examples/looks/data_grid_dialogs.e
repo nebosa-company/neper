@@ -12,7 +12,7 @@ use e.data.table as table
 use e.data.tablegroup as grp
 use e.data.tableview as view
 use e.gfx.paint
-use e.ui.dlggrid as dlg
+use mtg.dlggrid as dlg
 use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.mem

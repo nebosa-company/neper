@@ -1,4 +1,4 @@
-"""Bakes the skins of the Windows dialog bodies into lib/e/ui/windlg88.e from ref/windows-1to1/states (round 88).
+"""Bakes the skins of the Windows dialog bodies into examples/mtg/lib/mtg/windlg88.e from ref/windows-1to1/states (round 88).
 Per body: the chrome tile (every pixel of the window below the caption except text, pictures and buttons; mapped by the dark look when drawn),
 the picture tiles (v3 artwork, raw colours) and the label list (text, position, ink, weight), all read from the 1:1 capture.
 Edit this script, scripts/x88_specs.py and scripts/x88_adj.json (the per-label corrections measured from our renders), not the generated file.
@@ -221,8 +221,8 @@ def build(adj):
             for k, l in enumerate(body[name][5]):
                 src += '    if id == %dusize && k == %dusize { ret %du32 }\n' % (body[name][0], k, l[idx])
         src += '    ret 0u32\n}\n'
-    open('lib/e/ui/windlg88.e', 'w', encoding='utf-8').write(src)
-    print('wrote lib/e/ui/windlg88.e', len(src), 'bytes;', ', '.join('%s %d labels' % (k, len(body[k][5])) for k in ids))
+    open('examples/mtg/lib/mtg/windlg88.e', 'w', encoding='utf-8').write(src)
+    print('wrote examples/mtg/lib/mtg/windlg88.e', len(src), 'bytes;', ', '.join('%s %d labels' % (k, len(body[k][5])) for k in ids))
     json.dump({k: [(t[1], t[2]) for t in body[k][5]] for k in ids}, open('D:/Temp/lanes/tools/x88_labels.json', 'w'))
 
 

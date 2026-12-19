@@ -2552,7 +2552,7 @@ ui_cuphead_written=$($test_build/neper-self emit-executable "$repo/tests/selfhos
 chmod +x "$test_build/ui-gridcupertino-head-selfhost"
 "$test_build/ui-gridcupertino-head-selfhost"
 # the Missing Set Cards edition inks read at 4.5:1 on the Windows Dark list face.
-ui_dlgdark_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_dlggrid_dark/src/main.e" "$repo" x64 linux "$test_build/ui-dlggrid-dark-selfhost" --arena 768m)
+ui_dlgdark_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_dlggrid_dark/src/main.e" "$repo" x64 linux "$test_build/ui-dlggrid-dark-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_dlgdark_written" = 'executable written' ]
 chmod +x "$test_build/ui-dlggrid-dark-selfhost"
 "$test_build/ui-dlggrid-dark-selfhost"

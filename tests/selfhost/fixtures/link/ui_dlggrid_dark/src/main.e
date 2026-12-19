@@ -3,7 +3,7 @@
 use e.gfx.paint
 use e.mem
 use e.os
-use e.ui.dlggrid as dlg
+use mtg.dlggrid as dlg
 use e.ui.gridlook as gl
 use e.ui.style
 

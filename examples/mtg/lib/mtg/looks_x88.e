@@ -1,4 +1,4 @@
-// Round 88, lane x: the Windows dialog bodies. dialog.e calls `body` with the id of a skin baked by scripts/gen_x88.py (lib/e/ui/windlg88.e):
+// Round 88, lane x: the Windows dialog bodies. dialog.e calls `body` with the id of a skin baked by scripts/gen_x88.py (windlg88.e):
 // the chrome of v3's DevExpress controls as one run length coded tile (mapped by the dark look), its pictures (raw colours) and its labels
 // (live text at the captured ink positions). Buttons, radios, check boxes and group boxes of a body are the live controls of dialog.e.
 
@@ -8,7 +8,7 @@ use e.ui.control
 use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.widget
-use e.ui.windlg88 as skins
+use mtg.windlg88 as skins
 
 error TooLarge
 

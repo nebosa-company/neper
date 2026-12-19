@@ -5001,4 +5001,5 @@ D8093	1416	G014: step 1 found the block is not all application code, and delphii
 D8094	1282	G014: the grid hosts one application window through `app_open`, `app_panel`, `app_tap` and `app_ctx`
 D8095	1838	G014: the Messages, Options and Statistics windows live in `examples/mtg/lib/mtg/screens.e`
 D8096	777	G014: gridcards.e moves to `mtg.gridcards`
-D8097	994	G014: delphiimg.e splits into the library's gridpics.e and the application's delphiimg.e
+D8097	995	G014: delphiimg.e splits into the library's gridpics.e and the application's delphiimg.e
+D8098	607	G014: dlggrid.e, windlg88.e and looks_x88.e move to examples/mtg
