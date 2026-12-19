@@ -73,7 +73,7 @@ if [ -n "$target" ]; then
 fi
 
 # (D5946) Kernels carry GLSL too, so a fixture that opens OpenGL devices runs them; it changes nothing else.
-written=$("$compiler" emit-executable "$source" "$repo" "$host_arch" "$host_os" "$exe" $release --gpu glsl)
+written=$("$compiler" emit-executable "$source" "$repo" "$host_arch" "$host_os" "$exe" $release --gpu glsl --project "$repo/examples/mtg")
 [ "$written" = 'executable written' ] || { printf '%s\n' "$fixture did not emit: $written" >&2; exit 1; }
 [ "$host_os" = windows ] || chmod +x "$exe"
 

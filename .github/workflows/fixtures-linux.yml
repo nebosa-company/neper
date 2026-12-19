@@ -1,0 +1,24 @@
+# Runs the named link fixtures on Linux x64 with the self-hosted compiler: minutes, where the full suite is hours.
+name: fixtures-linux
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "link fixtures to build and run, space separated"
+        required: true
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap compiler
+        run: chmod +x scripts/*.sh && sh scripts/build-bootstrap.sh
+      - name: Fixtures
+        run: |
+          bad=0
+          for n in ${{ inputs.names }}; do
+            bash scripts/check-fixture.sh "$n" || bad=$((bad+1))
+          done
+          echo "failed: $bad"
+          [ "$bad" -eq 0 ]
