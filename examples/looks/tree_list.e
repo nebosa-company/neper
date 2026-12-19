@@ -20,8 +20,8 @@ use e.ui.looks
 use e.ui.looks_x85
 use e.ui.widget
 use e.ui.wintile
-use e.ui.wintreeicon
-use e.ui.wintreeicon1
+use mtg.wintreeicon
+use mtg.wintreeicon1
 
 type Flags = struct { checked: bool, expanded: bool, part: usize }
 var flags: Flags = zero
@@ -241,7 +241,7 @@ fn build_cell(ctx: *void, a: *mem.Arena, node: widget.Key, column: usize, out: *
         *out = widget.padded(0u64, date_pad, 0.0, 0.0, face_up, style.defaults(), one_of(a, date))
         ret ok
     }
-    // v3's edition pictures sit in the ES column of the Windows light list (e.ui.wintreeicon)
+    // v3's edition pictures sit in the ES column of the Windows light list (mtg.wintreeicon)
     if node >= 200u64 && column == 1usize && t.tokens.profile == .Windows && usize(node - 200u64) < wintreeicon.count() {
         let k = usize(node - 200u64)
         var tile: widget.Node = zero

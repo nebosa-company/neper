@@ -24,7 +24,7 @@ use e.ui.style
 use e.ui.widget
 use e.ui.wintile
 use e.str
-use e.ui.windlg
+use mtg.windlg
 
 fn noop_submit(ctx: *void) -> err { ret ok }
 
@@ -514,7 +514,7 @@ fn window(a: *mem.Arena, t: *const control.Theme, i: usize, action: *const widge
             }
             parts[n] = at(a, it.x - 8.0, it.y, widget.stack(0u64, control.sized_style(it.w, it.h), kids[0usize..count]))
         } else if it.kind == 13u32 {
-            // round 87: artwork baked from the 1:1 captures (e.ui.windlg)
+            // round 87: artwork baked from the 1:1 captures (mtg.windlg)
             let (art_part, art_error) = art_node(a, usize(it.n))
             if art_error != ok { ret (zero, art_error) }
             parts[n] = at(a, it.x - 8.0, it.y, art_part)

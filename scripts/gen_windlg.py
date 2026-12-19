@@ -1,4 +1,4 @@
-"""Bakes the artwork of v3's dialog bodies into lib/e/ui/windlg.e from ref/windows-1to1/dialogs: the Options category icons (16 x 16, transparent where
+"""Bakes the artwork of v3's dialog bodies into examples/mtg/lib/mtg/windlg.e from ref/windows-1to1/dialogs: the Options category icons (16 x 16, transparent where
 the pixel is the button's fill) and the Options header's check icon (16 x 16 opaque, on the gradient). Edit this script, not the generated file.
 Run from the repository root with python -I."""
 from PIL import Image
@@ -43,4 +43,4 @@ src += 'fn art(id: usize) -> [%d]u32 {\n    var out: [%d]u32 = zero\n' % (CAP, C
 for i, (w, h, px) in enumerate(arts):
     src += '    if id == %dusize { ret [%d]u32{ %s } }\n' % (i, CAP, ', '.join('0x%08Xu32' % v for v in px + [0] * (CAP - len(px))))
 src += '    ret out\n}\n'
-open('lib/e/ui/windlg.e', 'w', encoding='utf-8').write(src)
+open('examples/mtg/lib/mtg/windlg.e', 'w', encoding='utf-8').write(src)
