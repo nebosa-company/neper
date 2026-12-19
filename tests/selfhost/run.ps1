@@ -2964,10 +2964,10 @@ $uiGridrulesWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixt
 if ($LASTEXITCODE -ne 0 -or $uiGridrulesWritten -ne 'executable written') { throw 'ui_gridrules emission failed' }
 & $uiGridrulesPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_gridrules check failed: exit $LASTEXITCODE" }
-# `e.ui.gridrules` expression rules and `e.ui.gridcards` card cells (legality letters, foil mark).
+# `e.ui.gridrules` expression rules and `mtg.gridcards` card cells (legality letters, foil mark).
 foreach ($name in 'ui_gridrules_expr', 'ui_gridcards', 'ui_toolbarcustom', 'ui_toolbarcustom_drag', 'ui_toolbarcustom_edge') {
     $cardsPath = Join-Path $testBuild "$name-selfhost.exe"
-    $cardsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot "fixtures\link\$name\src\main.e") $repo 'x64' 'windows' $cardsPath --arena 768m
+    $cardsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot "fixtures\link\$name\src\main.e") $repo 'x64' 'windows' $cardsPath --arena 768m --project (Join-Path $repo 'examples\mtg')
     if ($LASTEXITCODE -ne 0 -or $cardsWritten -ne 'executable written') { throw "$name emission failed" }
     Push-Location $repo
     & $cardsPath

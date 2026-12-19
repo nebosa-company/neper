@@ -4321,11 +4321,12 @@
    "milestone": null,
    "schedule": "later",
    "catalogue": 2,
-   "delivered": 2,
-   "pending": [],
-   "fixtures": [
-    "ui_gridcards"
-   ]
+   "delivered": 0,
+   "pending": [
+    "foil_name_cell",
+    "legality_cell"
+   ],
+   "fixtures": []
   },
   {
    "module": "e.ui.toolbarcustom",

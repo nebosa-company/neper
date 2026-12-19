@@ -1,4 +1,4 @@
-// `e.ui.gridcards`: the legality letter strip and the foil name cell the grid's custom painters hand
+// `mtg.gridcards`: the legality letter strip and the foil name cell the grid's custom painters hand
 // back. A letter shows for a format with a state and not for one without, a gap keeps the letters
 // in line between rows, the chip colour follows the state (read from the rendered frame), and the
 // foil cell adds its mark only for a foil card. Every check has its own exit code.
@@ -13,7 +13,7 @@ use e.os
 use e.text.shape
 use e.time
 use e.ui.control
-use e.ui.gridcards as cards
+use mtg.gridcards as cards
 use e.ui.layout as ui_layout
 use e.ui.style
 use e.ui.testing
