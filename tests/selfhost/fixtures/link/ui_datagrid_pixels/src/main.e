@@ -25,6 +25,8 @@ use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.testing
 use e.ui.input
+use e.ui.gridrules as gr
+use e.gfx.paint
 use e.ui.widget
 
 fn check(holds: bool, code: i32) {
@@ -996,6 +998,26 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rr, br) = dg.build(&frame, &rules_grid, &theme, 1280.0)
     check(br == ok && settle(&harness, rr, now + 40000000000i64) == ok, 78)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-conditional-formatting@1x.png", 0usize, 0usize, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), "rules off ", 3740usize), 79)
+    let (rs_made, rs_error) = gr.create(a, t, 8usize)
+    check(rs_error == ok, 480)
+    var rset = rs_made
+    var q1 = gr.rule(0usize, gr.Kind.CellIs)
+    q1.op = gr.Op.Eq
+    q1.text = "Mythic"
+    q1.has_fill = true
+    q1.fill = paint.rgba(0.2, 0.7, 0.3, 1.0)
+    let (_i1, f1) = gr.add(a, &rset, q1)
+    var q2 = gr.rule(1usize, gr.Kind.Bar)
+    q2.fill = paint.rgba(0.1, 0.2, 0.9, 1.0)
+    let (_i2, f2) = gr.add(a, &rset, q2)
+    check(f1 == ok && f2 == ok && gr.refresh(&rset, a) == ok, 481)
+    dg.set_rules(&rules_grid, &rset)
+    mem.reset(&frame, 0usize)
+    let (rr2, br2) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(br2 == ok && settle(&harness, rr2, now + 40000000000i64) == ok, 482)
+    // a tap on the second rule's row selects it
+    check(testing.tap(&harness, rules_grid.win_x[1usize] + 120.0, rules_grid.win_y[1usize] + 180.0) == ok, 483)
+    check(rules_grid.rules_selected == 1usize, 484)
     os.exit(0)
     ret ok
 }
