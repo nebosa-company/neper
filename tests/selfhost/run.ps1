@@ -2877,6 +2877,15 @@ Push-Location $repo
 $uiHookExit = $LASTEXITCODE
 Pop-Location
 if ($uiHookExit -ne 0) { throw "a ui_datagrid_apphook check failed: exit $uiHookExit" }
+# the grid builds with no application project: any lib/e/ui import of an application module fails here (G014).
+$uiNoAppPath = Join-Path $testBuild 'ui-datagrid-noapp-selfhost.exe'
+$uiNoAppWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_noapp\src\main.e') $repo 'x64' 'windows' $uiNoAppPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiNoAppWritten -ne 'executable written') { throw 'ui_datagrid_noapp emission failed' }
+Push-Location $repo
+& $uiNoAppPath
+$uiNoAppExit = $LASTEXITCODE
+Pop-Location
+if ($uiNoAppExit -ne 0) { throw "a ui_datagrid_noapp check failed: exit $uiNoAppExit" }
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 $uiPixPath = Join-Path $testBuild 'ui-datagrid-pixels-selfhost.exe'
 $uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m --project (Join-Path $repo 'examples\mtg')

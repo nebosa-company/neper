@@ -2531,6 +2531,11 @@ ui_hook_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/f
 [ "$ui_hook_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-apphook-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-apphook-selfhost")
+# the grid builds with no application project: any lib/e/ui import of an application module fails here (G014).
+ui_noapp_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_noapp/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-noapp-selfhost" --arena 768m)
+[ "$ui_noapp_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-noapp-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-noapp-selfhost")
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_pixels/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-pixels-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_pix_written" = 'executable written' ]
