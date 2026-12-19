@@ -33,8 +33,9 @@ use e.ui.looks_x87
 use e.ui.widget
 use e.ui.datagrid as dg
 use mtg.legality
+use mtg.about
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -196,7 +197,13 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
 
 fn show_legality(grid: *dg.Grid) { dg.show_app_window(grid, 4u8) }
 
+fn show_about(grid: *dg.Grid) { dg.show_app_window(grid, 5u8) }
+
 fn sw_panel(ctx: *void, a: *mem.Arena, grid: *dg.Grid, which: u8) -> (widget.Node, err) {
+    if which == 5u8 {
+        let (node, node_error) = about.about_panel(a, grid, st(grid).about)
+        ret (node, node_error)
+    }
     if which == 4u8 {
         let (node, node_error) = legality.legality_panel(a, grid, st(grid).legality)
         ret (node, node_error)

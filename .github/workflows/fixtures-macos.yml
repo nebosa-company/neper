@@ -9,7 +9,7 @@ on:
         description: "link fixtures to build and run, space separated"
         required: false
 env:
-  NAMES: ${{ inputs.names || 'ui_datagrid_noapp ui_datagrid_hooks ui_mtg_legality ui_datagrid_apphook ui_datagrid_rules_manager ui_datagrid ui_datagrid_deckcount ui_datagrid_values ui_datagrid_export ui_datagrid_pixels ui_datagrid_windows ui_gridrules ui_windows_looks ui_winpx ui_tabs_rtl ui_tabular ui_dlggrid_dark ui_navigation2_v2 ui_popup_menu_scroll ui_gridcards ui_gridrules_expr ui_toolbarcustom ui_toolbarcustom_drag ui_toolbarcustom_edge' }}
+  NAMES: ${{ inputs.names || 'ui_datagrid_noapp ui_datagrid_hooks ui_mtg_legality ui_mtg_about ui_datagrid_apphook ui_datagrid_rules_manager ui_datagrid ui_datagrid_deckcount ui_datagrid_values ui_datagrid_export ui_datagrid_pixels ui_datagrid_windows ui_gridrules ui_windows_looks ui_winpx ui_tabs_rtl ui_tabular ui_dlggrid_dark ui_navigation2_v2 ui_popup_menu_scroll ui_gridcards ui_gridrules_expr ui_toolbarcustom ui_toolbarcustom_drag ui_toolbarcustom_edge' }}
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -2904,6 +2904,15 @@ Push-Location $repo
 $uiLegExit = $LASTEXITCODE
 Pop-Location
 if ($uiLegExit -ne 0) { throw "a ui_mtg_legality check failed: exit $uiLegExit" }
+# the About window (examples/mtg): two tabs, the artwork from the application's texture, OK, the chrome against the v3 capture.
+$uiAboutPath = Join-Path $testBuild 'ui-mtg-about-selfhost.exe'
+$uiAboutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_about\src\main.e') $repo 'x64' 'windows' $uiAboutPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiAboutWritten -ne 'executable written') { throw 'ui_mtg_about emission failed' }
+Push-Location $repo
+& $uiAboutPath
+$uiAboutExit = $LASTEXITCODE
+Pop-Location
+if ($uiAboutExit -ne 0) { throw "a ui_mtg_about check failed: exit $uiAboutExit" }
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 $uiPixPath = Join-Path $testBuild 'ui-datagrid-pixels-selfhost.exe'
 $uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m --project (Join-Path $repo 'examples\mtg')

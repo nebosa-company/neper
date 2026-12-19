@@ -2546,6 +2546,11 @@ ui_leg_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fi
 [ "$ui_leg_written" = 'executable written' ]
 chmod +x "$test_build/ui-mtg-legality-selfhost"
 (cd "$repo" && "$test_build/ui-mtg-legality-selfhost")
+# the About window (examples/mtg): two tabs, the artwork from the application's texture, OK, the chrome against the v3 capture.
+ui_about_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_about/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-about-selfhost" --arena 768m --project "$repo/examples/mtg")
+[ "$ui_about_written" = 'executable written' ]
+chmod +x "$test_build/ui-mtg-about-selfhost"
+(cd "$repo" && "$test_build/ui-mtg-about-selfhost")
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_pixels/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-pixels-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_pix_written" = 'executable written' ]
