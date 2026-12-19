@@ -18,7 +18,7 @@ use e.ui.layout as ui_layout
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
-use e.ui.winsetpic
+use mtg.winsetpic
 use e.ui.winedpic
 use e.ui.wintile
 

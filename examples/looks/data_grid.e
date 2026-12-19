@@ -22,7 +22,7 @@ use e.ui.datagrid as dg
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
-use e.ui.winsetpic
+use mtg.winsetpic
 use e.ui.wintile
 
 const ROWS: usize = 40usize

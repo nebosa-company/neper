@@ -24,7 +24,6 @@ use e.text.layout as text_layout
 use e.ui.overlay
 use e.ui.undo
 use e.ui.style
-use e.ui.winsetpic
 use mtg.delphiimg
 use e.ui.winedit
 use e.ui.wintile

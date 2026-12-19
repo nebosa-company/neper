@@ -82,7 +82,7 @@ use e.text.layout as text_layout
 use e.ui.overlay
 use e.ui.undo
 use e.ui.style
-use e.ui.winsetpic
+use e.ui.winnavhot
 use e.ui.gridpics
 use e.ui.winedit
 use e.ui.wintile
@@ -10830,8 +10830,8 @@ fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, 
             live_pix = gl.gx_nav_hot(slot)
             live_hot = true
             // round 85: the 1:1 capture's hot buttons (crisp frame #0078D4 over #E0EEF9), whole, no first column left out
-            if win_look(grid) && grid.look.crisp && !style.windows_dark_on() && winsetpic.nav_hot(slot).len != 0usize {
-                live_pix = winsetpic.nav_hot(slot)
+            if win_look(grid) && grid.look.crisp && !style.windows_dark_on() && winnavhot.nav_hot(slot).len != 0usize {
+                live_pix = winnavhot.nav_hot(slot)
                 live_crisp_hot = true
                 // round 86: the collection grid's navigator stands one row lower than the pool's in the 1:1 captures: the picture moves down a row
                 if !nav_rule_on(grid) {
@@ -10996,7 +10996,7 @@ fn navigator_row_look(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if mem.address_of(grid.theme.runtime) != 0usize && control.control_state(grid.theme, funnel_key, true, false).hovered {
             funnel_pix = gl.gx_nav_hot(7usize)
             if win_look(grid) && grid.look.crisp && !style.windows_dark_on() {
-                funnel_pix = winsetpic.nav_hot(7usize)
+                funnel_pix = winnavhot.nav_hot(7usize)
                 if !nav_rule_on(grid) {
                     let (lowered_funnel, lowered_funnel_error) = looks_x86.down_one(a, funnel_pix, usize(gl.gx_nav_win_w_if(true, 7usize)))
                     if lowered_funnel_error != ok { ret (zero, lowered_funnel_error) }

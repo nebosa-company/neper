@@ -1,4 +1,4 @@
-"""Bakes v3's popup menu pictures (16 x 16, one per pictured item) into lib/e/ui/winmenuicon.e.
+"""Bakes v3's popup menu pictures (16 x 16, one per pictured item) into examples/mtg/lib/mtg/winmenuicon.e.
 Cut from the menu captures docs/ui/looks/ref/windows/popup_menu_*.png (then ref/windows-1to1/ for pictures those lack) at the item rows of the menu specs in
 examples/looks/popup_menu.e (item tops: 3, +10 before a separated item, a header 22 tall (24 when not the first), other items 20;
 the picture is 16 x 16 at x 5, 2 below the item top). Items highlighted or under the pointer are skipped, so the picture is read
@@ -79,4 +79,4 @@ vals = [v for k in keys for v in tiles[k][0]]
 # One tile row (16 values) a line: a 676 KB line made every token's column a scan of the line, minutes in `neper tokens`.
 rows = [', '.join('0x%08Xu32' % v for v in vals[i:i + 16]) for i in range(0, len(vals), 16)]
 out.append('fn atlas() -> [%d]u32 { ret [%d]u32{\n    %s\n} }' % (len(vals), len(vals), ',\n    '.join(rows)))
-open('lib/e/ui/winmenuicon.e', 'w', newline='\n').write('\n'.join(out) + '\n')
+open('examples/mtg/lib/mtg/winmenuicon.e', 'w', newline='\n').write('\n'.join(out) + '\n')
