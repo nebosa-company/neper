@@ -140,7 +140,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(tfound && tb.x >= 0.0 && tb.y >= 0.0 && tb.x + 457.0 <= 1300.0 && tb.y + 216.0 <= 900.0 && tb.height == 31.0, 32)
     check(testing.by_text(&harness, "Import Card").count == 1usize && testing.by_text(&harness, "No edition").count == 1usize, 35)
     check(tap_key(&harness, &runtime, close_key), 33)
-    check(grid.sw_open == 0u8 && !grid.wiz_open, 34)
+    check(grid.app_open == 0u8 && !grid.wiz_open, 34)
 
     // Options, the Shortcuts page first
     dg.show_options(&grid)
@@ -158,7 +158,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852100u64 + 7u64), 43)
     check(grid.sw_page == 7u8, 44)
     check(tap_key(&harness, &runtime, close_key), 45)
-    check(grid.sw_open == 0u8, 46)
+    check(grid.app_open == 0u8, 46)
 
     // Statistics: its eleven tabs
     dg.show_statistics(&grid)
@@ -169,7 +169,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852200u64 + 5u64), 51)
     check(grid.sw_tab == 5u8, 52)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852300u64), 53)
-    check(grid.sw_open == 0u8, 54)
+    check(grid.app_open == 0u8, 54)
 
     // the tabs stand where v3's controls do (deck-statistics.controls.json, client at x 31, y 52 of the window)
     var tab = 0u8

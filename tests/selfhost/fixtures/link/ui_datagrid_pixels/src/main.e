@@ -369,14 +369,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (opt_box, opt_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852100u64 + 2u64).element)
     check(opt_found, 107)
     check(testing.tap(&harness, opt_box.x + opt_box.width * 0.5, opt_box.y + opt_box.height * 0.5) == ok, 108)
-    check(grid.sw_open == 2u8, 109)
+    check(grid.app_open == 2u8, 109)
     // Down and Up on the category list move the page
     check(testing.press_key(&harness, 40u32, zero) == ok, 112)
     check(grid.sw_page == 3u8, 113)
     check(testing.press_key(&harness, 38u32, zero) == ok, 114)
     check(grid.sw_page == 2u8, 115)
     check(testing.press_key(&harness, 27u32, zero) == ok, 110)
-    check(grid.sw_open == 0u8, 111)
+    check(grid.app_open == 0u8, 111)
     // OK and Cancel close the Options window (the settings are not kept yet)
     var which = 0usize
     while which < 2usize {
@@ -386,9 +386,9 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(b1b == ok && settle(&harness, r1b, now + 6000000000i64 + i64(which) * 500000000i64) == ok, 121)
         let (btn, btn_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852401u64 + u64(which)).element)
         check(btn_found, 122)
-        check(grid.sw_open == 2u8, 123)
+        check(grid.app_open == 2u8, 123)
         check(testing.tap(&harness, btn.x + btn.width * 0.5, btn.y + btn.height * 0.5) == ok, 124)
-        check(grid.sw_open == 0u8, 125)
+        check(grid.app_open == 0u8, 125)
         which += 1usize
     }
     // Tab stays inside the Options window (150 Tabs, then Escape still closes it)
@@ -405,7 +405,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         trap_tabs += 1usize
     }
     check(testing.press_key(&harness, 27u32, zero) == ok, 195)
-    check(grid.sw_open == 0u8, 196)
+    check(grid.app_open == 0u8, 196)
     grid.opt_row = 0u8
     // the OK button hovered, against v3's capture of it (the footer is the same on every page)
     dg.show_options(&grid)
@@ -509,7 +509,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerDown: cdown }) == ok, 187)
     var cup: input.Pointer = testing.pointer_at(5.0, 5.0)
     check(testing.send(&harness, input.Event { PointerUp: cup }) == ok, 188)
-    check(grid.sw_open == 2u8, 189)
+    check(grid.app_open == 2u8, 189)
     check(testing.tab(&harness, true) == ok, 183)
     check(testing.tab(&harness, false) == ok, 190)
     mem.reset(&frame, 0usize)
@@ -522,7 +522,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     grid.opt_row = 0u8
 
     // Escape closes the Designer once focus is in it
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     dg.show_designer(&grid)
     mem.reset(&frame, 0usize)
     let (r1q, b1q) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -537,7 +537,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.press_key(&harness, 27u32, zero) == ok, 206)
     check(!grid.pv_design && !grid.print_open, 207)
     // Escape closes the print preview once focus is in it
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     dg.show_print_preview(&grid)
     mem.reset(&frame, 0usize)
     let (r1r, b1r) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -552,7 +552,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.press_key(&harness, 27u32, zero) == ok, 214)
     check(!grid.print_open, 215)
     // Escape closes Page Setup (back to the preview) once focus is in it
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     dg.show_page_setup(&grid)
     mem.reset(&frame, 0usize)
     let (r1s, b1s) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -567,7 +567,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.press_key(&harness, 27u32, zero) == ok, 221)
     check(!grid.pv_setup && grid.print_open, 222)
     // Escape closes the column chooser once focus is in it
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     grid.pv_setup = false
     grid.print_open = false
     grid.wiz_open = false
@@ -611,7 +611,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the rules wizard builds (its Preview strip held a slice of a dead stack array), and Escape closes the
     // Data Bar Rule Style Settings window once focus is in it
     grid.filter_visible = false
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     grid.print_open = false
     grid.wiz_open = true
     grid.wiz_type = 0u8
@@ -665,7 +665,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.drag(&harness, geometry.Point { x: gb.x + 40.0, y: gb.y + 8.0 }, geometry.Point { x: gb.x + 90.0, y: gb.y + 38.0 }, 5usize) == ok, 35)
     check(grid.win_x[2usize] == win_x_was + 50.0 && grid.win_y[2usize] == win_y_was + 30.0, 36)
     // a header dragged onto the Column window takes its column out of the grid
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     grid.wiz_open = false
     dg.show_chooser(&grid, true)
     mem.reset(&frame, 0usize)
@@ -753,13 +753,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(tap_has_focus, 89)
     check(edit_frames <= 4usize, 90)
     // Enter in the Options shortcut table is the default button: it closes the window (OK)
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     grid.editing = false
     dg.show_options(&grid)
     mem.reset(&frame, 0usize)
     let (r1en, b1en) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1en == ok && settle(&harness, r1en, now + 8800000000i64) == ok, 116)
-    check(grid.sw_open != 0u8, 117)
+    check(grid.app_open != 0u8, 117)
     let (enr, enr_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 3u64).element)
     check(enr_found, 118)
     var end: input.Pointer = testing.pointer_at(enr.x + enr.width * 0.5, enr.y + enr.height * 0.5)
@@ -767,7 +767,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var enu: input.Pointer = testing.pointer_at(5.0, 5.0)
     check(testing.send(&harness, input.Event { PointerUp: enu }) == ok, 120)
     check(testing.press_key(&harness, 13u32, zero) == ok, 167)
-    check(grid.sw_open == 0u8, 186)
+    check(grid.app_open == 0u8, 186)
     // Apply commits an edited shortcut table and stays open; Cancel gives back what Apply last kept and closes
     dg.show_options(&grid)
     grid.opt_code[0usize] = 65u32
@@ -781,7 +781,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (r1ca2, b1ca2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1ca2 == ok && settle(&harness, r1ca2, now + 9000000000i64) == ok, 200)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852402u64), 201)
-    check(grid.opt_code[0usize] == 65u32 && grid.sw_open == 0u8, 250)
+    check(grid.opt_code[0usize] == 65u32 && grid.app_open == 0u8, 250)
     // Statistics, Colors tab
     dg.show_statistics(&grid)
     grid.sw_tab = 0u8
@@ -847,20 +847,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     say("tabs to Close ", tabs_sent)
     check(reached, 97)
-    check(grid.sw_open != 0u8, 98)
+    check(grid.app_open != 0u8, 98)
     check(testing.press_key(&harness, 32u32, zero) == ok, 99)
-    check(grid.sw_open == 0u8, 100)
+    check(grid.app_open == 0u8, 100)
     // Escape closes the dialog as in v3
     dg.show_statistics(&grid)
     mem.reset(&frame, 0usize)
     let (r2e, b2e) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2e == ok && settle(&harness, r2e, now + 5000000000i64) == ok, 101)
-    check(grid.sw_open != 0u8, 102)
+    check(grid.app_open != 0u8, 102)
     let (esc_box, esc_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852200u64 + 2u64).element)
     check(esc_found, 103)
     check(testing.tap(&harness, esc_box.x + esc_box.width * 0.5, esc_box.y + esc_box.height * 0.5) == ok, 106)
     check(testing.press_key(&harness, 27u32, zero) == ok, 104)
-    check(grid.sw_open == 0u8, 105)
+    check(grid.app_open == 0u8, 105)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
     var lines: dg.MessageList = zero
@@ -894,7 +894,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(mb_found, 181)
     check(testing.tap(&harness, mb.x + 50.0, mb.y + 10.0) == ok, 177)
     check(testing.press_key(&harness, 27u32, zero) == ok, 178)
-    check(grid.sw_open == 0u8, 179)
+    check(grid.app_open == 0u8, 179)
     dg.show_messages(&grid)
     mem.reset(&frame, 0usize)
     let (rm2, bm2) = dg.build(&frame, &grid, &theme, 1280.0)

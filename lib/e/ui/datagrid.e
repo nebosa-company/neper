@@ -175,7 +175,10 @@ band_tabs: bool,
 filter_off: bool,
 pv_design: bool,
 dz_tab: u8,
-sw_open: u8,
+app_open: u8,
+app_ctx: *void,
+app_panel: fn(*void, *mem.Arena, *Grid, u8) -> (widget.Node, err),
+app_tap: fn(*void, *Grid, u8, usize) -> bool,
 sw_tab: u8,
 sw_page: u8,
 opt_row: u8,
@@ -471,6 +474,8 @@ fn create(a: *mem.Arena, t: *table.Table, g: *grp.Grouping, specs: []const Colum
     grid.g = g
     grid.all = specs
     grid.events = events
+    grid.app_panel = sw_panel
+    grid.app_tap = builtin_app_tap
     grid.key = key
     grid.empty_text = "No data to display"
     grid.sort_column = specs.len
@@ -2713,7 +2718,7 @@ fn on_window_close(ctx: *void, g: widget.Gesture) -> err {
         if w.which == 0u8 { w.grid.sort_dialog_open = false }
         if w.which == 1u8 { w.grid.rules_dialog_open = false }
         if w.which == 2u8 { w.grid.wiz_open = false
-            w.grid.sw_open = 0u8
+            w.grid.app_open = 0u8
             w.grid.fmt_open = false
             w.grid.print_open = false
         }
@@ -6135,9 +6140,9 @@ fn fmt_layers(a: *mem.Arena, grid: *Grid, base: widget.Node) -> (widget.Node, er
 }
 
 fn wiz_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    if grid.sw_open != 0u8 {
-        let (sw_node, sw_error) = sw_panel(a, grid)
-        ret (sw_node, sw_error)
+    if grid.app_open != 0u8 {
+        let (app_node, app_error) = grid.app_panel(grid.app_ctx, a, grid, grid.app_open)
+        ret (app_node, app_error)
     }
     if grid.print_open && grid.pv_design {
         let (design_node, design_error) = designer_panel(a, grid)
@@ -13502,27 +13507,11 @@ fn on_design_tap(ctx: *void, g: widget.Gesture) -> err {
         if t.kind == 5u8 { t.grid.dz_dirty = false }
         if t.kind == 6u8 { t.grid.dz_dlg = u8(t.value) }
         if t.kind == 8u8 { t.grid.dz_style = 0u8 }
-        if t.kind == 20u8 { t.grid.sw_tab = u8(t.value) }
-        if t.kind == 22u8 {
-            t.grid.sw_open = 0u8
-            t.grid.wiz_open = false
-        }
-        if t.kind == 21u8 { t.grid.sw_page = u8(t.value) }
-        if t.kind == 23u8 { t.grid.opt_row = u8(t.value) }
-        if t.kind == 24u8 && t.grid.opt_pend != 0u32 {
-            t.grid.opt_code[usize(t.grid.opt_row)] = t.grid.opt_pend
-            t.grid.opt_pend = 0u32
-        }
-        if t.kind == 26u8 { t.grid.opt_saved = t.grid.opt_code }
-        if t.kind == 27u8 {
-            t.grid.opt_code = t.grid.opt_saved
-            t.grid.opt_pend = 0u32
-            t.grid.sw_open = 0u8
-            t.grid.wiz_open = false
-        }
-        if t.kind == 25u8 {
-            t.grid.opt_code[usize(t.grid.opt_row)] = 0u32
-            t.grid.opt_pend = 0u32
+        if t.kind >= 20u8 && t.kind <= 27u8 {
+            if t.grid.app_tap(t.grid.app_ctx, t.grid, t.kind, t.value) {
+                t.grid.app_open = 0u8
+                t.grid.wiz_open = false
+            }
         }
         if t.kind == 9u8 { t.grid.dz_pick_color = windows_basic(t.value) ^ 0xFFFFFFu32 }
         if t.kind == 10u8 { dz_apply_color(t.grid) }
@@ -14914,35 +14903,55 @@ fn st_table(a: *mem.Arena, grid: *Grid, titles: []const str, widths: []const f32
 
 // ---- the windows: 1 Messages (View > Messages), 2 Options > Shortcuts, 3 Statistics (File > Statistics) ----
 
-fn show_messages(grid: *Grid) {
+// The grid hosts one application window through grid.app_panel (builds window `which`), grid.app_tap (a tap of
+// kind 20 to 27 on it; true closes it) and grid.app_ctx; show_app_window opens window `which` (1 and up).
+fn show_app_window(grid: *Grid, which: u8) {
     show_print_preview(grid)
     grid.print_open = false
-    grid.sw_open = 1u8
+    grid.app_open = which
 }
 
+fn show_messages(grid: *Grid) { show_app_window(grid, 1u8) }
+
 fn show_options(grid: *Grid) {
-    show_print_preview(grid)
-    grid.print_open = false
-    grid.sw_open = 2u8
+    show_app_window(grid, 2u8)
     grid.sw_page = 2u8
     grid.opt_saved = grid.opt_code
 }
 
 fn show_statistics(grid: *Grid) {
-    show_print_preview(grid)
-    grid.print_open = false
-    grid.sw_open = 3u8
+    show_app_window(grid, 3u8)
     grid.sw_tab = 3u8
 }
 
-fn sw_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    if grid.sw_open == 1u8 {
+fn builtin_app_tap(ctx: *void, grid: *Grid, kind: u8, value: usize) -> bool {
+    if kind == 20u8 { grid.sw_tab = u8(value) }
+    if kind == 21u8 { grid.sw_page = u8(value) }
+    if kind == 23u8 { grid.opt_row = u8(value) }
+    if kind == 24u8 && grid.opt_pend != 0u32 {
+        grid.opt_code[usize(grid.opt_row)] = grid.opt_pend
+        grid.opt_pend = 0u32
+    }
+    if kind == 25u8 {
+        grid.opt_code[usize(grid.opt_row)] = 0u32
+        grid.opt_pend = 0u32
+    }
+    if kind == 26u8 { grid.opt_saved = grid.opt_code }
+    if kind == 27u8 {
+        grid.opt_code = grid.opt_saved
+        grid.opt_pend = 0u32
+    }
+    ret kind == 22u8 || kind == 27u8
+}
+
+fn sw_panel(ctx: *void, a: *mem.Arena, grid: *Grid, which: u8) -> (widget.Node, err) {
+    if which == 1u8 {
         let (node, node_error) = messages_panel(a, grid)
         if node_error != ok { ret (zero, node_error) }
         var no_submit: widget.Submit = zero
         ret (widget.scope(grid.key + MENU_KEY + 852195u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), one(a, node)), ok)
     }
-    if grid.sw_open == 2u8 {
+    if which == 2u8 {
         let (node, node_error) = options_panel(a, grid)
         ret (node, node_error)
     }
@@ -17186,7 +17195,7 @@ fn on_designer_escape(ctx: *void) -> err {
 
 fn on_stat_escape(ctx: *void) -> err {
     let grid = mem.cast[*Grid](ctx)
-    grid.sw_open = 0u8
+    grid.app_open = 0u8
     grid.wiz_open = false
     ret ok
 }

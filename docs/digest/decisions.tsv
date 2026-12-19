@@ -4997,4 +4997,5 @@ D8089	1921	G012: the band grid's Customization window is v3's, at its capture's 
 D8090	1769	G012: the criteria editor (Advanced Filter) is v3's window at its capture's size
 D8091	2233	G012: the Conditional Formatting Rules Manager is v3's window at its capture's size, with DevExpress's own button pictures
 D8092	700	G014: the pause covers the app screens only, and the move carries the tap handler
-D8093	1415	G014: step 1 found the block is not all application code, and delphiimg.e and winsetpic.e are shared with the grid
+D8093	1416	G014: step 1 found the block is not all application code, and delphiimg.e and winsetpic.e are shared with the grid
+D8094	1281	G014: the grid hosts one application window through `app_open`, `app_panel`, `app_tap` and `app_ctx`
