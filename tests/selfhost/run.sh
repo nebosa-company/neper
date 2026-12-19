@@ -2536,6 +2536,11 @@ ui_noapp_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/
 [ "$ui_noapp_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-noapp-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-noapp-selfhost")
+# what the application hands the library reaches its output: document_title, tab inks, BarCommand.art (G014).
+ui_hooks_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_hooks/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-hooks-selfhost" --arena 768m)
+[ "$ui_hooks_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-hooks-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-hooks-selfhost")
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_pixels/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-pixels-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_pix_written" = 'executable written' ]

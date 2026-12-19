@@ -1,0 +1,168 @@
+// What the application hands the library reaches its output (G014): a Grid's document_title is the PDF's title, a tab's
+// measured ink replaces the library's own rounding (win5_tab_text), and a BarCommand's art tile is what the popup menu
+// draws for the item. Each check differs from the same call without the application's value.
+use e.data.table as table
+use e.data.tablegroup as grp
+use e.data.tableview as view
+use e.fs
+use e.gfx.geometry
+use e.gfx.scene
+use e.gpu
+use e.mem
+use e.os
+use e.text.shape
+use e.time
+use e.ui.control
+use e.ui.datagrid as dg
+use e.ui.style
+use e.ui.testing
+use e.ui.navigation
+use e.ui.widget
+use e.str
+
+fn check(holds: bool, code: i32) {
+    if !holds { os.exit(code) }
+}
+
+fn ignore_submit(ctx: *void) -> err { ret ok }
+
+fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
+    var step = 0i64
+    while step < 6i64 {
+        try testing.pump(h, root, time.Instant { nanos: start + step * 250000000i64 })
+        step += 1i64
+    }
+    ret ok
+}
+
+fn main(a: *mem.Arena, args: []str) -> err {
+    var spec: [1]table.Spec = zero
+    spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
+    let (made, made_error) = table.create(a, spec[0..], 8usize)
+    check(made_error == ok, 1)
+    let (tables, tables_error) = mem.alloc[table.Table](a, 1usize)
+    check(tables_error == ok, 2)
+    tables[0usize] = made
+    let t = &tables[0usize]
+    table.begin_load(t)
+    let (got, append_error) = table.append_row(t)
+    check(append_error == ok && got == 0usize, 3)
+    check(table.set_str(t, 0usize, 0usize, "Card") == ok, 4)
+    table.end_load(t)
+    let (rows_view, view_error) = view.create(a, t)
+    check(view_error == ok, 5)
+    let (views, views_error) = mem.alloc[view.View](a, 1usize)
+    check(views_error == ok, 6)
+    views[0usize] = rows_view
+    let (grouping, grouping_error) = grp.create(a, &views[0usize], 8usize)
+    check(grouping_error == ok, 7)
+    let (groupings, groupings_error) = mem.alloc[grp.Grouping](a, 1usize)
+    check(groupings_error == ok, 8)
+    groupings[0usize] = grouping
+    let (scratch_bytes, scratch_error) = mem.alloc[u8](a, 65536usize)
+    check(scratch_error == ok, 9)
+    var scratch = mem.arena_from(scratch_bytes)
+    check(grp.refresh(&groupings[0usize], &scratch) == ok, 10)
+    var specs: [1]dg.ColumnSpec = zero
+    specs[0usize] = dg.ColumnSpec { title: "Name", width: 200.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
+    let (made_grid, grid_error) = dg.create(a, t, &groupings[0usize], specs[0..], dg.no_events(), 1000u64)
+    check(grid_error == ok, 11)
+    var grid = made_grid
+
+    let (device, device_error) = gpu.open(a, .Cpu, 0u32)
+    check(device_error == ok, 20)
+    let (queue, queue_error) = gpu.queue(device)
+    check(queue_error == ok, 21)
+    let (made_renderer, renderer_error) = scene.renderer(a, device, queue, 4u32, 4u32)
+    check(renderer_error == ok, 22)
+    var renderer = made_renderer
+    let tokens = style.windows(.Light)
+    let (fonts, fonts_error) = mem.alloc[shape.Font](a, 1usize)
+    check(fonts_error == ok, 23)
+    let (face, face_error) = fs.read_file(a, "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf", 4194304usize)
+    check(face_error == ok, 24)
+    fonts[0usize] = shape.Font { id: 7u32, data: face, face_index: 0u32 }
+    check(scene.register_font(&renderer, fonts[0usize]) == ok, 25)
+    let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 8192usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 32768usize })
+    check(runtime_error == ok, 26)
+    var runtime = made_runtime
+    let theme = control.Theme { tokens: &tokens, fonts: fonts, language: "", runtime: &runtime }
+    let (made_harness, harness_error) = testing.harness(a, &runtime, 1300u32, 900u32, 1.0)
+    check(harness_error == ok, 27)
+    var harness = made_harness
+    let (frame_bytes, frame_error) = mem.alloc[u8](a, 8388608usize)
+    check(frame_error == ok, 28)
+    var frame = mem.arena_from(frame_bytes)
+
+    // tab ink: an idle tab, a chosen tab, and a tab the application measured nothing for
+    let art = control.TabPicture { size: 0usize, pixels: zero, ink: 31.0, ink_chosen: 48.0 }
+    let none = control.TabPicture { size: 0usize, pixels: zero, ink: 0.0, ink_chosen: 0.0 }
+    check(control.win5_tab_text(art, 29.6, false) == 31.0, 40)
+    check(control.win5_tab_text(art, 29.6, true) == 48.0, 41)
+    check(control.win5_tab_text(none, 29.6, false) == 30.0, 42)
+    check(control.win5_tab_text(none, 29.6, true) == 30.0, 43)
+
+    // document title: the PDF carries what the application set, and nothing of it when none was set
+    let (plain, plain_error) = dg.export_pdf(a, &grid, 100usize)
+    check(plain_error == ok && !str.contains(plain, "/Title "), 44)
+    grid.document_title = "Probe Title"
+    let (titled, titled_error) = dg.export_pdf(a, &grid, 100usize)
+    check(titled_error == ok && str.contains(titled, "/Title <FEFF0050"), 45)
+
+    // menu tile: a 16 x 16 tile of one colour no other part of the menu uses is drawn only when the command carries it
+    var tile: [256]u32 = zero
+    var i = 0usize
+    while i < 256usize {
+        tile[i] = 0xFFFF00FFu32
+        i += 1usize
+    }
+    let (dismiss, dismiss_error) = mem.alloc[widget.Submit](a, 1usize)
+    check(dismiss_error == ok, 46)
+    dismiss[0usize] = widget.Submit { ctx: zero, invoke: ignore_submit }
+    let (commands, commands_error) = mem.alloc[navigation.BarCommand](a, 1usize)
+    check(commands_error == ok, 47)
+    var base: navigation.BarCommand = zero
+    base.label = "Item"
+    base.enabled = true
+    base.pictured = true
+    base.glyph = .Picture
+    base.action = dismiss[0usize]
+    commands[0usize] = base
+    var now = 1000000000i64
+    var without = 0usize
+    var with = 0usize
+    var pass = 0usize
+    while pass < 2usize {
+        if pass == 1usize { commands[0usize].art = tile[0usize..256usize] }
+        // the menu fades in over its first builds: look once it has arrived
+        var arrive = 0usize
+        while arrive < 4usize {
+            let at = time.Instant { nanos: now }
+            mem.reset(&frame, 0usize)
+            let (menu, menu_error) = navigation.bar_menu_limited(&frame, 21u64, &theme, 20u64, "Menu", commands, true, &dismiss[0usize], 300.0)
+            check(menu_error == ok, 48)
+            let (parts, parts_error) = mem.alloc[widget.Node](&frame, 2usize)
+            check(parts_error == ok, 49)
+            parts[0usize] = widget.box(20u64, control.sized_style(1.0, 1.0), zero)
+            parts[1usize] = menu
+            let root = widget.stack(0u64, control.sized_style(400.0, 400.0), parts[0usize..2usize])
+            check(testing.begin(&harness, at) == ok, 54)
+            check(testing.pump(&harness, root, at) == ok, 50)
+            now += 500000000i64
+            arrive += 1usize
+        }
+        let (shot, shot_error) = testing.snapshot(&harness, a)
+        check(shot_error == ok, 51)
+        var n = 0usize
+        var p = 0usize
+        while p + 3usize < shot.pixels.len {
+            if shot.pixels[p] > 200u8 && shot.pixels[p + 1usize] < 80u8 && shot.pixels[p + 2usize] > 200u8 { n += 1usize }
+            p += 4usize
+        }
+        if pass == 0usize { without = n } else { with = n }
+        pass += 1usize
+    }
+    check(without == 0usize, 52)
+    check(with >= 200usize, 53)
+    ret ok
+}
