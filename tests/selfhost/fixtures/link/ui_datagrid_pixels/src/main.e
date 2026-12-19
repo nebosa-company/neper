@@ -976,6 +976,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(bt_found, 69)
     check(testing.tap(&harness, bt.x + 10.0, bt.y + 8.0) == ok, 72)
     check(cols_grid.chooser_bands, 73)
+    // the criteria editor (v3's Advanced Filter) with no condition yet
+    let (crit_made, crit_made_error) = dg.create(a, t, &groupings[0usize], cols_specs[0..], dg.no_events(), 1200u64)
+    check(crit_made_error == ok, 74)
+    var crit_grid = crit_made
+    dg.set_look(&crit_grid, gl.v3())
+    dg.open_criteria_editor(&crit_grid)
+    mem.reset(&frame, 0usize)
+    let (rf, bf) = dg.build(&frame, &crit_grid, &theme, 1280.0)
+    check(bf == ok && settle(&harness, rf, now + 40000000000i64) == ok, 75)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/search-advanced-filter@1x.png", 0usize, 0usize, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), "filter off ", 2970usize), 76)
     os.exit(0)
     ret ok
 }

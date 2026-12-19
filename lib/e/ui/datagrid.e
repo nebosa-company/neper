@@ -2766,28 +2766,34 @@ fn window_title(a: *mem.Arena, grid: *Grid, which: u8, text: str, width: f32, he
 
 // The title bar of v3's dialogs in the Windows 11 frame: 31 high #1F2022, the caption in white, a white cross at the right
 // (the close region turns red under the pointer).
-fn window_title_v3(a: *mem.Arena, grid: *Grid, which: u8, text: str, width: f32, height: f32) -> (widget.Node, err) {
+fn window_title_v3(a: *mem.Arena, grid: *Grid, which: u8, text: str, width: f32, height: f32, light: bool) -> (widget.Node, err) {
     let (drags, drags_error) = mem.alloc[WinDrag](a, 1usize)
     if drags_error != ok { ret (zero, control.TooLarge) }
     drags[0usize] = WinDrag { grid: grid, which: which }
-    let (label, label_error) = flat_text(a, grid, text, gl.rgb(0xFFFFFFu32))
+    var ink = 0xFFFFFFu32
+    var fill = 0x1F2022u32
+    if light {
+        ink = 0x000000u32
+        fill = 0xF0F3F7u32
+    }
+    let (label, label_error) = flat_text(a, grid, text, gl.rgb(ink))
     if label_error != ok { ret (zero, label_error) }
     var bar = control.sized_style(width - 46.0, height)
-    bar.background = paint.Brush { Solid: gl.rgb(0x1F2022u32) }
+    bar.background = paint.Brush { Solid: gl.rgb(fill) }
     let bar_key = grid.key + MENU_KEY + 899800u64 + u64(which) * 2u64
     let title_region = widget.region(bar_key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&drags[0usize]), invoke: on_window_title }, gestures: 3u8, enabled: true, focusable: false }, bar, one(a, st_place(a, 38.0, 8.0, label)))
     let close_key = bar_key + 1u64
     let close_state = control.control_state(grid.theme, close_key, true, false)
     var close_style = control.sized_style(46.0, height)
-    close_style.background = paint.Brush { Solid: gl.rgb(0x1F2022u32) }
+    close_style.background = paint.Brush { Solid: gl.rgb(fill) }
     if close_state.hovered { close_style.background = paint.Brush { Solid: gl.rgb(0xC42B1Cu32) } }
     let (dots, dots_error) = mem.alloc[widget.Node](a, 22usize)
     if dots_error != ok { ret (zero, control.TooLarge) }
     var d = 0usize
     while d < 10usize {
-        let (down, down_error) = st_rect(a, 18.0 + f32(d), 11.0 + f32(d), 1.0, 1.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+        let (down, down_error) = st_rect(a, 18.0 + f32(d), 11.0 + f32(d), 1.0, 1.0, ink, ink, 0.0)
         if down_error != ok { ret (zero, down_error) }
-        let (up, up_error) = st_rect(a, 18.0 + f32(d), 20.0 - f32(d), 1.0, 1.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+        let (up, up_error) = st_rect(a, 18.0 + f32(d), 20.0 - f32(d), 1.0, 1.0, ink, ink, 0.0)
         if up_error != ok { ret (zero, up_error) }
         dots[2usize * d] = down
         dots[2usize * d + 1usize] = up
@@ -2934,7 +2940,7 @@ fn sort_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (client, client_error) = st_rect(a, 8.0, 31.0, 351.0, 308.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
     if client_error != ok { ret (zero, client_error) }
     parts[0usize] = client
-    let (title_row, title_error) = window_title_v3(a, grid, 0u8, "Sort [Card Pool]", width, 31.0)
+    let (title_row, title_error) = window_title_v3(a, grid, 0u8, "Sort [Card Pool]", width, 31.0, false)
     if title_error != ok { ret (zero, title_error) }
     parts[1usize] = title_row
     let (app_icon, app_icon_error) = stat_coin(a, 15.0, 6.0, 47usize)
@@ -3732,40 +3738,43 @@ fn criteria_column(grid: *const Grid, index: usize) -> usize { ret grid.all[grid
 fn criteria_op(grid: *const Grid, index: usize) -> u8 { ret grid.crit_op[index] }
 fn criteria_value(grid: *const Grid, index: usize) -> str { ret grid.crit_text[index * CRIT_TEXT..index * CRIT_TEXT + grid.crit_len[index]] }
 
+
 fn crit_word(a: *mem.Arena, grid: *Grid, key: widget.Key, text: str, ink: paint.Color, row: *CritRow) -> (widget.Node, err) {
-    let (label, label_error) = flat_text(a, grid, text, ink)
+    // a hot-link: the whole run underlined (fsUnderline)
+    let (label, label_error) = control.windows_label_faced(a, grid.theme, text, 10.67, 400u32, ink, true, 0.0, 8u32, 0.0, 0.0, false)
     if label_error != ok { ret (zero, label_error) }
-    let (underline, underline_error) = mem.alloc[widget.Node](a, 2usize)
-    if underline_error != ok { ret (zero, control.TooLarge) }
-    underline[0usize] = label
-    var rule = control.sized_style(f32(text.len) * 6.6, 1.0)
-    rule.background = paint.Brush { Solid: ink }
-    underline[1usize] = widget.box(0u64, rule, zero)
-    let stacked = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), underline[0usize..2usize])
-    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
-    if held_error != ok { ret (zero, control.TooLarge) }
-    held[0usize] = stacked
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](row), invoke: on_crit_tap }, gestures: 1u8, enabled: true, focusable: false }, style.defaults(), held[0usize..1usize]), ok)
+    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](row), invoke: on_crit_tap }, gestures: 1u8, enabled: true, focusable: false }, style.defaults(), one(a, label)), ok)
 }
 
-fn crit_button(a: *mem.Arena, grid: *Grid, key: widget.Key, text: str, w: f32, act: *CritAct, default_button: bool) -> (widget.Node, err) {
-    let (label, label_error) = flat_text(a, grid, text, gl.rgb(0x000000u32))
+fn crit_button(a: *mem.Arena, grid: *Grid, key: widget.Key, text: str, w: f32, h: f32, left: bool, act: *CritAct, default_button: bool) -> (widget.Node, err) {
+    // Tahoma 8 pt, a '&' underlined as the mnemonic
+    let (label, label_error) = control.windows_label(a, grid.theme, text, 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
     if label_error != ok { ret (zero, label_error) }
-    var box = control.sized_style(w, 27.0)
+    var box = control.sized_style(w, h)
     box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
     box.radius = 4.0
-    box.border = style.Border { width: 1.0, color: gl.rgb(0xADADADu32) }
+    box.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (zero, control.TooLarge) }
     var centred = style.defaults()
     centred.width = style.Length { Percent: 100.0 }
     centred.height = style.Length { Percent: 100.0 }
-    held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 0.0 }, centred, one(a, label))
+    var main = ui_layout.MainAlign.Center
+    var pad_left = 0.0f32
+    var pad_low = 2.0f32
+    if left {
+        main = .Start
+        pad_left = 4.0
+        pad_low = 4.0
+    }
+    // Tahoma's line box is 1 px lower than GDI centres its text
+    centred.padding = style.EdgeLengths { left: style.Length { Px: pad_left }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: pad_low } }
+    held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: main, cross: .Center, gap: 0.0 }, centred, one(a, label))
     ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_crit_act }, gestures: 1u8, enabled: true, focusable: false }, box, held[0usize..1usize]), ok)
 }
 
 fn criteria_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    let width: f32 = 540.0
+    let width: f32 = 560.0
     let (rows, rows_error) = mem.alloc[widget.Node](a, CRIT_MAX + 8usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
     let (parts, parts_error) = mem.alloc[CritRow](a, CRIT_MAX * 3usize + 2usize)
@@ -3780,30 +3789,26 @@ fn criteria_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         k += 1usize
     }
     var n = 0usize
-    let (title_row, title_error) = window_title(a, grid, 3u8, "Advanced Filter", width, 40.0, false)
-    if title_error != ok { ret (zero, title_error) }
-    rows[n] = title_row
-    n += 1usize
     // Filter  And  <root>
-    let (filter_label, filter_error) = flat_text(a, grid, "Filter", gl.rgb(0x000000u32))
+    let (filter_label, filter_error) = control.windows_label(a, grid.theme, "Filter", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
     if filter_error != ok { ret (zero, filter_error) }
     parts[0usize] = CritRow { grid: grid, index: 0usize, part: 9u8 }
     let (group_word, group_error) = crit_word(a, grid, grid.key + MENU_KEY + 899900u64, crit_group_words(grid.crit_group), gl.rgb(0xFF0000u32), &parts[0usize])
     if group_error != ok { ret (zero, group_error) }
-    let (root_label, root_error) = flat_text(a, grid, "<root>", gl.rgb(0x000000u32))
+    let (root_label, root_error) = control.windows_label(a, grid.theme, "<root>", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
     if root_error != ok { ret (zero, root_error) }
     let (head, head_error) = mem.alloc[widget.Node](a, 3usize)
     if head_error != ok { ret (zero, control.TooLarge) }
-    var filter_box = control.sized_style(44.0, 22.0)
-    filter_box.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    filter_box.border = style.Border { width: 1.0, color: gl.rgb(0x9A9A9Au32) }
-    filter_box.radius = 4.0
-    head[0usize] = widget.aligned(0u64, .Center, .Center, filter_box, one(a, filter_label))
+    var filter_box = control.sized_style(34.0, 16.0)
+    filter_box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
+    filter_box.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
+    filter_box.radius = 3.0
+    filter_box.padding = style.EdgeLengths { left: style.Length { Px: 3.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 2.0 } }
+    head[0usize] = widget.aligned(0u64, .Start, .Center, filter_box, one(a, filter_label))
     head[1usize] = group_word
     head[2usize] = root_label
-    var head_style = control.sized_style(width - 24.0, 30.0)
-    head_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 6.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 12.0 }, head_style, head[0usize..3usize])
+    let head_style = control.sized_style(width - 24.0, 16.0)
+    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, head_style, head[0usize..3usize])
     n += 1usize
     var i = 0usize
     while i < grid.crit_count {
@@ -3858,86 +3863,96 @@ fn criteria_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             value_picks[0usize] = CritRow { grid: grid, index: i, part: 12u8 }
             list_cells[4usize] = widget.region(grid.key + MENU_KEY + 899914u64 + u64(i) * 4u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&value_picks[0usize]), invoke: on_crit_tap }, gestures: 1u8, enabled: true, focusable: false }, pick_box, one(a, widget.padded(0u64, 6.0, 4.0, 0.0, 0.0, style.defaults(), one(a, pick_text))))
             var list_line = control.sized_style(width - 24.0, 30.0)
-            list_line.margin = style.EdgeLengths { left: style.Length { Px: 32.0 }, top: style.Length { Px: 4.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
+            list_line.margin = style.EdgeLengths { left: style.Length { Px: 20.0 }, top: style.Length { Px: 4.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
             rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, list_line, list_cells[0usize..5usize])
             n += 1usize
             i += 1usize
             continue
         }
         var line_style = control.sized_style(width - 24.0, 30.0)
-        var line_left: f32 = 32.0
-        if grid.crit_sub[i] { line_left = 64.0 }
+        var line_left: f32 = 20.0
+        if grid.crit_sub[i] { line_left = 52.0 }
         line_style.margin = style.EdgeLengths { left: style.Length { Px: line_left }, top: style.Length { Px: 4.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
         rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 12.0 }, line_style, cells[0usize..4usize])
         n += 1usize
         i += 1usize
     }
     // "press the button to add a new condition"
-    let (add_button, add_error) = crit_button(a, grid, grid.key + MENU_KEY + 899990u64, "press the button to add a new condition", 280.0, &acts[0usize], false)
+    let (add_button, add_error) = crit_button(a, grid, grid.key + MENU_KEY + 899990u64, "press the button to add a new condition", 202.0, 16.0, true, &acts[0usize], false)
     if add_error != ok { ret (zero, add_error) }
-    var add_style = control.sized_style(280.0, 27.0)
-    add_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 6.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+    var add_style = control.sized_style(202.0, 16.0)
+    add_style.margin = style.EdgeLengths { left: style.Length { Px: 0.0 }, top: style.Length { Px: 5.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
     let (add_held, add_held_error) = mem.alloc[widget.Node](a, 1usize)
     if add_held_error != ok { ret (zero, control.TooLarge) }
     add_held[0usize] = add_button
     rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, add_style, add_held[0usize..1usize])
     n += 1usize
-    // the nested group: its operator and the button that moves the last condition into it
-    var sub_words = "Nested group: "
-    if true { sub_words = "Nested group" }
-    let (group_button, group_button_error) = crit_button(a, grid, grid.key + MENU_KEY + 899996u64, "Move the last condition into / out of the nested group", 340.0, &acts[6usize], false)
-    if group_button_error != ok { ret (zero, group_button_error) }
-    let (sub_button, sub_button_error) = crit_button(a, grid, grid.key + MENU_KEY + 899997u64, crit_group_words(grid.crit_sub_group), 80.0, &acts[7usize], false)
-    if sub_button_error != ok { ret (zero, sub_button_error) }
-    let (sub_pair, sub_pair_error) = mem.alloc[widget.Node](a, 2usize)
-    if sub_pair_error != ok { ret (zero, control.TooLarge) }
-    sub_pair[0usize] = group_button
-    sub_pair[1usize] = sub_button
-    var sub_style = control.sized_style(width - 24.0, 27.0)
-    sub_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 6.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, sub_style, sub_pair[0usize..2usize])
-    n += 1usize
-    var filler_height = 190.0 - f32(grid.crit_count) * 34.0 - 34.0
-    if filler_height < 0.0 { filler_height = 0.0 }
-    var filler = control.sized_style(width - 24.0, filler_height)
-    filler.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.box(0u64, filler, zero)
-    n += 1usize
-    let (b_open, e_open) = crit_button(a, grid, grid.key + MENU_KEY + 899991u64, "Open...", 80.0, &acts[4usize], false)
+    // the nested group: its operator and the button that moves the last condition into it (v3 does it from a menu, so only with a condition to move)
+    if grid.crit_count > 0usize {
+        let (group_button, group_button_error) = crit_button(a, grid, grid.key + MENU_KEY + 899996u64, "Move the last condition into / out of the nested group", 340.0, 20.0, true, &acts[6usize], false)
+        if group_button_error != ok { ret (zero, group_button_error) }
+        let (sub_button, sub_button_error) = crit_button(a, grid, grid.key + MENU_KEY + 899997u64, crit_group_words(grid.crit_sub_group), 73.0, 24.0, false, &acts[7usize], false)
+        if sub_button_error != ok { ret (zero, sub_button_error) }
+        let (sub_pair, sub_pair_error) = mem.alloc[widget.Node](a, 2usize)
+        if sub_pair_error != ok { ret (zero, control.TooLarge) }
+        sub_pair[0usize] = group_button
+        sub_pair[1usize] = sub_button
+        var sub_style = control.sized_style(width - 24.0, 24.0)
+        sub_style.margin = style.EdgeLengths { left: style.Length { Px: 0.0 }, top: style.Length { Px: 5.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, sub_style, sub_pair[0usize..2usize])
+        n += 1usize
+    }
+    // the window at v3's size (search-advanced-filter@1x.png, 560 x 355 with the frame): the 8 px frame, a light 31 px title bar,
+    // the #F0F0F0 client with the filter control's rows from (13, 34) over its rule, and the five 75 x 25 buttons at y 315
+    let (win, win_error) = mem.alloc[widget.Node](a, 14usize)
+    if win_error != ok { ret (zero, control.TooLarge) }
+    var m = 0usize
+    let (shell, shell_error) = st_rect(a, 0.0, 0.0, width, 355.0, 0x000000u32, 0x000000u32, 0.0)
+    if shell_error != ok { ret (zero, shell_error) }
+    win[m] = shell
+    m += 1usize
+    let (client, client_error) = st_rect(a, 8.0, 31.0, 544.0, 316.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if client_error != ok { ret (zero, client_error) }
+    win[m] = client
+    m += 1usize
+    win[m] = st_place(a, 13.0, 34.0, widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(width - 30.0, 270.0), rows[0usize..n]))
+    m += 1usize
+    let (rule_a, rule_a_error) = st_rect(a, 8.0, 307.0, 544.0, 1.0, 0xA7AAB0u32, 0xA7AAB0u32, 0.0)
+    if rule_a_error != ok { ret (zero, rule_a_error) }
+    win[m] = rule_a
+    m += 1usize
+    let (rule_b, rule_b_error) = st_rect(a, 8.0, 308.0, 544.0, 1.0, 0xCBCDD0u32, 0xCBCDD0u32, 0.0)
+    if rule_b_error != ok { ret (zero, rule_b_error) }
+    win[m] = rule_b
+    m += 1usize
+    let (title_row, title_error) = window_title_v3(a, grid, 3u8, "Advanced Filter", width, 31.0, true)
+    if title_error != ok { ret (zero, title_error) }
+    win[m] = title_row
+    m += 1usize
+    let (app_icon, app_icon_error) = stat_coin(a, 15.0, 6.0, 47usize)
+    if app_icon_error != ok { ret (zero, app_icon_error) }
+    win[m] = app_icon
+    m += 1usize
+    let (b_open, e_open) = crit_button(a, grid, grid.key + MENU_KEY + 899991u64, "&Open...", 73.0, 24.0, false, &acts[4usize], false)
     if e_open != ok { ret (zero, e_open) }
-    let (b_save, e_save) = crit_button(a, grid, grid.key + MENU_KEY + 899992u64, "Save As...", 80.0, &acts[5usize], false)
+    let (b_save, e_save) = crit_button(a, grid, grid.key + MENU_KEY + 899992u64, "&Save As...", 73.0, 24.0, false, &acts[5usize], false)
     if e_save != ok { ret (zero, e_save) }
-    let (b_ok, e_ok) = crit_button(a, grid, grid.key + MENU_KEY + 899993u64, "OK", 80.0, &acts[1usize], true)
+    let (b_ok, e_ok) = crit_button(a, grid, grid.key + MENU_KEY + 899993u64, "OK", 73.0, 24.0, false, &acts[1usize], true)
     if e_ok != ok { ret (zero, e_ok) }
-    let (b_cancel, e_cancel) = crit_button(a, grid, grid.key + MENU_KEY + 899994u64, "Cancel", 80.0, &acts[2usize], false)
+    let (b_cancel, e_cancel) = crit_button(a, grid, grid.key + MENU_KEY + 899994u64, "Cancel", 73.0, 24.0, false, &acts[2usize], false)
     if e_cancel != ok { ret (zero, e_cancel) }
-    let (b_apply, e_apply) = crit_button(a, grid, grid.key + MENU_KEY + 899995u64, "Apply", 80.0, &acts[3usize], false)
+    let (b_apply, e_apply) = crit_button(a, grid, grid.key + MENU_KEY + 899995u64, "&Apply", 73.0, 24.0, false, &acts[3usize], false)
     if e_apply != ok { ret (zero, e_apply) }
-    let (left_foot, left_foot_error) = mem.alloc[widget.Node](a, 2usize)
-    if left_foot_error != ok { ret (zero, control.TooLarge) }
-    left_foot[0usize] = b_open
-    left_foot[1usize] = b_save
-    let (right_foot, right_foot_error) = mem.alloc[widget.Node](a, 3usize)
-    if right_foot_error != ok { ret (zero, control.TooLarge) }
-    right_foot[0usize] = b_ok
-    right_foot[1usize] = b_cancel
-    right_foot[2usize] = b_apply
-    let (foot, foot_error) = mem.alloc[widget.Node](a, 2usize)
-    if foot_error != ok { ret (zero, control.TooLarge) }
-    foot[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 6.0 }, style.defaults(), left_foot[0usize..2usize])
-    foot[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 6.0 }, style.defaults(), right_foot[0usize..3usize])
-    var foot_style = control.sized_style(width - 24.0, 46.0)
-    foot_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 6.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .SpaceBetween, cross: .Center, gap: 8.0 }, foot_style, foot[0usize..2usize])
-    n += 1usize
-    var body_style = control.sized_style(width, 360.0)
-    body_style.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
-    body_style.border = style.Border { width: 1.0, color: gl.rgb(0x6D6D6Du32) }
-    body_style.radius = 8.0
-    body_style.overflow = .Clip
+    win[m] = st_place(a, 16.0, 316.0, b_open)
+    win[m + 1usize] = st_place(a, 97.0, 316.0, b_save)
+    win[m + 2usize] = st_place(a, 309.0, 316.0, b_ok)
+    win[m + 3usize] = st_place(a, 390.0, 316.0, b_cancel)
+    win[m + 4usize] = st_place(a, 471.0, 316.0, b_apply)
+    m += 5usize
+    let body_style = control.sized_style(width, 355.0)
     let (inner, inner_error) = mem.alloc[widget.Node](a, 1usize)
     if inner_error != ok { ret (zero, control.TooLarge) }
-    inner[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), rows[0usize..n])
+    inner[0usize] = widget.stack(0u64, control.sized_style(width, 355.0), win[0usize..m])
     let (framed, framed_error) = window_body(a, grid, 3u8, body_style, inner[0usize..1usize])
     if framed_error != ok { ret (zero, framed_error) }
     if !grid.crit_pop { ret (framed, ok) }
@@ -7520,7 +7535,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
         let (crit_node, crit_error) = criteria_panel(a, grid)
         if crit_error != ok { ret (zero, crit_error) }
         let crit_size = widget.surface_size(theme.runtime)
-        window_place(grid, 3u8, 540.0, 140.0, crit_size.width)
+        window_place(grid, 3u8, 560.0, 140.0, crit_size.width)
         let (crit_held, crit_held_error) = mem.alloc[widget.Node](a, 1usize)
         if crit_held_error != ok { ret (zero, control.TooLarge) }
         crit_held[0usize] = crit_node
