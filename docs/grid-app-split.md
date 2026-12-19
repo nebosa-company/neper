@@ -85,10 +85,45 @@ place of all of them:
    must give the same counts.
 3. Move the code and the fields to the app module. The hook's context carries the app struct.
 4. Repoint `ui_datagrid_pixels`, `ui_datagrid_windows` and the examples that open these windows at the app
-   module. Generic fixtures (`ui_datagrid`, `_deckcount`, `_editors`, `_export`, `_find`, `_inset`, `_layout`,
-   `_navundo`, `_rules_manager`, `_scale`) use only the grid API and are not repointed.
+   module, and `ui_datagrid_deckcount` (it calls `dg.count_deck_stats`). Generic fixtures (`ui_datagrid`,
+   `_editors`, `_export`, `_find`, `_inset`, `_layout`, `_navundo`, `_rules_manager`, `_scale`) use only the grid
+   API and are not repointed.
 5. Run on Windows x64: the four datagrid fixtures, `ui_windows_looks`, `ui_winpx`, `ui_tabs_rtl`. Linux and macOS
    go in the bulk batch.
+
+## Step 1 result (2026-12-19; counted from the source, nothing changed)
+
+- **No `pub` to add.** Neper has no visibility: every top-level name of `datagrid.e` is already reachable as `dg.<name>`.
+  The moved code calls these 18 names of the rest of the grid: `DesignTap`, `Grid`, `MENU_KEY`, `caption_node`,
+  `faux_bold`, `flat_text`, `on_design_tap`, `one`, `show_print_preview`, `v3_button`, `v3_button_edge`,
+  `v3_button_h`, `v3_button_label`, `v3_button_sized`, `v3_button_w`, `v3_edit`, `v3_library_button`, `window_title`.
+- **The block is not all application code.** Its span (14,768 to 17,240, 100 declarations) holds helpers the generic
+  dialogs call, which must leave it (renamed, in the grid) before the move: `st_place` (33 call sites outside the
+  block), `st_rect` (30), `st_text_cell` (4, the Sort list) with its `st_whole`, `stat_coin` (4: the Sort pictures and
+  the title icon of Sort, Rules Manager and Advanced Filter), and the Page Setup and Designer handlers
+  `on_setup_escape` and `on_designer_escape` (they stay in the grid). `v3_idle` and `v3_default_ring` are used only
+  inside the block: classify them in step 3 (grid button look or Options only).
+- **`delphiimg.e` is shared.** The grid's generic dialogs use its picture 47 (the application icon in their
+  title bars), 6 and 7 (the sort pictures) and 48 to 56 (the Rules Manager's buttons, from DevExpress's own image
+  list, not MTG Studio's). So the file cannot move whole: the title icon must come from the application
+  (a Grid field), the sort pictures and Rules Manager pictures stay in the library, the coins, hearts and tab pictures
+  move. Same split for `winsetpic.e`: the grid's navigator hot buttons call `winsetpic.nav_hot` (lines near 10822
+  and 10988); only the set pictures are application code.
+- **Seam sites in `datagrid.e`:** the `Grid` fields `sw_open` (and the other eight) at 178 to 186, `on_window_close`
+  (2716), `wiz_panel` calling `sw_panel` (6138), the tap handler for kinds 20 to 26 (13505 to 13523), and the
+  `DeckStats` and `MessageList` types in `Grid`.
+- **Who uses what moves.** The three windows' API: `ui_datagrid_pixels`, `ui_datagrid_windows` and
+  `ui_datagrid_deckcount`; no example opens them. Their fields are read by `ui_datagrid_pixels` (`sw_open`, `sw_page`,
+  `opt_row`, `opt_pend`, `opt_saved` and the rest). The other files: `gridcards.e` by `ui_gridcards`; `dlggrid.e` by
+  `examples/looks/data_grid_dialogs.e`, `examples/looks/dialog.e`, `ui_dlggrid_dark`; `windlg88.e` by `looks_x88.e` (generator
+  `scripts/gen_x88.py`); `winmenuicon.e` by `navigation.e` and `examples/looks/popup_menu.e`; `winpageicon.e` by
+  `control.e`; `winsetpic.e` by `datagrid.e` and three `examples/looks/data_grid*` files; `wintreeicon.e` and
+  `wintreeicon1.e` by `examples/looks/tree_list.e`; `windlg.e` by `examples/looks/dialog.e`. Generators:
+  `gen_delphiimg.py`, `gen_windlg.py`, `gen_winmenuicon.py`, `gen_winpageicon.py`, `gen_winsetpic.py`,
+  `gen_wintreeicon.py`, `gen_x88.py`.
+- **`navigation.e` and `control.e` import application tables** (`winmenuicon`, `winpageicon`, `delphiimg`): generic files
+  depend on files that move, so step 3 needs a hook for them too (menu icon by label, page icon by name), or the
+  tables stay as library data keyed by caption.
 
 ## Acceptance
 

@@ -4996,4 +4996,5 @@ D8088	900	G012: the Sort dialog's pictures are v3's own
 D8089	1921	G012: the band grid's Customization window is v3's, at its capture's size
 D8090	1769	G012: the criteria editor (Advanced Filter) is v3's window at its capture's size
 D8091	2233	G012: the Conditional Formatting Rules Manager is v3's window at its capture's size, with DevExpress's own button pictures
-D8092	699	G014: the pause covers the app screens only, and the move carries the tap handler
+D8092	700	G014: the pause covers the app screens only, and the move carries the tap handler
+D8093	1415	G014: step 1 found the block is not all application code, and delphiimg.e and winsetpic.e are shared with the grid
