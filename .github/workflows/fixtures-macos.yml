@@ -1,0 +1,53 @@
+# Runs the named link fixtures on a real Mac (aarch64): cross-built on Linux from the commit, run on macos-15. Minutes, where macos-corpus is hours.
+name: fixtures-macos
+on:
+  push:
+    branches: [g014-linux-check]
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "link fixtures to build and run, space separated"
+        required: false
+env:
+  NAMES: ${{ inputs.names || 'ui_datagrid_noapp ui_datagrid_apphook ui_datagrid_rules_manager ui_datagrid ui_datagrid_deckcount ui_datagrid_values ui_datagrid_export ui_datagrid_pixels ui_datagrid_windows ui_gridrules ui_windows_looks ui_winpx ui_tabs_rtl ui_tabular ui_dlggrid_dark ui_navigation2_v2 ui_popup_menu_scroll ui_gridcards ui_gridrules_expr ui_toolbarcustom ui_toolbarcustom_drag ui_toolbarcustom_edge' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler
+        run: |
+          sh scripts/build-bootstrap.sh
+          build/linux/neper build src/main.e --arena 1g --output build/linux/neper-self
+      - name: Cross-build the fixtures
+        run: |
+          mkdir -p /tmp/fx
+          for n in $NAMES; do
+            build/linux/neper-self emit-executable tests/selfhost/fixtures/link/$n/src/main.e "$PWD" aarch64 macos /tmp/fx/$n --arena 768m --project "$PWD/examples/mtg" $(cat tests/selfhost/fixtures/link/$n/emit-flags 2>/dev/null)
+          done
+          tar -czf /tmp/fx.tar.gz -C /tmp/fx .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fx
+          path: /tmp/fx.tar.gz
+  run:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fx
+          path: /tmp
+      - name: Run
+        run: |
+          mkdir -p /tmp/fxr && tar -xzf /tmp/fx.tar.gz -C /tmp/fxr
+          bad=0
+          for n in $NAMES; do
+            chmod +x /tmp/fxr/$n
+            if (cd "$GITHUB_WORKSPACE" && /tmp/fxr/$n); then echo "$n passed on aarch64-macos"; else echo "$n FAILED on aarch64-macos (exit $?)"; bad=$((bad+1)); fi
+          done
+          echo "failed: $bad"
+          [ "$bad" -eq 0 ]
