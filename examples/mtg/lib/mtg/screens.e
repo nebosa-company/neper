@@ -665,240 +665,52 @@ fn opt_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
 }
 
-// A v3 button with no action yet; `black` writes its label in black (an enabled look), else grey.
-fn v3_idle(a: *mem.Arena, grid: *dg.Grid, text: str, wide: f32, black: bool) -> (widget.Node, err) {
-    let (idle, idle_error) = mem.alloc[dg.DesignTap](a, 1usize)
-    if idle_error != ok { ret (zero, control.TooLarge) }
-    idle[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
-    if black {
-        let (face, face_error) = dg.v3_button_label(a, grid, text, true)
-        if face_error != ok { ret (zero, face_error) }
-        var width = dg.v3_button_w()
-        if wide > width { width = wide }
-        var box = control.sized_style(width, dg.v3_button_h())
-        box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
-        box.border = style.Border { width: 1.0, color: gl.rgb(0xADADADu32) }
-        box.radius = 3.0
-        box.margin = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
-        ret (widget.box(0u64, box, dg.one(a, face)), ok)
-    }
-    let (grey, grey_error) = dg.v3_button(a, grid, text, wide, 0u64, &idle[0usize], false, 0.0)
-    ret (grey, grey_error)
+// A button of the Options form: the library Windows button, placed where the dfm puts it (`x`, 456 of the form). The form is DPI scaled,
+// so the button and its focus ring sit at sub-pixel phases that grow with the position: the factors of the looks sheet's Options row.
+fn opt_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.DesignTap, x: f32, is_default: bool, focused: bool) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (act, act_error) = mem.alloc[widget.Submit](a, 1usize)
+    if act_error != ok { ret (zero, control.TooLarge) }
+    act[0usize] = widget.Submit { ctx: mem.cast[*void](tap), invoke: dg.on_design_press }
+    var o = control.button_options()
+    if is_default { o.variant = .Default }
+    o.scaled = true
+    o.focused = focused
+    o.shift_x = 0.03 + x * 0.000714
+    o.shift_y = 0.03 + 456.0 * 0.000990
+    o.ring_x = 0.0 - 0.005 + x * 0.000738
+    o.ring_y = 0.0 - 0.0243 + 456.0 * 0.000742
+    let none = style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }
+    let (button, button_error) = control.windows_button(a, key, &wt, text, zero, false, true, false, none, &act[0usize], o)
+    ret (button, button_error)
 }
 
-// The default button's 2 px ring, read off states/dialog-options-interface-rest (OK, 74 x 22).
-fn v3_default_ring(a: *mem.Arena, grid: *dg.Grid, button: widget.Node) -> (widget.Node, err) {
-    let (ring, ring_error) = mem.alloc[widget.Node](a, 69usize)
-    if ring_error != ok { ret (zero, control.TooLarge) }
-    ring[0usize] = button
-    let (r0, r0_error) = dg.st_rect(a, 6.0, 2.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
-    if r0_error != ok { ret (zero, r0_error) }
-    ring[1usize] = r0
-    let (r1, r1_error) = dg.st_rect(a, 6.0, 23.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
-    if r1_error != ok { ret (zero, r1_error) }
-    ring[2usize] = r1
-    let (r2, r2_error) = dg.st_rect(a, 7.0, 2.0, 1.0, 1.0, 0xE9EDEFu32, 0xE9EDEFu32, 0.0)
-    if r2_error != ok { ret (zero, r2_error) }
-    ring[3usize] = r2
-    let (r3, r3_error) = dg.st_rect(a, 8.0, 2.0, 1.0, 1.0, 0xC3D9EBu32, 0xC3D9EBu32, 0.0)
-    if r3_error != ok { ret (zero, r3_error) }
-    ring[4usize] = r3
-    let (r4, r4_error) = dg.st_rect(a, 9.0, 2.0, 1.0, 1.0, 0xA6CBE7u32, 0xA6CBE7u32, 0.0)
-    if r4_error != ok { ret (zero, r4_error) }
-    ring[5usize] = r4
-    let (r5, r5_error) = dg.st_rect(a, 10.0, 2.0, 1.0, 1.0, 0x9DC7E6u32, 0x9DC7E6u32, 0.0)
-    if r5_error != ok { ret (zero, r5_error) }
-    ring[6usize] = r5
-    let (r6, r6_error) = dg.st_rect(a, 11.0, 2.0, 65.0, 1.0, 0x9CC6E6u32, 0x9CC6E6u32, 0.0)
-    if r6_error != ok { ret (zero, r6_error) }
-    ring[7usize] = r6
-    let (r7, r7_error) = dg.st_rect(a, 76.0, 2.0, 1.0, 1.0, 0xACCEE8u32, 0xACCEE8u32, 0.0)
-    if r7_error != ok { ret (zero, r7_error) }
-    ring[8usize] = r7
-    let (r8, r8_error) = dg.st_rect(a, 77.0, 2.0, 1.0, 1.0, 0xD3E1EDu32, 0xD3E1EDu32, 0.0)
-    if r8_error != ok { ret (zero, r8_error) }
-    ring[9usize] = r8
-    let (r9, r9_error) = dg.st_rect(a, 78.0, 2.0, 1.0, 1.0, 0xECEEF0u32, 0xECEEF0u32, 0.0)
-    if r9_error != ok { ret (zero, r9_error) }
-    ring[10usize] = r9
-    let (r10, r10_error) = dg.st_rect(a, 79.0, 2.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
-    if r10_error != ok { ret (zero, r10_error) }
-    ring[11usize] = r10
-    let (r11, r11_error) = dg.st_rect(a, 79.0, 23.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
-    if r11_error != ok { ret (zero, r11_error) }
-    ring[12usize] = r11
-    let (r12, r12_error) = dg.st_rect(a, 6.0, 3.0, 1.0, 1.0, 0xE9EDEFu32, 0xE9EDEFu32, 0.0)
-    if r12_error != ok { ret (zero, r12_error) }
-    ring[13usize] = r12
-    let (r13, r13_error) = dg.st_rect(a, 7.0, 3.0, 1.0, 1.0, 0xABCEE8u32, 0xABCEE8u32, 0.0)
-    if r13_error != ok { ret (zero, r13_error) }
-    ring[14usize] = r13
-    let (r14, r14_error) = dg.st_rect(a, 8.0, 3.0, 1.0, 1.0, 0x67ACE2u32, 0x67ACE2u32, 0.0)
-    if r14_error != ok { ret (zero, r14_error) }
-    ring[15usize] = r14
-    let (r15, r15_error) = dg.st_rect(a, 9.0, 3.0, 1.0, 1.0, 0x5AA7E2u32, 0x5AA7E2u32, 0.0)
-    if r15_error != ok { ret (zero, r15_error) }
-    ring[16usize] = r15
-    let (r16, r16_error) = dg.st_rect(a, 10.0, 3.0, 1.0, 1.0, 0x5AA8E3u32, 0x5AA8E3u32, 0.0)
-    if r16_error != ok { ret (zero, r16_error) }
-    ring[17usize] = r16
-    let (r17, r17_error) = dg.st_rect(a, 11.0, 3.0, 64.0, 1.0, 0x59A7E2u32, 0x59A7E2u32, 0.0)
-    if r17_error != ok { ret (zero, r17_error) }
-    ring[18usize] = r17
-    let (r18, r18_error) = dg.st_rect(a, 75.0, 3.0, 1.0, 1.0, 0x56A5E2u32, 0x56A5E2u32, 0.0)
-    if r18_error != ok { ret (zero, r18_error) }
-    ring[19usize] = r18
-    let (r19, r19_error) = dg.st_rect(a, 76.0, 3.0, 1.0, 1.0, 0x5DA8E2u32, 0x5DA8E2u32, 0.0)
-    if r19_error != ok { ret (zero, r19_error) }
-    ring[20usize] = r19
-    let (r20, r20_error) = dg.st_rect(a, 77.0, 3.0, 1.0, 1.0, 0x7DB7E4u32, 0x7DB7E4u32, 0.0)
-    if r20_error != ok { ret (zero, r20_error) }
-    ring[21usize] = r20
-    let (r21, r21_error) = dg.st_rect(a, 78.0, 3.0, 1.0, 1.0, 0xC3D9EBu32, 0xC3D9EBu32, 0.0)
-    if r21_error != ok { ret (zero, r21_error) }
-    ring[22usize] = r21
-    let (r22, r22_error) = dg.st_rect(a, 79.0, 3.0, 1.0, 1.0, 0xECEEF0u32, 0xECEEF0u32, 0.0)
-    if r22_error != ok { ret (zero, r22_error) }
-    ring[23usize] = r22
-    let (r23, r23_error) = dg.st_rect(a, 6.0, 4.0, 1.0, 1.0, 0xBDD7EAu32, 0xBDD7EAu32, 0.0)
-    if r23_error != ok { ret (zero, r23_error) }
-    ring[24usize] = r23
-    let (r24, r24_error) = dg.st_rect(a, 7.0, 4.0, 1.0, 1.0, 0x5FA9E1u32, 0x5FA9E1u32, 0.0)
-    if r24_error != ok { ret (zero, r24_error) }
-    ring[25usize] = r24
-    let (r25, r25_error) = dg.st_rect(a, 78.0, 4.0, 1.0, 1.0, 0x75B3E3u32, 0x75B3E3u32, 0.0)
-    if r25_error != ok { ret (zero, r25_error) }
-    ring[26usize] = r25
-    let (r26, r26_error) = dg.st_rect(a, 79.0, 4.0, 1.0, 1.0, 0xCFE0ECu32, 0xCFE0ECu32, 0.0)
-    if r26_error != ok { ret (zero, r26_error) }
-    ring[27usize] = r26
-    let (r27, r27_error) = dg.st_rect(a, 6.0, 5.0, 1.0, 1.0, 0x72B1E1u32, 0x72B1E1u32, 0.0)
-    if r27_error != ok { ret (zero, r27_error) }
-    ring[28usize] = r27
-    let (r28, r28_error) = dg.st_rect(a, 7.0, 5.0, 1.0, 1.0, 0x85BDE9u32, 0x85BDE9u32, 0.0)
-    if r28_error != ok { ret (zero, r28_error) }
-    ring[29usize] = r28
-    let (r29, r29_error) = dg.st_rect(a, 78.0, 5.0, 1.0, 1.0, 0x5BA7E1u32, 0x5BA7E1u32, 0.0)
-    if r29_error != ok { ret (zero, r29_error) }
-    ring[30usize] = r29
-    let (r30, r30_error) = dg.st_rect(a, 79.0, 5.0, 1.0, 1.0, 0xA3C9E7u32, 0xA3C9E7u32, 0.0)
-    if r30_error != ok { ret (zero, r30_error) }
-    ring[31usize] = r30
-    let (r31, r31_error) = dg.st_rect(a, 6.0, 6.0, 1.0, 13.0, 0x52A1DEu32, 0x52A1DEu32, 0.0)
-    if r31_error != ok { ret (zero, r31_error) }
-    ring[32usize] = r31
-    let (r32, r32_error) = dg.st_rect(a, 7.0, 6.0, 1.0, 1.0, 0xA0CCEEu32, 0xA0CCEEu32, 0.0)
-    if r32_error != ok { ret (zero, r32_error) }
-    ring[33usize] = r32
-    let (r33, r33_error) = dg.st_rect(a, 78.0, 6.0, 1.0, 1.0, 0x65ADE4u32, 0x65ADE4u32, 0.0)
-    if r33_error != ok { ret (zero, r33_error) }
-    ring[34usize] = r33
-    let (r34, r34_error) = dg.st_rect(a, 79.0, 6.0, 1.0, 1.0, 0x95C2E5u32, 0x95C2E5u32, 0.0)
-    if r34_error != ok { ret (zero, r34_error) }
-    ring[35usize] = r34
-    let (r35, r35_error) = dg.st_rect(a, 7.0, 7.0, 1.0, 12.0, 0xA7D0EFu32, 0xA7D0EFu32, 0.0)
-    if r35_error != ok { ret (zero, r35_error) }
-    ring[36usize] = r35
-    let (r36, r36_error) = dg.st_rect(a, 78.0, 7.0, 1.0, 12.0, 0x63ACE4u32, 0x63ACE4u32, 0.0)
-    if r36_error != ok { ret (zero, r36_error) }
-    ring[37usize] = r36
-    let (r37, r37_error) = dg.st_rect(a, 79.0, 7.0, 1.0, 13.0, 0x91C1E5u32, 0x91C1E5u32, 0.0)
-    if r37_error != ok { ret (zero, r37_error) }
-    ring[38usize] = r37
-    let (r38, r38_error) = dg.st_rect(a, 6.0, 19.0, 1.0, 1.0, 0x55A3DEu32, 0x55A3DEu32, 0.0)
-    if r38_error != ok { ret (zero, r38_error) }
-    ring[39usize] = r38
-    let (r39, r39_error) = dg.st_rect(a, 7.0, 19.0, 1.0, 1.0, 0xA5CFEFu32, 0xA5CFEFu32, 0.0)
-    if r39_error != ok { ret (zero, r39_error) }
-    ring[40usize] = r39
-    let (r40, r40_error) = dg.st_rect(a, 78.0, 19.0, 1.0, 1.0, 0x61ABE4u32, 0x61ABE4u32, 0.0)
-    if r40_error != ok { ret (zero, r40_error) }
-    ring[41usize] = r40
-    let (r41, r41_error) = dg.st_rect(a, 6.0, 20.0, 1.0, 1.0, 0x66ABE0u32, 0x66ABE0u32, 0.0)
-    if r41_error != ok { ret (zero, r41_error) }
-    ring[42usize] = r41
-    let (r42, r42_error) = dg.st_rect(a, 7.0, 20.0, 1.0, 1.0, 0x8EC3EBu32, 0x8EC3EBu32, 0.0)
-    if r42_error != ok { ret (zero, r42_error) }
-    ring[43usize] = r42
-    let (r43, r43_error) = dg.st_rect(a, 78.0, 20.0, 1.0, 1.0, 0x5FAAE3u32, 0x5FAAE3u32, 0.0)
-    if r43_error != ok { ret (zero, r43_error) }
-    ring[44usize] = r43
-    let (r44, r44_error) = dg.st_rect(a, 79.0, 20.0, 1.0, 1.0, 0x9BC6E6u32, 0x9BC6E6u32, 0.0)
-    if r44_error != ok { ret (zero, r44_error) }
-    ring[45usize] = r44
-    let (r45, r45_error) = dg.st_rect(a, 6.0, 21.0, 1.0, 1.0, 0x9BC5E6u32, 0x9BC5E6u32, 0.0)
-    if r45_error != ok { ret (zero, r45_error) }
-    ring[46usize] = r45
-    let (r46, r46_error) = dg.st_rect(a, 7.0, 21.0, 1.0, 1.0, 0x60A9E2u32, 0x60A9E2u32, 0.0)
-    if r46_error != ok { ret (zero, r46_error) }
-    ring[47usize] = r46
-    let (r47, r47_error) = dg.st_rect(a, 78.0, 21.0, 1.0, 1.0, 0x70B1E3u32, 0x70B1E3u32, 0.0)
-    if r47_error != ok { ret (zero, r47_error) }
-    ring[48usize] = r47
-    let (r48, r48_error) = dg.st_rect(a, 79.0, 21.0, 1.0, 1.0, 0xC1D8EBu32, 0xC1D8EBu32, 0.0)
-    if r48_error != ok { ret (zero, r48_error) }
-    ring[49usize] = r48
-    let (r49, r49_error) = dg.st_rect(a, 6.0, 22.0, 1.0, 1.0, 0xE3E9EEu32, 0xE3E9EEu32, 0.0)
-    if r49_error != ok { ret (zero, r49_error) }
-    ring[50usize] = r49
-    let (r50, r50_error) = dg.st_rect(a, 7.0, 22.0, 1.0, 1.0, 0x80B8E3u32, 0x80B8E3u32, 0.0)
-    if r50_error != ok { ret (zero, r50_error) }
-    ring[51usize] = r50
-    let (r51, r51_error) = dg.st_rect(a, 8.0, 22.0, 1.0, 1.0, 0x6AADE0u32, 0x6AADE0u32, 0.0)
-    if r51_error != ok { ret (zero, r51_error) }
-    ring[52usize] = r51
-    let (r52, r52_error) = dg.st_rect(a, 9.0, 22.0, 1.0, 1.0, 0x90C0E5u32, 0x90C0E5u32, 0.0)
-    if r52_error != ok { ret (zero, r52_error) }
-    ring[53usize] = r52
-    let (r53, r53_error) = dg.st_rect(a, 10.0, 22.0, 1.0, 1.0, 0xA3CAE7u32, 0xA3CAE7u32, 0.0)
-    if r53_error != ok { ret (zero, r53_error) }
-    ring[54usize] = r53
-    let (r54, r54_error) = dg.st_rect(a, 11.0, 22.0, 64.0, 1.0, 0xA7CBE8u32, 0xA7CBE8u32, 0.0)
-    if r54_error != ok { ret (zero, r54_error) }
-    ring[55usize] = r54
-    let (r55, r55_error) = dg.st_rect(a, 75.0, 22.0, 1.0, 1.0, 0xA4CAE7u32, 0xA4CAE7u32, 0.0)
-    if r55_error != ok { ret (zero, r55_error) }
-    ring[56usize] = r55
-    let (r56, r56_error) = dg.st_rect(a, 76.0, 22.0, 1.0, 1.0, 0x7EB7E3u32, 0x7EB7E3u32, 0.0)
-    if r56_error != ok { ret (zero, r56_error) }
-    ring[57usize] = r56
-    let (r57, r57_error) = dg.st_rect(a, 77.0, 22.0, 1.0, 1.0, 0x5AA5DEu32, 0x5AA5DEu32, 0.0)
-    if r57_error != ok { ret (zero, r57_error) }
-    ring[58usize] = r57
-    let (r58, r58_error) = dg.st_rect(a, 78.0, 22.0, 1.0, 1.0, 0xA6CBE7u32, 0xA6CBE7u32, 0.0)
-    if r58_error != ok { ret (zero, r58_error) }
-    ring[59usize] = r58
-    let (r59, r59_error) = dg.st_rect(a, 79.0, 22.0, 1.0, 1.0, 0xE8ECEFu32, 0xE8ECEFu32, 0.0)
-    if r59_error != ok { ret (zero, r59_error) }
-    ring[60usize] = r59
-    let (r60, r60_error) = dg.st_rect(a, 7.0, 23.0, 1.0, 1.0, 0xE3E9EEu32, 0xE3E9EEu32, 0.0)
-    if r60_error != ok { ret (zero, r60_error) }
-    ring[61usize] = r60
-    let (r61, r61_error) = dg.st_rect(a, 8.0, 23.0, 1.0, 1.0, 0xA1C5E1u32, 0xA1C5E1u32, 0.0)
-    if r61_error != ok { ret (zero, r61_error) }
-    ring[62usize] = r61
-    let (r62, r62_error) = dg.st_rect(a, 9.0, 23.0, 1.0, 1.0, 0x62A2D3u32, 0x62A2D3u32, 0.0)
-    if r62_error != ok { ret (zero, r62_error) }
-    ring[63usize] = r62
-    let (r63, r63_error) = dg.st_rect(a, 10.0, 23.0, 65.0, 1.0, 0x5298CFu32, 0x5298CFu32, 0.0)
-    if r63_error != ok { ret (zero, r63_error) }
-    ring[64usize] = r63
-    let (r64, r64_error) = dg.st_rect(a, 75.0, 23.0, 1.0, 1.0, 0x589BD0u32, 0x589BD0u32, 0.0)
-    if r64_error != ok { ret (zero, r64_error) }
-    ring[65usize] = r64
-    let (r65, r65_error) = dg.st_rect(a, 76.0, 23.0, 1.0, 1.0, 0x6EA9D7u32, 0x6EA9D7u32, 0.0)
-    if r65_error != ok { ret (zero, r65_error) }
-    ring[66usize] = r65
-    let (r66, r66_error) = dg.st_rect(a, 77.0, 23.0, 1.0, 1.0, 0xB6D1E6u32, 0xB6D1E6u32, 0.0)
-    if r66_error != ok { ret (zero, r66_error) }
-    ring[67usize] = r66
-    let (r67, r67_error) = dg.st_rect(a, 78.0, 23.0, 1.0, 1.0, 0xE8ECEFu32, 0xE8ECEFu32, 0.0)
-    if r67_error != ok { ret (zero, r67_error) }
-    ring[68usize] = r67
-    ret (widget.stack(0u64, control.sized_style(82.0, 22.0), ring[0usize..69usize]), ok)
+// The foot of the form, 712 x 39: OK (the default button), Cancel and Apply at x 468, 552 and 636 (460, 544, 628 of the client), 9 px down.
+fn opt_footer(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 3usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    taps[0usize] = dg.DesignTap { grid: grid, kind: 22u8, value: 0usize }
+    taps[1usize] = dg.DesignTap { grid: grid, kind: 27u8, value: 0usize }
+    taps[2usize] = dg.DesignTap { grid: grid, kind: 26u8, value: 0usize }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let cancel_key = grid.key + dg.MENU_KEY + 852402u64
+    let cancel_focused = control.control_state(grid.theme, cancel_key, true, false).focus_visible
+    let (ok_button, ok_error) = opt_button(a, grid, "OK", grid.key + dg.MENU_KEY + 852401u64, &taps[0usize], 468.0, true, false)
+    if ok_error != ok { ret (zero, ok_error) }
+    let (cancel_button, cancel_error) = opt_button(a, grid, "Cancel", cancel_key, &taps[1usize], 552.0, false, cancel_focused)
+    if cancel_error != ok { ret (zero, cancel_error) }
+    let (apply_button, apply_error) = opt_button(a, grid, "&Apply", grid.key + dg.MENU_KEY + 852407u64, &taps[2usize], 636.0, false, false)
+    if apply_error != ok { ret (zero, apply_error) }
+    parts[0usize] = dg.st_place(a, 462.0, 11.0, ok_button)
+    parts[1usize] = dg.st_place(a, 546.0, 11.0, cancel_button)
+    parts[2usize] = dg.st_place(a, 630.0, 11.0, apply_button)
+    ret (widget.stack(0u64, control.sized_style(712.0, 39.0), parts[0usize..3usize]), ok)
 }
 
-// Cancel's focus look, read off states/button-focused-options-cancel: the blue ring and the dotted rectangle (74 x 22).
 fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (rows, rows_error) = mem.alloc[widget.Node](a, 3usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
@@ -923,7 +735,7 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if body_error != ok { ret (zero, body_error) }
     let (right, right_error) = mem.alloc[widget.Node](a, 2usize)
     if right_error != ok { ret (zero, control.TooLarge) }
-    right[0usize] = widget.padded(0u64, 2.0, 2.0, 0.0, 0.0, style.defaults(), dg.one(a, head))
+    right[0usize] = widget.padded(0u64, 2.0, 1.0, 0.0, 1.0, style.defaults(), dg.one(a, head))
     right[1usize] = body
     let (halves, halves_error) = mem.alloc[widget.Node](a, 2usize)
     if halves_error != ok { ret (zero, control.TooLarge) }
@@ -931,63 +743,14 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if bar_error != ok { ret (zero, bar_error) }
     let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
     if pair_error != ok { ret (zero, control.TooLarge) }
-    pair[0usize] = dg.st_place(a, -1.0, 0.0, pages)
+    pair[0usize] = dg.st_place(a, -1.0, 1.0, pages)
     pair[1usize] = bar_line
     halves[0usize] = widget.stack(0u64, control.sized_style(197.0, 416.0), pair[0usize..2usize])
     halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 416.0), right[0usize..2usize])
     rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(712.0, 416.0), halves[0usize..2usize])
-    let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
-    if foot_error != ok { ret (zero, control.TooLarge) }
-    let (shut, shut_error) = mem.alloc[dg.DesignTap](a, 3usize)
-    if shut_error != ok { ret (zero, control.TooLarge) }
-    shut[0usize] = dg.DesignTap { grid: grid, kind: 22u8, value: 0usize }
-    shut[1usize] = dg.DesignTap { grid: grid, kind: 26u8, value: 0usize }
-    shut[2usize] = dg.DesignTap { grid: grid, kind: 27u8, value: 0usize }
-    var opt_dirty = false
-    var oi = 0usize
-    while oi < 18usize {
-        if st(grid).opt_code[oi] != st(grid).opt_saved[oi] { opt_dirty = true }
-        oi += 1usize
-    }
-    var apply_button: widget.Node = zero
-    if opt_dirty {
-        let (live_apply, live_apply_error) = dg.v3_button_edge(a, grid, "Apply", 0.0, grid.key + dg.MENU_KEY + 852407u64, &shut[1usize], true, 0.0, 0xADADADu32)
-        if live_apply_error != ok { ret (zero, live_apply_error) }
-        apply_button = live_apply
-    } else {
-        let (idle_apply, idle_apply_error) = v3_idle(a, grid, "Apply", 0.0, true)
-        if idle_apply_error != ok { ret (zero, idle_apply_error) }
-        apply_button = idle_apply
-    }
-    let (ok_live, ok_live_error) = dg.v3_button_edge(a, grid, "OK", 0.0, grid.key + dg.MENU_KEY + 852401u64, &shut[0usize], true, 0.0, 0xADADADu32)
-    if ok_live_error != ok { ret (zero, ok_live_error) }
-    let cancel_state = control.control_state(grid.theme, grid.key + dg.MENU_KEY + 852402u64, true, false)
-    var cancel_ringed: widget.Node = zero
-    var ok_ringed = ok_live
-    // the focused Cancel: v3 shows the form at a fractional offset, so the ring and the dotted rectangle are the crisp ones resampled by it
-        var left = 8.0f32
-        var phase_x = 0.7f32
-        var phase_y = 0.8f32
-        var top = 0.0f32
-        if cancel_state.focus_visible {
-            left = 7.0
-            phase_x = 0.42
-            phase_y = 0.33
-            top = 2.0
-        }
-        let (lib, lib_error) = dg.v3_library_button(a, grid, "Cancel", grid.key + dg.MENU_KEY + 852402u64, &shut[2usize], left, phase_x, phase_y)
-        if lib_error != ok { ret (zero, lib_error) }
-        cancel_ringed = widget.padded(0u64, 0.0, top, 0.0, 0.0, style.defaults(), dg.one(a, lib))
-        if !cancel_state.focus_visible {
-            let (orr, orr_error) = v3_default_ring(a, grid, ok_live)
-            if orr_error != ok { ret (zero, orr_error) }
-            ok_ringed = orr
-        }
-    let ok_pad: f32 = 456.0
-    foot[0usize] = widget.padded(0u64, ok_pad, 0.0, 0.0, 0.0, style.defaults(), dg.one(a, ok_ringed))
-    foot[1usize] = cancel_ringed
-    foot[2usize] = apply_button
-    rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), dg.one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(780.0, 30.0), foot[0usize..3usize])))
+    let (foot, foot_error) = opt_footer(a, grid)
+    if foot_error != ok { ret (zero, foot_error) }
+    rows[2usize] = foot
     var no_submit: widget.Submit = zero
     let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize])
     ret (widget.scope(grid.key + dg.MENU_KEY + 852197u64, widget.Scope { traps_focus: true, shortcuts: zero, default_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), dg.one(a, panel)), ok)
