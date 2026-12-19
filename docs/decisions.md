@@ -54096,3 +54096,6 @@ They are v3's dialog artwork (the Options category icons and the like) and the e
 
 ## D8102 — G014: the grid builds with no application project; step 4 closes at 0.85
 `ui_datagrid_noapp` is compiled with no `--project`, so an import of any `mtg.*` module from lib/e/ui fails the build (confirmed: a `use mtg.delphiimg` added to the fixture is E-MODULE-0001). It builds a grid with no hook and checks the defaults: no application window (`show_app_window` of an unserved number builds nothing), no title icon, an empty PDF title. `gridlook.rarity_ink` was unused and is deleted. Left in G014: Linux and macOS runs of the moved fixtures, and a fixture asserting `BarCommand.art`, the tab inks and `document_title` are applied.
+
+## D8103 — G014: the moved fixtures run on Linux x64 and macOS aarch64
+`fixtures-linux` and `fixtures-macos` (new workflows, run on pushes to `g014-linux-check`) build named link fixtures and run them in minutes where the full suites take hours (the Linux suite timed out at 6 h). 22 fixtures pass on both. `ui_datagrid_pixels` segfaulted on Linux because the theme got a second font slot that was never loaded; it now has one font off Windows, and since its counts are against Windows ClearType captures it stops after its comparer check there. `check-fixture.sh` passes `--project examples/mtg`. macOS x64 was not run.
