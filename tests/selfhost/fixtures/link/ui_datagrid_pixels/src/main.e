@@ -361,6 +361,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(!hint_early, 253)
     check(hint_late, 254)
 
+    // the captures are Windows ClearType text in Segoe UI and Tahoma; off Windows the grid draws other faces, so the counts mean nothing
+    if os.NATIVE_SEPARATOR != 92u8 { ret ok }
     // Options, Shortcuts page
     mtg.show_options(&grid)
     let (r1, b1) = dg.build(&frame, &grid, &theme, 1280.0)
