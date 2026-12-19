@@ -52,8 +52,6 @@ use e.ui.winmark
 use e.ui.winnative
 use e.ui.winradio
 use e.ui.wintile
-use e.ui.winpageicon
-use e.ui.delphiimg
 use e.ui.wintoolicon
 use e.ui.winpx
 
@@ -9736,7 +9734,10 @@ fn tabs(a: *mem.Arena, key: widget.Key, t: *const Theme, labels: []const str, se
 // enabled). (D1226) `icons` puts a glyph above each label; `badges` holds a count
 // per tab ("" for none) and `badge_names` what each means in the tab's name
 // (the count itself when shorter).
-type TabsOptions = struct { secondary: bool, fixed: bool, width: f32, disabled: []const bool, icons: []const GlyphKind, badges: []const str, badge_names: []const str, dots: []const bool, bottom: bool, native: bool, vertical: bool }
+// A bitmap of a tab chosen by the application (size x size, 0xAARRGGBB; size 0 none), drawn by the Windows ultra-flat strip.
+type TabPicture = struct { size: usize, pixels: []const u32 }
+
+type TabsOptions = struct { secondary: bool, fixed: bool, width: f32, disabled: []const bool, icons: []const GlyphKind, pictures: []const TabPicture, badges: []const str, badge_names: []const str, dots: []const bool, bottom: bool, native: bool, vertical: bool }
 
 fn tab_badge(options: *const TabsOptions, i: usize) -> str {
     if i >= options.badges.len { ret "" }
@@ -10021,7 +10022,9 @@ fn tabs_of(a: *mem.Arena, key: widget.Key, t: *const Theme, labels: []const str,
             var ultra_icon: GlyphKind = .Picture
             let ultra_has_icon = i < options.icons.len
             if ultra_has_icon { ultra_icon = options.icons[i] }
-            let (ultra_tab, ultra_error) = win3_ultra_tab(a, tab_key, t, labels[i], chosen, enabled, state, &picks[i], ultra_has_icon, ultra_icon)
+            var ultra_art: TabPicture = zero
+            if i < options.pictures.len { ultra_art = options.pictures[i] }
+            let (ultra_tab, ultra_error) = win3_ultra_tab(a, tab_key, t, labels[i], chosen, enabled, state, &picks[i], ultra_has_icon, ultra_icon, ultra_art)
             if ultra_error != ok { ret (zero, ultra_error) }
             items[windex] = ultra_tab
             windex += 1usize
@@ -19886,23 +19889,8 @@ fn win5_tab_text(label: str, unhinted: f32, chosen: bool) -> f32 {
     ret f32(u32(unhinted + 0.5))
 }
 
-// The tab picture: the 100 % Statistics captures carry v3's own image-list bitmap (e.ui.delphiimg, ids 13 and 14 to 21); the
-// older strips keep the tile cut from the page-control capture.
-fn win3_tab_tile(a: *mem.Arena, art: usize, fitted: bool) -> (widget.Node, err) {
-    if fitted {
-        var id = 13usize
-        if art > 2usize { id = 11usize + art }
-        var px = delphiimg.img(id)
-        let (own, own_error) = wintile.tile_node(a, delphiimg.img_w(id), delphiimg.img_h(id), px[0usize..delphiimg.img_w(id) * delphiimg.img_h(id)])
-        ret (own, own_error)
-    }
-    let atlas = winpageicon.atlas()
-    let (cut, cut_error) = wintile.tile_node(a, 16usize, 16usize, atlas[art * 256usize..art * 256usize + 256usize])
-    ret (cut, cut_error)
-}
-
-// One ultra-flat tab (and, for `sep`, the hairline after it as a second node).
-fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, chosen: bool, enabled: bool, raw_state: style.ControlState, action: *const widget.Submit, has_icon: bool, picture_kind: GlyphKind) -> (widget.Node, err) {
+// One ultra-flat tab (and, for `sep`, the hairline after it as a second node); `art` is the application's own bitmap of the tab.
+fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, chosen: bool, enabled: bool, raw_state: style.ControlState, action: *const widget.Submit, has_icon: bool, picture_kind: GlyphKind, art: TabPicture) -> (widget.Node, err) {
     let fitted = has_icon && !win_dark(t)
     let (dialog_t, dialog_error) = win3_dialog_theme(a, t)
     if dialog_error != ok { ret (zero, dialog_error) }
@@ -19955,10 +19943,9 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
         let (picture, picture_error) = icon_square(a, ink, picture_kind, 16.0)
         if picture_error != ok { ret (zero, picture_error) }
         row_parts[0usize] = picture
-        // v3's own bitmap of the tab (e.ui.winpageicon), in the light look only
-        let art = winpageicon.find(plain_label)
-        if art < 1000usize && !win_dark(t) {
-            let (tile, tile_error) = win3_tab_tile(a, art, fitted)
+        // the application's own bitmap of the tab (TabsOptions.pictures), in the light look only
+        if art.size != 0usize && !win_dark(t) {
+            let (tile, tile_error) = wintile.tile_node(a, art.size, art.size, art.pixels[0usize..art.size * art.size])
             if tile_error != ok { ret (zero, tile_error) }
             row_parts[0usize] = tile
             // looks33: the pictures stand at y 36 of the live Statistics captures, 2 px above the tab line box's middle

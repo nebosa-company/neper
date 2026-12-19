@@ -83,7 +83,7 @@ use e.ui.overlay
 use e.ui.undo
 use e.ui.style
 use e.ui.winsetpic
-use e.ui.delphiimg
+use e.ui.gridpics
 use e.ui.winedit
 use e.ui.wintile
 use e.ui.looks_x85
@@ -175,6 +175,8 @@ band_tabs: bool,
 filter_off: bool,
 pv_design: bool,
 dz_tab: u8,
+title_icon: [324]u32,
+title_icon_size: usize,
 app_open: u8,
 app_ctx: *void,
 app_panel: fn(*void, *mem.Arena, *Grid, u8) -> (widget.Node, err),
@@ -2944,7 +2946,7 @@ fn sort_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     let (title_row, title_error) = window_title_v3(a, grid, 0u8, "Sort [Card Pool]", width, 31.0, false)
     if title_error != ok { ret (zero, title_error) }
     parts[1usize] = title_row
-    let (app_icon, app_icon_error) = stat_coin(a, 15.0, 6.0, 47usize)
+    let (app_icon, app_icon_error) = title_icon_node(a, grid, 15.0, 6.0)
     if app_icon_error != ok { ret (zero, app_icon_error) }
     parts[10usize] = app_icon
     // the list frame, then the clipped site inside it: the header, and a zebra row per column
@@ -2992,12 +2994,12 @@ fn sort_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             stack[2usize] = rule_a
             stack[3usize] = rule_b
             stack[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 1.0 }, style.defaults(), cells[0usize..2usize])
-            // v3's own pictures (ilDecker 163 and 162, e.ui.delphiimg SortAZ and SortZA)
+            // v3's own pictures (ilDecker 163 and 162, e.ui.gridpics SortAZ and SortZA)
             var picture: widget.Node = zero
             if mark != 0u8 {
-                var kind = 7usize
-                if mark == 2u8 { kind = 6usize }
-                let (pic, pic_error) = stat_coin(a, 157.0, 1.0, kind)
+                var kind = 1usize
+                if mark == 2u8 { kind = 0usize }
+                let (pic, pic_error) = grid_picture(a, 157.0, 1.0, kind)
                 if pic_error != ok { ret (zero, pic_error) }
                 picture = pic
             }
@@ -3165,8 +3167,8 @@ fn rules_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, w:
     if parts_error != ok { ret (zero, control.TooLarge) }
     var kids = 0usize
     if picture < 1000usize {
-        var px = delphiimg.img(picture)
-        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(picture), delphiimg.img_h(picture), px[0usize..delphiimg.img_w(picture) * delphiimg.img_h(picture)])
+        var px = gridpics.img(picture)
+        let (tile, tile_error) = wintile.tile_node(a, gridpics.img_w(picture), gridpics.img_h(picture), px[0usize..gridpics.img_w(picture) * gridpics.img_h(picture)])
         if tile_error != ok { ret (zero, tile_error) }
         parts[kids] = tile
         kids += 1usize
@@ -3252,26 +3254,26 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     m += 1usize
     // New Rule..., Edit Rule..., Delete Rule, then Up and Down
     let has_selection = count > 0usize && grid.rules_selected < count
-    let (b_new, e_new) = rules_button(a, grid, grid.key + MENU_KEY + 799980u64, "&New Rule...", 123.0, 24.0, &acts[5usize], true, false, 48usize)
+    let (b_new, e_new) = rules_button(a, grid, grid.key + MENU_KEY + 799980u64, "&New Rule...", 123.0, 24.0, &acts[5usize], true, false, 2usize)
     if e_new != ok { ret (zero, e_new) }
-    var edit_picture = 53usize
-    var delete_picture = 54usize
+    var edit_picture = 7usize
+    var delete_picture = 8usize
     if has_selection {
-        edit_picture = 49usize
-        delete_picture = 50usize
+        edit_picture = 3usize
+        delete_picture = 4usize
     }
     let (b_edit, e_edit) = rules_button(a, grid, grid.key + MENU_KEY + 799981u64, "&Edit Rule...", 123.0, 24.0, &acts[6usize], has_selection, false, edit_picture)
     if e_edit != ok { ret (zero, e_edit) }
     let (b_delete, e_delete) = rules_button(a, grid, grid.key + MENU_KEY + 799982u64, "&Delete Rule", 123.0, 24.0, &acts[0usize], has_selection, false, delete_picture)
     if e_delete != ok { ret (zero, e_delete) }
     let can_up = has_selection && grid.rules_selected > 0usize
-    var up_picture = 55usize
-    if can_up { up_picture = 51usize }
+    var up_picture = 9usize
+    if can_up { up_picture = 5usize }
     let (b_up, e_up) = rules_button(a, grid, grid.key + MENU_KEY + 799983u64, "", 28.0, 24.0, &acts[1usize], can_up, false, up_picture)
     if e_up != ok { ret (zero, e_up) }
     let can_down = has_selection && grid.rules_selected + 1usize < count
-    var down_picture = 56usize
-    if can_down { down_picture = 52usize }
+    var down_picture = 10usize
+    if can_down { down_picture = 6usize }
     let (b_down, e_down) = rules_button(a, grid, grid.key + MENU_KEY + 799984u64, "", 28.0, 24.0, &acts[2usize], can_down, false, down_picture)
     if e_down != ok { ret (zero, e_down) }
     win[m] = st_place(a, 19.0, 85.0, b_new)
@@ -3372,7 +3374,7 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if title_error != ok { ret (zero, title_error) }
     win[m] = title_row
     m += 1usize
-    let (app_icon, app_icon_error) = stat_coin(a, 15.0, 6.0, 47usize)
+    let (app_icon, app_icon_error) = title_icon_node(a, grid, 15.0, 6.0)
     if app_icon_error != ok { ret (zero, app_icon_error) }
     win[m] = app_icon
     m += 1usize
@@ -3991,7 +3993,7 @@ fn criteria_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if title_error != ok { ret (zero, title_error) }
     win[m] = title_row
     m += 1usize
-    let (app_icon, app_icon_error) = stat_coin(a, 15.0, 6.0, 47usize)
+    let (app_icon, app_icon_error) = title_icon_node(a, grid, 15.0, 6.0)
     if app_icon_error != ok { ret (zero, app_icon_error) }
     win[m] = app_icon
     m += 1usize
@@ -14809,12 +14811,27 @@ fn st_rect(a: *mem.Arena, x: f32, y: f32, w: f32, h: f32, fill: u32, line: u32, 
 }
 
 
-// The mana coins of the needed-slots panel: v3's own 18 px pictures (bin/data/png/symbols/*_Symbol.png, e.ui.delphiimg).
-fn stat_coin(a: *mem.Arena, x: f32, y: f32, kind: usize) -> (widget.Node, err) {
-    var px = delphiimg.img(kind)
-    let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(kind), delphiimg.img_h(kind), px[0usize..delphiimg.img_w(kind) * delphiimg.img_h(kind)])
+// A picture of e.ui.gridpics (the Sort dialog's order pictures) at (x, y).
+fn grid_picture(a: *mem.Arena, x: f32, y: f32, id: usize) -> (widget.Node, err) {
+    var px = gridpics.img(id)
+    let (tile, tile_error) = wintile.tile_node(a, gridpics.img_w(id), gridpics.img_h(id), px[0usize..gridpics.img_w(id) * gridpics.img_h(id)])
     if tile_error != ok { ret (zero, tile_error) }
     ret (st_place(a, x, y, tile), ok)
+}
+
+// The application's icon in the title bars of the grid's windows (set_title_icon; none draws nothing): a 16 px picture at (x, y).
+fn title_icon_node(a: *mem.Arena, grid: *Grid, x: f32, y: f32) -> (widget.Node, err) {
+    if grid.title_icon_size == 0usize { ret (st_place(a, x, y, widget.box(0u64, style.defaults(), zero)), ok) }
+    var px = grid.title_icon
+    let (tile, tile_error) = wintile.tile_node(a, grid.title_icon_size, grid.title_icon_size, px[0usize..grid.title_icon_size * grid.title_icon_size])
+    if tile_error != ok { ret (zero, tile_error) }
+    ret (st_place(a, x, y, tile), ok)
+}
+
+// The application hands the grid its icon (size x size, 0xAARRGGBB, at most 18 x 18).
+fn set_title_icon(grid: *Grid, pixels: [324]u32, size: usize) {
+    grid.title_icon = pixels
+    grid.title_icon_size = size
 }
 
 

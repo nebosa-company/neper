@@ -25,7 +25,7 @@ use e.ui.overlay
 use e.ui.undo
 use e.ui.style
 use e.ui.winsetpic
-use e.ui.delphiimg
+use mtg.delphiimg
 use e.ui.winedit
 use e.ui.wintile
 use e.ui.looks_x85
@@ -42,6 +42,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     grid.app_ctx = mem.cast[*void](screens)
     grid.app_panel = sw_panel
     grid.app_tap = builtin_app_tap
+    dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.
@@ -1007,8 +1008,27 @@ fn stat_tabs(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         icons[i] = .Picture
         i += 1usize
     }
+    // v3's own image-list bitmaps of the tabs (ilDecker ids 13, then 14 to 21 for the tabs after Card Type)
+    let (pictures, pictures_error) = mem.alloc[control.TabPicture](a, 11usize)
+    if pictures_error != ok { ret (zero, control.TooLarge) }
+    i = 0usize
+    while i < 11usize {
+        var id = 13usize
+        if i > 2usize { id = 11usize + i }
+        let (pixels, pixels_error) = mem.alloc[u32](a, 324usize)
+        if pixels_error != ok { ret (zero, control.TooLarge) }
+        let art = delphiimg.img(id)
+        var k = 0usize
+        while k < 324usize {
+            pixels[k] = art[k]
+            k += 1usize
+        }
+        pictures[i] = control.TabPicture { size: delphiimg.img_w(id), pixels: pixels[0usize..324usize] }
+        i += 1usize
+    }
     var options = control.tabs_options()
     options.icons = icons[0usize..11usize]
+    options.pictures = pictures[0usize..11usize]
     let (strip, strip_error) = control.tabs_of(a, grid.key + dg.MENU_KEY + 852199u64, &wt, labels[0usize..11usize], usize(st(grid).sw_tab), picks[0usize..11usize], options)
     if strip_error != ok { ret (zero, strip_error) }
     var outer = control.sized_style(941.0, 24.0)
@@ -1549,7 +1569,7 @@ fn stat_slots_table(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 fn stat_slot_line(a: *mem.Arena, grid: *dg.Grid, y: f32, kind: usize, text: str, ink: u32) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (ball, ball_error) = dg.stat_coin(a, 786.0, y, kind)
+    let (ball, ball_error) = stat_picture(a, 786.0, y, kind)
     if ball_error != ok { ret (zero, ball_error) }
     parts[0usize] = ball
     let (words, words_error) = st_words(a, grid, 810.0, y + 1.0, text, ink, false)
@@ -1647,7 +1667,7 @@ fn stat_hand_pile(a: *mem.Arena, grid: *dg.Grid, y: f32, h: f32) -> (widget.Node
 // What a spin box's triangle painter needs: the arena for its path, and whether it is the lower (back) one.
 type ArrowInk = struct { arena: *mem.Arena, back: bool }
 
-// A picture of v3 (e.ui.delphiimg) at `x`, `y` of its parent.
+// A picture of v3 (mtg.delphiimg) at `x`, `y` of its parent.
 fn stat_picture(a: *mem.Arena, x: f32, y: f32, id: usize) -> (widget.Node, err) {
     var px = delphiimg.img(id)
     let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(id), delphiimg.img_h(id), px[0usize..delphiimg.img_w(id) * delphiimg.img_h(id)])
