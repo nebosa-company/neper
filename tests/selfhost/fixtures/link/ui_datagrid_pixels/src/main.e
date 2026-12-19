@@ -1010,7 +1010,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var q2 = gr.rule(1usize, gr.Kind.Bar)
     q2.fill = paint.rgba(0.1, 0.2, 0.9, 1.0)
     let (_i2, f2) = gr.add(a, &rset, q2)
-    check(f1 == ok && f2 == ok && gr.refresh(&rset, a) == ok, 481)
+    var q3 = gr.rule(0usize, gr.Kind.Blank)
+    q3.stop = true
+    q3.whole_row = true
+    let (_i3, f3) = gr.add(a, &rset, q3)
+    check(f1 == ok && f2 == ok && f3 == ok && gr.refresh(&rset, a) == ok, 481)
     dg.set_rules(&rules_grid, &rset)
     mem.reset(&frame, 0usize)
     let (rr2, br2) = dg.build(&frame, &rules_grid, &theme, 1280.0)
@@ -1018,6 +1022,10 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // a tap on the second rule's row selects it
     check(testing.tap(&harness, rules_grid.win_x[1usize] + 120.0, rules_grid.win_y[1usize] + 180.0) == ok, 483)
     check(rules_grid.rules_selected == 1usize, 484)
+    // a tap on the third rule's Stop If True cell clears its flag
+    check(rset.rules[2usize].stop, 485)
+    check(testing.tap(&harness, rules_grid.win_x[1usize] + 620.0, rules_grid.win_y[1usize] + 210.0) == ok, 486)
+    check(!rset.rules[2usize].stop, 487)
     os.exit(0)
     ret ok
 }
