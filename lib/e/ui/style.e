@@ -64,6 +64,8 @@ fn px_of(l: Length) -> (f32, bool) {
         ret (v, false)
     case .Flex as v:
         ret (v, false)
+    default:
+        ret (0.0, false)
     }
     ret (0.0, false)
 }

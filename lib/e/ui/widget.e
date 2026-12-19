@@ -1749,6 +1749,8 @@ fn length_px(value: style.Length, reference: f32, fallback: f32) -> f32 {
         ret reference * percent / 100.0
     case .Flex as share:
         ret fallback
+    default:
+        ret fallback
     }
     ret fallback
 }

@@ -368,6 +368,12 @@ fn visible(window: *Window, value: bool) -> err {
 // every frame even when nothing changed, ~100 % of an idle frame once the frame buffers were host-cached. The
 // whole frame is still shown for the first frame, after a resize, after a failed blit, on an expose (`repaint`),
 // with a presenter installed, or where the host cannot blit a rectangle (`os.window_present_rect` Unsupported).
+fn on_resize(window: Window, handler: fn(os.Window, u32, u32)) -> err {
+    let (host, host_error) = host_window(&window)
+    if host_error != ok { ret host_error }
+    ret os.window_on_resize(host, handler)
+}
+
 fn request_frame(window: *Window) -> err {
     let (s, state_error) = state_of(window)
     if state_error != ok { ret state_error }

@@ -59,6 +59,7 @@ type State = struct {
     echo: bool,
     // (D1334) The pointer cursor set on the window, as widget.cursor_of counts.
     cursor_shown: u8,
+    cursor_locked: bool,
     stopped: bool,
     closed: bool,
     frames: u64,
@@ -141,7 +142,19 @@ fn init[Ctx: type](a: *mem.Arena, options: Options, builder: Builder[Ctx]) -> (A
     s.trampoline = call_builder[Ctx]
     s.frame_due = true
     states[0usize] = s
+    native_resize_state = mem.cast[*void](&states[0usize])
+    let resize_error = window.on_resize(opened, on_native_resize)
     ret (App { state: mem.cast[*void](&states[0usize]) }, ok)
+}
+
+var native_resize_state: *void = zero
+
+// WM_SIZE arrives inside the Windows sizing loop, so present from the handler itself.
+fn on_native_resize(w: os.Window, width: u32, height: u32) {
+    if mem.address_of(native_resize_state) == 0usize { ret }
+    let s = mem.cast[*State](native_resize_state)
+    if s.closed { ret }
+    let ignored = present_frame(s)
 }
 
 fn state_of(app: *App) -> (*State, err) {
@@ -223,6 +236,15 @@ fn report_frame(s: *State, scratch: *mem.Arena, x0: usize, y0: usize, x1: usize,
     let printed = io.print(str.done(&out))
 }
 
+fn force_cursor(shape: window.Cursor) {
+    if mem.address_of(native_resize_state) == 0usize { ret }
+    let s = mem.cast[*State](native_resize_state)
+    let result = window.cursor(&s.win, shape)
+    if result == ok {
+        s.cursor_locked = true
+    }
+}
+
 fn present_frame(s: *State) -> err {
     let (metrics, metrics_error) = window.metrics(&s.win)
     if metrics_error != ok { ret Failed }
@@ -252,7 +274,7 @@ fn present_frame(s: *State) -> err {
     }
     // (D1334) The pointer cursor the frame asked for, set when it changes.
     let wanted = widget.cursor_of(&s.runtime)
-    if wanted != s.cursor_shown {
+    if !s.cursor_locked && wanted != s.cursor_shown {
         var shape: window.Cursor = .Arrow
         if wanted == 1u8 { shape = .Text }
         if wanted == 2u8 { shape = .Hand }

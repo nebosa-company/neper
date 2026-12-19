@@ -5183,7 +5183,10 @@ fn layout_block_child(l: *Layout, p: u32, c: u32, cw: f64, ch: f64, fc: *Flow, y
     if orth {
         spec_h = -1.0f64
         ratio_h = -1.0f64
-        layout_orthogonal(l, c, cw, ch, -1.0f64, -1.0f64)
+        var orth_fi = -1.0f64
+        // The root of a sideways-lr document fills the viewport height: its lines start at the bottom edge.
+        if bstyle(l, c).writing_mode == .SidewaysLr && l.boxes.items[usize(p)].parent == NONE && ch > 0.0f64 { orth_fi = ch }
+        layout_orthogonal(l, c, cw, ch, orth_fi, -1.0f64)
         let ob = bx(l, c)
         auto_h = maxf(0.0f64, ob.h - vertical_extras(ob))
         // The root of a vertical-rl document starts at the right edge.
@@ -11637,7 +11640,7 @@ fn layout_abs(l: *Layout, b: u32) {
         let tw = bbh.w
         let th = bbh.h
         let (nx, ny, nw, nh) = remap_rect(swap_code, 0u8, cb_w, cb_h, rx, ry, tw, th)
-        remap_children(l, b, tw, th, swap_code, 0u8)
+        remap_children(l, b, tw, th, flow_frame(bstyle(l, b), swap_code), 0u8)
         let b9 = bx(l, b)
         b9.border = remap_edges(swap_code, 0u8, b9.border)
         b9.padding = remap_edges(swap_code, 0u8, b9.padding)
@@ -11712,6 +11715,12 @@ fn mode_code(s: *const style.Style) -> u8 {
 }
 
 // The physical side that logical side `i` (top, right, bottom, left) of frame `code` reads.
+// The frame the descendants of a box are mapped out of: `sideways-lr` has its own, the rest is the layout frame `code`.
+fn flow_frame(s: *const style.Style, code: u8) -> u8 {
+    if s.writing_mode == .SidewaysLr { ret 3u8 }
+    ret code
+}
+
 fn frame_side(code: u8, i: usize) -> usize {
     if code == 1u8 {
         if i == 0usize { ret 1usize }
@@ -11804,6 +11813,8 @@ fn is_orthogonal(l: *const Layout, b: u32) -> bool {
 fn remap_rect(from: u8, to: u8, sw: f64, sh: f64, x: f64, y: f64, w: f64, h: f64) -> (f64, f64, f64, f64) {
     if to == 0u8 {
         if from == 1u8 { ret (sh - (y + h), x, h, w) }
+        // `sideways-lr` (frame 3) is `vertical-lr` with the inline axis running bottom to top.
+        if from == 3u8 { ret (y, sw - x - w, h, w) }
         ret (y, x, h, w)
     }
     if to == 1u8 { ret (y, sw - x - w, h, w) }
@@ -11982,7 +11993,7 @@ fn layout_orthogonal(l: *Layout, c: u32, pbase: f64, pch: f64, fi: f64, fb: f64)
     let th = block + ext_b
     l.vmode = old
     clear_widths(l, c)
-    remap_children(l, c, tw, th, code, old)
+    remap_children(l, c, tw, th, flow_frame(bstyle(l, c), code), old)
     let bb3 = bx(l, c)
     bb3.border = remap_edges(code, old, bb3.border)
     bb3.padding = remap_edges(code, old, bb3.padding)
