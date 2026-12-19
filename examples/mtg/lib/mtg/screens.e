@@ -41,6 +41,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     grid.app_ctx = mem.cast[*void](screens)
     grid.app_panel = sw_panel
     grid.app_tap = builtin_app_tap
+    grid.document_title = "MTG Studio"
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
 
@@ -979,6 +980,22 @@ fn stat_tab_caption(i: usize) -> str {
     ret stat_tab_name(i)
 }
 
+// The width of a tab's caption in v3's GDI advances (whole pixels; the captured tab width less 30), 0 where the layout's own rounds the same.
+fn stat_tab_ink(i: usize, chosen: bool) -> f32 {
+    if i == 0usize && !chosen { ret 31.0 }
+    if i == 10usize && chosen { ret 48.0 }
+    if i == 1usize { ret 29.0 }
+    if i == 2usize { ret 50.0 }
+    if i == 3usize { ret 37.0 }
+    if i == 4usize { ret 71.0 }
+    if i == 5usize { ret 66.0 }
+    if i == 6usize { ret 75.0 }
+    if i == 7usize { ret 50.0 }
+    if i == 8usize { ret 52.0 }
+    if i == 9usize { ret 52.0 }
+    ret 0.0
+}
+
 fn stat_tab_pick(ctx: *void) -> err {
     let t = mem.cast[*dg.DesignTap](ctx)
     st(t.grid).sw_tab = u8(t.value)
@@ -1022,7 +1039,9 @@ fn stat_tabs(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
             pixels[k] = art[k]
             k += 1usize
         }
-        pictures[i] = control.TabPicture { size: delphiimg.img_w(id), pixels: pixels[0usize..324usize] }
+        var ink = stat_tab_ink(i, false)
+        var ink_chosen = stat_tab_ink(i, true)
+        pictures[i] = control.TabPicture { size: delphiimg.img_w(id), pixels: pixels[0usize..324usize], ink: ink, ink_chosen: ink_chosen }
         i += 1usize
     }
     var options = control.tabs_options()

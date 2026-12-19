@@ -177,6 +177,7 @@ pv_design: bool,
 dz_tab: u8,
 title_icon: [324]u32,
 title_icon_size: usize,
+document_title: str,
 app_open: u8,
 app_ctx: *void,
 app_panel: fn(*void, *mem.Arena, *Grid, u8) -> (widget.Node, err),
@@ -2181,7 +2182,7 @@ fn export_pdf_with(a: *mem.Arena, grid: *Grid, limit: usize, font: []const u8) -
     if most > 4096usize { most = 4096usize }
     let (sheet_rows, page_error) = mem.alloc[[]const str](a, per_page + 1usize)
     if page_error != ok { ret ("", page_error) }
-    let (d, d_error) = pdfw.document(a, most, 4194304usize, 595.0, 842.0, "MTG Studio")
+    let (d, d_error) = pdfw.document(a, most, 4194304usize, 595.0, 842.0, grid.document_title)
     if d_error != ok { ret ("", d_error) }
     var doc = d
     if font.len != 0usize {

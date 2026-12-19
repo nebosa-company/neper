@@ -7680,7 +7680,7 @@ fn windows_field(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, bu
     var (named, named_error) = named_editor(a, key, label, options.placeholder, options.invalid, editor_style, edit_node)
     if named_error != ok { ret (zero, named_error) }
     // looks11: a disabled single-line edit takes no input, so its text is laid out at GDI's whole-pixel Tahoma advances (v3's
-    // 213 px ink for "MTG Studio Download (all editions + promos)", 4 px narrower than the outline advances).
+    // 213 px ink for a 43-character caption, 4 px narrower than the outline advances).
     if !options.enabled && !multiline && len > 0usize && t.tokens.palette == .Light {
         var gdi = text_options()
         gdi.role = .BodyMedium
@@ -9734,8 +9734,9 @@ fn tabs(a: *mem.Arena, key: widget.Key, t: *const Theme, labels: []const str, se
 // enabled). (D1226) `icons` puts a glyph above each label; `badges` holds a count
 // per tab ("" for none) and `badge_names` what each means in the tab's name
 // (the count itself when shorter).
-// A bitmap of a tab chosen by the application (size x size, 0xAARRGGBB; size 0 none), drawn by the Windows ultra-flat strip.
-type TabPicture = struct { size: usize, pixels: []const u32 }
+// A tab as the application measured it: its bitmap (size x size, 0xAARRGGBB; size 0 none) and the width of its caption in whole pixels
+// (ink while idle, ink_chosen while chosen; 0 = the layout's own), drawn by the Windows ultra-flat strip.
+type TabPicture = struct { size: usize, pixels: []const u32, ink: f32, ink_chosen: f32 }
 
 type TabsOptions = struct { secondary: bool, fixed: bool, width: f32, disabled: []const bool, icons: []const GlyphKind, pictures: []const TabPicture, badges: []const str, badge_names: []const str, dots: []const bool, bottom: bool, native: bool, vertical: bool }
 
@@ -19871,21 +19872,12 @@ fn win3_ultra_node(a: *mem.Arena, kind: u32, w: f32, h: f32) -> (widget.Node, er
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&cells[0usize]), measure: win3_measure, paint: win3_ultra_paint, state: widget.bytes_of[Win3Ultra](&cells[0usize]) } }, style: box, children: none }, ok)
 }
 
-// looks5 group d: v3 sets a tab's text width with GDI's hinted advances (whole pixels); the unhinted layout
-// is off by up to a pixel and a half. The widths of the captured Statistics tabs are measured (tab width
-// minus 30 in the captures); any other label rounds the unhinted width.
-fn win5_tab_text(label: str, unhinted: f32, chosen: bool) -> f32 {
-    if strs.eq(label, "Colors") && !chosen { ret 31.0 }
-    if strs.eq(label, "Advanced") && chosen { ret 48.0 }
-    if strs.eq(label, "Rarity") { ret 29.0 }
-    if strs.eq(label, "Card Type") { ret 50.0 }
-    if strs.eq(label, "Editions") { ret 37.0 }
-    if strs.eq(label, "Mana Analyser") { ret 71.0 }
-    if strs.eq(label, "Mana Product") { ret 66.0 }
-    if strs.eq(label, "Power Analyser") { ret 75.0 }
-    if strs.eq(label, "Probability") { ret 50.0 }
-    if strs.eq(label, "Mana Slots") { ret 52.0 }
-    if strs.eq(label, "Start Hand") { ret 52.0 }
+// looks5 group d: v3 sets a tab's text width with GDI's hinted advances (whole pixels); the unhinted layout is off by up to a pixel
+// and a half. The application measures the widths it needs (TabPicture.ink, TabPicture.ink_chosen; 0 = none) and any other tab
+// rounds the unhinted width.
+fn win5_tab_text(art: TabPicture, unhinted: f32, chosen: bool) -> f32 {
+    if chosen && art.ink_chosen > 0.0 { ret art.ink_chosen }
+    if !chosen && art.ink > 0.0 { ret art.ink }
     ret f32(u32(unhinted + 0.5))
 }
 
@@ -19934,7 +19926,7 @@ fn win3_ultra_tab(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, c
     let (laid, laid_error) = layout.layout(a, plain_label, look_style, layout.Options { width: 100000.0, max_lines: 0u32, align: .Start, wrap: .None, ellipsis: "", notdef: false })
     if laid_error != ok { ret (zero, laid_error) }
     var h: f32 = 21.0
-    var w = win5_tab_text(plain_label, laid.bounds.width, chosen) + 7.0
+    var w = win5_tab_text(art, laid.bounds.width, chosen) + 7.0
     let (row_parts, row_error) = mem.alloc[widget.Node](a, 2usize)
     if row_error != ok { ret (zero, TooLarge) }
     var count = 1usize

@@ -5004,4 +5004,5 @@ D8096	777	G014: gridcards.e moves to `mtg.gridcards`
 D8097	995	G014: delphiimg.e splits into the library's gridpics.e and the application's delphiimg.e
 D8098	608	G014: dlggrid.e, windlg88.e and looks_x88.e move to examples/mtg
 D8099	997	G014: winsetpic.e and winmenuicon.e leave the library; the popup menu takes its pictures from the application
-D8100	573	G014: windlg.e, wintreeicon.e and wintreeicon1.e move to examples/mtg
+D8100	574	G014: windlg.e, wintreeicon.e and wintreeicon1.e move to examples/mtg
+D8101	792	G014: the library keeps no MTG caption; tab ink widths and the PDF title come from the application
