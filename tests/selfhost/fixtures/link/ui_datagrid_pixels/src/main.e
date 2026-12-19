@@ -986,6 +986,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rf, bf) = dg.build(&frame, &crit_grid, &theme, 1280.0)
     check(bf == ok && settle(&harness, rf, now + 40000000000i64) == ok, 75)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/search-advanced-filter@1x.png", 0usize, 0usize, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), "filter off ", 2970usize), 76)
+    // the Conditional Formatting Rules Manager with no rule yet
+    let (rules_made, rules_made_error) = dg.create(a, t, &groupings[0usize], cols_specs[0..], dg.no_events(), 1200u64)
+    check(rules_made_error == ok, 77)
+    var rules_grid = rules_made
+    dg.set_look(&rules_grid, gl.v3())
+    dg.open_rules_manager(&rules_grid)
+    mem.reset(&frame, 0usize)
+    let (rr, br) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(br == ok && settle(&harness, rr, now + 40000000000i64) == ok, 78)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-conditional-formatting@1x.png", 0usize, 0usize, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), "rules off ", 3740usize), 79)
     os.exit(0)
     ret ok
 }

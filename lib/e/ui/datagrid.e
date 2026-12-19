@@ -3155,38 +3155,65 @@ fn on_rule_act(ctx: *void, g: widget.Gesture) -> err {
     }
 }
 
-fn rules_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, w: f32, act: *RuleAct, enabled: bool, default_button: bool) -> (widget.Node, err) {
+// A button of the Rules Manager as v3 draws it (a TcxButton, the Windows 11 look): the #FDFDFD face in a #D0D0D0 line, the default button's in #0078D4,
+// a disabled one's #F9F9F9 in #E9E9E9 with grey words; a picture of DevExpress's own image list and the caption centred together, 4 px apart.
+fn rules_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, w: f32, h: f32, act: *RuleAct, enabled: bool, default_button: bool, picture: usize) -> (widget.Node, err) {
     var ink = gl.rgb(0x000000u32)
     if !enabled { ink = gl.rgb(0xA0A0A0u32) }
-    let (label, label_error) = flat_text(a, grid, label_text, ink)
-    if label_error != ok { ret (zero, label_error) }
-    var box = control.sized_style(w, 27.0)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var kids = 0usize
+    if picture < 1000usize {
+        var px = delphiimg.img(picture)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(picture), delphiimg.img_h(picture), px[0usize..delphiimg.img_w(picture) * delphiimg.img_h(picture)])
+        if tile_error != ok { ret (zero, tile_error) }
+        parts[kids] = tile
+        kids += 1usize
+    }
+    if label_text.len > 0usize {
+        let (label, label_error) = control.windows_label(a, grid.theme, label_text, 11.0, 400u32, ink, false, 0.0)
+        if label_error != ok { ret (zero, label_error) }
+        parts[kids] = widget.padded(0u64, 0.0, 0.0, 0.0, 4.0, style.defaults(), one(a, label))
+        kids += 1usize
+    }
+    var box = control.sized_style(w, h)
     box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
     box.radius = 4.0
-    var edge = gl.rgb(0xADADADu32)
-    var edge_width: f32 = 1.0
-    if default_button {
-        edge = gl.rgb(0x0078D7u32)
-        edge_width = 2.0
+    var edge = gl.rgb(0xD0D0D0u32)
+    if default_button { edge = gl.rgb(0x0078D4u32) }
+    if !enabled {
+        edge = gl.rgb(0xE9E9E9u32)
+        box.background = paint.Brush { Solid: gl.rgb(0xF9F9F9u32) }
     }
-    if !enabled { edge = gl.rgb(0xD0D0D0u32) }
-    box.border = style.Border { width: edge_width, color: edge }
+    box.border = style.Border { width: 1.0, color: edge }
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (zero, control.TooLarge) }
     var centred = style.defaults()
     centred.width = style.Length { Percent: 100.0 }
     centred.height = style.Length { Percent: 100.0 }
-    held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 0.0 }, centred, one(a, label))
+    held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 4.0 }, centred, parts[0usize..kids])
     if !enabled { ret (widget.box(0u64, box, held[0usize..1usize]), ok) }
     ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_rule_act }, gestures: 1u8, enabled: true, focusable: false }, box, held[0usize..1usize]), ok)
 }
 
+// One cell of a rule's row: the words 3 px in (DX's 2 px text offset and the column's line), centred in the 30 px row (cxGrid's DefaultRowHeight of the dialog).
+fn rules_cell(a: *mem.Arena, grid: *Grid, w: f32, text: str, ink: paint.Color) -> (widget.Node, err) {
+    let (label, label_error) = control.windows_label(a, grid.theme, text, 11.0, 400u32, ink, false, 0.0)
+    if label_error != ok { ret (zero, label_error) }
+    var cell = control.sized_style(w, 30.0)
+    cell.padding = style.EdgeLengths { left: style.Length { Px: 3.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 2.0 } }
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, cell, one(a, label)), ok)
+}
+
+// v3's Conditional Formatting Rules Manager (TfrmDataControllerConditionalFormattingRulesManagerDialog, view-conditional-formatting@1x.png: 700 x 421 with
+// the frame): the 8 px frame, a light 31 px title, the 684 x 382 client with the display-mode combo, the rule buttons, the rule list (a TcxTreeList in
+// its 664 x 258 frame) and OK, Cancel, Apply.
 fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
-    let width: f32 = 640.0
+    let width: f32 = 700.0
     var count = 0usize
     if mem.address_of(grid.rule_set) != 0usize { count = grid.rule_set.total }
-    let (rows, rows_error) = mem.alloc[widget.Node](a, count + 8usize)
-    if rows_error != ok { ret (zero, control.TooLarge) }
+    let (win, win_error) = mem.alloc[widget.Node](a, count + 48usize)
+    if win_error != ok { ret (zero, control.TooLarge) }
     let (picks, picks_error) = mem.alloc[RuleRow](a, count + 1usize)
     if picks_error != ok { ret (zero, control.TooLarge) }
     let (acts, acts_error) = mem.alloc[RuleAct](a, 8usize)
@@ -3196,63 +3223,104 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         acts[k] = RuleAct { grid: grid, kind: u8(k) }
         k += 1usize
     }
-    var n = 0usize
-    // the title
-    let (title_row, title_error) = window_title(a, grid, 1u8, "Conditional Formatting Rules Manager", width, 40.0, false)
-    if title_error != ok { ret (zero, title_error) }
-    rows[n] = title_row
-    n += 1usize
-    // Show formatting rules for: All
-    let (show_label, show_label_error) = flat_text(a, grid, "Show formatting rules for:   All", gl.rgb(0x000000u32))
+    var m = 0usize
+    let (shell, shell_error) = st_rect(a, 0.0, 0.0, width, 421.0, 0x000000u32, 0x000000u32, 0.0)
+    if shell_error != ok { ret (zero, shell_error) }
+    win[m] = shell
+    m += 1usize
+    let (client, client_error) = st_rect(a, 8.0, 31.0, 684.0, 382.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if client_error != ok { ret (zero, client_error) }
+    win[m] = client
+    m += 1usize
+    // Show formatting rules for: [All]
+    let (show_label, show_label_error) = control.windows_label(a, grid.theme, "&Show formatting rules for:", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
     if show_label_error != ok { ret (zero, show_label_error) }
-    var show_style = control.sized_style(width - 24.0, 34.0)
-    show_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 6.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.padded(0u64, 0.0, 8.0, 0.0, 0.0, show_style, one(a, show_label))
-    n += 1usize
-    // New Rule..., Edit Rule..., Delete Rule, Up, Down
-    var has_selection = count > 0usize && grid.rules_selected < count
-    let (b_new, e_new) = rules_button(a, grid, grid.key + MENU_KEY + 799980u64, "New Rule...", 130.0, &acts[5usize], true, false)
+    win[m] = st_place(a, 17.0, 43.0, show_label)
+    m += 1usize
+    let (combo, combo_error) = winedit.combo_chrome(a, 0u32, 143.0, 21.0)
+    if combo_error != ok { ret (zero, combo_error) }
+    win[m] = st_place(a, 149.0, 41.0, combo)
+    m += 1usize
+    let (all_word, all_error) = control.windows_label(a, grid.theme, "All", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
+    if all_error != ok { ret (zero, all_error) }
+    win[m] = st_place(a, 151.0, 44.0, all_word)
+    m += 1usize
+    let (all_dots, all_dots_error) = control.dotted_focus(a, gl.rgb(0x000000u32), 122.0, 15.0, control.DotGeom { s: 0.0, line: 0.0, lw: 0.0 - 1.0, tw: 0.0 - 1.0, face: 253.0, whole: true })
+    if all_dots_error != ok { ret (zero, all_dots_error) }
+    win[m] = st_place(a, 152.0, 44.0, all_dots)
+    m += 1usize
+    // New Rule..., Edit Rule..., Delete Rule, then Up and Down
+    let has_selection = count > 0usize && grid.rules_selected < count
+    let (b_new, e_new) = rules_button(a, grid, grid.key + MENU_KEY + 799980u64, "&New Rule...", 123.0, 24.0, &acts[5usize], true, false, 48usize)
     if e_new != ok { ret (zero, e_new) }
-    let (b_edit, e_edit) = rules_button(a, grid, grid.key + MENU_KEY + 799981u64, "Edit Rule...", 130.0, &acts[6usize], has_selection, false)
+    var edit_picture = 53usize
+    var delete_picture = 54usize
+    if has_selection {
+        edit_picture = 49usize
+        delete_picture = 50usize
+    }
+    let (b_edit, e_edit) = rules_button(a, grid, grid.key + MENU_KEY + 799981u64, "&Edit Rule...", 123.0, 24.0, &acts[6usize], has_selection, false, edit_picture)
     if e_edit != ok { ret (zero, e_edit) }
-    let (b_delete, e_delete) = rules_button(a, grid, grid.key + MENU_KEY + 799982u64, "Delete Rule", 130.0, &acts[0usize], has_selection, false)
+    let (b_delete, e_delete) = rules_button(a, grid, grid.key + MENU_KEY + 799982u64, "&Delete Rule", 123.0, 24.0, &acts[0usize], has_selection, false, delete_picture)
     if e_delete != ok { ret (zero, e_delete) }
-    let (b_up, e_up) = rules_button(a, grid, grid.key + MENU_KEY + 799983u64, "Up", 40.0, &acts[1usize], has_selection && grid.rules_selected > 0usize, false)
+    let can_up = has_selection && grid.rules_selected > 0usize
+    var up_picture = 55usize
+    if can_up { up_picture = 51usize }
+    let (b_up, e_up) = rules_button(a, grid, grid.key + MENU_KEY + 799983u64, "", 28.0, 24.0, &acts[1usize], can_up, false, up_picture)
     if e_up != ok { ret (zero, e_up) }
-    let (b_down, e_down) = rules_button(a, grid, grid.key + MENU_KEY + 799984u64, "Down", 56.0, &acts[2usize], has_selection && grid.rules_selected + 1usize < count, false)
+    let can_down = has_selection && grid.rules_selected + 1usize < count
+    var down_picture = 56usize
+    if can_down { down_picture = 52usize }
+    let (b_down, e_down) = rules_button(a, grid, grid.key + MENU_KEY + 799984u64, "", 28.0, 24.0, &acts[2usize], can_down, false, down_picture)
     if e_down != ok { ret (zero, e_down) }
-    let (tools, tools_error) = mem.alloc[widget.Node](a, 5usize)
-    if tools_error != ok { ret (zero, control.TooLarge) }
-    tools[0usize] = b_new
-    tools[1usize] = b_edit
-    tools[2usize] = b_delete
-    tools[3usize] = b_up
-    tools[4usize] = b_down
-    var tools_style = control.sized_style(width - 24.0, 40.0)
-    tools_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 6.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 8.0 }, tools_style, tools[0usize..5usize])
-    n += 1usize
-    // the list header
+    win[m] = st_place(a, 19.0, 85.0, b_new)
+    win[m + 1usize] = st_place(a, 150.0, 85.0, b_edit)
+    win[m + 2usize] = st_place(a, 281.0, 85.0, b_delete)
+    win[m + 3usize] = st_place(a, 617.0, 85.0, b_up)
+    win[m + 4usize] = st_place(a, 653.0, 85.0, b_down)
+    m += 5usize
+    // the tree list's frame: #828790 sides, a #A7AAB0 and a #D5D7DA row on top, a #ABAFB5 and a #CBCDD0 row under it
+    let (frame, frame_error) = st_rect(a, 18.0, 115.0, 664.0, 258.0, 0xFFFFFFu32, 0x828790u32, 0.0)
+    if frame_error != ok { ret (zero, frame_error) }
+    win[m] = frame
+    m += 1usize
+    let (top_a, top_a_error) = st_rect(a, 18.0, 115.0, 664.0, 1.0, 0xA7AAB0u32, 0xA7AAB0u32, 0.0)
+    if top_a_error != ok { ret (zero, top_a_error) }
+    win[m] = top_a
+    m += 1usize
+    let (top_b, top_b_error) = st_rect(a, 19.0, 116.0, 662.0, 1.0, 0xD5D7DAu32, 0xD5D7DAu32, 0.0)
+    if top_b_error != ok { ret (zero, top_b_error) }
+    win[m] = top_b
+    m += 1usize
+    let (foot_a, foot_a_error) = st_rect(a, 19.0, 371.0, 662.0, 1.0, 0xABAFB5u32, 0xABAFB5u32, 0.0)
+    if foot_a_error != ok { ret (zero, foot_a_error) }
+    win[m] = foot_a
+    m += 1usize
+    let (foot_b, foot_b_error) = st_rect(a, 18.0, 372.0, 664.0, 1.0, 0xCBCDD0u32, 0xCBCDD0u32, 0.0)
+    if foot_b_error != ok { ret (zero, foot_b_error) }
+    win[m] = foot_b
+    m += 1usize
+    // the header: the column lines (#E5E5E5, 18 rows) after 255, 105, 103 and 112 px, the words 3 px into each column
     let heads: [5]str = [5]str{ "Rule (applied in order shown)", "Format", "Applies to", "Apply to the record", "Stop If True" }
-    let head_widths: [5]f32 = [5]f32{ 190.0, 90.0, 110.0, 130.0, 80.0 }
-    let (head_cells, head_cells_error) = mem.alloc[widget.Node](a, 5usize)
-    if head_cells_error != ok { ret (zero, control.TooLarge) }
+    let col_x: [5]f32 = [5]f32{ 19.0, 275.0, 380.0, 483.0, 595.0 }
+    let col_w: [5]f32 = [5]f32{ 256.0, 105.0, 103.0, 112.0, 86.0 }
     var h = 0usize
     while h < 5usize {
-        let (head_text, head_error) = flat_text(a, grid, heads[h], gl.rgb(0x000000u32))
+        let (head_text, head_error) = control.windows_label(a, grid.theme, heads[h], 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
         if head_error != ok { ret (zero, head_error) }
-        head_cells[h] = widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(head_widths[h], 26.0), one(a, head_text))
+        win[m] = st_place(a, col_x[h] + 2.0, 118.0, head_text)
+        m += 1usize
+        if h > 0usize {
+            let (line, line_error) = st_rect(a, col_x[h] - 1.0, 117.0, 1.0, 18.0, 0xE5E5E5u32, 0xE5E5E5u32, 0.0)
+            if line_error != ok { ret (zero, line_error) }
+            win[m] = line
+            m += 1usize
+        }
         h += 1usize
     }
-    var head_style = control.sized_style(width - 24.0, 26.0)
-    head_style.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    head_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 8.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, head_style, head_cells[0usize..5usize])
-    n += 1usize
-    // one row per rule
+    // one row per rule (30 px, as the dialog sets DefaultRowHeight)
     var at_rule = 0usize
-    var list_rows = 0usize
-    while at_rule < count {
+    while at_rule < count && at_rule < 8usize {
         let r = grid.rule_set.rules[at_rule]
         picks[at_rule] = RuleRow { grid: grid, index: at_rule }
         var applies = ""
@@ -3261,74 +3329,67 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if has_selection && grid.rules_selected == at_rule { selected = true }
         var ink = gl.rgb(0x000000u32)
         if selected { ink = gl.rgb(0xFFFFFFu32) }
-        let (c0, e0) = flat_text(a, grid, rule_words(&r), ink)
+        let (c0, e0) = rules_cell(a, grid, col_w[0usize], rule_words(&r), ink)
         if e0 != ok { ret (zero, e0) }
-        let (c2, e2) = flat_text(a, grid, applies, ink)
+        let (c2, e2) = rules_cell(a, grid, col_w[2usize], applies, ink)
         if e2 != ok { ret (zero, e2) }
         var whole = "No"
         if r.whole_row { whole = "Yes" }
-        let (c3, e3) = flat_text(a, grid, whole, ink)
+        let (c3, e3) = rules_cell(a, grid, col_w[3usize], whole, ink)
         if e3 != ok { ret (zero, e3) }
         var stop_words = "No"
         if r.stop { stop_words = "Yes" }
-        let (c4, e4) = flat_text(a, grid, stop_words, ink)
+        let (c4, e4) = rules_cell(a, grid, col_w[4usize], stop_words, ink)
         if e4 != ok { ret (zero, e4) }
         // the format sample: the rule's fill and ink behind "AaBbCc"
         var sample_ink = gl.rgb(0x000000u32)
         if r.has_ink { sample_ink = gl.rgb(0xC00000u32) }
-        let (sample_text, sample_error) = flat_text(a, grid, "AaBbCc", sample_ink)
+        let (sample_text, sample_error) = control.windows_label(a, grid.theme, "AaBbCc", 11.0, 400u32, sample_ink, false, 0.0)
         if sample_error != ok { ret (zero, sample_error) }
         var sample_style = control.sized_style(70.0, 18.0)
         if r.has_fill { sample_style.background = paint.Brush { Solid: r.fill } }
         if r.kind == rules.Kind.Bar { sample_style.background = paint.Brush { Solid: gl.rgb(0x9CC2E5u32) } }
         let (cells, cells_error) = mem.alloc[widget.Node](a, 5usize)
         if cells_error != ok { ret (zero, control.TooLarge) }
-        cells[0usize] = widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(190.0, 26.0), one(a, c0))
-        cells[1usize] = widget.aligned(0u64, .Start, .Center, control.sized_style(90.0, 26.0), one(a, widget.aligned(0u64, .Center, .Center, sample_style, one(a, sample_text))))
-        cells[2usize] = widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(110.0, 26.0), one(a, c2))
-        cells[3usize] = widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(130.0, 26.0), one(a, c3))
-        cells[4usize] = widget.region(grid.key + MENU_KEY + 810000u64 + u64(at_rule), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[at_rule]), invoke: on_rule_stop }, gestures: 1u8, enabled: true, focusable: false }, control.sized_style(80.0, 26.0), one(a, widget.padded(0u64, 4.0, 5.0, 0.0, 0.0, control.sized_style(80.0, 26.0), one(a, c4))))
-        var row_style = control.sized_style(width - 24.0, 26.0)
+        cells[0usize] = c0
+        cells[1usize] = widget.aligned(0u64, .Start, .Center, control.sized_style(col_w[1usize], 30.0), one(a, widget.aligned(0u64, .Center, .Center, sample_style, one(a, sample_text))))
+        cells[2usize] = c2
+        cells[3usize] = c3
+        cells[4usize] = widget.region(grid.key + MENU_KEY + 810000u64 + u64(at_rule), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[at_rule]), invoke: on_rule_stop }, gestures: 1u8, enabled: true, focusable: false }, control.sized_style(col_w[4usize], 30.0), one(a, c4))
+        var row_style = control.sized_style(662.0, 30.0)
         row_style.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
         if selected { row_style.background = paint.Brush { Solid: gl.rgb(0x0078D7u32) } }
-        row_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
         let (line, line_error) = mem.alloc[widget.Node](a, 1usize)
         if line_error != ok { ret (zero, control.TooLarge) }
-        line[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, style.defaults(), cells[0usize..5usize])
-        rows[n] = widget.region(grid.key + MENU_KEY + 800000u64 + u64(at_rule), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[at_rule]), invoke: on_rule_row }, gestures: 1u8, enabled: true, focusable: false }, row_style, line[0usize..1usize])
-        n += 1usize
-        list_rows += 1usize
+        line[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), cells[0usize..5usize])
+        win[m] = st_place(a, 19.0, 135.0 + 30.0 * f32(at_rule), widget.region(grid.key + MENU_KEY + 800000u64 + u64(at_rule), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[at_rule]), invoke: on_rule_row }, gestures: 1u8, enabled: true, focusable: false }, row_style, line[0usize..1usize]))
+        m += 1usize
         at_rule += 1usize
     }
-    // the white list area under the rows, then OK, Cancel, Apply
-    var filler = control.sized_style(width - 24.0, 330.0 - f32(list_rows) * 26.0)
-    filler.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-    filler.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.box(0u64, filler, zero)
-    n += 1usize
-    let (b_ok, e_ok) = rules_button(a, grid, grid.key + MENU_KEY + 799990u64, "OK", 120.0, &acts[3usize], true, true)
+    // the title, its icon, and OK, Cancel, Apply
+    let (title_row, title_error) = window_title_v3(a, grid, 1u8, "Conditional Formatting Rules Manager", width, 31.0, true)
+    if title_error != ok { ret (zero, title_error) }
+    win[m] = title_row
+    m += 1usize
+    let (app_icon, app_icon_error) = stat_coin(a, 15.0, 6.0, 47usize)
+    if app_icon_error != ok { ret (zero, app_icon_error) }
+    win[m] = app_icon
+    m += 1usize
+    let (b_ok, e_ok) = rules_button(a, grid, grid.key + MENU_KEY + 799990u64, "OK", 83.0, 24.0, &acts[3usize], true, true, 1000usize)
     if e_ok != ok { ret (zero, e_ok) }
-    let (b_cancel, e_cancel) = rules_button(a, grid, grid.key + MENU_KEY + 799991u64, "Cancel", 120.0, &acts[4usize], true, false)
+    let (b_cancel, e_cancel) = rules_button(a, grid, grid.key + MENU_KEY + 799991u64, "Cancel", 83.0, 24.0, &acts[4usize], true, false, 1000usize)
     if e_cancel != ok { ret (zero, e_cancel) }
-    let (b_apply, e_apply) = rules_button(a, grid, grid.key + MENU_KEY + 799992u64, "Apply", 120.0, &acts[7usize], grid.rules_dirty, false)
+    let (b_apply, e_apply) = rules_button(a, grid, grid.key + MENU_KEY + 799992u64, "&Apply", 83.0, 24.0, &acts[7usize], grid.rules_dirty, false, 1000usize)
     if e_apply != ok { ret (zero, e_apply) }
-    let (finish, finish_error) = mem.alloc[widget.Node](a, 3usize)
-    if finish_error != ok { ret (zero, control.TooLarge) }
-    finish[0usize] = b_ok
-    finish[1usize] = b_cancel
-    finish[2usize] = b_apply
-    var finish_style = control.sized_style(width - 24.0, 46.0)
-    finish_style.margin = style.EdgeLengths { left: style.Length { Px: 12.0 }, top: style.Length { Px: 6.0 }, right: style.Length { Px: 12.0 }, bottom: style.Length { Px: 0.0 } }
-    rows[n] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .End, cross: .Center, gap: 8.0 }, finish_style, finish[0usize..3usize])
-    n += 1usize
-    var body_style = control.sized_style(width, 600.0)
-    body_style.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
-    body_style.border = style.Border { width: 1.0, color: gl.rgb(0x6D6D6Du32) }
-    body_style.radius = 8.0
+    win[m] = st_place(a, 416.0, 379.0, b_ok)
+    win[m + 1usize] = st_place(a, 507.0, 379.0, b_cancel)
+    win[m + 2usize] = st_place(a, 598.0, 379.0, b_apply)
+    m += 3usize
+    var body_style = control.sized_style(width, 421.0)
     body_style.overflow = .Clip
     let (inner, inner_error) = mem.alloc[widget.Node](a, 1usize)
     if inner_error != ok { ret (zero, control.TooLarge) }
-    inner[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), rows[0usize..n])
+    inner[0usize] = widget.stack(0u64, control.sized_style(width, 421.0), win[0usize..m])
     let (framed_body, framed_body_error) = window_body(a, grid, 1u8, body_style, inner[0usize..1usize])
     ret (framed_body, framed_body_error)
 }
@@ -7546,7 +7607,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
         let (rules_panel, rules_panel_error) = rules_dialog_panel(a, grid)
         if rules_panel_error != ok { ret (zero, rules_panel_error) }
         let rules_size = widget.surface_size(theme.runtime)
-        window_place(grid, 1u8, 640.0, 120.0, rules_size.width)
+        window_place(grid, 1u8, 700.0, 120.0, rules_size.width)
         let (rules_held, rules_held_error) = mem.alloc[widget.Node](a, 1usize)
         if rules_held_error != ok { ret (zero, control.TooLarge) }
         rules_held[0usize] = rules_panel

@@ -30,6 +30,9 @@ PICKS = [
     ("OptRow7", "rowshot", 7), ("OptRow8", "rowshot", 8), ("OptRow9", "rowshot", 9), ("OptRow10", "rowshot", 10), ("OptRow14", "rowshot", 14), ("OptRow16", "rowshot", 16),
     # the application icon of the dialogs' title bars (the 16 px icon of mtgstudio.exe, which no .ico in the sources carries)
     ("AppIcon", "exeicon", "bin/mtgstudio.exe"),
+    # the Conditional Formatting Rules Manager's buttons: ilImages of DevExpress's own dialog (create, edit, delete, move up, move down), the three that can be disabled also greyed
+    ("RuleNew", "dxlist", 0), ("RuleEdit", "dxlist", 1), ("RuleDelete", "dxlist", 2), ("RuleUp", "dxlist", 3), ("RuleDown", "dxlist", 4),
+    ("RuleEditOff", "dxlistoff", 1), ("RuleDeleteOff", "dxlistoff", 2), ("RuleUpOff", "dxlistoff", 3), ("RuleDownOff", "dxlistoff", 4),
 ]
 
 
@@ -42,6 +45,20 @@ def disabled(im):
             v = max(0, min(255, int(round(0.0419 * r + 0.4237 * g + 0.1220 * b + 103))))
             out.putpixel((x, y), (v, v, v, a))
     return out
+
+
+DX_RULES = "D:/tools/DevExpress VCL 23.2.6/VCL/ExpressSpreadSheet Core/Sources/dxSpreadSheetConditionalFormattingRulesManagerDialog.dfm"
+
+
+def dxlist(path, index):
+    """Image `index` of the TcxImageList `ilImages` of a DevExpress .dfm: its Bitmap is a TImageList stream (a short header) then one BMP of 16 px tiles, four a row."""
+    t = open(path, encoding="latin-1").read()
+    t = t[t.index("object ilImages: TcxImageList"):]
+    h = "".join(x.strip() for x in t[t.index("Bitmap = {") + 10:t.index("}")].split("\n"))
+    b = bytes.fromhex(h)
+    sheet = bmp32(b[b.index(b"BM"):])
+    c, r = index % 4, index // 4
+    return sheet.crop((c * 16, r * 16, c * 16 + 16, r * 16 + 16))
 
 
 def decker():
@@ -122,6 +139,10 @@ def main():
                 for xx in range(sh.size[0]):
                     p = sh.getpixel((xx, yy))
                     im.putpixel((xx, yy), p + (255 if max(abs(p[i] - bg[i]) for i in range(3)) > 12 else 0,))
+        elif kind == "dxlist":
+            im = dxlist(DX_RULES, src)
+        elif kind == "dxlistoff":
+            im = disabled(dxlist(DX_RULES, src))
         elif kind == "exeicon":
             im = exe_icon("%s/%s" % (ROOT, src))
         elif kind == "off":
