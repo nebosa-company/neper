@@ -6,6 +6,7 @@ use e.mem
 use e.os
 use e.str
 use e.ui.datagrid as dg
+use mtg.screens as mtg
 
 fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
@@ -62,7 +63,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     add(t, 3usize, 1i32, "R", "Mythic", "Creature - Dragon", 4i32, "*", "5", "Beta", "BET", 1i32, [6]i32{ 0i32, 0i32, 0i32, 0i32, 0i32, 0i32 })
     add(t, 4usize, 0i32, "W", "Rare", "Sorcery", 1i32, "", "", "Gamma", "GAM", 10i32, [6]i32{ 1i32, 0i32, 0i32, 0i32, 0i32, 0i32 })
     table.end_load(t)
-    let s = dg.count_deck_stats(t, dg.StatColumns { qty: 1usize, color: 2usize, rarity: 3usize, kind: 4usize, cmc: 5usize, power: 6usize, toughness: 7usize, edition: 8usize, code: 9usize, block: 10usize, produce: 11usize })
+    let s = mtg.count_deck_stats(t, mtg.StatColumns { qty: 1usize, color: 2usize, rarity: 3usize, kind: 4usize, cmc: 5usize, power: 6usize, toughness: 7usize, edition: 8usize, code: 9usize, block: 10usize, produce: 11usize })
 
     check(s.total == 7u32, 10)
     check(s.pies[0usize].n == 4usize, 11)
@@ -79,7 +80,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
 
     // v3 inks an edition by its block: Core Sets black, Expansions red, Commander blue, Draft Innovation pink, a block it does not name black
     check(s.edition_inks[0usize] == 0x000000u32 && s.edition_inks[1usize] == 0xFF0000u32, 23)
-    check(dg.edition_ink(10i64) == 0x0000FFu32 && dg.edition_ink(4i64) == 0xFF1493u32 && dg.edition_ink(100i64) == 0xFF4500u32 && dg.edition_ink(99i64) == 0x000000u32, 24)
+    check(mtg.edition_ink(10i64) == 0x0000FFu32 && mtg.edition_ink(4i64) == 0xFF1493u32 && mtg.edition_ink(100i64) == 0xFF4500u32 && mtg.edition_ink(99i64) == 0x000000u32, 24)
 
     // mana produced by turn (v3 stacks Red, White, Blue, Black, Green, Colorless): row 0 is 2 x G at turn 2, row 1 one R and one G at
     // turn 3, row 2 is 3 x colourless at turn 0 (a row with Qty 0 adds nothing)
@@ -87,7 +88,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(s.product[5usize * 11usize] == 6.0 && s.product[1usize * 11usize + 1usize] == 0.0, 26)
 
     // no Qty column: a row is a card
-    let one = dg.count_deck_stats(t, dg.StatColumns { qty: 0usize, color: 2usize, rarity: 0usize, kind: 0usize, cmc: 5usize, power: 0usize, toughness: 0usize, edition: 0usize, code: 0usize, block: 0usize, produce: 0usize })
+    let one = mtg.count_deck_stats(t, mtg.StatColumns { qty: 0usize, color: 2usize, rarity: 0usize, kind: 0usize, cmc: 5usize, power: 0usize, toughness: 0usize, edition: 0usize, code: 0usize, block: 0usize, produce: 0usize })
     check(one.total == 5u32 && one.curve[1usize] == 1.0 && one.editions == 0usize, 22)
     os.exit(0)
     ret ok

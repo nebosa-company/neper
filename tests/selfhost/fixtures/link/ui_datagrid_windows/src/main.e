@@ -16,6 +16,7 @@ use e.text.shape
 use e.time
 use e.ui.control
 use e.ui.datagrid as dg
+use mtg.screens as mtg
 use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.testing
@@ -93,6 +94,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (made_grid, grid_error) = dg.create(a, t, &groupings[0usize], specs[0..], dg.no_events(), 1000u64)
     check(grid_error == ok, 11)
     var grid = made_grid
+    var screens: mtg.Screens = zero
+    mtg.install(&grid, &screens)
     dg.set_look(&grid, gl.v3())
     dg.set_immediate_edit(&grid, true)
 
@@ -123,13 +126,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var now = 1000000000i64
 
     // Messages, with one line of the list
-    var note: dg.MessageList = zero
+    var note: mtg.MessageList = zero
     note.n = 1usize
     note.event[0usize] = "Import Card"
     note.time[0usize] = "17-12-26 10:39:30 AM"
     note.text[0usize] = "No edition"
-    dg.set_messages(&grid, note)
-    dg.show_messages(&grid)
+    mtg.set_messages(&grid, note)
+    mtg.show_messages(&grid)
     let (r1, b1) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1 == ok && settle(&harness, r1, now) == ok, 30)
     now += 2000000000i64
@@ -143,7 +146,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.app_open == 0u8 && !grid.wiz_open, 34)
 
     // Options, the Shortcuts page first
-    dg.show_options(&grid)
+    mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
     let (r2, b2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
@@ -154,32 +157,32 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(pfound && pb.width == 187.0 && pb.x + pb.width <= 1300.0 && pb.y + pb.height <= 900.0, 41)
         page += 1u64
     }
-    check(grid.sw_page == 2u8, 42)
+    check(screens.sw_page == 2u8, 42)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852100u64 + 7u64), 43)
-    check(grid.sw_page == 7u8, 44)
+    check(screens.sw_page == 7u8, 44)
     check(tap_key(&harness, &runtime, close_key), 45)
     check(grid.app_open == 0u8, 46)
 
     // Statistics: its eleven tabs
-    dg.show_statistics(&grid)
+    mtg.show_statistics(&grid)
     mem.reset(&frame, 0usize)
     let (r3, b3) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b3 == ok && settle(&harness, r3, now) == ok, 50)
     now += 2000000000i64
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852200u64 + 5u64), 51)
-    check(grid.sw_tab == 5u8, 52)
+    check(screens.sw_tab == 5u8, 52)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852300u64), 53)
     check(grid.app_open == 0u8, 54)
 
     // the tabs stand where v3's controls do (deck-statistics.controls.json, client at x 31, y 52 of the window)
     var tab = 0u8
     while tab < 4u8 {
-        dg.show_statistics(&grid)
+        mtg.show_statistics(&grid)
         var which = 7u8
         if tab == 1u8 { which = 8u8 }
         if tab == 2u8 { which = 9u8 }
         if tab == 3u8 { which = 0u8 }
-        grid.sw_tab = which
+        screens.sw_tab = which
         mem.reset(&frame, 0usize)
         let (rt, bt) = dg.build(&frame, &grid, &theme, 1280.0)
         check(bt == ok && settle(&harness, rt, now) == ok, 60)
@@ -198,23 +201,23 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
 
     // the deck's own numbers replace the sample on the chart tabs
-    var stats: dg.DeckStats = zero
+    var stats: mtg.DeckStats = zero
     stats.total = 7u32
     stats.pies[1usize].n = 2usize
     stats.pies[1usize].names[0usize] = "Zebra"
     stats.pies[1usize].names[1usize] = "Mythic"
     stats.pies[1usize].counts[0usize] = 3.0
     stats.pies[1usize].counts[1usize] = 4.0
-    dg.set_deck_stats(&grid, stats)
-    dg.show_statistics(&grid)
-    grid.sw_tab = 1u8
+    mtg.set_deck_stats(&grid, stats)
+    mtg.show_statistics(&grid)
+    screens.sw_tab = 1u8
     mem.reset(&frame, 0usize)
     let (rs, bs) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bs == ok && settle(&harness, rs, now) == ok, 65)
     check(testing.by_text(&harness, "Zebra").count == 1usize, 66)
     check(testing.by_text(&harness, "Total: 7").count == 1usize, 67)
     check(testing.by_text(&harness, "Uncommon").count == 0usize, 68)
-    grid.sw_tab = 2u8
+    screens.sw_tab = 2u8
     mem.reset(&frame, 0usize)
     let (rd, bd) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bd == ok && settle(&harness, rd, now + 2000000000i64) == ok, 69)
@@ -223,8 +226,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     stats.edition_names[0usize] = "Zenith Flare"
     stats.edition_codes[0usize] = "ZNF"
     stats.edition_counts[0usize] = 17u32
-    dg.set_deck_stats(&grid, stats)
-    grid.sw_tab = 3u8
+    mtg.set_deck_stats(&grid, stats)
+    screens.sw_tab = 3u8
     mem.reset(&frame, 0usize)
     let (re, be) = dg.build(&frame, &grid, &theme, 1280.0)
     check(be == ok && settle(&harness, re, now + 4000000000i64) == ok, 71)

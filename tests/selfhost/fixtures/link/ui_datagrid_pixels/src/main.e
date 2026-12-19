@@ -21,6 +21,7 @@ use e.text.shape
 use e.time
 use e.ui.control
 use e.ui.datagrid as dg
+use mtg.screens as mtg
 use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.testing
@@ -248,6 +249,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (made_grid, grid_error) = dg.create(a, t, &groupings[0usize], specs[0..], dg.no_events(), 1000u64)
     check(grid_error == ok, 11)
     var grid = made_grid
+    var screens: mtg.Screens = zero
+    mtg.install(&grid, &screens)
     dg.set_look(&grid, gl.v3())
     dg.set_immediate_edit(&grid, true)
 
@@ -359,7 +362,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(hint_late, 254)
 
     // Options, Shortcuts page
-    dg.show_options(&grid)
+    mtg.show_options(&grid)
     let (r1, b1) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1 == ok && settle(&harness, r1, now) == ok, 30)
     now += 2000000000i64
@@ -372,15 +375,15 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.app_open == 2u8, 109)
     // Down and Up on the category list move the page
     check(testing.press_key(&harness, 40u32, zero) == ok, 112)
-    check(grid.sw_page == 3u8, 113)
+    check(screens.sw_page == 3u8, 113)
     check(testing.press_key(&harness, 38u32, zero) == ok, 114)
-    check(grid.sw_page == 2u8, 115)
+    check(screens.sw_page == 2u8, 115)
     check(testing.press_key(&harness, 27u32, zero) == ok, 110)
     check(grid.app_open == 0u8, 111)
     // OK and Cancel close the Options window (the settings are not kept yet)
     var which = 0usize
     while which < 2usize {
-        dg.show_options(&grid)
+        mtg.show_options(&grid)
         mem.reset(&frame, 0usize)
         let (r1b, b1b) = dg.build(&frame, &grid, &theme, 1280.0)
         check(b1b == ok && settle(&harness, r1b, now + 6000000000i64 + i64(which) * 500000000i64) == ok, 121)
@@ -392,7 +395,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         which += 1usize
     }
     // Tab stays inside the Options window (150 Tabs, then Escape still closes it)
-    dg.show_options(&grid)
+    mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
     let (r1n, b1n) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1n == ok && settle(&harness, r1n, now + 6900000000i64) == ok, 191)
@@ -406,9 +409,9 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     check(testing.press_key(&harness, 27u32, zero) == ok, 195)
     check(grid.app_open == 0u8, 196)
-    grid.opt_row = 0u8
+    screens.opt_row = 0u8
     // the OK button hovered, against v3's capture of it (the footer is the same on every page)
-    dg.show_options(&grid)
+    mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
     let (r1c, b1c) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1c == ok && settle(&harness, r1c, now + 7000000000i64) == ok, 126)
@@ -426,7 +429,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(ok_hover <= 500usize, 130)
     check(testing.hover(&harness, 5.0, 5.0) == ok, 131)
     // Set and Reset on the Shortcuts page, at rest and hovered, against v3's captures
-    dg.show_options(&grid)
+    mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
     let (r1e, b1e) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1e == ok && settle(&harness, r1e, now + 8000000000i64) == ok, 133)
@@ -444,7 +447,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(set_hover <= set_rest + 40usize, 138)
     check(testing.hover(&harness, 5.0, 5.0) == ok, 139)
     // a tap on a row of the Shortcuts table selects it: the highlight leaves row 0 and the model follows
-    dg.show_options(&grid)
+    mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
     let (r1g, b1g) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1g == ok && settle(&harness, r1g, now + 9000000000i64) == ok, 140)
@@ -454,7 +457,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rowb, rowb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 5u64).element)
     check(rowb_found, 143)
     check(testing.tap(&harness, rowb.x + 100.0, rowb.y + rowb.height * 0.5) == ok, 144)
-    check(grid.opt_row == 5u8, 145)
+    check(screens.opt_row == 5u8, 145)
     mem.reset(&frame, 0usize)
     let (r1h, b1h) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1h == ok && settle(&harness, r1h, now + 9500000000i64) == ok, 146)
@@ -476,7 +479,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(eb_found, 155)
     check(testing.tap(&harness, eb.x + 20.0, eb.y + eb.height * 0.5) == ok, 156)
     check(testing.press_key(&harness, 118u32, zero) == ok, 157)
-    check(grid.opt_pend == 118u32, 158)
+    check(screens.opt_pend == 118u32, 158)
     mem.reset(&frame, 0usize)
     let (r1j, b1j) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1j == ok && settle(&harness, r1j, now + 9800000000i64) == ok, 159)
@@ -484,7 +487,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (setb2, setb2_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852403u64).element)
     check(setb2_found, 161)
     check(testing.tap(&harness, setb2.x + 10.0, setb2.y + setb2.height * 0.5) == ok, 162)
-    check(grid.opt_code[9usize] == 118u32 && grid.opt_pend == 0u32, 163)
+    check(screens.opt_code[9usize] == 118u32 && screens.opt_pend == 0u32, 163)
     mem.reset(&frame, 0usize)
     let (r1k, b1k) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1k == ok && settle(&harness, r1k, now + 9900000000i64) == ok, 168)
@@ -492,16 +495,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (resb, resb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852404u64).element)
     check(resb_found, 164)
     check(testing.tap(&harness, resb.x + 10.0, resb.y + resb.height * 0.5) == ok, 165)
-    check(grid.opt_code[9usize] == 0u32, 166)
+    check(screens.opt_code[9usize] == 0u32, 166)
     // Down and Up move the selected table row while focus is in the table
     let (rk, rk_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852410u64 + 3u64).element)
     check(rk_found, 170)
     check(testing.tap(&harness, rk.x + 100.0, rk.y + rk.height * 0.5) == ok, 171)
-    check(grid.opt_row == 3u8, 172)
+    check(screens.opt_row == 3u8, 172)
     check(testing.press_key(&harness, 40u32, zero) == ok, 173)
-    check(grid.opt_row == 4u8 && grid.sw_page == 2u8, 174)
+    check(screens.opt_row == 4u8 && screens.sw_page == 2u8, 174)
     check(testing.press_key(&harness, 38u32, zero) == ok, 175)
-    check(grid.opt_row == 3u8, 176)
+    check(screens.opt_row == 3u8, 176)
     // Tab until Cancel holds focus: the default ring moves to it, against v3's focused capture
     let (cb, cb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852402u64).element)
     check(cb_found, 182)
@@ -518,8 +521,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let cancel_focus = region_off(&harness, a, "docs/ui/looks/ref/windows/states/button-focused-options-cancel@1x.png", 551usize, 457usize, 74usize, 22usize, 574usize, 478usize)
     say("cancel focus off ", cancel_focus)
     check(cancel_focus <= 320usize, 185)
-    grid.opt_row = 0u8
-    grid.opt_row = 0u8
+    screens.opt_row = 0u8
+    screens.opt_row = 0u8
 
     // Escape closes the Designer once focus is in it
     grid.app_open = 0u8
@@ -635,8 +638,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(!grid.fmt_open, 249)
     // the Statistics tab strip: a click focuses a tab and the arrow keys move the selection
     grid.wiz_open = false
-    dg.show_statistics(&grid)
-    grid.sw_tab = 0u8
+    mtg.show_statistics(&grid)
+    screens.sw_tab = 0u8
     mem.reset(&frame, 0usize)
     let (r1t, b1t) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1t == ok && settle(&harness, r1t, now + 7900000000i64) == ok, 12)
@@ -646,14 +649,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.send(&harness, input.Event { PointerDown: td }) == ok, 14)
     var tu: input.Pointer = testing.pointer_at(tb.x + tb.width * 0.5, tb.y + tb.height * 0.5)
     check(testing.send(&harness, input.Event { PointerUp: tu }) == ok, 15)
-    check(grid.sw_tab == 0u8, 16)
+    check(screens.sw_tab == 0u8, 16)
     check(testing.press_key(&harness, 39u32, zero) == ok, 17)
-    check(grid.sw_tab == 1u8, 18)
+    check(screens.sw_tab == 1u8, 18)
     mem.reset(&frame, 0usize)
     let (r1u, b1u) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1u == ok && settle(&harness, r1u, now + 7950000000i64) == ok, 32)
     check(testing.press_key(&harness, 37u32, zero) == ok, 19)
-    check(grid.sw_tab == 0u8, 29)
+    check(screens.sw_tab == 0u8, 29)
     // a window follows its title bar when the pointer drags it
     mem.reset(&frame, 0usize)
     let (r1wd, b1wd) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -755,7 +758,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // Enter in the Options shortcut table is the default button: it closes the window (OK)
     grid.app_open = 0u8
     grid.editing = false
-    dg.show_options(&grid)
+    mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
     let (r1en, b1en) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1en == ok && settle(&harness, r1en, now + 8800000000i64) == ok, 116)
@@ -769,22 +772,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.press_key(&harness, 13u32, zero) == ok, 167)
     check(grid.app_open == 0u8, 186)
     // Apply commits an edited shortcut table and stays open; Cancel gives back what Apply last kept and closes
-    dg.show_options(&grid)
-    grid.opt_code[0usize] = 65u32
+    mtg.show_options(&grid)
+    screens.opt_code[0usize] = 65u32
     mem.reset(&frame, 0usize)
     let (r1ap, b1ap) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1ap == ok && settle(&harness, r1ap, now + 8900000000i64) == ok, 197)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852407u64), 198)
-    check(grid.opt_saved[0usize] == 65u32, 199)
-    grid.opt_code[0usize] = 66u32
+    check(screens.opt_saved[0usize] == 65u32, 199)
+    screens.opt_code[0usize] = 66u32
     mem.reset(&frame, 0usize)
     let (r1ca2, b1ca2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b1ca2 == ok && settle(&harness, r1ca2, now + 9000000000i64) == ok, 200)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852402u64), 201)
-    check(grid.opt_code[0usize] == 65u32 && grid.app_open == 0u8, 250)
+    check(screens.opt_code[0usize] == 65u32 && grid.app_open == 0u8, 250)
     // Statistics, Colors tab
-    dg.show_statistics(&grid)
-    grid.sw_tab = 0u8
+    mtg.show_statistics(&grid)
+    screens.sw_tab = 0u8
     mem.reset(&frame, 0usize)
     let (r2, b2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
@@ -833,8 +836,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (pick_box, pick_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852200u64 + 4u64).element)
     check(pick_found, 82)
     check(testing.tap(&harness, pick_box.x + pick_box.width * 0.5, pick_box.y + pick_box.height * 0.5) == ok, 83)
-    check(grid.sw_tab == 4u8, 84)
-    grid.sw_tab = 0u8
+    check(screens.sw_tab == 4u8, 84)
+    screens.sw_tab = 0u8
     // keys: Tab reaches the Close button, Space presses it, and the window closes
     var reached = false
     var tabs_sent = 0usize
@@ -851,7 +854,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.press_key(&harness, 32u32, zero) == ok, 99)
     check(grid.app_open == 0u8, 100)
     // Escape closes the dialog as in v3
-    dg.show_statistics(&grid)
+    mtg.show_statistics(&grid)
     mem.reset(&frame, 0usize)
     let (r2e, b2e) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2e == ok && settle(&harness, r2e, now + 5000000000i64) == ok, 101)
@@ -863,7 +866,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(grid.app_open == 0u8, 105)
 
     // Messages as v3 raised it for a deck of cards without an edition (scripts/grab_v3_messages.ps1)
-    var lines: dg.MessageList = zero
+    var lines: mtg.MessageList = zero
     lines.n = 9usize
     var li = 0usize
     while li < 9usize {
@@ -883,8 +886,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     lines.text[6usize] = "The card with name \"Thought Vessel\" was not found in any edition"
     lines.text[7usize] = "The card with name \"Jet Collector\" was not found in any edition"
     lines.text[8usize] = "The card with name \"Euru, Acorn Scrounger\" was not found in any edition"
-    dg.set_messages(&grid, lines)
-    dg.show_messages(&grid)
+    mtg.set_messages(&grid, lines)
+    mtg.show_messages(&grid)
     mem.reset(&frame, 0usize)
     let (rm, bm) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bm == ok && settle(&harness, rm, now) == ok, 45)
@@ -895,7 +898,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(testing.tap(&harness, mb.x + 50.0, mb.y + 10.0) == ok, 177)
     check(testing.press_key(&harness, 27u32, zero) == ok, 178)
     check(grid.app_open == 0u8, 179)
-    dg.show_messages(&grid)
+    mtg.show_messages(&grid)
     mem.reset(&frame, 0usize)
     let (rm2, bm2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bm2 == ok && settle(&harness, rm2, now + 100000000i64) == ok, 180)
@@ -903,8 +906,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the four tabs captured from v3 (scripts/grab_v3_statistics.ps1)
     var tab = 0usize
     while tab < 10usize {
-        dg.show_statistics(&grid)
-        grid.sw_tab = tab_index(tab)
+        mtg.show_statistics(&grid)
+        screens.sw_tab = tab_index(tab)
         mem.reset(&frame, 0usize)
         let (rt, bt) = dg.build(&frame, &grid, &theme, 1280.0)
         check(bt == ok && settle(&harness, rt, now + i64(tab) * 3000000000i64) == ok, 50)

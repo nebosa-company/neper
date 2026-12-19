@@ -1,0 +1,2460 @@
+// MTG Studio's Messages, Options (Shortcuts) and Statistics windows, hosted by the data grid through its
+// application-window hook (G014): the grid knows none of them, `install` hands it the panel and tap handlers.
+use e.mem
+use e.math
+use e.str
+use e.time
+use e.data.table as table
+use e.data.tablegroup as grp
+use e.data.tableview as tview
+use e.data.tablesearch as tsearch
+use e.ui.collection
+use e.fmt.xlsx as xlsx
+use e.fmt.xlsx.book as book
+use e.fmt.pdf.write as pdfw
+use e.ui.control
+use e.ui.gridrules as rules
+use e.ui.gridlook as gl
+use e.ui.input
+use e.gfx.paint
+use e.gfx.geometry
+use e.gfx.scene
+use e.ui.layout as ui_layout
+use e.text.layout as text_layout
+use e.ui.overlay
+use e.ui.undo
+use e.ui.style
+use e.ui.winsetpic
+use e.ui.delphiimg
+use e.ui.winedit
+use e.ui.wintile
+use e.ui.looks_x85
+use e.ui.looks_x86
+use e.ui.looks_x87
+use e.ui.widget
+use e.ui.datagrid as dg
+
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, deck_stats: DeckStats, messages: MessageList }
+
+fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
+
+fn install(grid: *dg.Grid, screens: *Screens) {
+    grid.app_ctx = mem.cast[*void](screens)
+    grid.app_panel = sw_panel
+    grid.app_tap = builtin_app_tap
+}
+
+// The header row: column titles, the sort glyph at the right of column `sort_col`.
+// The sort mark of a header: v3's hollow triangle, 7 x 7 px of #A0A0A0 (the test font has no glyph for it).
+fn stat_sort_glyph(a: *mem.Arena) -> (widget.Node, err) {
+    let (dots, dots_error) = mem.alloc[widget.Node](a, 16usize)
+    if dots_error != ok { ret (zero, control.TooLarge) }
+    let (top, top_error) = dg.st_rect(a, 0.0, 0.0, 7.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if top_error != ok { ret (zero, top_error) }
+    dots[0usize] = top
+    var n = 1usize
+    var row = 1usize
+    while row <= 7usize {
+        var lean = f32(row / 2usize)
+        if row > 5usize { lean = 3.0 }
+        let (left, left_error) = dg.st_rect(a, lean, f32(row), 1.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+        if left_error != ok { ret (zero, left_error) }
+        dots[n] = left
+        n += 1usize
+        if row <= 5usize {
+            let (right, right_error) = dg.st_rect(a, 6.0 - lean, f32(row), 1.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+            if right_error != ok { ret (zero, right_error) }
+            dots[n] = right
+            n += 1usize
+        }
+        row += 1usize
+    }
+    ret (widget.stack(0u64, control.sized_style(7.0, 8.0), dots[0usize..n]), ok)
+}
+
+fn st_header(a: *mem.Arena, grid: *dg.Grid, titles: []const str, widths: []const f32, aligns: []const u8, sort_col: usize) -> (widget.Node, err) {
+    let (cells, cells_error) = mem.alloc[widget.Node](a, titles.len + 1usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    // v3's column titles are set a size smaller than the cells
+    let body_size = grid.look.text_size
+    grid.look.text_size = 10.0
+    var c = 0usize
+    while c < titles.len {
+        var title_align = aligns[c]
+        if title_align == 3u8 || title_align >= 16u8 { title_align = 0u8 }
+        if title_align == 5u8 { title_align = 4u8 }
+        let (cell, cell_error) = dg.st_text_cell(a, grid, titles[c], widths[c], grid.look.header_height, title_align, 0x000000u32, grid.look.header)
+        if cell_error != ok { ret (zero, cell_error) }
+        cells[c] = cell
+        if c == sort_col {
+            let (glyph, glyph_error) = stat_sort_glyph(a)
+            if glyph_error != ok { ret (zero, glyph_error) }
+            let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+            if pair_error != ok { ret (zero, control.TooLarge) }
+            pair[0usize] = cell
+            pair[1usize] = widget.positioned(0u64, widths[c] - 13.0, 6.0, style.defaults(), dg.one(a, glyph))
+            cells[c] = widget.stack(0u64, control.sized_style(widths[c], grid.look.header_height), pair[0usize..2usize])
+        }
+        c += 1usize
+    }
+    grid.look.text_size = body_size
+    var line = style.defaults()
+    line.border = style.Border { width: 1.0, color: grid.look.header_line }
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, line, cells[0usize..titles.len]), ok)
+}
+
+// One data row of a table: its cells (row-major in `cells`), striped (the first row grey), `ink` its text colour.
+fn st_row(a: *mem.Arena, grid: *dg.Grid, cells: []const str, widths: []const f32, aligns: []const u8, row: usize, ink: u32, picked: bool, fixed: bool) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, widths.len + 1usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var fill = grid.look.odd
+    if row % 2usize == 1usize { fill = grid.look.even }
+    if picked { fill = grid.look.selected }
+    var c = 0usize
+    while c < widths.len {
+        var cell_fill = fill
+        if fixed && c == 0usize { cell_fill = gl.rgb(0xC0C0C0u32) }
+        let (cell, cell_error) = dg.st_text_cell(a, grid, cells[row * widths.len + c], widths[c], grid.look.row_height, aligns[c], ink, cell_fill)
+        if cell_error != ok { ret (zero, cell_error) }
+        parts[c] = cell
+        c += 1usize
+    }
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), parts[0usize..widths.len]), ok)
+}
+
+// A read-only table `width` x `height`: header, striped rows (`picked` is the highlighted row, 255 for none), and `empty`
+// centred when there are no rows. `inks` holds a text colour per row, or is empty.
+fn st_table(a: *mem.Arena, grid: *dg.Grid, titles: []const str, widths: []const f32, aligns: []const u8, cells: []const str, inks: []const u32, sort_col: usize, picked: usize, fixed: bool, empty: str, width: f32, height: f32) -> (widget.Node, err) {
+    var nrows = 0usize
+    if titles.len > 0usize { nrows = cells.len / titles.len }
+    var shown = usize((height - grid.look.header_height) / grid.look.row_height)
+    if nrows < shown { shown = nrows }
+    let (rows, rows_error) = mem.alloc[widget.Node](a, shown + 2usize)
+    if rows_error != ok { ret (zero, control.TooLarge) }
+    let (head, head_error) = st_header(a, grid, titles, widths, aligns, sort_col)
+    if head_error != ok { ret (zero, head_error) }
+    rows[0usize] = head
+    var r = 0usize
+    while r < shown {
+        var ink: u32 = 0x000000u32
+        if r < inks.len { ink = inks[r] }
+        let (row, row_error) = st_row(a, grid, cells, widths, aligns, r, ink, r == picked, fixed)
+        if row_error != ok { ret (zero, row_error) }
+        rows[1usize + r] = row
+        r += 1usize
+    }
+    var body = 1usize + shown
+    if nrows == 0usize {
+        let (words, words_error) = dg.flat_text(a, grid, empty, gl.rgb(0x808080u32))
+        if words_error != ok { ret (zero, words_error) }
+        var blank = control.sized_style(width, height - grid.look.header_height)
+        rows[body] = widget.aligned(0u64, .Center, .Center, blank, dg.one(a, words))
+        body += 1usize
+    }
+    var frame = control.sized_style(width, height)
+    frame.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    frame.border = style.Border { width: 1.0, color: grid.look.frame }
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, frame, rows[0usize..body]), ok)
+}
+
+// ---- the windows: 1 Messages (View > Messages), 2 Options > Shortcuts, 3 Statistics (File > Statistics) ----
+
+fn show_messages(grid: *dg.Grid) { dg.show_app_window(grid, 1u8) }
+
+fn show_options(grid: *dg.Grid) {
+    dg.show_app_window(grid, 2u8)
+    st(grid).sw_page = 2u8
+    st(grid).opt_saved = st(grid).opt_code
+}
+
+fn show_statistics(grid: *dg.Grid) {
+    dg.show_app_window(grid, 3u8)
+    st(grid).sw_tab = 3u8
+}
+
+fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
+    if kind == 20u8 { st(grid).sw_tab = u8(value) }
+    if kind == 21u8 { st(grid).sw_page = u8(value) }
+    if kind == 23u8 { st(grid).opt_row = u8(value) }
+    if kind == 24u8 && st(grid).opt_pend != 0u32 {
+        st(grid).opt_code[usize(st(grid).opt_row)] = st(grid).opt_pend
+        st(grid).opt_pend = 0u32
+    }
+    if kind == 25u8 {
+        st(grid).opt_code[usize(st(grid).opt_row)] = 0u32
+        st(grid).opt_pend = 0u32
+    }
+    if kind == 26u8 { st(grid).opt_saved = st(grid).opt_code }
+    if kind == 27u8 {
+        st(grid).opt_code = st(grid).opt_saved
+        st(grid).opt_pend = 0u32
+    }
+    ret kind == 22u8 || kind == 27u8
+}
+
+fn sw_panel(ctx: *void, a: *mem.Arena, grid: *dg.Grid, which: u8) -> (widget.Node, err) {
+    if which == 1u8 {
+        let (node, node_error) = messages_panel(a, grid)
+        if node_error != ok { ret (zero, node_error) }
+        var no_submit: widget.Submit = zero
+        ret (widget.scope(grid.key + dg.MENU_KEY + 852195u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), dg.one(a, node)), ok)
+    }
+    if which == 2u8 {
+        let (node, node_error) = options_panel(a, grid)
+        ret (node, node_error)
+    }
+    let (node, node_error) = statistics_panel(a, grid)
+    ret (node, node_error)
+}
+
+fn sw_frame(width: f32, height: f32) -> style.Style {
+    var panel = control.sized_style(width, height)
+    panel.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    panel.border = style.Border { width: 1.0, color: gl.rgb(0x8E9092u32) }
+    ret panel
+}
+
+// The lines of the Messages window (View > Messages): at most 16, each an event, a timestamp and a text.
+type MessageList = struct { n: usize, event: [16]str, time: [16]str, text: [16]str }
+
+fn set_messages(grid: *dg.Grid, list: MessageList) {
+    st(grid).messages = list
+}
+
+fn messages_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (rows, rows_error) = mem.alloc[widget.Node](a, 2usize)
+    if rows_error != ok { ret (zero, control.TooLarge) }
+    let (title, title_error) = dg.window_title(a, grid, 2u8, "Messages", 455.0, 31.0, false)
+    if title_error != ok { ret (zero, title_error) }
+    rows[0usize] = title
+    let titles: [4]str = [4]str{ "", "Event", "Timestamp", "Message" }
+    let widths: [4]f32 = [4]f32{ 22.0, 100.0, 150.0, 162.0 }
+    let aligns: [4]u8 = [4]u8{ 0u8, 0u8, 0u8, 0u8 }
+    let n = st(grid).messages.n
+    let (cells, cells_error) = mem.alloc[str](a, 4usize * n + 1usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    var r = 0usize
+    while r < n {
+        cells[4usize * r] = ""
+        cells[4usize * r + 1usize] = st(grid).messages.event[r]
+        cells[4usize * r + 2usize] = st(grid).messages.time[r]
+        cells[4usize * r + 3usize] = st(grid).messages.text[r]
+        r += 1usize
+    }
+    let no_inks: [0]u32 = zero
+    let held_row = grid.look.row_height
+    grid.look.row_height = 19.0
+    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..4usize * n], no_inks[0usize..0usize], 2usize, 255usize, false, "<No messages to display>", 455.0, 183.0)
+    grid.look.row_height = held_row
+    if grid_error != ok { ret (zero, grid_error) }
+    // v3's list: a #DCDCDC line under each 19 px row and between the columns, a 1 px frame, a 16 px scroll bar
+    var shown = n
+    if shown > 8usize { shown = 8usize }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize + 2usize * n + 8usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var used = 0usize
+    let (nothing, nothing_error) = mem.alloc[dg.DesignTap](a, 1usize)
+    if nothing_error != ok { ret (zero, control.TooLarge) }
+    nothing[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    parts[used] = widget.region(grid.key + dg.MENU_KEY + 852194u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&nothing[0usize]), invoke: dg.on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, style.defaults(), dg.one(a, grid_node))
+    used += 1usize
+    r = 0usize
+    while r < shown {
+        let (line, line_error) = dg.st_rect(a, 1.0, 37.0 + 19.0 * f32(r), 435.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        let (icon, icon_error) = stat_picture(a, 3.0, 21.0 + 19.0 * f32(r), 22usize)
+        if icon_error != ok { ret (zero, icon_error) }
+        parts[used] = icon
+        used += 1usize
+        r += 1usize
+    }
+    var c = 0usize
+    let line_x: [4]f32 = [4]f32{ 21.0, 121.0, 271.0, 435.0 }
+    while c < 4usize {
+        let (line, line_error) = dg.st_rect(a, line_x[c], 1.0, 1.0, 181.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        c += 1usize
+    }
+    let (edge, edge_error) = dg.st_rect(a, 436.0, 1.0, 1.0, 181.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+    if edge_error != ok { ret (zero, edge_error) }
+    parts[used] = edge
+    used += 1usize
+    let (bar, bar_error) = dg.st_rect(a, 437.0, 1.0, 17.0, 181.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    let (thumb, thumb_error) = dg.st_rect(a, 444.0, 18.0, 2.0, 118.0, 0x858585u32, 0x858585u32, 0.0)
+    if bar_error != ok || thumb_error != ok { ret (zero, control.TooLarge) }
+    parts[used] = bar
+    parts[used + 1usize] = thumb
+    used += 2usize
+    let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
+    if outer_error != ok { ret (zero, control.TooLarge) }
+    var inner = control.sized_style(454.0, 182.0)
+    inner.overflow = .Clip
+    outer[0usize] = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, inner, parts[0usize..used]))
+    let (top, top_error) = dg.st_rect(a, 0.0, 0.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (bottom, bottom_error) = dg.st_rect(a, 0.0, 182.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (left, left_error) = dg.st_rect(a, 0.0, 0.0, 1.0, 183.0, 0x828790u32, 0x828790u32, 0.0)
+    let (right, right_error) = dg.st_rect(a, 454.0, 0.0, 1.0, 183.0, 0x828790u32, 0x828790u32, 0.0)
+    if top_error != ok || bottom_error != ok || left_error != ok || right_error != ok { ret (zero, control.TooLarge) }
+    outer[1usize] = top
+    outer[2usize] = bottom
+    outer[3usize] = left
+    outer[4usize] = right
+    rows[1usize] = widget.padded(0u64, 1.0, 1.0, 0.0, 0.0, style.defaults(), dg.one(a, widget.stack(0u64, control.sized_style(455.0, 183.0), outer[0usize..5usize])))
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(457.0, 216.0), rows[0usize..2usize]), ok)
+}
+
+fn opt_page_name(i: usize) -> str {
+    if i == 0usize { ret "Interface (F2)" }
+    if i == 1usize { ret "Decks (F3)" }
+    if i == 2usize { ret "Shortcuts (F4)" }
+    if i == 3usize { ret "Passwords (F5)" }
+    if i == 4usize { ret "Internet Authentication (F6)" }
+    if i == 5usize { ret "Rules (F7)" }
+    if i == 6usize { ret "Prices (F8)" }
+    if i == 7usize { ret "Grids (F9)" }
+    if i == 8usize { ret "Defaults (F10)" }
+    if i == 9usize { ret "Card Art (F11)" }
+    ret "Morph (F12)"
+}
+
+// The page list at the left of Options: eleven 190 x 36 buttons, the chosen one blue.
+fn opt_pages(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (cells, cells_error) = mem.alloc[widget.Node](a, 12usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 11usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 11usize {
+        taps[i] = dg.DesignTap { grid: grid, kind: 21u8, value: i }
+        let (label, label_error) = dg.flat_text(a, grid, opt_page_name(i), gl.rgb(0x000000u32))
+        if label_error != ok { ret (zero, label_error) }
+        var button = control.sized_style(187.0, 34.0)
+        button.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+        button.border = style.Border { width: 1.0, color: gl.rgb(0xD7D7D7u32) }
+        if usize(st(grid).sw_page) == i {
+            button.background = paint.Brush { Solid: gl.rgb(0xACBFE8u32) }
+            button.border = style.Border { width: 1.0, color: gl.rgb(0x5B81D1u32) }
+        }
+        var gap: f32 = 2.0
+        if i == 0usize { gap = 7.0 }
+        button.margin = style.EdgeLengths { left: style.Length { Px: 7.0 }, top: style.Length { Px: gap }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        let (page_pic, page_pic_error) = stat_picture(a, 7.0, 8.0, 23usize + i)
+        if page_pic_error != ok { ret (zero, page_pic_error) }
+        let (page_pair, page_pair_error) = mem.alloc[widget.Node](a, 2usize)
+        if page_pair_error != ok { ret (zero, control.TooLarge) }
+        page_pair[0usize] = page_pic
+        page_pair[1usize] = widget.padded(0u64, 25.0, 9.0, 0.0, 0.0, style.defaults(), dg.one(a, label))
+        cells[i] = widget.region(grid.key + dg.MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, button, dg.one(a, widget.stack(0u64, style.defaults(), page_pair[0usize..2usize])))
+        i += 1usize
+    }
+    let (steps, steps_error) = mem.alloc[dg.DesignTap](a, 2usize)
+    if steps_error != ok { ret (zero, control.TooLarge) }
+    steps[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    steps[1usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 1usize }
+    let (arrows, arrows_error) = mem.alloc[widget.Shortcut](a, 2usize)
+    if arrows_error != ok { ret (zero, control.TooLarge) }
+    var plain: input.Modifiers = zero
+    var no_submit: widget.Submit = zero
+    arrows[0usize] = widget.Shortcut { key: 38u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[0usize]), invoke: on_opt_page_step } }
+    arrows[1usize] = widget.Shortcut { key: 40u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[1usize]), invoke: on_opt_page_step } }
+    let list = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(197.0, 416.0), cells[0usize..11usize])
+    ret (widget.scope(grid.key + dg.MENU_KEY + 852196u64, widget.Scope { traps_focus: false, shortcuts: arrows[0usize..2usize], default_action: no_submit, cancel_action: no_submit, keys: zero }, style.defaults(), dg.one(a, list)), ok)
+}
+
+// The grey section bar of a page: the page's name in bold, "General" at the right.
+fn opt_header(a: *mem.Arena, grid: *dg.Grid, name: str) -> (widget.Node, err) {
+    let (title, title_error) = dg.flat_text(a, grid, name, gl.rgb(0xFFFFFFu32))
+    if title_error != ok { ret (zero, title_error) }
+    let (shadow, shadow_error) = dg.flat_text(a, grid, name, gl.rgb(0xFFFFFFu32))
+    if shadow_error != ok { ret (zero, shadow_error) }
+    let (general, general_error) = dg.flat_text(a, grid, "General", gl.rgb(0x202020u32))
+    if general_error != ok { ret (zero, general_error) }
+    let (layers, layers_error) = mem.alloc[widget.Node](a, 3usize)
+    if layers_error != ok { ret (zero, control.TooLarge) }
+    layers[0usize] = widget.positioned(0u64, 6.0, 5.0, style.defaults(), dg.one(a, title))
+    layers[1usize] = widget.positioned(0u64, 6.8, 5.0, style.defaults(), dg.one(a, shadow))
+    layers[2usize] = widget.positioned(0u64, 442.0, 5.0, style.defaults(), dg.one(a, general))
+    // v3's bar is 505 x 24 with a left-to-right grey ramp (#808080 to #C0C0C0), a light top row and a dark bottom row, on the page's grey
+    let (ramp, ramp_error) = mem.alloc[paint.Stop](a, 2usize)
+    if ramp_error != ok { ret (zero, control.TooLarge) }
+    ramp[0usize] = paint.Stop { offset: 0.0, color: gl.rgb(0x808080u32) }
+    ramp[1usize] = paint.Stop { offset: 1.0, color: gl.rgb(0xC0C0C0u32) }
+    var face = control.sized_style(505.0, 24.0)
+    face.background = paint.Brush { Linear: paint.LinearGradient { start: geometry.Point { x: 211.0, y: 0.0 }, end: geometry.Point { x: 716.0, y: 0.0 }, stops: ramp[0usize..2usize] } }
+    let (hdr, hdr_error) = mem.alloc[widget.Node](a, 4usize)
+    if hdr_error != ok { ret (zero, control.TooLarge) }
+    var no_kids: []const widget.Node = zero
+    hdr[0usize] = widget.positioned(0u64, 5.0, 5.0, style.defaults(), dg.one(a, widget.box(0u64, face, no_kids)))
+    let (hdr_top, hdr_top_error) = dg.st_rect(a, 5.0, 5.0, 505.0, 1.0, 0xA6A6A6u32, 0xA6A6A6u32, 0.0)
+    let (hdr_bottom, hdr_bottom_error) = dg.st_rect(a, 5.0, 28.0, 505.0, 1.0, 0x919191u32, 0x919191u32, 0.0)
+    if hdr_top_error != ok || hdr_bottom_error != ok { ret (zero, control.TooLarge) }
+    hdr[1usize] = hdr_top
+    hdr[2usize] = hdr_bottom
+    hdr[3usize] = widget.stack(0u64, control.sized_style(511.0, 30.0), layers[0usize..3usize])
+    var bar = control.sized_style(511.0, 30.0)
+    bar.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    ret (widget.stack(0u64, bar, hdr[0usize..4usize]), ok)
+}
+
+// The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
+fn on_opt_chord(ctx: *void) -> err {
+    let t = mem.cast[*dg.DesignTap](ctx)
+    st(t.grid).opt_pend = u32(t.value)
+    ret ok
+}
+
+// The edit box records a chord through shortcuts, not a key-taking scope (that took Tab too and trapped the focus in the box):
+// F1 to F12, 0 to 9 and A to Z in each of the eight Ctrl, Shift and Alt combinations.
+fn opt_record_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> ([]widget.Shortcut, err) {
+    let total = 58usize * 8usize
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, total)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (list, list_error) = mem.alloc[widget.Shortcut](a, total)
+    if list_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    var combo = 0usize
+    while combo < 8usize {
+        var m: input.Modifiers = zero
+        m.control = (combo & 1usize) != 0usize
+        m.shift = (combo & 2usize) != 0usize
+        m.alt = (combo & 4usize) != 0usize
+        var k = 0usize
+        while k < 58usize {
+            var code = 0u32
+            if k < 12usize { code = 112u32 + u32(k) } else if k < 22usize { code = 48u32 + u32(k - 12usize) } else { code = 65u32 + u32(k - 22usize) }
+            var chord = code
+            if m.control { chord = chord | 65536u32 }
+            if m.shift { chord = chord | 131072u32 }
+            if m.alt { chord = chord | 262144u32 }
+            taps[i] = dg.DesignTap { grid: grid, kind: 26u8, value: usize(chord) }
+            list[i] = widget.Shortcut { key: code, modifiers: m, action: widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: on_opt_chord } }
+            i += 1usize
+            k += 1usize
+        }
+        combo += 1usize
+    }
+    ret (list[0usize..total], ok)
+}
+
+// A chord is its key in the low 16 bits and Ctrl, Shift, Alt in bits 16 to 18; 0 is none.
+fn on_opt_key(ctx: *void, ev: input.KeyEvent) -> err {
+    let grid = mem.cast[*dg.Grid](ctx)
+    var k = ev.key.logical
+    if k == 0u32 { k = ev.key.physical }
+    if k == 16u32 || k == 17u32 || k == 18u32 { ret ok }
+    var code = k
+    if ev.modifiers.control { code = code | 65536u32 }
+    if ev.modifiers.shift { code = code | 131072u32 }
+    if ev.modifiers.alt { code = code | 262144u32 }
+    st(grid).opt_pend = code
+    ret ok
+}
+
+fn opt_key_name(k: u32) -> str {
+    let f: [12]str = [12]str{ "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" }
+    let c: [36]str = [36]str{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" }
+    if k >= 112u32 && k <= 123u32 { ret f[usize(k - 112u32)] }
+    if k >= 48u32 && k <= 57u32 { ret c[usize(k - 48u32)] }
+    if k >= 65u32 && k <= 90u32 { ret c[usize(k - 65u32) + 10usize] }
+    ret "?"
+}
+
+fn opt_chord_text(a: *mem.Arena, code: u32, sep: str) -> (str, err) {
+    let parts: [4]str = [4]str{ "Ctrl", "Shift", "Alt", opt_key_name(code & 65535u32) }
+    let (p, p_error) = mem.alloc[str](a, 4usize)
+    if p_error != ok { ret ("", p_error) }
+    var n = 0usize
+    if (code & 65536u32) != 0u32 { p[n] = parts[0usize]
+        n += 1usize }
+    if (code & 131072u32) != 0u32 { p[n] = parts[1usize]
+        n += 1usize }
+    if (code & 262144u32) != 0u32 { p[n] = parts[2usize]
+        n += 1usize }
+    p[n] = parts[3usize]
+    let (joined, joined_error) = str.join(a, p[0usize..n + 1usize], sep)
+    ret (joined, joined_error)
+}
+
+fn opt_edit_text(row: u8) -> str {
+    let t: [18]str = [18]str{ "Ctrl + N", "Ctrl + O", "Ctrl + S", "", "Ctrl + Shift + S", "", "Ctrl + Shift + F4", "", "Ctrl + I", "F6", "F7", "Ctrl + F2", "Ctrl + F3", "Ctrl + F4", "F12", "Shift + F12", "", "" }
+    ret t[usize(row)]
+}
+
+fn opt_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let titles: [4]str = [4]str{ "", "Group", "Command", "Shortcut" }
+    let widths: [4]f32 = [4]f32{ 22.0, 130.0, 195.0, 147.0 }
+    let aligns: [4]u8 = [4]u8{ 0u8, 4u8, 4u8, 4u8 }
+    var cells: [72]str = [72]str{ "", "File", "New", "Ctrl+N", "", "File", "Open", "Ctrl+O", "", "File", "Save", "Ctrl+S", "", "File", "Save As", "", "", "File", "Save All", "Ctrl+Shift+S", "", "File", "Close", "", "", "File", "Close All", "Ctrl+Shift+F4", "", "File", "Delete Deck", "", "", "File", "Properties", "Ctrl+I", "", "File", "Legality", "F6", "", "File", "Statistics", "F7", "", "File", "Deck from Card Pool", "Ctrl+F2", "", "File", "Collection from Card Pool", "Ctrl+F3", "", "File", "Deck from Collection", "Ctrl+F4", "", "File", "Toggle Mode", "F12", "", "File", "Toggle Mode in Reverse", "Shift+F12", "", "File", "Import", "", "", "File", "Update Prices", "" }
+    var fill_row = 0usize
+    while fill_row < 18usize {
+        let assigned = st(grid).opt_code[fill_row]
+        if assigned != 0u32 {
+            let (chord_cell, chord_cell_error) = opt_chord_text(a, assigned, "+")
+            if chord_cell_error != ok { ret (zero, chord_cell_error) }
+            cells[fill_row * 4usize + 3usize] = chord_cell
+        }
+        fill_row += 1usize
+    }
+    let no_inks: [0]u32 = zero
+    // v3's list: a 21 px header and 18 px rows
+    let held_row = grid.look.row_height
+    let held_head = grid.look.header_height
+    let held_pick = grid.look.selected
+    grid.look.row_height = 18.0
+    grid.look.header_height = 21.0
+    grid.look.selected = gl.rgb(0xD5E4EEu32)
+    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..72usize], no_inks[0usize..0usize], 255usize, usize(st(grid).opt_row), false, "", 494.0, 332.0)
+    grid.look.selected = held_pick
+    grid.look.row_height = held_row
+    grid.look.header_height = held_head
+    if grid_error != ok { ret (zero, grid_error) }
+    // the row pictures of v3's list (read off the capture): rows 0 to 10, 14 and 16 of the first column
+    let (marks, marks_error) = mem.alloc[widget.Node](a, 48usize)
+    if marks_error != ok { ret (zero, control.TooLarge) }
+    marks[0usize] = dg.st_place(a, 0.0, 0.0, grid_node)
+    var mark_count = 1usize
+    var mark_row = 0usize
+    while mark_row < 17usize {
+        var mark_id = 1000usize
+        if mark_row <= 10usize { mark_id = 34usize + mark_row }
+        if mark_row == 14usize { mark_id = 45usize }
+        if mark_row == 16usize { mark_id = 46usize }
+        if mark_id < 1000usize {
+            let (mark_pic, mark_error) = stat_picture(a, 4.0, 21.0 + 18.0 * f32(mark_row), mark_id)
+            if mark_error != ok { ret (zero, mark_error) }
+            marks[mark_count] = mark_pic
+            mark_count += 1usize
+        }
+        mark_row += 1usize
+    }
+    // a tap on a row selects it
+    let (row_taps, row_taps_error) = mem.alloc[dg.DesignTap](a, 18usize)
+    if row_taps_error != ok { ret (zero, control.TooLarge) }
+    var tap_row = 0usize
+    while tap_row < 18usize {
+        row_taps[tap_row] = dg.DesignTap { grid: grid, kind: 23u8, value: tap_row }
+        let row_face = control.sized_style(480.0, 18.0)
+        marks[mark_count] = dg.st_place(a, 0.0, 21.0 + 18.0 * f32(tap_row), widget.region(grid.key + dg.MENU_KEY + 852410u64 + u64(tap_row), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&row_taps[tap_row]), invoke: dg.on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, row_face, zero))
+        mark_count += 1usize
+        tap_row += 1usize
+    }
+    // the list's slim scroll bar as v3 draws it: a 15 px #F0F0F0 track at x 694 of the window and a 3 px thumb at its top
+    let (sb_track, sb_track_error) = dg.st_rect(a, 480.0, 1.0, 15.0, 332.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    let (sb_a, sb_a_error) = dg.st_rect(a, 486.0, 18.0, 1.0, 34.0, 0xBBBBBBu32, 0xBBBBBBu32, 0.0)
+    let (sb_b, sb_b_error) = dg.st_rect(a, 487.0, 18.0, 1.0, 34.0, 0x858585u32, 0x858585u32, 0.0)
+    let (sb_c, sb_c_error) = dg.st_rect(a, 488.0, 18.0, 1.0, 34.0, 0xB9B9B9u32, 0xB9B9B9u32, 0.0)
+    if sb_track_error != ok || sb_a_error != ok || sb_b_error != ok || sb_c_error != ok { ret (zero, control.TooLarge) }
+    marks[mark_count] = sb_track
+    marks[mark_count + 1usize] = sb_a
+    marks[mark_count + 2usize] = sb_b
+    marks[mark_count + 3usize] = sb_c
+    mark_count += 4usize
+    let (edge_top, edge_top_error) = dg.st_rect(a, 0.0, 0.0, 496.0, 1.0, 0xAAADB3u32, 0xAAADB3u32, 0.0)
+    let (edge_bottom, edge_bottom_error) = dg.st_rect(a, 0.0, 333.0, 496.0, 1.0, 0xCED0D4u32, 0xCED0D4u32, 0.0)
+    let (edge_left, edge_left_error) = dg.st_rect(a, 0.0, 0.0, 1.0, 334.0, 0x93979Fu32, 0x93979Fu32, 0.0)
+    let (edge_right, edge_right_error) = dg.st_rect(a, 495.0, 0.0, 1.0, 334.0, 0xBBBDC1u32, 0xBBBDC1u32, 0.0)
+    let (inner_top, inner_top_error) = dg.st_rect(a, 1.0, 1.0, 494.0, 1.0, 0xD2D3D7u32, 0xD2D3D7u32, 0.0)
+    let (inner_left, inner_left_error) = dg.st_rect(a, 1.0, 2.0, 1.0, 331.0, 0xECEDEEu32, 0xECEDEEu32, 0.0)
+    if edge_top_error != ok || edge_bottom_error != ok || edge_left_error != ok || edge_right_error != ok || inner_top_error != ok || inner_left_error != ok { ret (zero, control.TooLarge) }
+    marks[mark_count + 4usize] = inner_top
+    marks[mark_count + 5usize] = inner_left
+    marks[mark_count] = edge_top
+    marks[mark_count + 1usize] = edge_bottom
+    marks[mark_count + 2usize] = edge_left
+    marks[mark_count + 3usize] = edge_right
+    let table_stack = widget.stack(0u64, control.sized_style(496.0, 334.0), marks[0usize..mark_count + 6usize])
+    let (rsteps, rsteps_error) = mem.alloc[dg.DesignTap](a, 2usize)
+    if rsteps_error != ok { ret (zero, control.TooLarge) }
+    rsteps[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    rsteps[1usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 1usize }
+    let (rkeys, rkeys_error) = mem.alloc[widget.Shortcut](a, 3usize)
+    if rkeys_error != ok { ret (zero, control.TooLarge) }
+    var rplain: input.Modifiers = zero
+    var rno_submit: widget.Submit = zero
+    rkeys[0usize] = widget.Shortcut { key: 38u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](&rsteps[0usize]), invoke: on_opt_row_step } }
+    rkeys[1usize] = widget.Shortcut { key: 40u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](&rsteps[1usize]), invoke: on_opt_row_step } }
+    rkeys[2usize] = widget.Shortcut { key: 13u32, modifiers: rplain, action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape } }
+    let table_scoped = widget.scope(grid.key + dg.MENU_KEY + 852442u64, widget.Scope { traps_focus: false, shortcuts: rkeys[0usize..3usize], default_action: rno_submit, cancel_action: rno_submit, keys: zero }, style.defaults(), dg.one(a, table_stack))
+    var shown = opt_edit_text(st(grid).opt_row)
+    var shown_code = st(grid).opt_code[usize(st(grid).opt_row)]
+    if st(grid).opt_pend != 0u32 { shown_code = st(grid).opt_pend }
+    if shown_code != 0u32 {
+        let (chord, chord_error) = opt_chord_text(a, shown_code, " + ")
+        if chord_error != ok { ret (zero, chord_error) }
+        shown = chord
+    }
+    let (edit, box_error) = dg.v3_edit(a, grid, shown, 329.0)
+    if box_error != ok { ret (zero, box_error) }
+    let (kdata, kdata_error) = mem.alloc[dg.DesignTap](a, 2usize)
+    if kdata_error != ok { ret (zero, control.TooLarge) }
+    var no_submit2: widget.Submit = zero
+    let focus_edit = widget.region(grid.key + dg.MENU_KEY + 852440u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&kdata[0usize]), invoke: dg.on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, style.defaults(), dg.one(a, edit))
+    kdata[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    let (rec_keys, rec_error) = opt_record_shortcuts(a, grid)
+    if rec_error != ok { ret (zero, rec_error) }
+    let recorder = widget.scope(grid.key + dg.MENU_KEY + 852441u64, widget.Scope { traps_focus: false, shortcuts: rec_keys, default_action: no_submit2, cancel_action: no_submit2, keys: zero }, style.defaults(), dg.one(a, focus_edit))
+    let box = widget.padded(0u64, 0.0, 0.0, 3.0, 0.0, style.defaults(), dg.one(a, recorder))
+    let (idle, idle_error) = mem.alloc[dg.DesignTap](a, 2usize)
+    if idle_error != ok { ret (zero, control.TooLarge) }
+    idle[0usize] = dg.DesignTap { grid: grid, kind: 24u8, value: 0usize }
+    idle[1usize] = dg.DesignTap { grid: grid, kind: 25u8, value: 0usize }
+    let (set_button, set_error) = dg.v3_button_edge(a, grid, "Set", 0.0, grid.key + dg.MENU_KEY + 852403u64, &idle[0usize], true, 0.0, 0xADADADu32)
+    if set_error != ok { ret (zero, set_error) }
+    let (reset_button, reset_error) = dg.v3_button_edge(a, grid, "Reset", 0.0, grid.key + dg.MENU_KEY + 852404u64, &idle[1usize], true, 0.0, 0xADADADu32)
+    if reset_error != ok { ret (zero, reset_error) }
+    let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
+    if foot_error != ok { ret (zero, control.TooLarge) }
+    foot[0usize] = box
+    foot[1usize] = set_button
+    foot[2usize] = reset_button
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var framed = control.sized_style(496.0, 334.0)
+    framed.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    parts[0usize] = widget.padded(0u64, 10.0, 9.0, 0.0, 0.0, style.defaults(), dg.one(a, widget.box(0u64, framed, dg.one(a, table_scoped))))
+    let row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, control.sized_style(496.0, 23.0), foot[0usize..3usize])
+    parts[1usize] = widget.padded(0u64, 2.0, 7.0, 0.0, 0.0, style.defaults(), dg.one(a, row))
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
+}
+
+// A v3 button with no action yet; `black` writes its label in black (an enabled look), else grey.
+fn v3_idle(a: *mem.Arena, grid: *dg.Grid, text: str, wide: f32, black: bool) -> (widget.Node, err) {
+    let (idle, idle_error) = mem.alloc[dg.DesignTap](a, 1usize)
+    if idle_error != ok { ret (zero, control.TooLarge) }
+    idle[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    if black {
+        let (face, face_error) = dg.v3_button_label(a, grid, text, true)
+        if face_error != ok { ret (zero, face_error) }
+        var width = dg.v3_button_w()
+        if wide > width { width = wide }
+        var box = control.sized_style(width, dg.v3_button_h())
+        box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
+        box.border = style.Border { width: 1.0, color: gl.rgb(0xADADADu32) }
+        box.radius = 3.0
+        box.margin = style.EdgeLengths { left: style.Length { Px: 8.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        ret (widget.box(0u64, box, dg.one(a, face)), ok)
+    }
+    let (grey, grey_error) = dg.v3_button(a, grid, text, wide, 0u64, &idle[0usize], false, 0.0)
+    ret (grey, grey_error)
+}
+
+// The default button's 2 px ring, read off states/dialog-options-interface-rest (OK, 74 x 22).
+fn v3_default_ring(a: *mem.Arena, grid: *dg.Grid, button: widget.Node) -> (widget.Node, err) {
+    let (ring, ring_error) = mem.alloc[widget.Node](a, 69usize)
+    if ring_error != ok { ret (zero, control.TooLarge) }
+    ring[0usize] = button
+    let (r0, r0_error) = dg.st_rect(a, 6.0, 2.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if r0_error != ok { ret (zero, r0_error) }
+    ring[1usize] = r0
+    let (r1, r1_error) = dg.st_rect(a, 6.0, 23.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if r1_error != ok { ret (zero, r1_error) }
+    ring[2usize] = r1
+    let (r2, r2_error) = dg.st_rect(a, 7.0, 2.0, 1.0, 1.0, 0xE9EDEFu32, 0xE9EDEFu32, 0.0)
+    if r2_error != ok { ret (zero, r2_error) }
+    ring[3usize] = r2
+    let (r3, r3_error) = dg.st_rect(a, 8.0, 2.0, 1.0, 1.0, 0xC3D9EBu32, 0xC3D9EBu32, 0.0)
+    if r3_error != ok { ret (zero, r3_error) }
+    ring[4usize] = r3
+    let (r4, r4_error) = dg.st_rect(a, 9.0, 2.0, 1.0, 1.0, 0xA6CBE7u32, 0xA6CBE7u32, 0.0)
+    if r4_error != ok { ret (zero, r4_error) }
+    ring[5usize] = r4
+    let (r5, r5_error) = dg.st_rect(a, 10.0, 2.0, 1.0, 1.0, 0x9DC7E6u32, 0x9DC7E6u32, 0.0)
+    if r5_error != ok { ret (zero, r5_error) }
+    ring[6usize] = r5
+    let (r6, r6_error) = dg.st_rect(a, 11.0, 2.0, 65.0, 1.0, 0x9CC6E6u32, 0x9CC6E6u32, 0.0)
+    if r6_error != ok { ret (zero, r6_error) }
+    ring[7usize] = r6
+    let (r7, r7_error) = dg.st_rect(a, 76.0, 2.0, 1.0, 1.0, 0xACCEE8u32, 0xACCEE8u32, 0.0)
+    if r7_error != ok { ret (zero, r7_error) }
+    ring[8usize] = r7
+    let (r8, r8_error) = dg.st_rect(a, 77.0, 2.0, 1.0, 1.0, 0xD3E1EDu32, 0xD3E1EDu32, 0.0)
+    if r8_error != ok { ret (zero, r8_error) }
+    ring[9usize] = r8
+    let (r9, r9_error) = dg.st_rect(a, 78.0, 2.0, 1.0, 1.0, 0xECEEF0u32, 0xECEEF0u32, 0.0)
+    if r9_error != ok { ret (zero, r9_error) }
+    ring[10usize] = r9
+    let (r10, r10_error) = dg.st_rect(a, 79.0, 2.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if r10_error != ok { ret (zero, r10_error) }
+    ring[11usize] = r10
+    let (r11, r11_error) = dg.st_rect(a, 79.0, 23.0, 1.0, 1.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if r11_error != ok { ret (zero, r11_error) }
+    ring[12usize] = r11
+    let (r12, r12_error) = dg.st_rect(a, 6.0, 3.0, 1.0, 1.0, 0xE9EDEFu32, 0xE9EDEFu32, 0.0)
+    if r12_error != ok { ret (zero, r12_error) }
+    ring[13usize] = r12
+    let (r13, r13_error) = dg.st_rect(a, 7.0, 3.0, 1.0, 1.0, 0xABCEE8u32, 0xABCEE8u32, 0.0)
+    if r13_error != ok { ret (zero, r13_error) }
+    ring[14usize] = r13
+    let (r14, r14_error) = dg.st_rect(a, 8.0, 3.0, 1.0, 1.0, 0x67ACE2u32, 0x67ACE2u32, 0.0)
+    if r14_error != ok { ret (zero, r14_error) }
+    ring[15usize] = r14
+    let (r15, r15_error) = dg.st_rect(a, 9.0, 3.0, 1.0, 1.0, 0x5AA7E2u32, 0x5AA7E2u32, 0.0)
+    if r15_error != ok { ret (zero, r15_error) }
+    ring[16usize] = r15
+    let (r16, r16_error) = dg.st_rect(a, 10.0, 3.0, 1.0, 1.0, 0x5AA8E3u32, 0x5AA8E3u32, 0.0)
+    if r16_error != ok { ret (zero, r16_error) }
+    ring[17usize] = r16
+    let (r17, r17_error) = dg.st_rect(a, 11.0, 3.0, 64.0, 1.0, 0x59A7E2u32, 0x59A7E2u32, 0.0)
+    if r17_error != ok { ret (zero, r17_error) }
+    ring[18usize] = r17
+    let (r18, r18_error) = dg.st_rect(a, 75.0, 3.0, 1.0, 1.0, 0x56A5E2u32, 0x56A5E2u32, 0.0)
+    if r18_error != ok { ret (zero, r18_error) }
+    ring[19usize] = r18
+    let (r19, r19_error) = dg.st_rect(a, 76.0, 3.0, 1.0, 1.0, 0x5DA8E2u32, 0x5DA8E2u32, 0.0)
+    if r19_error != ok { ret (zero, r19_error) }
+    ring[20usize] = r19
+    let (r20, r20_error) = dg.st_rect(a, 77.0, 3.0, 1.0, 1.0, 0x7DB7E4u32, 0x7DB7E4u32, 0.0)
+    if r20_error != ok { ret (zero, r20_error) }
+    ring[21usize] = r20
+    let (r21, r21_error) = dg.st_rect(a, 78.0, 3.0, 1.0, 1.0, 0xC3D9EBu32, 0xC3D9EBu32, 0.0)
+    if r21_error != ok { ret (zero, r21_error) }
+    ring[22usize] = r21
+    let (r22, r22_error) = dg.st_rect(a, 79.0, 3.0, 1.0, 1.0, 0xECEEF0u32, 0xECEEF0u32, 0.0)
+    if r22_error != ok { ret (zero, r22_error) }
+    ring[23usize] = r22
+    let (r23, r23_error) = dg.st_rect(a, 6.0, 4.0, 1.0, 1.0, 0xBDD7EAu32, 0xBDD7EAu32, 0.0)
+    if r23_error != ok { ret (zero, r23_error) }
+    ring[24usize] = r23
+    let (r24, r24_error) = dg.st_rect(a, 7.0, 4.0, 1.0, 1.0, 0x5FA9E1u32, 0x5FA9E1u32, 0.0)
+    if r24_error != ok { ret (zero, r24_error) }
+    ring[25usize] = r24
+    let (r25, r25_error) = dg.st_rect(a, 78.0, 4.0, 1.0, 1.0, 0x75B3E3u32, 0x75B3E3u32, 0.0)
+    if r25_error != ok { ret (zero, r25_error) }
+    ring[26usize] = r25
+    let (r26, r26_error) = dg.st_rect(a, 79.0, 4.0, 1.0, 1.0, 0xCFE0ECu32, 0xCFE0ECu32, 0.0)
+    if r26_error != ok { ret (zero, r26_error) }
+    ring[27usize] = r26
+    let (r27, r27_error) = dg.st_rect(a, 6.0, 5.0, 1.0, 1.0, 0x72B1E1u32, 0x72B1E1u32, 0.0)
+    if r27_error != ok { ret (zero, r27_error) }
+    ring[28usize] = r27
+    let (r28, r28_error) = dg.st_rect(a, 7.0, 5.0, 1.0, 1.0, 0x85BDE9u32, 0x85BDE9u32, 0.0)
+    if r28_error != ok { ret (zero, r28_error) }
+    ring[29usize] = r28
+    let (r29, r29_error) = dg.st_rect(a, 78.0, 5.0, 1.0, 1.0, 0x5BA7E1u32, 0x5BA7E1u32, 0.0)
+    if r29_error != ok { ret (zero, r29_error) }
+    ring[30usize] = r29
+    let (r30, r30_error) = dg.st_rect(a, 79.0, 5.0, 1.0, 1.0, 0xA3C9E7u32, 0xA3C9E7u32, 0.0)
+    if r30_error != ok { ret (zero, r30_error) }
+    ring[31usize] = r30
+    let (r31, r31_error) = dg.st_rect(a, 6.0, 6.0, 1.0, 13.0, 0x52A1DEu32, 0x52A1DEu32, 0.0)
+    if r31_error != ok { ret (zero, r31_error) }
+    ring[32usize] = r31
+    let (r32, r32_error) = dg.st_rect(a, 7.0, 6.0, 1.0, 1.0, 0xA0CCEEu32, 0xA0CCEEu32, 0.0)
+    if r32_error != ok { ret (zero, r32_error) }
+    ring[33usize] = r32
+    let (r33, r33_error) = dg.st_rect(a, 78.0, 6.0, 1.0, 1.0, 0x65ADE4u32, 0x65ADE4u32, 0.0)
+    if r33_error != ok { ret (zero, r33_error) }
+    ring[34usize] = r33
+    let (r34, r34_error) = dg.st_rect(a, 79.0, 6.0, 1.0, 1.0, 0x95C2E5u32, 0x95C2E5u32, 0.0)
+    if r34_error != ok { ret (zero, r34_error) }
+    ring[35usize] = r34
+    let (r35, r35_error) = dg.st_rect(a, 7.0, 7.0, 1.0, 12.0, 0xA7D0EFu32, 0xA7D0EFu32, 0.0)
+    if r35_error != ok { ret (zero, r35_error) }
+    ring[36usize] = r35
+    let (r36, r36_error) = dg.st_rect(a, 78.0, 7.0, 1.0, 12.0, 0x63ACE4u32, 0x63ACE4u32, 0.0)
+    if r36_error != ok { ret (zero, r36_error) }
+    ring[37usize] = r36
+    let (r37, r37_error) = dg.st_rect(a, 79.0, 7.0, 1.0, 13.0, 0x91C1E5u32, 0x91C1E5u32, 0.0)
+    if r37_error != ok { ret (zero, r37_error) }
+    ring[38usize] = r37
+    let (r38, r38_error) = dg.st_rect(a, 6.0, 19.0, 1.0, 1.0, 0x55A3DEu32, 0x55A3DEu32, 0.0)
+    if r38_error != ok { ret (zero, r38_error) }
+    ring[39usize] = r38
+    let (r39, r39_error) = dg.st_rect(a, 7.0, 19.0, 1.0, 1.0, 0xA5CFEFu32, 0xA5CFEFu32, 0.0)
+    if r39_error != ok { ret (zero, r39_error) }
+    ring[40usize] = r39
+    let (r40, r40_error) = dg.st_rect(a, 78.0, 19.0, 1.0, 1.0, 0x61ABE4u32, 0x61ABE4u32, 0.0)
+    if r40_error != ok { ret (zero, r40_error) }
+    ring[41usize] = r40
+    let (r41, r41_error) = dg.st_rect(a, 6.0, 20.0, 1.0, 1.0, 0x66ABE0u32, 0x66ABE0u32, 0.0)
+    if r41_error != ok { ret (zero, r41_error) }
+    ring[42usize] = r41
+    let (r42, r42_error) = dg.st_rect(a, 7.0, 20.0, 1.0, 1.0, 0x8EC3EBu32, 0x8EC3EBu32, 0.0)
+    if r42_error != ok { ret (zero, r42_error) }
+    ring[43usize] = r42
+    let (r43, r43_error) = dg.st_rect(a, 78.0, 20.0, 1.0, 1.0, 0x5FAAE3u32, 0x5FAAE3u32, 0.0)
+    if r43_error != ok { ret (zero, r43_error) }
+    ring[44usize] = r43
+    let (r44, r44_error) = dg.st_rect(a, 79.0, 20.0, 1.0, 1.0, 0x9BC6E6u32, 0x9BC6E6u32, 0.0)
+    if r44_error != ok { ret (zero, r44_error) }
+    ring[45usize] = r44
+    let (r45, r45_error) = dg.st_rect(a, 6.0, 21.0, 1.0, 1.0, 0x9BC5E6u32, 0x9BC5E6u32, 0.0)
+    if r45_error != ok { ret (zero, r45_error) }
+    ring[46usize] = r45
+    let (r46, r46_error) = dg.st_rect(a, 7.0, 21.0, 1.0, 1.0, 0x60A9E2u32, 0x60A9E2u32, 0.0)
+    if r46_error != ok { ret (zero, r46_error) }
+    ring[47usize] = r46
+    let (r47, r47_error) = dg.st_rect(a, 78.0, 21.0, 1.0, 1.0, 0x70B1E3u32, 0x70B1E3u32, 0.0)
+    if r47_error != ok { ret (zero, r47_error) }
+    ring[48usize] = r47
+    let (r48, r48_error) = dg.st_rect(a, 79.0, 21.0, 1.0, 1.0, 0xC1D8EBu32, 0xC1D8EBu32, 0.0)
+    if r48_error != ok { ret (zero, r48_error) }
+    ring[49usize] = r48
+    let (r49, r49_error) = dg.st_rect(a, 6.0, 22.0, 1.0, 1.0, 0xE3E9EEu32, 0xE3E9EEu32, 0.0)
+    if r49_error != ok { ret (zero, r49_error) }
+    ring[50usize] = r49
+    let (r50, r50_error) = dg.st_rect(a, 7.0, 22.0, 1.0, 1.0, 0x80B8E3u32, 0x80B8E3u32, 0.0)
+    if r50_error != ok { ret (zero, r50_error) }
+    ring[51usize] = r50
+    let (r51, r51_error) = dg.st_rect(a, 8.0, 22.0, 1.0, 1.0, 0x6AADE0u32, 0x6AADE0u32, 0.0)
+    if r51_error != ok { ret (zero, r51_error) }
+    ring[52usize] = r51
+    let (r52, r52_error) = dg.st_rect(a, 9.0, 22.0, 1.0, 1.0, 0x90C0E5u32, 0x90C0E5u32, 0.0)
+    if r52_error != ok { ret (zero, r52_error) }
+    ring[53usize] = r52
+    let (r53, r53_error) = dg.st_rect(a, 10.0, 22.0, 1.0, 1.0, 0xA3CAE7u32, 0xA3CAE7u32, 0.0)
+    if r53_error != ok { ret (zero, r53_error) }
+    ring[54usize] = r53
+    let (r54, r54_error) = dg.st_rect(a, 11.0, 22.0, 64.0, 1.0, 0xA7CBE8u32, 0xA7CBE8u32, 0.0)
+    if r54_error != ok { ret (zero, r54_error) }
+    ring[55usize] = r54
+    let (r55, r55_error) = dg.st_rect(a, 75.0, 22.0, 1.0, 1.0, 0xA4CAE7u32, 0xA4CAE7u32, 0.0)
+    if r55_error != ok { ret (zero, r55_error) }
+    ring[56usize] = r55
+    let (r56, r56_error) = dg.st_rect(a, 76.0, 22.0, 1.0, 1.0, 0x7EB7E3u32, 0x7EB7E3u32, 0.0)
+    if r56_error != ok { ret (zero, r56_error) }
+    ring[57usize] = r56
+    let (r57, r57_error) = dg.st_rect(a, 77.0, 22.0, 1.0, 1.0, 0x5AA5DEu32, 0x5AA5DEu32, 0.0)
+    if r57_error != ok { ret (zero, r57_error) }
+    ring[58usize] = r57
+    let (r58, r58_error) = dg.st_rect(a, 78.0, 22.0, 1.0, 1.0, 0xA6CBE7u32, 0xA6CBE7u32, 0.0)
+    if r58_error != ok { ret (zero, r58_error) }
+    ring[59usize] = r58
+    let (r59, r59_error) = dg.st_rect(a, 79.0, 22.0, 1.0, 1.0, 0xE8ECEFu32, 0xE8ECEFu32, 0.0)
+    if r59_error != ok { ret (zero, r59_error) }
+    ring[60usize] = r59
+    let (r60, r60_error) = dg.st_rect(a, 7.0, 23.0, 1.0, 1.0, 0xE3E9EEu32, 0xE3E9EEu32, 0.0)
+    if r60_error != ok { ret (zero, r60_error) }
+    ring[61usize] = r60
+    let (r61, r61_error) = dg.st_rect(a, 8.0, 23.0, 1.0, 1.0, 0xA1C5E1u32, 0xA1C5E1u32, 0.0)
+    if r61_error != ok { ret (zero, r61_error) }
+    ring[62usize] = r61
+    let (r62, r62_error) = dg.st_rect(a, 9.0, 23.0, 1.0, 1.0, 0x62A2D3u32, 0x62A2D3u32, 0.0)
+    if r62_error != ok { ret (zero, r62_error) }
+    ring[63usize] = r62
+    let (r63, r63_error) = dg.st_rect(a, 10.0, 23.0, 65.0, 1.0, 0x5298CFu32, 0x5298CFu32, 0.0)
+    if r63_error != ok { ret (zero, r63_error) }
+    ring[64usize] = r63
+    let (r64, r64_error) = dg.st_rect(a, 75.0, 23.0, 1.0, 1.0, 0x589BD0u32, 0x589BD0u32, 0.0)
+    if r64_error != ok { ret (zero, r64_error) }
+    ring[65usize] = r64
+    let (r65, r65_error) = dg.st_rect(a, 76.0, 23.0, 1.0, 1.0, 0x6EA9D7u32, 0x6EA9D7u32, 0.0)
+    if r65_error != ok { ret (zero, r65_error) }
+    ring[66usize] = r65
+    let (r66, r66_error) = dg.st_rect(a, 77.0, 23.0, 1.0, 1.0, 0xB6D1E6u32, 0xB6D1E6u32, 0.0)
+    if r66_error != ok { ret (zero, r66_error) }
+    ring[67usize] = r66
+    let (r67, r67_error) = dg.st_rect(a, 78.0, 23.0, 1.0, 1.0, 0xE8ECEFu32, 0xE8ECEFu32, 0.0)
+    if r67_error != ok { ret (zero, r67_error) }
+    ring[68usize] = r67
+    ret (widget.stack(0u64, control.sized_style(82.0, 22.0), ring[0usize..69usize]), ok)
+}
+
+// Cancel's focus look, read off states/button-focused-options-cancel: the blue ring and the dotted rectangle (74 x 22).
+fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (rows, rows_error) = mem.alloc[widget.Node](a, 3usize)
+    if rows_error != ok { ret (zero, control.TooLarge) }
+    let (title, title_error) = dg.window_title(a, grid, 2u8, "Options", 712.0, 31.0, true)
+    if title_error != ok { ret (zero, title_error) }
+    rows[0usize] = title
+    let (pages, pages_error) = opt_pages(a, grid)
+    if pages_error != ok { ret (zero, pages_error) }
+    let (head, head_error) = opt_header(a, grid, opt_page_name(usize(st(grid).sw_page)))
+    if head_error != ok { ret (zero, head_error) }
+    let (body, body_error) = opt_shortcuts(a, grid)
+    if body_error != ok { ret (zero, body_error) }
+    let (right, right_error) = mem.alloc[widget.Node](a, 2usize)
+    if right_error != ok { ret (zero, control.TooLarge) }
+    right[0usize] = widget.padded(0u64, 2.0, 2.0, 0.0, 0.0, style.defaults(), dg.one(a, head))
+    right[1usize] = body
+    let (halves, halves_error) = mem.alloc[widget.Node](a, 2usize)
+    if halves_error != ok { ret (zero, control.TooLarge) }
+    let (bar_line, bar_error) = dg.st_rect(a, 198.0, 1.0, 1.0, 414.0, 0xACACACu32, 0xACACACu32, 0.0)
+    if bar_error != ok { ret (zero, bar_error) }
+    let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+    if pair_error != ok { ret (zero, control.TooLarge) }
+    pair[0usize] = dg.st_place(a, -1.0, 0.0, pages)
+    pair[1usize] = bar_line
+    halves[0usize] = widget.stack(0u64, control.sized_style(197.0, 416.0), pair[0usize..2usize])
+    halves[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(515.0, 416.0), right[0usize..2usize])
+    rows[1usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(712.0, 416.0), halves[0usize..2usize])
+    let (foot, foot_error) = mem.alloc[widget.Node](a, 3usize)
+    if foot_error != ok { ret (zero, control.TooLarge) }
+    let (shut, shut_error) = mem.alloc[dg.DesignTap](a, 3usize)
+    if shut_error != ok { ret (zero, control.TooLarge) }
+    shut[0usize] = dg.DesignTap { grid: grid, kind: 22u8, value: 0usize }
+    shut[1usize] = dg.DesignTap { grid: grid, kind: 26u8, value: 0usize }
+    shut[2usize] = dg.DesignTap { grid: grid, kind: 27u8, value: 0usize }
+    var opt_dirty = false
+    var oi = 0usize
+    while oi < 18usize {
+        if st(grid).opt_code[oi] != st(grid).opt_saved[oi] { opt_dirty = true }
+        oi += 1usize
+    }
+    var apply_button: widget.Node = zero
+    if opt_dirty {
+        let (live_apply, live_apply_error) = dg.v3_button_edge(a, grid, "Apply", 0.0, grid.key + dg.MENU_KEY + 852407u64, &shut[1usize], true, 0.0, 0xADADADu32)
+        if live_apply_error != ok { ret (zero, live_apply_error) }
+        apply_button = live_apply
+    } else {
+        let (idle_apply, idle_apply_error) = v3_idle(a, grid, "Apply", 0.0, true)
+        if idle_apply_error != ok { ret (zero, idle_apply_error) }
+        apply_button = idle_apply
+    }
+    let (ok_live, ok_live_error) = dg.v3_button_edge(a, grid, "OK", 0.0, grid.key + dg.MENU_KEY + 852401u64, &shut[0usize], true, 0.0, 0xADADADu32)
+    if ok_live_error != ok { ret (zero, ok_live_error) }
+    let cancel_state = control.control_state(grid.theme, grid.key + dg.MENU_KEY + 852402u64, true, false)
+    var cancel_ringed: widget.Node = zero
+    var ok_ringed = ok_live
+    // the focused Cancel: v3 shows the form at a fractional offset, so the ring and the dotted rectangle are the crisp ones resampled by it
+        var left = 8.0f32
+        var phase_x = 0.7f32
+        var phase_y = 0.8f32
+        var top = 0.0f32
+        if cancel_state.focus_visible {
+            left = 7.0
+            phase_x = 0.42
+            phase_y = 0.33
+            top = 2.0
+        }
+        let (lib, lib_error) = dg.v3_library_button(a, grid, "Cancel", grid.key + dg.MENU_KEY + 852402u64, &shut[2usize], left, phase_x, phase_y)
+        if lib_error != ok { ret (zero, lib_error) }
+        cancel_ringed = widget.padded(0u64, 0.0, top, 0.0, 0.0, style.defaults(), dg.one(a, lib))
+        if !cancel_state.focus_visible {
+            let (orr, orr_error) = v3_default_ring(a, grid, ok_live)
+            if orr_error != ok { ret (zero, orr_error) }
+            ok_ringed = orr
+        }
+    let ok_pad: f32 = 456.0
+    foot[0usize] = widget.padded(0u64, ok_pad, 0.0, 0.0, 0.0, style.defaults(), dg.one(a, ok_ringed))
+    foot[1usize] = cancel_ringed
+    foot[2usize] = apply_button
+    rows[2usize] = widget.padded(0u64, 0.0, 9.0, 0.0, 0.0, style.defaults(), dg.one(a, widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(780.0, 30.0), foot[0usize..3usize])))
+    var no_submit: widget.Submit = zero
+    let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(714.0, 488.0), rows[0usize..3usize])
+    ret (widget.scope(grid.key + dg.MENU_KEY + 852197u64, widget.Scope { traps_focus: true, shortcuts: zero, default_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), dg.one(a, panel)), ok)
+}
+
+fn stat_tab_name(i: usize) -> str {
+    if i == 0usize { ret "Colors" }
+    if i == 1usize { ret "Rarity" }
+    if i == 2usize { ret "Card Type" }
+    if i == 3usize { ret "Editions" }
+    if i == 4usize { ret "Mana Analyser" }
+    if i == 5usize { ret "Mana Product" }
+    if i == 6usize { ret "Power Analyser" }
+    if i == 7usize { ret "Probability" }
+    if i == 8usize { ret "Mana Slots" }
+    if i == 9usize { ret "Start Hand" }
+    ret "Advanced"
+}
+
+fn stat_banner_text(i: usize) -> str {
+    if i == 0usize { ret "Card breakdown by card colors." }
+    if i == 1usize { ret "Card breakdown by card rarity." }
+    if i == 2usize { ret "Card breakdown by card types." }
+    if i == 3usize { ret "Card breakdown by editions." }
+    if i == 4usize { ret "Detailed mana breakdown by colors and turns." }
+    if i == 5usize { ret "Mana production by turns." }
+    if i == 6usize { ret "Power and Toughness by turns." }
+    if i == 7usize { ret "Detailed turn breakdown by drawing cards probability." }
+    if i == 8usize { ret "Mana Slots analysis (known as George Baxter Analysis) allows you to evaluate the actual mana required to play the cards." }
+    ret "Descriptive statistics on main deck card characteristics."
+}
+
+// The tab caption with v3's mnemonic marked ('&'), read off the captures' underlines.
+fn stat_tab_caption(i: usize) -> str {
+    if i == 0usize { ret "&Colors" }
+    if i == 1usize { ret "&Rarity" }
+    if i == 2usize { ret "Card &Type" }
+    if i == 3usize { ret "&Editions" }
+    if i == 4usize { ret "&Mana Analyser" }
+    if i == 7usize { ret "&Probability" }
+    if i == 8usize { ret "Mana &Slots" }
+    if i == 9usize { ret "Start &Hand" }
+    ret stat_tab_name(i)
+}
+
+fn stat_tab_pick(ctx: *void) -> err {
+    let t = mem.cast[*dg.DesignTap](ctx)
+    st(t.grid).sw_tab = u8(t.value)
+    ret ok
+}
+
+// The tab strip: the library's Windows page-control tabs (control.tabs_of) on the eleven Statistics tabs.
+fn stat_tabs(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (labels, labels_error) = mem.alloc[str](a, 11usize)
+    if labels_error != ok { ret (zero, control.TooLarge) }
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 11usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    let (icons, icons_error) = mem.alloc[control.GlyphKind](a, 11usize)
+    if icons_error != ok { ret (zero, control.TooLarge) }
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 11usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 11usize {
+        labels[i] = stat_tab_caption(i)
+        taps[i] = dg.DesignTap { grid: grid, kind: 20u8, value: i }
+        picks[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: stat_tab_pick }
+        icons[i] = .Picture
+        i += 1usize
+    }
+    var options = control.tabs_options()
+    options.icons = icons[0usize..11usize]
+    let (strip, strip_error) = control.tabs_of(a, grid.key + dg.MENU_KEY + 852199u64, &wt, labels[0usize..11usize], usize(st(grid).sw_tab), picks[0usize..11usize], options)
+    if strip_error != ok { ret (zero, strip_error) }
+    var outer = control.sized_style(941.0, 24.0)
+    outer.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    ret (widget.stack(0u64, outer, dg.one(a, dg.st_place(a, 1.0, 1.0, strip))), ok)
+}
+
+// The grey banner under the tabs, 40 high; the Probability one has a second line.
+type TickInk = struct { arena: *mem.Arena, color: u32 }
+
+// A legend swatch: 20 x 16 px, a quarter of an ellipse (centre at the bottom left) on the pie tabs, a plain block on the others.
+fn stat_quarter_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let t = mem.cast[*TickInk](ctx)
+    let (made, made_error) = geometry.path_builder(t.arena, 4usize, 8usize)
+    if made_error != ok { ret made_error }
+    var path = made
+    let k = 0.5523f32
+    try geometry.move_to(&path, geometry.Point { x: area.x, y: area.y + 16.0 })
+    try geometry.line_to(&path, geometry.Point { x: area.x, y: area.y })
+    try geometry.cubic_to(&path, geometry.Point { x: area.x + 20.0 * k, y: area.y }, geometry.Point { x: area.x + 20.0, y: area.y + 16.0 * (1.0 - k) }, geometry.Point { x: area.x + 20.0, y: area.y + 16.0 })
+    try geometry.close_path(&path)
+    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(t.color) } } })
+}
+
+fn stat_swatch(a: *mem.Arena, x: f32, y: f32, color: u32, pie: bool) -> (widget.Node, err) {
+    if !pie {
+        let (block, block_error) = dg.st_rect(a, x, y, 20.0, 16.0, color, color, 0.0)
+        ret (block, block_error)
+    }
+    let (inks, inks_error) = mem.alloc[TickInk](a, 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    inks[0usize] = TickInk { arena: a, color: color }
+    var none: []const widget.Node = zero
+    let part = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_quarter_paint, state: widget.bytes_of[TickInk](&inks[0usize]) } }, style: control.sized_style(20.0, 16.0), children: none }
+    ret (dg.st_place(a, x, y, part), ok)
+}
+
+// The check mark of a legend box: v3's 7 x 7 px mark as the coverage (0 to 255) of the box's own colour, read off the capture
+// (the box's cyan, 96 on white); it sits 3 px in and 4 px down.
+fn stat_tick_node(a: *mem.Arena, x: f32, y: f32, color: u32) -> (widget.Node, err) {
+    let cover: [49]u32 = [49]u32{
+        0u32, 0u32, 0u32, 0u32, 16u32, 196u32, 207u32,
+        16u32, 0u32, 0u32, 16u32, 196u32, 207u32, 204u32,
+        196u32, 16u32, 16u32, 196u32, 207u32, 204u32, 48u32,
+        207u32, 196u32, 196u32, 207u32, 204u32, 48u32, 0u32,
+        204u32, 207u32, 207u32, 204u32, 48u32, 0u32, 0u32,
+        48u32, 204u32, 204u32, 48u32, 0u32, 0u32, 0u32,
+        0u32, 48u32, 48u32, 0u32, 0u32, 0u32, 0u32 }
+    let (px, px_error) = mem.alloc[u32](a, 49usize)
+    if px_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 49usize {
+        px[i] = (cover[i] << 24u32) | (color & 0xFFFFFFu32)
+        i += 1usize
+    }
+    let (tile, tile_error) = wintile.tile_node(a, 7usize, 7usize, px[0usize..49usize])
+    if tile_error != ok { ret (zero, tile_error) }
+    ret (dg.st_place(a, x + 3.0, y + 4.0, tile), ok)
+}
+
+// Card Type's banner: v3 puts the Details Level list where the other tabs put their words.
+fn stat_details_banner(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (bar, bar_error) = dg.st_rect(a, 0.0, 0.0, 941.0, 39.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
+    if bar_error != ok { ret (zero, bar_error) }
+    let (label, label_error) = dg.caption_node(a, grid, "&Details Level:", gl.rgb(0x000000u32))
+    if label_error != ok { ret (zero, label_error) }
+    let (box, box_error) = winedit.combo_chrome(a, 0u32, 196.0, 21.0)
+    if box_error != ok { ret (zero, box_error) }
+    let (word, word_error) = st_words(a, grid, 168.0, 13.0, "General", 0x000000u32, false)
+    if word_error != ok { ret (zero, word_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = bar
+    parts[1usize] = dg.st_place(a, 11.0, 13.0, label)
+    parts[2usize] = dg.st_place(a, 166.0, 10.0, box)
+    parts[3usize] = word
+    let (top, top_error) = dg.st_rect(a, 0.0, 2.0, 940.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if top_error != ok { ret (zero, top_error) }
+    let (left, left_error) = dg.st_rect(a, 0.0, 2.0, 1.0, 37.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if left_error != ok { ret (zero, left_error) }
+    parts[4usize] = top
+    parts[5usize] = left
+    ret (widget.stack(0u64, control.sized_style(941.0, 39.0), parts[0usize..6usize]), ok)
+}
+
+fn stat_banner(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    if st(grid).sw_tab == 2u8 {
+        let (details, details_error) = stat_details_banner(a, grid)
+        ret (details, details_error)
+    }
+    let size_was = grid.look.text_size
+    grid.look.text_size = 10.0f32
+    let (words, words_error) = dg.flat_text(a, grid, stat_banner_text(usize(st(grid).sw_tab)), gl.rgb(0x000000u32))
+    let (more, more_error) = dg.flat_text(a, grid, "Probability is the measure of how likely an event is.", gl.rgb(0x000000u32))
+    grid.look.text_size = size_was
+    if words_error != ok { ret (zero, words_error) }
+    if more_error != ok { ret (zero, more_error) }
+    var lines = dg.one(a, words)
+    if st(grid).sw_tab == 7u8 {
+        let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+        if pair_error != ok { ret (zero, control.TooLarge) }
+        pair[0usize] = words
+        pair[1usize] = more
+        lines = pair[0usize..2usize]
+    }
+    // v3's banner: a #A0A0A0 line along its top (row 25 of the window) and down its left side, none below
+    let (top, top_error) = dg.st_rect(a, 0.0, 2.0, 940.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if top_error != ok { ret (zero, top_error) }
+    let (left, left_error) = dg.st_rect(a, 0.0, 2.0, 1.0, 37.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if left_error != ok { ret (zero, left_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = top
+    parts[1usize] = left
+    parts[2usize] = dg.st_place(a, 0.0, 3.0, widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Center, gap: 0.0 }, control.sized_style(941.0, 36.0), lines))
+    var bar = control.sized_style(941.0, 39.0)
+    bar.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    ret (widget.stack(0u64, bar, parts[0usize..3usize]), ok)
+}
+
+fn stat_editions(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    var stats = st(grid).deck_stats
+    if !stats.set { stats = stat_sample() }
+    var n = stats.editions
+    if n > 19usize { n = 19usize }
+    let titles: [3]str = [3]str{ "Edition", "Abbreviation", "Quantity" }
+    let widths: [3]f32 = [3]f32{ 313.0, 313.0, 314.0 }
+    let aligns: [3]u8 = [3]u8{ 13u8, 9u8, 9u8 }
+    let (cells, cells_error) = mem.alloc[str](a, 3usize * n + 1usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    let (inks, inks_error) = mem.alloc[u32](a, n + 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    var r = 0usize
+    while r < n {
+        cells[3usize * r] = stats.edition_names[r]
+        cells[3usize * r + 1usize] = stats.edition_codes[r]
+        let (b, b_error) = str.builder(a, 12usize)
+        if b_error != ok { ret (zero, b_error) }
+        var sb = b
+        if str.push_usize(&sb, usize(stats.edition_counts[r])) != ok { ret (zero, control.TooLarge) }
+        cells[3usize * r + 2usize] = str.done(&sb)
+        inks[r] = stats.edition_inks[r]
+        r += 1usize
+    }
+    let held_row = grid.look.row_height
+    grid.look.row_height = 18.0
+    let held_head = grid.look.header_height
+    grid.look.header_height = 19.0f32
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..3usize * n], inks[0usize..n], 2usize, 255usize, false, "", 941.0, 368.0)
+    grid.look.row_height = held_row
+    grid.look.header_height = held_head
+    if tbl_error != ok { ret (zero, tbl_error) }
+    // v3's list rules: a #DCDCDC line under each 18 px row and one between the columns
+    let (parts, parts_error) = mem.alloc[widget.Node](a, n + 3usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = tbl
+    var k = 0usize
+    while k < n {
+        let (line, line_error) = dg.st_rect(a, 1.0, 37.0 + 18.0 * f32(k), 939.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[1usize + k] = line
+        k += 1usize
+    }
+    var c = 0usize
+    while c < 2usize {
+        let (line, line_error) = dg.st_rect(a, 313.0 + 313.0 * f32(c), 1.0, 1.0, 18.0 * f32(n) + 18.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[1usize + n + c] = line
+        c += 1usize
+    }
+    let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
+    if outer_error != ok { ret (zero, control.TooLarge) }
+    outer[0usize] = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..n + 3usize]))
+    let (top, top_error) = dg.st_rect(a, 1.0, 1.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (bottom, bottom_error) = dg.st_rect(a, 1.0, 368.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (left, left_error) = dg.st_rect(a, 1.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    let (right, right_error) = dg.st_rect(a, 941.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    if top_error != ok || bottom_error != ok || left_error != ok || right_error != ok { ret (zero, control.TooLarge) }
+    outer[1usize] = top
+    outer[2usize] = bottom
+    outer[3usize] = left
+    outer[4usize] = right
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), outer[0usize..5usize]), ok)
+}
+
+fn stat_advanced(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let titles: [6]str = [6]str{ "Characteristic", "Power", "Toughness", "CMC", "Mana Product", "# of Rules" }
+    let widths: [6]f32 = [6]f32{ 175.0, 150.0, 150.0, 150.0, 150.0, 150.0 }
+    let aligns: [6]u8 = [6]u8{ 5u8, 16u8, 16u8, 17u8, 17u8, 18u8 }
+    let cells: [114]str = [114]str{ "Count (N)", "2", "2", "9", "3", "10", "Missing (N*)", "8", "8", "1", "7", "0", "Arithmetic Mean", "2.500", "2.500", "2.556", "5.000", "1.000", "Trimmed Mean (5%)", "2.500", "2.500", "2.556", "5.000", "1.000", "Harmonic Mean", "2.400", "2.400", "2.400", "5.000", "1.000", "Geometric Mean", "2.449", "2.449", "2.473", "5.000", "1.000", "MSSD", "0.500", "0.500", "0.500", "0.000", "0.000", "Mode", "-INF", "-INF", "2", "5", "1", "Mode Frequency", "0", "0", "5", "3", "10", "Standard Deviation", "0.707", "0.707", "0.726", "0.000", "0.000", "Population Std Dev", "0.500", "0.500", "0.685", "0.000", "0.000", "Sum", "5", "5", "23", "15", "10", "Sum of Squares", "13", "13", "63", "75", "10", "Variance", "0.500", "0.500", "0.528", "0.000", "0.000", "Total Variance", "0.500", "0.500", "4.222", "0.000", "0.000", "Population Variance", "0.250", "0.250", "0.469", "0.000", "0.000", "Minimum", "2", "2", "2", "5", "1", "Quartile 1 (Q1)", "2.000", "2.000", "2.000", "5.000", "1.000", "Median", "2.500", "2.500", "2.000", "5.000", "1.000" }
+    let no_inks: [0]u32 = zero
+    // v3's list: 18 px rows, a 1 px frame, and a 15 px scroll bar (a 2 px thumb) at the right
+    let held_row = grid.look.row_height
+    grid.look.row_height = 18.0
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..6usize], widths[0usize..6usize], aligns[0usize..6usize], cells[0usize..114usize], no_inks[0usize..0usize], 255usize, 255usize, true, "", 925.0, 366.0)
+    grid.look.row_height = held_row
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let (thumb, thumb_error) = dg.st_rect(a, 6.0, 21.0, 2.0, 235.0, 0x858585u32, 0x858585u32, 0.0)
+    if thumb_error != ok { ret (zero, thumb_error) }
+    var track = control.sized_style(15.0, 366.0)
+    track.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    // the column lines of v3's list, the first pixel after each column
+    let (lines, lines_error) = mem.alloc[widget.Node](a, 33usize)
+    if lines_error != ok { ret (zero, control.TooLarge) }
+    lines[0usize] = tbl
+    // v3 draws a #DCDCDC line under each 18 px row, across the first column too
+    var rr = 0usize
+    while rr < 20usize {
+        let (hl, hl_error) = dg.st_rect(a, 0.0, 36.0 + 18.0 * f32(rr), 925.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if hl_error != ok { ret (zero, hl_error) }
+        lines[7usize + rr] = hl
+        rr += 1usize
+    }
+    var k = 0usize
+    while k < 6usize {
+        var edge = 175.0f32
+        if k == 1usize { edge = 324.0 }
+        if k == 2usize { edge = 474.0 }
+        if k == 3usize { edge = 623.0 }
+        if k == 4usize { edge = 773.0 }
+        if k == 5usize { edge = 922.0 }
+        // the header's column lines are the lighter #E5E5E5 (white at the last edge), the body's #DCDCDC from row 19
+        var head_ink = 0xE5E5E5u32
+        if k == 5usize { head_ink = 0xFFFFFFu32 }
+        let (head_line, head_error) = dg.st_rect(a, edge, 0.0, 1.0, 19.0, head_ink, head_ink, 0.0)
+        if head_error != ok { ret (zero, head_error) }
+        lines[27usize + k] = head_line
+        let (line, line_error) = dg.st_rect(a, edge, 19.0, 1.0, 347.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        lines[1usize + k] = line
+        k += 1usize
+    }
+    parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..33usize])
+    parts[1usize] = widget.stack(0u64, track, dg.one(a, thumb))
+    var frame = control.sized_style(941.0, 368.0)
+    let grid_row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, frame, parts[0usize..2usize])
+    let (fl, fl_error) = mem.alloc[widget.Node](a, 5usize)
+    if fl_error != ok { ret (zero, control.TooLarge) }
+    fl[0usize] = dg.st_place(a, 1.0, 2.0, grid_row)
+    let (ft, ft_error) = dg.st_rect(a, 1.0, 1.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (fb, fb_error) = dg.st_rect(a, 1.0, 368.0, 941.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (fv, fv_error) = dg.st_rect(a, 1.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    let (fr, fr_error) = dg.st_rect(a, 941.0, 1.0, 1.0, 368.0, 0x828790u32, 0x828790u32, 0.0)
+    if ft_error != ok || fb_error != ok || fv_error != ok || fr_error != ok { ret (zero, control.TooLarge) }
+    fl[1usize] = ft
+    fl[2usize] = fb
+    fl[3usize] = fv
+    fl[4usize] = fr
+    ret (widget.stack(0u64, control.sized_style(943.0, 368.0), fl[0usize..5usize]), ok)
+}
+
+// ---- small absolute-layout pieces for the controls on the Statistics tabs ----
+
+// Words at (x, y); bold is the faux-bold of the Designer.
+// `y` is the top of the 15 high line box: GDI's 13 high Segoe UI text (ascent 11) sits a half leading, 1 px, inside it (the `+ 1.0`)
+fn st_words(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, text: str, ink: u32, bold: bool) -> (widget.Node, err) {
+    let (first, first_error) = dg.flat_text(a, grid, text, gl.rgb(ink))
+    if first_error != ok { ret (zero, first_error) }
+    if bold {
+        let (heavy, heavy_error) = dg.faux_bold(a, grid, text, first)
+        if heavy_error != ok { ret (zero, heavy_error) }
+        ret (dg.st_place(a, x, y + 1.0, heavy), ok)
+    }
+    ret (dg.st_place(a, x, y + 1.0, first), ok)
+}
+
+// A group box: a 1 px #DCDCDC frame with its caption over the top edge.
+fn st_group(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, h: f32, caption: str) -> (widget.Node, err) {
+    let (frame, frame_error) = dg.st_rect(a, x, y + 8.0, w, h - 8.0, 0xF0F0F0u32, 0xDCDCDCu32, 3.0)
+    if frame_error != ok { ret (zero, frame_error) }
+    let (words, words_error) = dg.flat_text(a, grid, caption, gl.rgb(0x000000u32))
+    if words_error != ok { ret (zero, words_error) }
+    var cap = style.defaults()
+    cap.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+    if pair_error != ok { ret (zero, control.TooLarge) }
+    pair[0usize] = frame
+    pair[1usize] = widget.positioned(0u64, x + 6.0, y, cap, dg.one(a, words))
+    ret (widget.stack(0u64, style.defaults(), pair[0usize..2usize]), ok)
+}
+
+// A radio line at (x, y): a 13 px disc, a blue dot inside when chosen, the words after it.
+fn st_radio(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, on: bool, text: str) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var fill: u32 = 0xFFFFFFu32
+    if on { fill = 0x0A64C8u32 }
+    let (disc, disc_error) = dg.st_rect(a, x, y + 2.0, 14.0, 14.0, fill, 0x6E6E6Eu32, 7.0)
+    if disc_error != ok { ret (zero, disc_error) }
+    parts[0usize] = disc
+    let (words, words_error) = st_words(a, grid, x + 20.0, y, text, 0x000000u32, false)
+    if words_error != ok { ret (zero, words_error) }
+    parts[1usize] = words
+    if on {
+        let (dot, dot_error) = dg.st_rect(a, x + 4.0, y + 6.0, 6.0, 6.0, 0xFFFFFFu32, 0xFFFFFFu32, 3.0)
+        if dot_error != ok { ret (zero, dot_error) }
+        parts[2usize] = dot
+        ret (widget.stack(0u64, style.defaults(), parts[0usize..3usize]), ok)
+    }
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
+}
+
+// A spin box at (x, y): the value in a 21 high edit, two small arrows in a strip at its right.
+// The two black triangles of a spin box's buttons: `back` is the lower one, pointing down.
+fn stat_spin_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let t = mem.cast[*ArrowInk](ctx)
+    let (made, made_error) = geometry.path_builder(t.arena, 4usize, 4usize)
+    if made_error != ok { ret made_error }
+    var path = made
+    var base = area.y + 8.5
+    var tip = area.y + 5.0
+    if t.back {
+        base = area.y + 13.0
+        tip = area.y + 16.5
+    }
+    try geometry.move_to(&path, geometry.Point { x: area.x + 55.0, y: base })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 58.5, y: tip })
+    try geometry.line_to(&path, geometry.Point { x: area.x + 62.0, y: base })
+    try geometry.close_path(&path)
+    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(0x000000u32) } } })
+}
+
+fn stat_spin_arrow(a: *mem.Arena, x: f32, y: f32, back: bool) -> (widget.Node, err) {
+    let (inks, inks_error) = mem.alloc[ArrowInk](a, 1usize)
+    if inks_error != ok { ret (zero, control.TooLarge) }
+    inks[0usize] = ArrowInk { arena: a, back: back }
+    var none: []const widget.Node = zero
+    let mark = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&inks[0usize]), measure: control.ring_measure, paint: stat_spin_paint, state: widget.bytes_of[ArrowInk](&inks[0usize]) } }, style: control.sized_style(18.0, 18.0), children: none }
+    ret (dg.st_place(a, x, y, mark), ok)
+}
+
+fn st_spin_noop(ctx: *void, value: i64) -> err { ret ok }
+
+fn st_spin_text_noop(ctx: *void, value: str) -> err { ret ok }
+
+fn st_spin(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (buffer, buffer_error) = mem.alloc[u8](a, 24usize)
+    if buffer_error != ok { ret (zero, control.TooLarge) }
+    var number = 0i64
+    if text.len > 0usize { number = i64(text[0usize]) - 48i64 }
+    let change = widget.Change[i64] { ctx: mem.cast[*void](grid), invoke: st_spin_noop }
+    let typed = widget.Change[str] { ctx: mem.cast[*void](grid), invoke: st_spin_text_noop }
+    let (spin, spin_error) = control.windows_spin(a, grid.key + dg.MENU_KEY + 852500u64 + u64(x), &wt, "value", buffer, number, 0i64, 99i64, 1i64, change, typed, w)
+    if spin_error != ok { ret (zero, spin_error) }
+    ret (dg.st_place(a, x, y, spin), ok)
+}
+
+// The Start Hand window's spin is the rounded v3 variant, which the library's square Windows spin does not draw.
+fn st_spin_round(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (edit, edit_error) = dg.st_rect(a, x, y, w, 22.0, 0xFFFFFFu32, 0xECECECu32, 0.0)
+    if edit_error != ok { ret (zero, edit_error) }
+    parts[0usize] = edit
+    let (value, value_error) = st_words(a, grid, x + 4.0, y + 3.0, text, 0x000000u32, false)
+    if value_error != ok { ret (zero, value_error) }
+    parts[1usize] = value
+    let (up_box, up_box_error) = dg.st_rect(a, x + w - 18.0, y + 3.0, 14.0, 8.0, 0xFFFFFFu32, 0xD3D3D3u32, 2.0)
+    let (down_box, down_box_error) = dg.st_rect(a, x + w - 18.0, y + 10.0, 14.0, 8.0, 0xFFFFFFu32, 0xD3D3D3u32, 2.0)
+    let (up, up_error) = stat_spin_arrow(a, x + w - 69.0, y, false)
+    let (down, down_error) = stat_spin_arrow(a, x + w - 69.0, y, true)
+    if up_box_error != ok || down_box_error != ok || up_error != ok || down_error != ok { ret (zero, control.TooLarge) }
+    parts[2usize] = up_box
+    parts[3usize] = down_box
+    parts[4usize] = up
+    parts[5usize] = down
+    let (floor, floor_error) = dg.st_rect(a, x, y + 21.0, w, 1.0, 0x838383u32, 0x838383u32, 0.0)
+    if floor_error != ok { ret (zero, floor_error) }
+    parts[6usize] = floor
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..7usize]), ok)
+}
+
+// A flat v3 button at (x, y), 23 high, `ink` the label colour (grey when idle).
+fn st_button(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str, ink: u32) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (face, face_error) = dg.st_rect(a, x, y, w, 23.0, 0xFDFDFDu32, 0xADADADu32, 3.0)
+    if face_error != ok { ret (zero, face_error) }
+    parts[0usize] = face
+    var left = x + (w - 7.8 * f32(text.len)) / 2.0
+    if left < x + 4.0 { left = x + 4.0 }
+    let (words, words_error) = st_words(a, grid, left, y + 3.0, text, ink, false)
+    if words_error != ok { ret (zero, words_error) }
+    parts[1usize] = words
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
+}
+
+// ---- Probability: the card list, Operator and Mode, the turn bars ----
+
+// A list as v3 draws it: the table (inside a 1 px frame), a #DCDCDC line under each of `rows` rows from `first`
+// at `pitch`, and a line `col_h` high at each x of `cols`; `w` by `h` with the frame in #828790.
+fn st_ruled(a: *mem.Arena, tbl: widget.Node, w: f32, h: f32, rows: usize, first: f32, pitch: f32, cols: []const f32, col_h: f32) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 1usize + rows + cols.len)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = tbl
+    var used = 1usize
+    var k = 0usize
+    while k < rows {
+        let (line, line_error) = dg.st_rect(a, 1.0, first + pitch * f32(k), w - 2.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        k += 1usize
+    }
+    var c = 0usize
+    while c < cols.len {
+        let (line, line_error) = dg.st_rect(a, cols[c], 1.0, 1.0, col_h, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
+        if line_error != ok { ret (zero, line_error) }
+        parts[used] = line
+        used += 1usize
+        c += 1usize
+    }
+    let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
+    if outer_error != ok { ret (zero, control.TooLarge) }
+    outer[0usize] = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(w, h), parts[0usize..used]))
+    let (top, top_error) = dg.st_rect(a, 0.0, 0.0, w, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (bottom, bottom_error) = dg.st_rect(a, 0.0, h - 1.0, w, 1.0, 0x828790u32, 0x828790u32, 0.0)
+    let (left, left_error) = dg.st_rect(a, 0.0, 0.0, 1.0, h, 0x828790u32, 0x828790u32, 0.0)
+    let (right, right_error) = dg.st_rect(a, w - 1.0, 0.0, 1.0, h, 0x828790u32, 0x828790u32, 0.0)
+    if top_error != ok || bottom_error != ok || left_error != ok || right_error != ok { ret (zero, control.TooLarge) }
+    outer[1usize] = top
+    outer[2usize] = bottom
+    outer[3usize] = left
+    outer[4usize] = right
+    ret (widget.stack(0u64, control.sized_style(w, h), outer[0usize..5usize]), ok)
+}
+
+fn stat_prob_table(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let titles: [3]str = [3]str{ "Card Name", "Deck Qty", "Desired Qty" }
+    let widths: [3]f32 = [3]f32{ 426.0, 195.0, 195.0 }
+    let aligns: [3]u8 = [3]u8{ 0u8, 1u8, 1u8 }
+    let cells: [30]str = [30]str{ "Jeweled Amulet", "1", "0", "Fellwar Stone", "1", "0", "Mind Stone", "1", "0", "Dust to Dust", "1", "0", "Chaos Warp", "1", "0", "Swiftfoot Boots", "1", "0", "Chromatic Lantern", "1", "0", "Thought Vessel", "1", "0", "Jet Collector", "1", "0", "Euru, Acorn Scrounger", "1", "0" }
+    let no_inks: [0]u32 = zero
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..3usize], widths[0usize..3usize], aligns[0usize..3usize], cells[0usize..30usize], no_inks[0usize..0usize], 255usize, 255usize, false, "", 814.0, 216.0)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [2]f32 = [2]f32{ 424.0, 619.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 816.0, 218.0, 10usize, 37.0, 19.0, cols[0usize..2usize], 216.0)
+    ret (dg.st_place(a, 6.0, 8.0, ruled), ruled_error)
+}
+
+fn stat_prob_bars(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 36usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var n = 0usize
+    let names: [11]str = [11]str{ "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T3" }
+    var t = 0usize
+    while t < 11usize {
+        var x = 15.0 + 30.0 * f32(t)
+        if t == 10usize { x = 330.0 }
+        let name = names[t]
+        let (bar, bar_error) = dg.st_rect(a, x, 254.0, 25.0, 82.0, 0xE8E8E8u32, 0xA0A0A0u32, 0.0)
+        if bar_error != ok { ret (zero, bar_error) }
+        parts[n] = bar
+        let (pct_text, pct_error) = st_words(a, grid, 0.5, 2.5, "0%", 0x000000u32, false)
+        if pct_error != ok { ret (zero, pct_error) }
+        let turned = widget.transformed(0u64, widget.VisualTransform { scale: 1.0, rotation: 0.0 - 1.5708, skew: 0.0, offset: geometry.Point { x: 0.0, y: 0.0 } }, control.sized_style(20.0, 20.0), dg.one(a, pct_text))
+        parts[n + 1usize] = dg.st_place(a, x + 1.0, 258.5, turned)
+        let (label, label_error) = st_words(a, grid, x + 1.0, 339.0, name, 0x000000u32, true)
+        if label_error != ok { ret (zero, label_error) }
+        parts[n + 2usize] = label
+        n += 3usize
+        t += 1usize
+    }
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..n]), ok)
+}
+
+fn stat_probability(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 16usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (tbl, tbl_error) = stat_prob_table(a, grid)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    parts[0usize] = tbl
+    let (op, op_error) = st_group(a, grid, 827.0, 7.0, 109.0, 73.0, "Operator:")
+    if op_error != ok { ret (zero, op_error) }
+    parts[1usize] = op
+    let (and_radio, and_error) = st_radio(a, grid, 836.0, 28.0, true, "And")
+    if and_error != ok { ret (zero, and_error) }
+    parts[2usize] = and_radio
+    let (or_radio, or_error) = st_radio(a, grid, 836.0, 55.0, false, "Or")
+    if or_error != ok { ret (zero, or_error) }
+    parts[3usize] = or_radio
+    let (mode, mode_error) = st_group(a, grid, 827.0, 88.0, 109.0, 73.0, "Mode:")
+    if mode_error != ok { ret (zero, mode_error) }
+    parts[4usize] = mode
+    let (least, least_error) = st_radio(a, grid, 836.0, 109.0, true, "At Least")
+    if least_error != ok { ret (zero, least_error) }
+    parts[5usize] = least
+    let (exactly, exactly_error) = st_radio(a, grid, 836.0, 136.0, false, "Exactly")
+    if exactly_error != ok { ret (zero, exactly_error) }
+    parts[6usize] = exactly
+    let (combo, combo_error) = st_group(a, grid, 6.0, 234.0, 930.0, 127.0, "Probability of drawing current combo:")
+    if combo_error != ok { ret (zero, combo_error) }
+    parts[7usize] = combo
+    let (bars, bars_error) = stat_prob_bars(a, grid)
+    if bars_error != ok { ret (zero, bars_error) }
+    parts[8usize] = bars
+    let (rule, rule_error) = dg.st_rect(a, 320.0, 248.0, 1.0, 105.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
+    if rule_error != ok { ret (zero, rule_error) }
+    parts[9usize] = rule
+    let (turn, turn_error) = st_words(a, grid, 363.0, 252.0, "Turn", 0x000000u32, false)
+    if turn_error != ok { ret (zero, turn_error) }
+    parts[10usize] = turn
+    let (spin, spin_error) = st_spin(a, grid, 363.0, 274.0, 43.0, "3")
+    if spin_error != ok { ret (zero, spin_error) }
+    parts[11usize] = spin
+    let (describe, describe_error) = st_button(a, grid, 849.0, 252.0, 75.0, "Describe", 0xA0A0A0u32)
+    if describe_error != ok { ret (zero, describe_error) }
+    parts[12usize] = describe
+    let (clear, clear_error) = st_button(a, grid, 849.0, 284.0, 75.0, "Clear", 0x000000u32)
+    if clear_error != ok { ret (zero, clear_error) }
+    parts[13usize] = clear
+    let shifted = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..14usize]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), dg.one(a, shifted)), ok)
+}
+
+// ---- Mana Slots: the card list and the needed-slots panel ----
+
+fn stat_slots_table(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let titles: [4]str = [4]str{ "Card", "Qty", "Cost", "Importance" }
+    let widths: [4]f32 = [4]f32{ 305.0, 139.0, 139.0, 176.0 }
+    let aligns: [4]u8 = [4]u8{ 0u8, 1u8, 1u8, 0u8 }
+    let cells: [40]str = [40]str{ "Chaos Warp", "1", "RCC", "        Average", "Chromatic Lantern", "1", "CCC", "        Average", "Dust to Dust", "1", "WWC", "        Average", "Euru, Acorn Scrounger", "1", "BGCC", "        Average", "Fellwar Stone", "1", "CC", "        Average", "Jet Collector", "1", "GC", "        Average", "Jeweled Amulet", "1", "", "        Average", "Mind Stone", "1", "CC", "        Average", "Swiftfoot Boots", "1", "CC", "        Average", "Thought Vessel", "1", "CC", "        Average" }
+    let inks: [10]u32 = [10]u32{ 0xFF2020u32, 0x808080u32, 0x606060u32, 0xFF6A2Au32, 0x808080u32, 0x1E9A1Eu32, 0x808080u32, 0x808080u32, 0x808080u32, 0x808080u32 }
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..40usize], inks[0usize..10usize], 0usize, 255usize, false, "", 757.0, 346.0)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [3]f32 = [3]f32{ 304.0, 443.0, 582.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 759.0, 348.0, 10usize, 37.0, 19.0, cols[0usize..3usize], 209.0)
+    ret (dg.st_place(a, 6.0, 8.0, ruled), ruled_error)
+}
+
+// One line of the needed-slots panel: a coloured disc and "4.00 (17.73%)".
+fn stat_slot_line(a: *mem.Arena, grid: *dg.Grid, y: f32, kind: usize, text: str, ink: u32) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (ball, ball_error) = dg.stat_coin(a, 786.0, y, kind)
+    if ball_error != ok { ret (zero, ball_error) }
+    parts[0usize] = ball
+    let (words, words_error) = st_words(a, grid, 810.0, y + 1.0, text, ink, false)
+    if words_error != ok { ret (zero, words_error) }
+    parts[1usize] = words
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
+}
+
+fn stat_mana_slots(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 20usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (tbl, tbl_error) = stat_slots_table(a, grid)
+    if tbl_error != ok { ret (zero, tbl_error) }
+    parts[0usize] = tbl
+    let (panel, panel_error) = st_group(a, grid, 777.0, 6.0, 156.0, 197.0, "Needed Mana Slots:")
+    if panel_error != ok { ret (zero, panel_error) }
+    parts[1usize] = panel
+    let texts: [6]str = [6]str{ "4.00 (17.73%)", "0.00 (0.00%)", "3.00 (13.30%)", "3.00 (13.30%)", "4.24 (18.81%)", "8.32 (36.86%)" }
+    var i = 0usize
+    while i < 6usize {
+        var ink: u32 = 0x000000u32
+        if i == 1usize { ink = 0xA0A0A0u32 }
+        let (line, line_error) = stat_slot_line(a, grid, 27.0 + 24.0 * f32(i), i, texts[i], ink)
+        if line_error != ok { ret (zero, line_error) }
+        parts[2usize + i] = line
+        i += 1usize
+    }
+    let (total, total_error) = st_words(a, grid, 812.0, 182.0, "Total slots: 22.56", 0x000000u32, true)
+    if total_error != ok { ret (zero, total_error) }
+    parts[8usize] = total
+    let (help, help_error) = st_button(a, grid, 780.0, 209.0, 75.0, "Help", 0x000000u32)
+    if help_error != ok { ret (zero, help_error) }
+    parts[9usize] = help
+    var row = 0usize
+    while row < 10usize {
+        let (heart, heart_error) = stat_picture(a, 593.0, 29.0 + 19.0 * f32(row), 11usize)
+        if heart_error != ok { ret (zero, heart_error) }
+        parts[10usize + row] = heart
+        row += 1usize
+    }
+    let shifted = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 368.0), parts[0usize..20usize]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), dg.one(a, shifted)), ok)
+}
+
+// ---- Start Hand: the deck, the hand, the cards in play and the discard pile ----
+
+fn stat_hand_deck(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let titles: [2]str = [2]str{ "No", "Card" }
+    let widths: [2]f32 = [2]f32{ 28.0, 168.0 }
+    let aligns: [2]u8 = [2]u8{ 1u8, 4u8 }
+    let cells: [6]str = [6]str{ "1", "Swiftfoot Boots (2)", "2", "Jet Collector (2)", "3", "Mind Stone (2)" }
+    let inks: [3]u32 = [3]u32{ 0x808080u32, 0x1E9A1Eu32, 0x808080u32 }
+    let row_was = grid.look.row_height
+    grid.look.row_height = 18.0f32
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..6usize], inks[0usize..3usize], 255usize, 255usize, false, "", 196.0, 321.0)
+    grid.look.row_height = row_was
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [1]f32 = [1]f32{ 29.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, 323.0, 3usize, 36.0, 18.0, cols[0usize..1usize], 76.0)
+    ret (dg.st_place(a, 3.0, 77.0, ruled), ruled_error)
+}
+
+fn stat_hand_hand(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let titles: [2]str = [2]str{ "No", "Card (CMC)" }
+    let widths: [2]f32 = [2]f32{ 39.0, 408.0 }
+    let aligns: [2]u8 = [2]u8{ 1u8, 4u8 }
+    let cells: [14]str = [14]str{ "1", "Thought Vessel (2)", "2", "Chromatic Lantern (3)", "3", "Euru, Acorn Scrounger (4)", "4", "Chaos Warp (3)", "5", "Dust to Dust (3)", "6", "Fellwar Stone (2)", "7", "Jeweled Amulet (0)" }
+    let inks: [7]u32 = [7]u32{ 0x808080u32, 0x808080u32, 0xFF6A2Au32, 0xFF2020u32, 0x606060u32, 0x808080u32, 0x808080u32 }
+    let row_was = grid.look.row_height
+    grid.look.row_height = 18.0f32
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], cells[0usize..14usize], inks[0usize..7usize], 255usize, 255usize, false, "", 447.0, 321.0)
+    grid.look.row_height = row_was
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [1]f32 = [1]f32{ 40.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 449.0, 323.0, 7usize, 36.0, 18.0, cols[0usize..1usize], 152.0)
+    ret (dg.st_place(a, 244.0, 77.0, ruled), ruled_error)
+}
+
+fn stat_hand_pile(a: *mem.Arena, grid: *dg.Grid, y: f32, h: f32) -> (widget.Node, err) {
+    let titles: [2]str = [2]str{ "No", "Card" }
+    let widths: [2]f32 = [2]f32{ 28.0, 168.0 }
+    let aligns: [2]u8 = [2]u8{ 1u8, 4u8 }
+    let none: [0]str = zero
+    let no_inks: [0]u32 = zero
+    let row_was = grid.look.row_height
+    grid.look.row_height = 18.0f32
+    let (tbl, tbl_error) = st_table(a, grid, titles[0usize..2usize], widths[0usize..2usize], aligns[0usize..2usize], none[0usize..0usize], no_inks[0usize..0usize], 255usize, 255usize, false, "<No cards were found in the deck>", 196.0, h - 2.0)
+    grid.look.row_height = row_was
+    if tbl_error != ok { ret (zero, tbl_error) }
+    let cols: [1]f32 = [1]f32{ 24.0 }
+    let (ruled, ruled_error) = st_ruled(a, tbl, 198.0, h, 0usize, 36.0, 18.0, cols[0usize..1usize], 18.0)
+    ret (dg.st_place(a, 736.0, y, ruled), ruled_error)
+}
+
+// What a spin box's triangle painter needs: the arena for its path, and whether it is the lower (back) one.
+type ArrowInk = struct { arena: *mem.Arena, back: bool }
+
+// A picture of v3 (e.ui.delphiimg) at `x`, `y` of its parent.
+fn stat_picture(a: *mem.Arena, x: f32, y: f32, id: usize) -> (widget.Node, err) {
+    var px = delphiimg.img(id)
+    let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(id), delphiimg.img_h(id), px[0usize..delphiimg.img_w(id) * delphiimg.img_h(id)])
+    if tile_error != ok { ret (zero, tile_error) }
+    ret (dg.st_place(a, x, y, tile), ok)
+}
+
+fn stat_hand_arrows(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (forward, forward_error) = dg.st_rect(a, x + 1.0, y + 1.0, 29.0, 21.0, 0xF9F9F9u32, 0xE9E9E9u32, 3.0)
+    if forward_error != ok { ret (zero, forward_error) }
+    parts[0usize] = forward
+    let (back, back_error) = dg.st_rect(a, x + 1.0, y + 30.0, 29.0, 21.0, 0xF9F9F9u32, 0xE9E9E9u32, 3.0)
+    if back_error != ok { ret (zero, back_error) }
+    parts[1usize] = back
+    let (fa, fa_error) = stat_picture(a, x + 7.0, y + 3.0, 8usize)
+    if fa_error != ok { ret (zero, fa_error) }
+    parts[2usize] = fa
+    let (ba, ba_error) = stat_picture(a, x + 7.0, y + 32.0, 9usize)
+    if ba_error != ok { ret (zero, ba_error) }
+    parts[3usize] = ba
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..4usize]), ok)
+}
+
+fn stat_hand_top(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (size, size_error) = st_words(a, grid, 167.0, 3.0, "Hand Size", 0x000000u32, false)
+    if size_error != ok { ret (zero, size_error) }
+    parts[0usize] = size
+    let (spin, spin_error) = st_spin_round(a, grid, 167.0, 26.0, 69.0, "7")
+    if spin_error != ok { ret (zero, spin_error) }
+    parts[1usize] = spin
+    let names: [5]str = [5]str{ "New Hand", "Mulligan", "Draw Card", "Draw All", "Setup..." }
+    let lefts: [5]f32 = [5]f32{ 242.0, 323.0, 404.0, 485.0, 857.0 }
+    var i = 0usize
+    while i < 5usize {
+        let (button, button_error) = st_button(a, grid, lefts[i], 25.0, 75.0, names[i], 0x000000u32)
+        if button_error != ok { ret (zero, button_error) }
+        parts[2usize + i] = button
+        i += 1usize
+    }
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..7usize]), ok)
+}
+
+fn stat_hand_labels(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let names: [4]str = [4]str{ "Cards in Deck", "Cards in Hand", "Cards in Play", "Cards in Discard Pile" }
+    let xs: [4]f32 = [4]f32{ 3.0, 240.0, 736.0, 736.0 }
+    let ys: [4]f32 = [4]f32{ 54.0, 54.0, 54.0, 287.0 }
+    var i = 0usize
+    while i < 4usize {
+        let (words, words_error) = st_words(a, grid, xs[i], ys[i], names[i], 0x000000u32, false)
+        if words_error != ok { ret (zero, words_error) }
+        parts[i] = words
+        i += 1usize
+    }
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..4usize]), ok)
+}
+
+fn stat_start_hand(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 10usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (top, top_error) = stat_hand_top(a, grid)
+    if top_error != ok { ret (zero, top_error) }
+    parts[0usize] = top
+    let (labels, labels_error) = stat_hand_labels(a, grid)
+    if labels_error != ok { ret (zero, labels_error) }
+    parts[1usize] = labels
+    let (deck, deck_error) = stat_hand_deck(a, grid)
+    if deck_error != ok { ret (zero, deck_error) }
+    parts[2usize] = deck
+    let (hand, hand_error) = stat_hand_hand(a, grid)
+    if hand_error != ok { ret (zero, hand_error) }
+    parts[3usize] = hand
+    let (play, play_error) = stat_hand_pile(a, grid, 77.0, 204.0)
+    if play_error != ok { ret (zero, play_error) }
+    parts[4usize] = play
+    let (discard, discard_error) = stat_hand_pile(a, grid, 310.0, 90.0)
+    if discard_error != ok { ret (zero, discard_error) }
+    parts[5usize] = discard
+    let (left_arrows, left_error) = stat_hand_arrows(a, grid, 207.0, 202.0)
+    if left_error != ok { ret (zero, left_error) }
+    parts[6usize] = left_arrows
+    let (play_arrows, play_arrows_error) = stat_hand_arrows(a, grid, 699.0, 149.0)
+    if play_arrows_error != ok { ret (zero, play_arrows_error) }
+    parts[7usize] = play_arrows
+    let (discard_arrows, discard_arrows_error) = stat_hand_arrows(a, grid, 699.0, 333.0)
+    if discard_arrows_error != ok { ret (zero, discard_arrows_error) }
+    parts[8usize] = discard_arrows
+    let shifted = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, control.sized_style(941.0, 406.0), parts[0usize..9usize]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 406.0), dg.one(a, shifted)), ok)
+}
+
+// The tab's content: the grid tabs are built; the chart tabs say so.
+type StatChart = struct { arena: *mem.Arena, kind: u8, n: usize, vals: [66]f32, cx: f32, right: f32, unit: f32, bar_w: f32, series: usize, step: f32 }
+
+fn stat_palette(i: usize) -> u32 {
+    if i == 0usize { ret 0x60B5CCu32 }
+    if i == 1usize { ret 0xE66C7Du32 }
+    if i == 2usize { ret 0x6BB76Du32 }
+    if i == 3usize { ret 0xF0AD00u32 }
+    if i == 4usize { ret 0xE88651u32 }
+    ret 0xC84040u32
+}
+
+fn sc_rect(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, color: u32) -> err {
+    ret scene.push(b, scene.Command { FillRect: scene.FillRect { rect: geometry.rect(x, y, w, h), brush: paint.Brush { Solid: gl.rgb(color) } } })
+}
+
+fn sc_slice(a: *mem.Arena, b: *scene.Builder, cx: f32, cy: f32, r: f32, from: f64, span: f64, color: u32) -> err {
+    let steps = usize(span / 0.03f64) + 2usize
+    let (made, made_error) = geometry.path_builder(a, steps + 3usize, steps + 3usize)
+    if made_error != ok { ret made_error }
+    var path = made
+    try geometry.move_to(&path, geometry.Point { x: cx, y: cy })
+    var k = 0usize
+    while k <= steps {
+        let t = from + span * f64(k) / f64(steps)
+        try geometry.line_to(&path, geometry.Point { x: cx + r * f32(math.sin64(t)), y: cy - r * f32(math.cos64(t)) })
+        k += 1usize
+    }
+    try geometry.close_path(&path)
+    ret scene.push(b, scene.Command { FillPath: scene.FillPath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(color) } } })
+}
+
+// v3's chart area: a 1 px frame; a pie of 141.5 px radius with the first legend entry last clockwise from the top,
+// or bars over a 1 px grid every half unit in 11 slots (turns 0 to 10).
+fn stat_chart_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let c = mem.cast[*StatChart](ctx)
+    try sc_rect(b, area.x, area.y, 941.0, 1.0, 0x828790u32)
+    try sc_rect(b, area.x, area.y + 367.0, 941.0, 1.0, 0x828790u32)
+    try sc_rect(b, area.x, area.y, 1.0, 368.0, 0x828790u32)
+    try sc_rect(b, area.x + 940.0, area.y, 1.0, 368.0, 0x828790u32)
+    if c.kind == 0u8 {
+        var total = 0.0f64
+        var i = 0usize
+        while i < c.n {
+            total += f64(c.vals[i])
+            i += 1usize
+        }
+        var angle = 0.0f64
+        i = c.n
+        while i > 0usize {
+            i -= 1usize
+            let span = 6.283185307179586f64 * f64(c.vals[i]) / total
+            try sc_slice(c.arena, b, area.x + c.cx, area.y + 159.5, 141.5, angle, span, stat_palette(i))
+            angle += span
+        }
+        ret ok
+    }
+    let left = area.x + 41.0
+    let base = area.y + 331.0
+    let top = area.y + 10.0
+    try sc_rect(b, left, top, c.right - 41.0 + 1.0, 1.0, 0xC8C8C8u32)
+    try sc_rect(b, left, base + 1.0, c.right - 41.0 + 1.0, 1.0, 0xC8C8C8u32)
+    try sc_rect(b, left + c.right - 41.0, top, 1.0, 323.0, 0xC8C8C8u32)
+    var k = 1usize
+    while base - c.unit * c.step * f32(k) > top {
+        try sc_rect(b, left, base - c.unit * c.step * f32(k), c.right - 41.0, 1.0, 0xC8C8C8u32)
+        k += 1usize
+    }
+    try sc_rect(b, left, top, 1.0, 323.0, 0xC8C8C8u32)
+    // v3's value axis: a 5 px tick on each gridline and two 3 px ones between (a third of a step apart), on whole pixels
+    let third = c.unit * c.step / 3.0
+    var mark = 1usize
+    while base - third * f32(mark) >= top {
+        let at = f32(i32(base - third * f32(mark) + 0.5))
+        if mark % 3usize == 0usize { try sc_rect(b, left - 5.0, at, 5.0, 1.0, 0xC8C8C8u32) } else { try sc_rect(b, left - 2.0, at, 3.0, 1.0, 0xC8C8C8u32) }
+        mark += 1usize
+    }
+    let slot = (c.right - 41.0) / 11.0
+    var tick = 0usize
+    while tick < 11usize {
+        try sc_rect(b, f32(i32(left + 1.0 + slot * (f32(tick) + 0.5))), base + 2.0, 1.0, 5.0, 0xC8C8C8u32)
+        tick += 1usize
+    }
+    var cat = 0usize
+    while cat < 11usize {
+        let x0 = left + 1.0 + slot * f32(cat)
+        var rise = 0.0f32
+        var s = 0usize
+        while s < c.series {
+            let v = c.vals[s * 11usize + cat]
+            if v > 0.0 {
+                if c.kind == 3u8 { try sc_rect(b, x0 + (slot - 2.0 * c.bar_w - 1.0) * 0.5 + (c.bar_w + 1.0) * f32(s), base - v * c.unit, c.bar_w, v * c.unit, stat_palette(s)) } else {
+                    try sc_rect(b, x0 + (slot - c.bar_w) * 0.5, base - rise - v * c.unit, c.bar_w, v * c.unit, stat_palette(s))
+                }
+            }
+            if c.kind == 2u8 { rise += v * c.unit }
+            s += 1usize
+        }
+        cat += 1usize
+    }
+    if c.kind == 1u8 {
+        let (made, made_error) = geometry.path_builder(c.arena, 12usize, 12usize)
+        if made_error != ok { ret made_error }
+        var path = made
+        var last = 0usize
+        cat = 0usize
+        while cat < 11usize {
+            if c.vals[cat] > 0.0 { last = cat + 1usize }
+            cat += 1usize
+        }
+        cat = 0usize
+        while cat <= last && cat < 11usize {
+            let p = geometry.Point { x: left + 1.0 + slot * (f32(cat) + 0.5), y: base - c.vals[cat] * c.unit }
+            if cat == 0usize { try geometry.move_to(&path, p) } else { try geometry.line_to(&path, p) }
+            cat += 1usize
+        }
+        try scene.push(b, scene.Command { StrokePath: scene.StrokePath { path: geometry.finish(&path), brush: paint.Brush { Solid: gl.rgb(0xE66C7Du32) }, stroke: paint.Stroke { width: 1.0, cap: .Round, join: .Round, miter_limit: 4.0 } } })
+    }
+    ret ok
+}
+
+// The deck's numbers for the chart tabs: pie slices in legend order, the mana curve, the mana
+// produced per colour (Red, White, Blue, Black, Green, Colorless) and the power and toughness
+// counts, each by turn 0 to 10. A host fills it with `set_deck_stats`; without one the captured sample shows.
+type PieStat = struct { n: usize, names: [8]str, counts: [8]f32 }
+
+type DeckStats = struct { set: bool, total: u32, pies: [3]PieStat, curve: [11]f32, product: [66]f32, power: [11]f32, toughness: [11]f32, editions: usize, edition_names: [19]str, edition_codes: [19]str, edition_inks: [19]u32, edition_counts: [19]u32 }
+
+fn set_deck_stats(grid: *dg.Grid, stats: DeckStats) {
+    st(grid).deck_stats = stats
+    st(grid).deck_stats.set = true
+}
+
+fn stat_sample() -> DeckStats {
+    var s: DeckStats = zero
+    s.total = 10u32
+    s.editions = 8usize
+    s.edition_names[0usize] = "Commander 2015"
+    s.edition_names[1usize] = "Return to Ravnica"
+    s.edition_names[2usize] = "Magic 2012"
+    s.edition_names[3usize] = "Commander 2011"
+    s.edition_names[4usize] = "Weatherlight"
+    s.edition_names[5usize] = "Ice Age"
+    s.edition_names[6usize] = "Mystery Booster Commander Edition"
+    s.edition_names[7usize] = "The Dark"
+    s.edition_codes[0usize] = "C15"
+    s.edition_codes[1usize] = "RTR"
+    s.edition_codes[2usize] = "M12"
+    s.edition_codes[3usize] = "CMD"
+    s.edition_codes[4usize] = "WTH"
+    s.edition_codes[5usize] = "ICE"
+    s.edition_codes[6usize] = "MBC"
+    s.edition_codes[7usize] = "DRK"
+    s.edition_inks[0usize] = edition_ink(10i64)
+    s.edition_inks[1usize] = edition_ink(1i64)
+    s.edition_inks[2usize] = edition_ink(2i64)
+    s.edition_inks[3usize] = edition_ink(10i64)
+    s.edition_inks[4usize] = edition_ink(1i64)
+    s.edition_inks[5usize] = edition_ink(1i64)
+    s.edition_inks[6usize] = edition_ink(4i64)
+    s.edition_inks[7usize] = edition_ink(1i64)
+    s.edition_counts[0usize] = 1u32
+    s.edition_counts[1usize] = 1u32
+    s.edition_counts[2usize] = 1u32
+    s.edition_counts[3usize] = 1u32
+    s.edition_counts[4usize] = 1u32
+    s.edition_counts[5usize] = 1u32
+    s.edition_counts[6usize] = 2u32
+    s.edition_counts[7usize] = 2u32
+    s.pies[0usize].n = 5usize
+    s.pies[0usize].names[0usize] = "Green"
+    s.pies[0usize].names[1usize] = "Multicolor"
+    s.pies[0usize].names[2usize] = "Colorless"
+    s.pies[0usize].names[3usize] = "Red"
+    s.pies[0usize].names[4usize] = "White"
+    s.pies[0usize].counts[0usize] = 1.0
+    s.pies[0usize].counts[1usize] = 1.0
+    s.pies[0usize].counts[2usize] = 6.0
+    s.pies[0usize].counts[3usize] = 1.0
+    s.pies[0usize].counts[4usize] = 1.0
+    s.pies[1usize].n = 3usize
+    s.pies[1usize].names[0usize] = "Common"
+    s.pies[1usize].names[1usize] = "Rare"
+    s.pies[1usize].names[2usize] = "Uncommon"
+    s.pies[1usize].counts[0usize] = 3.0
+    s.pies[1usize].counts[1usize] = 2.0
+    s.pies[1usize].counts[2usize] = 5.0
+    s.pies[2usize].n = 2usize
+    s.pies[2usize].names[0usize] = "Creature"
+    s.pies[2usize].names[1usize] = "Spell"
+    s.pies[2usize].counts[0usize] = 2.0
+    s.pies[2usize].counts[1usize] = 8.0
+    s.curve[0usize] = 1.0
+    s.curve[2usize] = 5.0
+    s.curve[3usize] = 3.0
+    s.curve[4usize] = 1.0
+    var k = 0usize
+    while k < 5usize {
+        s.product[k * 11usize] = 1.0
+        s.product[k * 11usize + 2usize] = 1.0
+        s.product[k * 11usize + 3usize] = 1.0
+        k += 1usize
+    }
+    s.power[2usize] = 2.0
+    s.power[4usize] = 3.0
+    s.toughness[2usize] = 2.0
+    s.toughness[4usize] = 3.0
+    ret s
+}
+
+// The columns of a deck table the counting reads, each as column index + 1 (0: the table has none).
+// `qty` weights a row (one card a row when absent); `color` holds the letters W U B R G; `kind` the type line;
+// `cmc` and `power`/`toughness` are numbers or text of numbers (`*` and the like are skipped).
+// Where the six production columns (White, Blue, Black, Red, Green, Colorless) stack in the Mana Product chart: v3 adds the
+// series Red, White, Blue, Black, Green, Colorless.
+fn product_series(k: usize) -> usize {
+    if k == 0usize { ret 1usize }
+    if k == 1usize { ret 2usize }
+    if k == 2usize { ret 3usize }
+    if k == 3usize { ret 0usize }
+    ret k
+}
+
+// The ink v3 gives an edition's row by its block (`SetBlockColor`, custom_draw.pas): the normal sets follow the release
+// pattern, special blocks take other colours; a block it does not name keeps the table's black.
+fn edition_ink(block: i64) -> u32 {
+    if block == 1i64 { ret 0xFF0000u32 }
+    if block == 3i64 || block == 7i64 { ret 0x9400D3u32 }
+    if block == 4i64 || block == 14i64 { ret 0xFF1493u32 }
+    if block == 5i64 { ret 0x4682B4u32 }
+    if block == 6i64 { ret 0xB22222u32 }
+    if block == 8i64 { ret 0xFF7F50u32 }
+    if block == 9i64 { ret 0xCD853Fu32 }
+    if block == 10i64 { ret 0x0000FFu32 }
+    if block == 11i64 { ret 0x9932CCu32 }
+    if block == 12i64 { ret 0xA52A2Au32 }
+    if block == 13i64 { ret 0xFF6347u32 }
+    if block == 15i64 { ret 0xE9967Au32 }
+    if block == 16i64 { ret 0x2E8B57u32 }
+    if block == 17i64 { ret 0xD2691Eu32 }
+    if block == 18i64 { ret 0xDC143Cu32 }
+    if block == 19i64 { ret 0xFF8C00u32 }
+    if block == 20i64 { ret 0x008000u32 }
+    if block == 21i64 { ret 0xDEB887u32 }
+    if block == 22i64 { ret 0x8A2BE2u32 }
+    if block == 23i64 { ret 0x556B2Fu32 }
+    if block == 100i64 { ret 0xFF4500u32 }
+    ret 0x000000u32
+}
+
+type StatColumns = struct { qty: usize, color: usize, rarity: usize, kind: usize, cmc: usize, power: usize, toughness: usize, edition: usize, code: usize, block: usize, produce: usize }
+
+fn stat_cell(t: *const table.Table, col: usize, row: usize) -> str {
+    if col == 0usize || col > table.column_count(t) { ret "" }
+    let v = table.get_value(t, col - 1usize, row)
+    if v.null { ret "" }
+    if v.kind == table.Kind.Str || v.kind == table.Kind.Dict { ret v.s }
+    ret ""
+}
+
+// A number cell: the value and whether the cell holds one.
+fn stat_number(t: *const table.Table, col: usize, row: usize) -> (i64, bool) {
+    if col == 0usize || col > table.column_count(t) { ret (0i64, false) }
+    let v = table.get_value(t, col - 1usize, row)
+    if v.null { ret (0i64, false) }
+    if v.kind == table.Kind.I32 || v.kind == table.Kind.I64 { ret (v.i, true) }
+    if v.kind == table.Kind.Str || v.kind == table.Kind.Dict {
+        let (n, parse_error) = str.parse_i64(v.s)
+        if parse_error == ok { ret (n, true) }
+    }
+    ret (0i64, false)
+}
+
+fn stat_slice(p: *PieStat, name: str, weight: f32) {
+    var i = 0usize
+    while i < p.n {
+        if str.eq(p.names[i], name) {
+            p.counts[i] += weight
+            ret
+        }
+        i += 1usize
+    }
+    if p.n < 8usize {
+        p.names[p.n] = name
+        p.counts[p.n] = weight
+        p.n += 1usize
+    }
+}
+
+fn stat_color_name(text: str) -> str {
+    var found = 0usize
+    var name = "Colorless"
+    var seen: [5]bool = zero
+    var i = 0usize
+    while i < text.len {
+        var which = 9usize
+        let ch = text[i]
+        if ch == 87u8 || ch == 119u8 { which = 0usize }
+        if ch == 85u8 || ch == 117u8 { which = 1usize }
+        if ch == 66u8 || ch == 98u8 { which = 2usize }
+        if ch == 82u8 || ch == 114u8 { which = 3usize }
+        if ch == 71u8 || ch == 103u8 { which = 4usize }
+        if which < 5usize && !seen[which] {
+            seen[which] = true
+            found += 1usize
+            if which == 0usize { name = "White" }
+            if which == 1usize { name = "Blue" }
+            if which == 2usize { name = "Black" }
+            if which == 3usize { name = "Red" }
+            if which == 4usize { name = "Green" }
+        }
+        i += 1usize
+    }
+    if found > 1usize { ret "Multicolor" }
+    ret name
+}
+
+// Counts a deck table into what the chart and Editions tabs draw. Pie slices come in order of first
+// appearance and borrow their names from the table; the mana-produced chart reads card rules, which a
+// host counts itself.
+fn count_deck_stats(t: *const table.Table, c: StatColumns) -> DeckStats {
+    var s: DeckStats = zero
+    var row = 0usize
+    while row < table.row_count(t) {
+        var weight = 1.0f32
+        let (q, has_q) = stat_number(t, c.qty, row)
+        if has_q {
+            if q <= 0i64 {
+                row += 1usize
+                continue
+            }
+            weight = f32(q)
+        }
+        s.total += u32(weight)
+        stat_slice(&s.pies[0usize], stat_color_name(stat_cell(t, c.color, row)), weight)
+        stat_slice(&s.pies[1usize], stat_cell(t, c.rarity, row), weight)
+        var type_name = "Spell"
+        if str.contains(stat_cell(t, c.kind, row), "Creature") { type_name = "Creature" }
+        stat_slice(&s.pies[2usize], type_name, weight)
+        var turn = 0usize
+        let (cmc, has_cmc) = stat_number(t, c.cmc, row)
+        if has_cmc && cmc > 0i64 { turn = usize(cmc) }
+        if turn > 10usize { turn = 10usize }
+        s.curve[turn] += weight
+        let (power, has_power) = stat_number(t, c.power, row)
+        if has_power && power > 0i64 { s.power[turn] += f32(power) * weight }
+        let (tough, has_tough) = stat_number(t, c.toughness, row)
+        if has_tough && tough > 0i64 { s.toughness[turn] += f32(tough) * weight }
+        var k = 0usize
+        while k < 6usize && c.produce != 0usize {
+            let (made, has_made) = stat_number(t, c.produce + k, row)
+            if has_made && made > 0i64 { s.product[product_series(k) * 11usize + turn] += f32(made) * weight }
+            k += 1usize
+        }
+        let edition = stat_cell(t, c.edition, row)
+        if edition.len > 0usize {
+            var e = 0usize
+            while e < s.editions && !str.eq(s.edition_names[e], edition) { e += 1usize }
+            if e == s.editions && e < 19usize {
+                s.edition_names[e] = edition
+                s.edition_codes[e] = stat_cell(t, c.code, row)
+                let (block, has_block) = stat_number(t, c.block, row)
+                if has_block { s.edition_inks[e] = edition_ink(block) }
+                s.editions += 1usize
+            }
+            if e < s.editions { s.edition_counts[e] += u32(weight) }
+        }
+        row += 1usize
+    }
+    ret s
+}
+
+fn stat_legend_name(s: *const DeckStats, tab: u8, i: usize) -> str {
+    if tab <= 2u8 { ret s.pies[usize(tab)].names[i] }
+    if tab == 4u8 {
+        if i == 0usize { ret "Cards" }
+        ret "Curve"
+    }
+    if tab == 5u8 {
+        if i == 0usize { ret "Red" }
+        if i == 1usize { ret "White" }
+        if i == 2usize { ret "Blue" }
+        if i == 3usize { ret "Black" }
+        if i == 4usize { ret "Green" }
+        ret "Colorless"
+    }
+    if i == 0usize { ret "Power" }
+    ret "Toughness"
+}
+
+fn stat_legend_count(s: *const DeckStats, tab: u8) -> usize {
+    if tab <= 2u8 { ret s.pies[usize(tab)].n }
+    if tab == 5u8 { ret 6usize }
+    ret 2usize
+}
+
+fn stat_legend_left(tab: u8) -> f32 {
+    if tab == 0u8 { ret 817.0 }
+    if tab == 1u8 { ret 811.0 }
+    if tab == 2u8 { ret 826.0 }
+    if tab == 4u8 { ret 841.0 }
+    if tab == 5u8 { ret 823.0 }
+    ret 814.0
+}
+
+// The legend's left edge follows its widest name: 58.5 px of box, swatch and padding plus the letters
+// (narrow ones 3.5 px, m and w 10, the rest 6.2), fitted to the three captured pie legends.
+fn stat_legend_edge(s: *const DeckStats, tab: u8) -> f32 {
+    if tab > 2u8 { ret stat_legend_left(tab) }
+    var widest = 0.0f32
+    var i = 0usize
+    while i < s.pies[usize(tab)].n {
+        let name = s.pies[usize(tab)].names[i]
+        var w = 0.0f32
+        var k = 0usize
+        while k < name.len {
+            let ch = name[k]
+            if ch == 105u8 || ch == 108u8 || ch == 106u8 || ch == 116u8 || ch == 102u8 || ch == 114u8 || ch == 73u8 {
+                w += 3.5
+            } else if ch == 109u8 || ch == 119u8 || ch == 77u8 || ch == 87u8 {
+                w += 10.0
+            } else {
+                w += 6.2
+            }
+            k += 1usize
+        }
+        if w > widest { widest = w }
+        i += 1usize
+    }
+    ret f32(usize(928.0 - 58.5 - widest))
+}
+
+// A tick's text: the value k * step, a half step ("2.5") or a whole number.
+fn stat_tick_text(a: *mem.Arena, k: usize, step: f32) -> (str, err) {
+    let (b, b_error) = str.builder(a, 12usize)
+    if b_error != ok { ret ("", b_error) }
+    var sb = b
+    if step < 1.0 {
+        if str.push_usize(&sb, k / 2usize) != ok { ret ("", control.TooLarge) }
+        if k % 2usize == 1usize && str.push(&sb, ".5") != ok { ret ("", control.TooLarge) }
+    } else if str.push_usize(&sb, k * usize(step)) != ok {
+        ret ("", control.TooLarge)
+    }
+    ret (str.done(&sb), ok)
+}
+
+fn stat_peak(vals: []const f32) -> f32 {
+    var peak = 1.0f32
+    var i = 0usize
+    while i < vals.len {
+        if vals[i] > peak { peak = vals[i] }
+        i += 1usize
+    }
+    ret peak
+}
+
+fn stat_chart_node(a: *mem.Arena, grid: *dg.Grid, tab: u8) -> (widget.Node, err) {
+    let (cells, cells_error) = mem.alloc[StatChart](a, 1usize)
+    if cells_error != ok { ret (zero, control.TooLarge) }
+    var stats = st(grid).deck_stats
+    if !stats.set { stats = stat_sample() }
+    var ch: StatChart = zero
+    ch.arena = a
+    ch.step = 0.5
+    let legend_x = stat_legend_edge(&stats, tab)
+    var peak = 1.0f32
+    if tab <= 2u8 {
+        ch.n = stats.pies[usize(tab)].n
+        var i = 0usize
+        while i < ch.n {
+            ch.vals[i] = stats.pies[usize(tab)].counts[i]
+            i += 1usize
+        }
+        ch.cx = legend_x * 0.5 - 4.0
+    }
+    if tab == 4u8 {
+        ch.kind = 1u8
+        ch.series = 1usize
+        ch.right = 823.0
+        ch.bar_w = 62.0
+        var i = 0usize
+        while i < 11usize {
+            ch.vals[i] = stats.curve[i]
+            i += 1usize
+        }
+        peak = stat_peak(stats.curve[0usize..11usize])
+    }
+    if tab == 5u8 {
+        ch.kind = 2u8
+        ch.series = 6usize
+        ch.right = 805.0
+        ch.bar_w = 41.0
+        var i = 0usize
+        while i < 66usize {
+            ch.vals[i] = stats.product[i]
+            i += 1usize
+        }
+        var cat = 0usize
+        while cat < 11usize {
+            var sum = 0.0f32
+            var s = 0usize
+            while s < 6usize {
+                sum += stats.product[s * 11usize + cat]
+                s += 1usize
+            }
+            if sum > peak { peak = sum }
+            cat += 1usize
+        }
+    }
+    if tab == 6u8 {
+        ch.kind = 3u8
+        ch.series = 2usize
+        ch.right = 796.0
+        ch.bar_w = 30.0
+        var i = 0usize
+        while i < 11usize {
+            ch.vals[i] = stats.power[i]
+            ch.vals[11usize + i] = stats.toughness[i]
+            i += 1usize
+        }
+        peak = stat_peak(stats.power[0usize..11usize])
+        let other = stat_peak(stats.toughness[0usize..11usize])
+        if other > peak { peak = other }
+    }
+    // v3 rounds the top of the scale up: five or fewer by halves, ten or fewer by ones, else by tens
+    var top = peak
+    if peak < 5.0 {
+        top = 5.0
+        if tab == 6u8 { top = f32(usize(peak + 0.999)) }
+    } else if peak <= 10.0 {
+        ch.step = 1.0
+    } else {
+        ch.step = f32(usize(peak / 10.0 + 0.999))
+    }
+    if tab == 6u8 { ch.unit = 297.0 / top } else { ch.unit = 306.0 / top }
+    cells[0usize] = ch
+    var none: []const widget.Node = zero
+    let canvas = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&cells[0usize]), measure: control.ring_measure, paint: stat_chart_paint, state: widget.bytes_of[StatChart](&cells[0usize]) } }, style: control.sized_style(941.0, 368.0), children: none }
+    let n = stat_legend_count(&stats, tab)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 80usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var used = 0usize
+    parts[used] = canvas
+    used += 1usize
+    let (frame, frame_error) = dg.st_rect(a, legend_x, 13.0, 928.0 - legend_x, 14.0 + 18.0 * f32(n), 0xFFFFFFu32, 0xC8C8C8u32, 0.0)
+    if frame_error != ok { ret (zero, frame_error) }
+    parts[used] = frame
+    used += 1usize
+    var i = 0usize
+    while i < n {
+        let y = 21.0 + 18.0 * f32(i)
+        let color = stat_palette(i)
+        let (box, box_error) = dg.st_rect(a, legend_x + 8.0, y + 1.0, 13.0, 13.0, 0xFFFFFFu32, color, 0.0)
+        if box_error != ok { ret (zero, box_error) }
+        let (swatch, swatch_error) = stat_swatch(a, legend_x + 26.0, y, color, tab < 3u8)
+        if swatch_error != ok { ret (zero, swatch_error) }
+        let (name, name_error) = st_words(a, grid, legend_x + 50.0, y, stat_legend_name(&stats, tab, i), 0x000000u32, false)
+        if name_error != ok { ret (zero, name_error) }
+        let (tick, tick_error) = stat_tick_node(a, legend_x + 8.0, y + 1.0, color)
+        if tick_error != ok { ret (zero, tick_error) }
+        parts[used] = box
+        parts[used + 1usize] = swatch
+        parts[used + 2usize] = name
+        parts[used + 3usize] = tick
+        used += 4usize
+        i += 1usize
+    }
+    if tab <= 2u8 {
+        let (b, b_error) = str.builder(a, 24usize)
+        if b_error != ok { ret (zero, b_error) }
+        var sb = b
+        if str.push(&sb, "Total: ") != ok || str.push_usize(&sb, usize(stats.total)) != ok { ret (zero, control.TooLarge) }
+        let size_was = grid.look.text_size
+        grid.look.text_size = 16.0f32
+        let (total, total_error) = st_words(a, grid, ch.cx - 29.0, 317.0, str.done(&sb), 0x787878u32, false)
+        grid.look.text_size = size_was
+        if total_error != ok { ret (zero, total_error) }
+        parts[used] = total
+        used += 1usize
+    } else {
+        var k = 1usize
+        while 331.0 - ch.unit * ch.step * f32(k) > 10.0 && used < 60usize {
+            let (text, text_error) = stat_tick_text(a, k, ch.step)
+            if text_error != ok { ret (zero, text_error) }
+            let (tick, tick_error) = st_words(a, grid, 25.0 - 3.0 * f32(text.len - 1usize), 331.0 - ch.unit * ch.step * f32(k) - 7.0, text, 0x000000u32, false)
+            if tick_error != ok { ret (zero, tick_error) }
+            parts[used] = tick
+            used += 1usize
+            k += 1usize
+        }
+        let slot = (ch.right - 41.0) / 11.0
+        let digits: [11]str = [11]str{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" }
+        var d = 0usize
+        while d < 11usize {
+            let (label, label_error) = st_words(a, grid, 42.0 + slot * (f32(d) + 0.5) - 3.0 * f32(digits[d].len), 342.0, digits[d], 0x000000u32, false)
+            if label_error != ok { ret (zero, label_error) }
+            parts[used] = label
+            used += 1usize
+            d += 1usize
+        }
+    }
+    var area = control.sized_style(941.0, 368.0)
+    area.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let shifted = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, area, parts[0usize..used]))
+    ret (widget.stack(0u64, control.sized_style(941.0, 368.0), dg.one(a, shifted)), ok)
+}
+
+fn stat_content(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    if st(grid).sw_tab != 3u8 && st(grid).sw_tab <= 6u8 {
+        let (node, node_error) = stat_chart_node(a, grid, st(grid).sw_tab)
+        ret (node, node_error)
+    }
+    if st(grid).sw_tab == 3u8 {
+        let (node, node_error) = stat_editions(a, grid)
+        ret (node, node_error)
+    }
+    if st(grid).sw_tab == 7u8 {
+        let (node, node_error) = stat_probability(a, grid)
+        ret (node, node_error)
+    }
+    if st(grid).sw_tab == 8u8 {
+        let (node, node_error) = stat_mana_slots(a, grid)
+        ret (node, node_error)
+    }
+    if st(grid).sw_tab == 9u8 {
+        let (node, node_error) = stat_start_hand(a, grid)
+        ret (node, node_error)
+    }
+    if st(grid).sw_tab == 10u8 {
+        let (node, node_error) = stat_advanced(a, grid)
+        ret (node, node_error)
+    }
+    let (note, note_error) = dg.flat_text(a, grid, "(this tab is not built yet)", gl.rgb(0x808080u32))
+    if note_error != ok { ret (zero, note_error) }
+    var blank = control.sized_style(941.0, 368.0)
+    blank.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    ret (widget.aligned(0u64, .Center, .Center, blank, dg.one(a, note)), ok)
+}
+
+fn on_opt_row_step(ctx: *void) -> err {
+    let t = mem.cast[*dg.DesignTap](ctx)
+    if t.value == 1usize {
+        if st(t.grid).opt_row < 17u8 { st(t.grid).opt_row = st(t.grid).opt_row + 1u8 }
+    } else if st(t.grid).opt_row > 0u8 {
+        st(t.grid).opt_row = st(t.grid).opt_row - 1u8
+    }
+    ret ok
+}
+
+// Up and Down on the Options category list move the page one, stopping at the ends.
+fn on_opt_page_step(ctx: *void) -> err {
+    let t = mem.cast[*dg.DesignTap](ctx)
+    if t.value == 1usize {
+        if st(t.grid).sw_page < 10u8 { st(t.grid).sw_page = st(t.grid).sw_page + 1u8 }
+    } else if st(t.grid).sw_page > 0u8 {
+        st(t.grid).sw_page = st(t.grid).sw_page - 1u8
+    }
+    ret ok
+}
+
+fn on_stat_escape(ctx: *void) -> err {
+    let grid = mem.cast[*dg.Grid](ctx)
+    grid.app_open = 0u8
+    grid.wiz_open = false
+    ret ok
+}
+
+fn statistics_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (rows, rows_error) = mem.alloc[widget.Node](a, 6usize)
+    if rows_error != ok { ret (zero, control.TooLarge) }
+    let (close, close_error) = mem.alloc[dg.DesignTap](a, 1usize)
+    if close_error != ok { ret (zero, control.TooLarge) }
+    close[0usize] = dg.DesignTap { grid: grid, kind: 22u8, value: 0usize }
+    let (title, title_error) = dg.window_title(a, grid, 2u8, "Statistics", 941.0, 31.0, false)
+    if title_error != ok { ret (zero, title_error) }
+    rows[0usize] = title
+    let (tabs, tabs_error) = stat_tabs(a, grid)
+    if tabs_error != ok { ret (zero, tabs_error) }
+    rows[1usize] = tabs
+    var n = 2usize
+    if st(grid).sw_tab != 9u8 {
+        let (banner, banner_error) = stat_banner(a, grid)
+        if banner_error != ok { ret (zero, banner_error) }
+        rows[n] = banner
+        n += 1usize
+    } else {
+        var gap = control.sized_style(941.0, 1.0)
+        gap.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+        var no_children: []const widget.Node = zero
+        rows[n] = widget.box(0u64, gap, no_children)
+        n += 1usize
+    }
+    let (content, content_error) = stat_content(a, grid)
+    if content_error != ok { ret (zero, content_error) }
+    rows[n] = content
+    if st(grid).sw_tab != 9u8 {
+        // v3's tab page starts with a white row above the frames of its list or chart (row 62 of the window)
+        let (white, white_error) = dg.st_rect(a, 0.0, 0.0, 941.0, 1.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
+        if white_error != ok { ret (zero, white_error) }
+        let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
+        if pair_error != ok { ret (zero, control.TooLarge) }
+        pair[0usize] = content
+        pair[1usize] = white
+        rows[n] = widget.stack(0u64, style.defaults(), pair[0usize..2usize])
+    }
+    n += 1usize
+    let (button, button_error) = dg.v3_button_sized(a, grid, "Close", 73.0, 21.0, grid.key + dg.MENU_KEY + 852300u64, &close[0usize], true, 6.0, 0x0078D4u32)
+    if button_error != ok { ret (zero, button_error) }
+    rows[n] = widget.padded(0u64, 851.0, 5.0, 0.0, 0.0, style.defaults(), dg.one(a, button))
+    n += 1usize
+    var no_submit: widget.Submit = zero
+    let panel = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(943.0, 503.0), rows[0usize..n])
+    ret (widget.scope(grid.key + dg.MENU_KEY + 852198u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_submit, cancel_action: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_stat_escape }, keys: zero }, style.defaults(), dg.one(a, panel)), ok)
+}

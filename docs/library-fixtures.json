@@ -4187,8 +4187,14 @@
    "milestone": null,
    "schedule": "later",
    "catalogue": 70,
-   "delivered": 70,
-   "pending": [],
+   "delivered": 65,
+   "pending": [
+    "DeckStats",
+    "PieStat",
+    "StatColumns",
+    "count_deck_stats",
+    "set_deck_stats"
+   ],
    "fixtures": [
     "ui_datagrid",
     "ui_datagrid_apphook",

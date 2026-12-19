@@ -2522,17 +2522,22 @@ ui_navundo_written=$($test_build/neper-self emit-executable "$repo/tests/selfhos
 chmod +x "$test_build/ui-datagrid-navundo-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-navundo-selfhost")
 # v3's Messages, Options and Statistics windows stand whole in the 1300 x 900 window; close and page buttons act.
-ui_win_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_windows/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-windows-selfhost" --arena 768m)
+ui_win_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_windows/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-windows-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_win_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-windows-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-windows-selfhost")
+# the grid hosts an unrelated application window through its hook (G014).
+ui_hook_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_apphook/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-apphook-selfhost" --arena 768m)
+[ "$ui_hook_written" = 'executable written' ]
+chmod +x "$test_build/ui-datagrid-apphook-selfhost"
+(cd "$repo" && "$test_build/ui-datagrid-apphook-selfhost")
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
-ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_pixels/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-pixels-selfhost" --arena 768m)
+ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_pixels/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-pixels-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_pix_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-pixels-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-pixels-selfhost")
 # a deck table counts into the Statistics chart and Editions numbers (colours, rarity, type, curve, editions, total).
-ui_deck_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_deckcount/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-deckcount-selfhost" --arena 768m)
+ui_deck_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_deckcount/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-deckcount-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_deck_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-deckcount-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-deckcount-selfhost")

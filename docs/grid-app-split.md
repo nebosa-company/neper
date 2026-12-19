@@ -142,7 +142,10 @@ place of all of them:
   TcxGrid windows, stay in the grid and may continue; the move starts from its latest commit, in a worktree if it
   still has uncommitted edits in the same functions.
 - The fixtures live in this repository and the app module in `mtg.studio.src`: the link step needs the module on
-  the import path. The fixtures import it from `examples/mtg/` here; the copy in `version-5` is the shipped one.
+  the import path. Measured in step 3: a module resolves from the `src/` or `lib/` of the project it is compiled in
+  (`--project DIR` adds one), so the module is `examples/mtg/lib/mtg/screens.e` (`use mtg.screens as mtg`) and the
+  three fixtures that open the windows compile with `--project examples/mtg` (`tests/selfhost/run.ps1` and
+  `run.sh`); `version-5` gets the same `lib/mtg/` folder.
 - Bootstrap limits (MAX_LOCALS, token counts) when the 2,500-line block is split.
 - The G012 and L165 rows describe the three windows as grid parity. Their evidence is rewritten when the move
   lands, so the pixel ceilings sit with the app and the grid rows keep only the generic checks.

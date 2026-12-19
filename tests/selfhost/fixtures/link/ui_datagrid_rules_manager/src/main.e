@@ -80,8 +80,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var scratch = mem.arena_from(scratch_bytes)
     check(grp.refresh(&groupings[0usize], &scratch) == ok, 10)
     var specs: [3]dg.ColumnSpec = zero
-    specs[0usize] = dg.ColumnSpec { title: "Name", width: 200.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
-    specs[1usize] = dg.ColumnSpec { title: "Rarity", width: 160.0, column: 1usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
+    specs[0usize] = dg.ColumnSpec { title: "Name", width: 400.0, column: 0usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
+    specs[1usize] = dg.ColumnSpec { title: "Rarity", width: 300.0, column: 1usize, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
     specs[2usize] = dg.ColumnSpec { title: "Cmc", width: 120.0, column: 2usize, kind: dg.CellKind.Int, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
     let (made_grid, grid_error) = dg.create(a, t, &groupings[0usize], specs[0..], dg.no_events(), 1000u64)
     if grid_error != ok { os.exit(11) }
@@ -112,12 +112,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(renderer_error == ok, 22)
     var renderer = made_renderer
     let tokens = style.reference(.Light)
-    let (fonts, fonts_error) = mem.alloc[shape.Font](a, 1usize)
+    let (fonts, fonts_error) = mem.alloc[shape.Font](a, 2usize)
     check(fonts_error == ok, 23)
     let (face, face_error) = fs.read_file(a, "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf", 4194304usize)
     check(face_error == ok, 24)
     fonts[0usize] = shape.Font { id: 7u32, data: face, face_index: 0u32 }
     check(scene.register_font(&renderer, fonts[0usize]) == ok, 25)
+    // the dialog's labels are the library's Windows labels, Tahoma 11 px in font 1 (Cantarell stands in off Windows)
+    fonts[1usize] = shape.Font { id: 8u32, data: face, face_index: 0u32 }
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let (tahoma, tahoma_error) = fs.read_file(a, "C:/Windows/Fonts/tahoma.ttf", 16777216usize)
+        check(tahoma_error == ok, 24)
+        fonts[1usize] = shape.Font { id: 8u32, data: tahoma, face_index: 0u32 }
+    }
+    check(scene.register_font(&renderer, fonts[1usize]) == ok, 25)
     let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 8192usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 32768usize })
     check(runtime_error == ok, 26)
     var runtime = made_runtime

@@ -2864,13 +2864,22 @@ if ($LASTEXITCODE -ne 0 -or $uiNavUndoWritten -ne 'executable written') { throw 
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_navundo check failed: exit $LASTEXITCODE" }
 # v3's Messages, Options and Statistics windows stand whole in the 1300 x 900 window; close and page buttons act.
 $uiWinPath = Join-Path $testBuild 'ui-datagrid-windows-selfhost.exe'
-$uiWinWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_windows\src\main.e') $repo 'x64' 'windows' $uiWinPath --arena 768m
+$uiWinWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_windows\src\main.e') $repo 'x64' 'windows' $uiWinPath --arena 768m --project (Join-Path $repo 'examples\mtg')
 if ($LASTEXITCODE -ne 0 -or $uiWinWritten -ne 'executable written') { throw 'ui_datagrid_windows emission failed' }
 & $uiWinPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_windows check failed: exit $LASTEXITCODE" }
+# the grid hosts an unrelated application window through its hook (G014).
+$uiHookPath = Join-Path $testBuild 'ui-datagrid-apphook-selfhost.exe'
+$uiHookWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_apphook\src\main.e') $repo 'x64' 'windows' $uiHookPath --arena 768m
+if ($LASTEXITCODE -ne 0 -or $uiHookWritten -ne 'executable written') { throw 'ui_datagrid_apphook emission failed' }
+Push-Location $repo
+& $uiHookPath
+$uiHookExit = $LASTEXITCODE
+Pop-Location
+if ($uiHookExit -ne 0) { throw "a ui_datagrid_apphook check failed: exit $uiHookExit" }
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 $uiPixPath = Join-Path $testBuild 'ui-datagrid-pixels-selfhost.exe'
-$uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m
+$uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m --project (Join-Path $repo 'examples\mtg')
 if ($LASTEXITCODE -ne 0 -or $uiPixWritten -ne 'executable written') { throw 'ui_datagrid_pixels emission failed' }
 Push-Location $repo
 & $uiPixPath
@@ -2879,7 +2888,7 @@ Pop-Location
 if ($uiPixExit -ne 0) { throw "a ui_datagrid_pixels check failed: exit $uiPixExit" }
 # a deck table counts into the Statistics chart and Editions numbers (colours, rarity, type, curve, editions, total).
 $uiDeckPath = Join-Path $testBuild 'ui-datagrid-deckcount-selfhost.exe'
-$uiDeckWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_deckcount\src\main.e') $repo 'x64' 'windows' $uiDeckPath --arena 768m
+$uiDeckWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_deckcount\src\main.e') $repo 'x64' 'windows' $uiDeckPath --arena 768m --project (Join-Path $repo 'examples\mtg')
 if ($LASTEXITCODE -ne 0 -or $uiDeckWritten -ne 'executable written') { throw 'ui_datagrid_deckcount emission failed' }
 & $uiDeckPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_deckcount check failed: exit $LASTEXITCODE" }
