@@ -271,7 +271,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     fonts[0usize] = shape.Font { id: 7u32, data: face, face_index: 0u32 }
     check(scene.register_font(&renderer, fonts[0usize]) == ok, 25)
     // v3's dialog text is Tahoma 11 px: the library's Windows controls take font 1 (id 8) to the lead (control.win3_dialog_theme)
-    var theme_fonts = fonts[0usize..2usize]
+    var theme_fonts = fonts[0usize..1usize]
     if os.NATIVE_SEPARATOR == 92u8 {
         let (tahoma, tahoma_error) = fs.read_file(a, "C:/Windows/Fonts/tahoma.ttf", 16777216usize)
         check(tahoma_error == ok, 24)
