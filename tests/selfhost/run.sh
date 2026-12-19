@@ -2551,6 +2551,11 @@ ui_about_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/
 [ "$ui_about_written" = 'executable written' ]
 chmod +x "$test_build/ui-mtg-about-selfhost"
 (cd "$repo" && "$test_build/ui-mtg-about-selfhost")
+# the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
+ui_opt_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_options/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-options-selfhost" --arena 768m --project "$repo/examples/mtg")
+[ "$ui_opt_written" = 'executable written' ]
+chmod +x "$test_build/ui-mtg-options-selfhost"
+(cd "$repo" && "$test_build/ui-mtg-options-selfhost")
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 ui_pix_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_pixels/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-pixels-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_pix_written" = 'executable written' ]

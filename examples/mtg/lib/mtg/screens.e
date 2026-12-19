@@ -35,7 +35,7 @@ use e.ui.datagrid as dg
 use mtg.legality
 use mtg.about
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -44,6 +44,8 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     grid.app_panel = sw_panel
     grid.app_tap = builtin_app_tap
     grid.document_title = "MTG Studio"
+    // the Interface page's boxes as a fresh v3 installation has them: only the splash screen is not hidden by default
+    screens.opt_flags = [4]u8{ 0u8, 1u8, 1u8, 1u8 }
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
 
@@ -179,6 +181,7 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 20u8 { st(grid).sw_tab = u8(value) }
     if kind == 21u8 { st(grid).sw_page = u8(value) }
     if kind == 23u8 { st(grid).opt_row = u8(value) }
+    if kind == 30u8 { st(grid).opt_flags[value] = st(grid).opt_flags[value] ^ 1u8 }
     if kind == 24u8 && st(grid).opt_pend != 0u32 {
         st(grid).opt_code[usize(st(grid).opt_row)] = st(grid).opt_pend
         st(grid).opt_pend = 0u32
@@ -413,6 +416,32 @@ fn opt_header(a: *mem.Arena, grid: *dg.Grid, name: str) -> (widget.Node, err) {
     var bar = control.sized_style(511.0, 30.0)
     bar.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
     ret (widget.stack(0u64, bar, hdr[0usize..4usize]), ok)
+}
+
+// The Interface page: four check boxes, 27 px apart from page (8, 11), each a library Windows check box phased as the Options
+// captures draw it (window x 215, y 74 + 27 i). The fifth of v3's form (large toolbar icons) is not shown in the capture.
+fn opt_interface(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let labels: [4]str = [4]str{ "Hide splash screen on start", "Show card image while dragging", "Show card preview tooltip", "Show tooltips" }
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 4usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (acts, acts_error) = mem.alloc[widget.Submit](a, 4usize)
+    if acts_error != ok { ret (zero, control.TooLarge) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 4usize {
+        taps[i] = dg.DesignTap { grid: grid, kind: 30u8, value: i }
+        acts[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_press }
+        let (box, box_error) = control.windows_checkbox_phase(a, grid.key + dg.MENU_KEY + 852500u64 + u64(i), &wt, labels[i], st(grid).opt_flags[i] != 0u8, false, &acts[i], true, 21.0, false, 0u32, 215.0, 74.0 + 27.0 * f32(i))
+        if box_error != ok { ret (zero, box_error) }
+        parts[i] = dg.st_place(a, 12.0, 12.0 + 27.0 * f32(i), box)
+        i += 1usize
+    }
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..4usize]), ok)
 }
 
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
@@ -880,7 +909,17 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if pages_error != ok { ret (zero, pages_error) }
     let (head, head_error) = opt_header(a, grid, opt_page_name(usize(st(grid).sw_page)))
     if head_error != ok { ret (zero, head_error) }
-    let (body, body_error) = opt_shortcuts(a, grid)
+    var body: widget.Node = zero
+    var body_error: err = ok
+    if st(grid).sw_page == 0u8 {
+        let (page, page_error) = opt_interface(a, grid)
+        body = page
+        body_error = page_error
+    } else {
+        let (page, page_error) = opt_shortcuts(a, grid)
+        body = page
+        body_error = page_error
+    }
     if body_error != ok { ret (zero, body_error) }
     let (right, right_error) = mem.alloc[widget.Node](a, 2usize)
     if right_error != ok { ret (zero, control.TooLarge) }

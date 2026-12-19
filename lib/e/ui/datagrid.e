@@ -13514,7 +13514,7 @@ fn on_design_tap(ctx: *void, g: widget.Gesture) -> err {
         if t.kind == 5u8 { t.grid.dz_dirty = false }
         if t.kind == 6u8 { t.grid.dz_dlg = u8(t.value) }
         if t.kind == 8u8 { t.grid.dz_style = 0u8 }
-        if t.kind >= 20u8 && t.kind <= 27u8 {
+        if t.kind >= 20u8 && t.kind <= 40u8 {
             if t.grid.app_tap(t.grid.app_ctx, t.grid, t.kind, t.value) {
                 t.grid.app_open = 0u8
                 t.grid.wiz_open = false

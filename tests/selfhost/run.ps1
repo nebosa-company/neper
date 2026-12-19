@@ -2913,6 +2913,15 @@ Push-Location $repo
 $uiAboutExit = $LASTEXITCODE
 Pop-Location
 if ($uiAboutExit -ne 0) { throw "a ui_mtg_about check failed: exit $uiAboutExit" }
+# the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
+$uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
+$uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiOptWritten -ne 'executable written') { throw 'ui_mtg_options emission failed' }
+Push-Location $repo
+& $uiOptPath
+$uiOptExit = $LASTEXITCODE
+Pop-Location
+if ($uiOptExit -ne 0) { throw "a ui_mtg_options check failed: exit $uiOptExit" }
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 $uiPixPath = Join-Path $testBuild 'ui-datagrid-pixels-selfhost.exe'
 $uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m --project (Join-Path $repo 'examples\mtg')
