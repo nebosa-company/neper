@@ -2931,6 +2931,15 @@ Push-Location $repo
 $uiRvExit = $LASTEXITCODE
 Pop-Location
 if ($uiRvExit -ne 0) { throw "a ui_mtg_reportview check failed: exit $uiRvExit" }
+# the Missing Set Cards window (examples/mtg): the edition list, Show Cards radios and OK against the v3 capture, a radio tap, OK.
+$uiMsPath = Join-Path $testBuild 'ui-mtg-missingsets-selfhost.exe'
+$uiMsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_missingsets\src\main.e') $repo 'x64' 'windows' $uiMsPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiMsWritten -ne 'executable written') { throw 'ui_mtg_missingsets emission failed' }
+Push-Location $repo
+& $uiMsPath
+$uiMsExit = $LASTEXITCODE
+Pop-Location
+if ($uiMsExit -ne 0) { throw "a ui_mtg_missingsets check failed: exit $uiMsExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
 $uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')

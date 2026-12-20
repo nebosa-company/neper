@@ -2561,6 +2561,11 @@ ui_rv_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fix
 [ "$ui_rv_written" = 'executable written' ]
 chmod +x "$test_build/ui-mtg-reportview-selfhost"
 (cd "$repo" && "$test_build/ui-mtg-reportview-selfhost")
+# the Missing Set Cards window (examples/mtg): the edition list, Show Cards radios and OK against the v3 capture, a radio tap, OK.
+ui_ms_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_missingsets/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-missingsets-selfhost" --arena 768m --project "$repo/examples/mtg")
+[ "$ui_ms_written" = 'executable written' ]
+chmod +x "$test_build/ui-mtg-missingsets-selfhost"
+(cd "$repo" && "$test_build/ui-mtg-missingsets-selfhost")
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 ui_opt_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_options/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-options-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_opt_written" = 'executable written' ]

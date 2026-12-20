@@ -33,11 +33,12 @@ use e.ui.looks_x87
 use e.ui.widget
 use e.ui.datagrid as dg
 use mtg.legality
+use mtg.missingsets
 use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -198,6 +199,8 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 35u8 { st(grid).opt_grid[5usize] = u8(value) }
     if kind == 36u8 { st(grid).opt_art[value] = st(grid).opt_art[value] ^ 1u8 }
     if kind == 37u8 { st(grid).opt_morph[value] = st(grid).opt_morph[value] ^ 1u8 }
+    if kind == 41u8 { st(grid).missing.row = value }
+    if kind == 42u8 { st(grid).missing.mode = value }
     if kind == 24u8 && st(grid).opt_pend != 0u32 {
         st(grid).opt_code[usize(st(grid).opt_row)] = st(grid).opt_pend
         st(grid).opt_pend = 0u32
@@ -222,7 +225,13 @@ fn show_deck_properties(grid: *dg.Grid) { dg.show_app_window(grid, 6u8) }
 
 fn show_report_view(grid: *dg.Grid) { dg.show_app_window(grid, 7u8) }
 
+fn show_missing_sets(grid: *dg.Grid) { dg.show_app_window(grid, 8u8) }
+
 fn sw_panel(ctx: *void, a: *mem.Arena, grid: *dg.Grid, which: u8) -> (widget.Node, err) {
+    if which == 8u8 {
+        let (node, node_error) = missingsets.missingsets_panel(a, grid, st(grid).missing)
+        ret (node, node_error)
+    }
     if which == 7u8 {
         let (node, node_error) = reportview.reportview_panel(a, grid, st(grid).reportview)
         ret (node, node_error)

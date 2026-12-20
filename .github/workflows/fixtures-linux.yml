@@ -19,7 +19,7 @@ jobs:
       - name: Fixtures
         run: |
           bad=0
-          for n in ${{ inputs.names || 'ui_datagrid_noapp ui_datagrid_hooks ui_mtg_legality ui_mtg_about ui_mtg_deckprops ui_mtg_reportview ui_mtg_options ui_datagrid_apphook ui_datagrid_rules_manager ui_datagrid ui_datagrid_deckcount ui_datagrid_values ui_datagrid_export ui_datagrid_pixels ui_datagrid_windows ui_gridrules ui_windows_looks ui_winpx ui_tabs_rtl ui_tabular ui_dlggrid_dark ui_navigation2_v2 ui_popup_menu_scroll ui_gridcards ui_gridrules_expr ui_toolbarcustom ui_toolbarcustom_drag ui_toolbarcustom_edge' }}; do
+          for n in ${{ inputs.names || 'ui_datagrid_noapp ui_datagrid_hooks ui_mtg_legality ui_mtg_about ui_mtg_deckprops ui_mtg_reportview ui_mtg_missingsets ui_mtg_options ui_datagrid_apphook ui_datagrid_rules_manager ui_datagrid ui_datagrid_deckcount ui_datagrid_values ui_datagrid_export ui_datagrid_pixels ui_datagrid_windows ui_gridrules ui_windows_looks ui_winpx ui_tabs_rtl ui_tabular ui_dlggrid_dark ui_navigation2_v2 ui_popup_menu_scroll ui_gridcards ui_gridrules_expr ui_toolbarcustom ui_toolbarcustom_drag ui_toolbarcustom_edge' }}; do
             bash scripts/check-fixture.sh "$n" || bad=$((bad+1))
           done
           echo "failed: $bad"

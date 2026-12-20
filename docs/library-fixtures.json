@@ -733,6 +733,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_report_media"
@@ -981,6 +982,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_print",
@@ -1394,6 +1396,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation",
@@ -2030,6 +2033,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation2_v2",
@@ -2269,6 +2273,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_multiwindow",
@@ -2547,6 +2552,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation",
@@ -2776,6 +2782,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation",
@@ -3597,6 +3604,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation",
@@ -3801,6 +3809,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_multiwindow",
@@ -4110,6 +4119,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation",
@@ -4283,6 +4293,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview"
    ]
@@ -4306,6 +4317,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview"
    ]
@@ -4395,6 +4407,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview"
    ]
@@ -4639,6 +4652,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation",
@@ -4868,6 +4882,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_multiwindow",
@@ -4997,6 +5012,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_navigation",
@@ -5139,6 +5155,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview",
     "ui_multiwindow",
@@ -5300,6 +5317,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview"
    ]
@@ -5346,6 +5364,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview"
    ]
@@ -5382,6 +5401,7 @@
     "ui_mtg_about",
     "ui_mtg_deckprops",
     "ui_mtg_legality",
+    "ui_mtg_missingsets",
     "ui_mtg_options",
     "ui_mtg_reportview"
    ]

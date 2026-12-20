@@ -5026,4 +5026,5 @@ D8118	1567	G012: the Options Card Art page is the library check list with pictur
 D8119	1682	G012: the Options Morph page is three check boxes, two spin edits with grey hints and the image combo box
 D8120	1087	G012: Deck Properties is built in examples/mtg on the library's property grid (mtg.deckprops, app window 6)
 D8121	1412	G012: FastReport's preview form is mtg.reportview (app window 7), Game Rules its first use
-D8122	1320	G012: the four Reports windows are mtg.reportview pages built from PageItem memos
+D8122	1321	G012: the four Reports windows are mtg.reportview pages built from PageItem memos
+D8123	1290	G012: Missing Set Cards is a form of controls; the radio group takes the row pitch of its buttons

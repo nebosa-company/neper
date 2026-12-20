@@ -19561,6 +19561,12 @@ fn windows_radio_group_at(a: *mem.Arena, key: widget.Key, t: *const Theme, label
 }
 
 fn windows_radio_group_kind(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, labels: []const str, selected: usize, actions: []const widget.Submit, enabled: bool, width: f32, height: f32, flat: bool, window_x: f32, window_y: f32) -> (widget.Node, err) {
+    let (made, made_error) = windows_radio_group_rows(a, key, t, label, labels, selected, actions, enabled, width, height, flat, window_x, window_y, 42.0)
+    ret (made, made_error)
+}
+
+// The radio buttons of a TcxGroupBox are separate controls: `pitch` is the distance between them (42 for the Options page, 24 for a form with default row spacing).
+fn windows_radio_group_rows(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, labels: []const str, selected: usize, actions: []const widget.Submit, enabled: bool, width: f32, height: f32, flat: bool, window_x: f32, window_y: f32, pitch: f32) -> (widget.Node, err) {
     if actions.len != labels.len { ret (zero, TooLarge) }
     let (items, items_error) = mem.alloc[widget.Node](a, labels.len)
     if items_error != ok { ret (zero, TooLarge) }
@@ -19570,15 +19576,15 @@ fn windows_radio_group_kind(a: *mem.Arena, key: widget.Key, t: *const Theme, lab
         var item_y: f32 = 0.0 - 1.0
         var item_x: f32 = 0.0 - 1.0
         if window_y >= 0.0 && window_x >= 0.0 {
-            item_y = window_y + 18.0 + 42.0 * f32(i)
+            item_y = window_y + 18.0 + pitch * f32(i)
             item_x = window_x + 8.0
         }
         var context = 6u32
         if flat { context = 3u32 }
-        let (made, made_error) = windows_radio_phase(a, key + 1u64 + u64(i), t, labels[i], i == selected, &actions[i], enabled, 42.0, context, item_x, item_y)
+        let (made, made_error) = windows_radio_phase(a, key + 1u64 + u64(i), t, labels[i], i == selected, &actions[i], enabled, pitch, context, item_x, item_y)
         if made_error != ok { ret (zero, made_error) }
         item = made
-        items[i] = widget.positioned(0u64, 8.0, 18.0 + 42.0 * f32(i), style.defaults(), widget_one_of(a, item))
+        items[i] = widget.positioned(0u64, 8.0, 18.0 + pitch * f32(i), style.defaults(), widget_one_of(a, item))
         i += 1usize
     }
     let (framed, framed_error) = windows_group_sized(a, key, t, label, enabled, width, height, !flat, items[0usize..labels.len])
