@@ -294,6 +294,15 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852710u64 + 1u64), 152)
     check(screens.opt_drop == 5u8, 153)
     screens.opt_drop = 0u8
+    // picking an item of an open combo (kind 47, id * 16 + item) selects it and closes the list
+    screens.opt_drop = 4u8
+    let closes_a = grid.app_tap(grid.app_ctx, &grid, 47u8, 4usize * 16usize + 2usize)
+    check(!closes_a, 154)
+    check(screens.opt_row_color == 2u8 && screens.opt_drop == 0u8, 155)
+    screens.opt_drop = 1u8
+    let closes_b = grid.app_tap(grid.app_ctx, &grid, 47u8, 1usize * 16usize + 1usize)
+    check(!closes_b, 156)
+    check(screens.opt_auth == 1u8 && screens.opt_drop == 0u8, 157)
     os.exit(0)
     ret ok
 }
