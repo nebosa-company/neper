@@ -2913,6 +2913,15 @@ Push-Location $repo
 $uiAboutExit = $LASTEXITCODE
 Pop-Location
 if ($uiAboutExit -ne 0) { throw "a ui_mtg_about check failed: exit $uiAboutExit" }
+# the Deck Properties window (examples/mtg): the library's property grid with v3's rows, the chrome against the v3 capture, a category shut, OK.
+$uiDpPath = Join-Path $testBuild 'ui-mtg-deckprops-selfhost.exe'
+$uiDpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_deckprops\src\main.e') $repo 'x64' 'windows' $uiDpPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiDpWritten -ne 'executable written') { throw 'ui_mtg_deckprops emission failed' }
+Push-Location $repo
+& $uiDpPath
+$uiDpExit = $LASTEXITCODE
+Pop-Location
+if ($uiDpExit -ne 0) { throw "a ui_mtg_deckprops check failed: exit $uiDpExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
 $uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')

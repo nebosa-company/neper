@@ -731,6 +731,7 @@
     "ui_gridcards",
     "ui_gridcupertino_head",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_report_media"
@@ -977,6 +978,7 @@
     "ui_gridcupertino_head",
     "ui_html_view",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_print",
@@ -1388,6 +1390,7 @@
     "ui_manipulation",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation",
@@ -2022,6 +2025,7 @@
     "ui_inputs3_v2",
     "ui_inputs_v2",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation2_v2",
@@ -2259,6 +2263,7 @@
     "ui_layout_adapters",
     "ui_manipulation",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_multiwindow",
@@ -2535,6 +2540,7 @@
     "ui_manipulation",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation",
@@ -2762,6 +2768,7 @@
     "ui_manipulation",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation",
@@ -3581,6 +3588,7 @@
     "ui_interaction",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation",
@@ -3783,6 +3791,7 @@
     "ui_manipulation",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_multiwindow",
@@ -4090,6 +4099,7 @@
     "ui_markdown_view",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation",
@@ -4218,6 +4228,7 @@
     "ui_collections_v2",
     "ui_datagrid",
     "ui_interaction",
+    "ui_mtg_deckprops",
     "ui_navigation4_v2",
     "ui_paged",
     "ui_property",
@@ -4260,6 +4271,7 @@
     "ui_datagrid_windows",
     "ui_gridcupertino_head",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options"
    ]
@@ -4281,6 +4293,7 @@
     "ui_dlggrid_dark",
     "ui_gridcupertino_head",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options"
    ]
@@ -4368,6 +4381,7 @@
     "ui_gridrules",
     "ui_gridrules_expr",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options"
    ]
@@ -4610,6 +4624,7 @@
     "ui_interaction",
     "ui_manipulation",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation",
@@ -4837,6 +4852,7 @@
     "ui_manipulation",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_multiwindow",
@@ -4964,6 +4980,7 @@
     "ui_manipulation",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_navigation",
@@ -5104,6 +5121,7 @@
     "ui_markdown_view",
     "ui_markdown_view_window",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options",
     "ui_multiwindow",
@@ -5263,6 +5281,7 @@
     "ui_gridrules",
     "ui_gridrules_expr",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options"
    ]
@@ -5307,6 +5326,7 @@
     "ui_datagrid_windows",
     "ui_gridcupertino_head",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options"
    ]
@@ -5341,6 +5361,7 @@
     "ui_datagrid_windows",
     "ui_gridcupertino_head",
     "ui_mtg_about",
+    "ui_mtg_deckprops",
     "ui_mtg_legality",
     "ui_mtg_options"
    ]
