@@ -342,6 +342,7 @@ cust_rgb: u32,
     chooser_y: f32,
     chooser_placed: bool,
     chooser_active: bool,
+    title_v3: bool,
     chooser_grab_x: f32,
     chooser_grab_y: f32,
     fit_all_pending: bool,
@@ -2751,6 +2752,10 @@ fn window_place(grid: *Grid, which: u8, width: f32, y: f32, surface: f32) {
 // The title bar of a window: its text, dragged to move it, and a close box (pale red, darker under
 // the pointer) at the right end.
 fn window_title(a: *mem.Arena, grid: *Grid, which: u8, text: str, width: f32, height: f32, dark: bool) -> (widget.Node, err) {
+    if grid.title_v3 {
+        let (framed, framed_error) = window_title_v3(a, grid, which, text, width, height, false)
+        ret (framed, framed_error)
+    }
     let (drags, drags_error) = mem.alloc[WinDrag](a, 1usize)
     if drags_error != ok { ret (zero, control.TooLarge) }
     drags[0usize] = WinDrag { grid: grid, which: which }

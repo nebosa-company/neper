@@ -19,6 +19,21 @@ use mtg.delphiimg
 // 1 banned, 2 restricted, 3 has a legal reprint), `shut` the General and Computed categories' closed flags.
 type DeckProps = struct { format: str, path: str, general: [9]str, quantities: [5]i64, colors: u8, archetype: str, strategy: str, strategy_at: usize, legality: [5]u8, shut: [2]u8, selected: usize }
 
+// The deck of the capture the gallery and the window's fixture are measured against: a new deck, 8 and 2 spells and creatures, banned in three formats.
+fn sample() -> DeckProps {
+    var dp: DeckProps = zero
+    dp.format = "MTG Studio"
+    dp.path = "C:\\Users\\gaddl\\Desktop\\New Deck.deck"
+    dp.general = [9]str{ "New Deck", "gaddl", "", "10/11/2026", "10/11/2026", "1.0", "", "C:\\Users\\gaddl\\Desktop\\New...", "MTG Studio (Xml)" }
+    dp.quantities = [5]i64{ 12i64, 0i64, 2i64, 8i64, 2i64 }
+    dp.colors = 29u8
+    dp.archetype = "Unspecified"
+    dp.strategy = "Very Aggressive"
+    dp.strategy_at = 0usize
+    dp.legality = [5]u8{ 1u8, 1u8, 1u8, 0u8, 0u8 }
+    ret dp
+}
+
 type Cx = struct { dp: *DeckProps, t: *const control.Theme }
 
 fn width() -> f32 { ret 348.0 }

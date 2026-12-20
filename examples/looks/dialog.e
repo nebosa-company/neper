@@ -138,8 +138,8 @@ fn form(i: usize) -> Form {
         f.title = "Deck Properties"
         f.width = 348.0
         f.height = 545.0
-        f.items = pad6([6]Item{ item(2u32, 56.0, 34.0, 291.0, 20.0, "MTG Studio", false), item(3u32, 56.0, 55.0, 291.0, 17.0, "C:\\Users\\gaddl\\Desktop\\New Deck.deck", false), item(0u32, 188.0, 514.0, 75.0, 23.0, "OK", true), item(0u32, 272.0, 514.0, 75.0, 23.0, "Cancel", false), none, none })
-        f.count = 4usize
+        f.items = pad6([6]Item{ none, none, none, none, none, none })
+        f.count = 0usize
     }
     if i == 4usize {
         f.kx = 0.001053
@@ -274,7 +274,6 @@ fn x88_body(i: usize) -> usize {
     if i == 13usize { ret 4usize }
     if i == 12usize { ret 5usize }
     if i == 4usize || i == 5usize { ret 6usize }
-    if i == 3usize { ret 7usize }
     if i == 9usize { ret 8usize }
     ret 0usize
 }
@@ -629,6 +628,10 @@ fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []loo
             let (filter_win, filter_win_error) = dlg.advanced_filter(a, t, app)
             win = filter_win
             win_error = filter_win_error
+        } else if first + i == 3usize {
+            let (props_win, props_win_error) = dlg.deck_properties(a, t, app)
+            win = props_win
+            win_error = props_win_error
         } else if first + i == 11usize {
             let (rules_win, rules_win_error) = dlg.rules_manager(a, t, app)
             win = rules_win
