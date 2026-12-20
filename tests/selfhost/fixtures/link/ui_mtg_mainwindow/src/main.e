@@ -116,7 +116,19 @@ fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bo
 fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
     var step = 0i64
     while step < 6i64 {
-        try testing.pump(h, root, time.Instant { nanos: start + step * 250000000i64 })
+        let pumped = testing.pump(h, root, time.Instant { nanos: start + step * 250000000i64 })
+        if pumped != ok {
+            say("pump failed at step ", usize(step))
+            if pumped == scene.Invalid { say("pump error is scene.Invalid ", 1usize) }
+            if pumped == scene.TooLarge { say("pump error is scene.TooLarge ", 1usize) }
+            if pumped == scene.OutOfMemory { say("pump error is scene.OutOfMemory ", 1usize) }
+            if pumped == scene.Lost { say("pump error is scene.Lost ", 1usize) }
+            if pumped == widget.DuplicateKey { say("pump error is widget.DuplicateKey ", 1usize) }
+            if pumped == widget.InvalidTree { say("pump error is widget.InvalidTree ", 1usize) }
+            if pumped == widget.TooDeep { say("pump error is widget.TooDeep ", 1usize) }
+            if pumped == widget.TooLarge { say("pump error is widget.TooLarge ", 1usize) }
+            ret pumped
+        }
         step += 1i64
     }
     ret ok
