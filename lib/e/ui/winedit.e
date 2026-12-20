@@ -12,6 +12,7 @@ use e.gfx.geometry
 use e.gfx.paint
 use e.gfx.scene
 use e.mem
+use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.ui.style
 use e.ui.winnative
@@ -830,17 +831,28 @@ fn native_chrome(a: *mem.Arena, kind: u32, state: u32, hover: u32, press: u32, d
 // combo-edit-* (CBS_DROPDOWN) and combo-list-* (CBS_DROPDOWNLIST) of docs/ui/looks/ref/windows-native/dark, painted from their
 // measurements: an editable combo is the edit frame (outer line, a 2 px #383838 band) with the field (#202020) from x 3 to w - 21 and a
 // 19 px button (#383838) at the end; a list combo is one #333333 face inside a 1 px #9B9B9B line, its focus a one pixel dotted rectangle
-// (x 3 to w - 21, y 3 to h - 4, alternating #CCCCCC and #131313). The chevron is a 10 x 6 tile at (w - 14, 9) (e.ui.winnative nchev).
+// (x 3 to w - 21, y 3 to h - 4, alternating #CCCCCC and #131313). The chevron is a polyline 10 x 6 at (w - 14, 9).
 // kind 0 editable, 1 list. state: 0 rest, 1 focused, 2 disabled, 3 open or the button held. The frame paints w + 1 x h + 1.
 type NCombo = struct { kind: u32, state: u32, width: f32, height: f32 }
 
 fn ncombo_chevron(b: *scene.Builder, x: f32, y: f32, id: u32) -> err {
-    let tile = winnative.nchev(id)
+    // a polyline 0.92 px wide from (1.16, 0.94) down to (5, 4.77) and up to (8.84, 0.94), in the ink of the state, blended by the area it covers
+    var ink = 0xC3C3C3u32
+    if id == 1u32 { ink = 0xC2C2C2u32 }
+    if id == 2u32 { ink = 0x5A5A5Au32 }
+    if id == 3u32 { ink = 0xC5C5C5u32 }
     var j = 0usize
     while j < 6usize {
         var i = 0usize
         while i < 10usize {
-            try nrect(b, x + f32(i), y + f32(j), 1.0, 1.0, tile[j * 10usize + i])
+            var share = gl.stroke_cover(1.162, 0.936, 5.0, 4.766, 0.918, i, j)
+            let second = gl.stroke_cover(5.0, 4.766, 8.838, 0.936, 0.918, i, j)
+            if second > share { share = second }
+            if share > 0.0 {
+                var c = style.hex_raw(ink)
+                c.alpha = share
+                try winpx.fill(b, x + f32(i), y + f32(j), 1.0, 1.0, c)
+            }
             i += 1usize
         }
         j += 1usize

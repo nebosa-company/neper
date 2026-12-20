@@ -15,6 +15,7 @@ use e.ui.style
 use e.ui.testing
 use e.ui.widget
 use e.ui.winbutton
+use e.ui.winedit
 
 fn one(a: *mem.Arena, node: widget.Node) -> []widget.Node {
     let (nodes, nodes_error) = mem.alloc[widget.Node](a, 1usize)
@@ -426,5 +427,29 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(rg_value >= rg_low[rg_i] && rg_value <= rg_high[rg_i], 180 + i32(rg_i))
         rg_i += 1usize
     }
+    // the native dark list combo's chevron, 10 x 6 at (w - 14, 9) of a 150 x 23 box (the frame paints 151 x 24): its tip and a pixel beside it carry the ink
+    // (#C2C2C2 at the tip, the face #333333 a pixel away), and the corner of its box is the face
+    let (cv_node, cv_error) = winedit.native_combo(a, 1u32, 0u32, 150.0, 23.0)
+    check(cv_error == ok, 190)
+    var cv_back = control.sized_style(154.0, 28.0)
+    cv_back.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (cv_parts, cv_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(cv_parts_error == ok, 191)
+    cv_parts[0usize] = widget.box(0u64, cv_back, zero)
+    cv_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, cv_node))
+    let cv_root = widget.stack(0u64, control.sized_style(154.0, 28.0), cv_parts[0usize..2usize])
+    let (cv_made, cv_made_error) = testing.harness(a, &runtime, 154u32, 28u32, 1.0)
+    check(cv_made_error == ok, 192)
+    var cv_harness = cv_made
+    let cv_at = time.Instant { nanos: 49000000000i64 }
+    check(testing.begin(&cv_harness, cv_at) == ok, 193)
+    check(testing.pump(&cv_harness, cv_root, cv_at) == ok, 194)
+    let (cv_shot, cv_shot_error) = testing.snapshot(&cv_harness, a)
+    check(cv_shot_error == ok, 195)
+    let cv_w = usize(cv_shot.width)
+    let cv_tip = cv_shot.pixels[((1usize + 9usize + 4usize) * cv_w + 1usize + 137usize + 4usize) * 4usize]
+    let cv_face = cv_shot.pixels[((1usize + 9usize + 4usize) * cv_w + 1usize + 137usize + 1usize) * 4usize]
+    check(cv_tip > 160u8 && cv_tip < 190u8, 196)
+    check(cv_face > 45u8 && cv_face < 60u8, 197)
     ret ok
 }
