@@ -60,7 +60,7 @@ SPECS['legality'] = dict(cap='dialog-deck-legality-rest', w=539, h=479, live=Tru
                          erase=buttons([(22, 448, 75, 23), (460, 448, 75, 23)] + [(x, y, 75, 23) for x in (41, 122, 203, 284, 365, 446) for y in (66, 95)]) + [(33, 38, 549, 136, (240, 240, 240))],
                          texts=_legality() + _lines + [('Last update on October 10, 2026', (110, 448, 385, 470), dict(face=8))])
 
-SPECS['about'] = dict(cap='dialog-about-rest', w=436, h=365, levels=6, block=2, erase=buttons([(360, 334, 75, 23)]),
+SPECS['about'] = dict(cap='dialog-about-rest', w=436, h=365, live=True, levels=6, block=2, erase=buttons([(360, 334, 75, 23)]),
                       pics=[(242, 55, 444, 325)],
                       texts=[('&MTG Studio', (16, 36, 74, 51), dict(face=8)), ('D&etails', (80, 36, 116, 51), dict(face=8)),
                              ('MTG Studio', (58, 66, 184, 90), dict(face=7, weight=700, size=22)), ('version 3.235.0', (66, 92, 172, 106), dict(face=7, weight=700, size=13)),

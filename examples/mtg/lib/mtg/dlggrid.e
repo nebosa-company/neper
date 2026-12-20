@@ -16,6 +16,8 @@ use e.ui.style
 use e.ui.widget
 use e.ui.gridpics
 use e.ui.wintile
+use e.ui.looks_c
+use mtg.about
 use mtg.deckprops
 use mtg.filter
 use mtg.delphiimg
@@ -372,6 +374,21 @@ fn filter_card_pool(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widge
     app.sort_grid.title_v3 = false
     if panel_error != ok { ret (zero, panel_error) }
     let (shown, shown_error) = cropped(a, panel, 692.0, 485.0, 0.0, 0.0 - 8.0)
+    ret (shown, shown_error)
+}
+
+// The About window on its first page, drawn by the application's own panel; the logo is the picture the sheet's runner uploaded.
+fn about_window(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
+    app.sort_grid.theme = t
+    app.sort_grid.title_v3 = true
+    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
+    let (abouts, abouts_error) = mem.alloc[about.About](a, 1usize)
+    if abouts_error != ok { ret (zero, abouts_error) }
+    abouts[0usize] = about.About { tab: 0u8, version: "version 3.235.0", logo: looks_c.app_picture_id(), page: zero }
+    let (panel, panel_error) = about.about_panel(a, &app.sort_grid, &abouts[0usize])
+    app.sort_grid.title_v3 = false
+    if panel_error != ok { ret (zero, panel_error) }
+    let (shown, shown_error) = cropped(a, panel, 436.0, 365.0, 0.0, 0.0)
     ret (shown, shown_error)
 }
 

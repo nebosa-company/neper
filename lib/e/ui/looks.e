@@ -222,6 +222,7 @@ fn open(a: *mem.Arena, width: f32, height: f32, scale: f32) -> (*Rig, err) {
     if renderer_error != ok { ret (rig, renderer_error) }
     rig.renderer = r
     try looks_c.sample_picture(a, &rig.renderer)
+    try looks_c.load_app_picture(a, &rig.renderer)
     // The Android look: Roboto Regular (id 11) and Medium (id 12), led by themselves, then the Windows faces for glyphs Roboto lacks.
     let roboto_bytes = shared_fonts[4usize]
     let medium_bytes = shared_fonts[5usize]

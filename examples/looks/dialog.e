@@ -155,8 +155,8 @@ fn form(i: usize) -> Form {
         f.width = 436.0
         f.height = 365.0
         f.active = false
-        f.items = pad6([6]Item{ item(5u32, 360.0, 334.0, 75.0, 23.0, "OK", true), none, none, none, none, none })
-        f.count = 1usize
+        f.items = pad6([6]Item{ none, none, none, none, none, none })
+        f.count = 0usize
     }
     if i == 6usize {
         f.kx = 0.000714
@@ -190,8 +190,8 @@ fn form(i: usize) -> Form {
         f.title = "About MTG Studio"
         f.width = 436.0
         f.height = 365.0
-        f.items = pad6([6]Item{ item(5u32, 360.0, 334.0, 75.0, 23.0, "OK", true), none, none, none, none, none })
-        f.count = 1usize
+        f.items = pad6([6]Item{ none, none, none, none, none, none })
+        f.count = 0usize
     }
     if i == 7usize {
         f.kx = 0.000714
@@ -273,7 +273,6 @@ fn form(i: usize) -> Form {
 fn x88_body(i: usize) -> usize {
     if i == 13usize { ret 4usize }
     if i == 12usize { ret 5usize }
-    if i == 4usize || i == 5usize { ret 6usize }
     ret 0usize
 }
 
@@ -635,6 +634,10 @@ fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []loo
             let (pool_win, pool_win_error) = dlg.filter_card_pool(a, t, app)
             win = pool_win
             win_error = pool_win_error
+        } else if first + i == 4usize || first + i == 5usize {
+            let (about_win, about_win_error) = dlg.about_window(a, t, app)
+            win = about_win
+            win_error = about_win_error
         } else if first + i == 11usize {
             let (rules_win, rules_win_error) = dlg.rules_manager(a, t, app)
             win = rules_win
