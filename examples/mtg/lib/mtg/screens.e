@@ -35,7 +35,7 @@ use e.ui.datagrid as dg
 use mtg.legality
 use mtg.about
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -49,6 +49,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     screens.opt_max_same = 4i64
     screens.opt_prices = [5]u8{ 1u8, 1u8, 1u8, 1u8, 1u8 }
     screens.opt_grid = [6]u8{ 1u8, 1u8, 1u8, 1u8, 0u8, 0u8 }
+    screens.opt_art = [2]u8{ 1u8, 1u8 }
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
@@ -191,6 +192,7 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 33u8 { st(grid).opt_grid[value] = st(grid).opt_grid[value] ^ 1u8 }
     if kind == 34u8 { st(grid).opt_grid[4usize] = u8(value) }
     if kind == 35u8 { st(grid).opt_grid[5usize] = u8(value) }
+    if kind == 36u8 { st(grid).opt_art[value] = st(grid).opt_art[value] ^ 1u8 }
     if kind == 24u8 && st(grid).opt_pend != 0u32 {
         st(grid).opt_code[usize(st(grid).opt_row)] = st(grid).opt_pend
         st(grid).opt_pend = 0u32
@@ -648,6 +650,86 @@ fn opt_defaults(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..3usize]), ok)
 }
 
+// The Card Art page (card_art.vcl.form.dfm): the art folders in a check list box with a picture before each row (the folder and the
+// application's own icon), the path of the current one in a button edit, Add / Replace / Delete / Validate under it, and the two
+// move buttons beside the list. The capture has the first row current: Add and Replace and the up button disabled.
+fn opt_card_art(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 10usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let labels = [2]str{ "C:\\Users\\gaddl\\AppData\\Roaming\\MTG Studio\\Card Art", "MTG Studio Download (all editions + promos)" }
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 8usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 2usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    let (chosen, chosen_error) = mem.alloc[bool](a, 2usize)
+    if chosen_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 2usize {
+        taps[i] = dg.DesignTap { grid: grid, kind: 36u8, value: i }
+        picks[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_press }
+        chosen[i] = st(grid).opt_art[i] != 0u8
+        i += 1usize
+    }
+    let (list, list_error) = control.windows_check_list_art(a, grid.key + dg.MENU_KEY + 852600u64, &wt, "Card Art", labels[0usize..2usize], chosen[0usize..2usize], picks[0usize..2usize], 464.0, 308.0, 0usize, 215.0, 71.0)
+    if list_error != ok { ret (zero, list_error) }
+    parts[0usize] = dg.st_place(a, 11.0, 9.0, list)
+    let (folder, folder_error) = stat_picture(a, 15.0, 12.0, 32usize)
+    if folder_error != ok { ret (zero, folder_error) }
+    parts[1usize] = folder
+    let (app, app_error) = stat_picture(a, 15.0, 30.0, 47usize)
+    if app_error != ok { ret (zero, app_error) }
+    parts[2usize] = app
+    var options = control.field_options()
+    options.width = 464.0
+    options.window_y = 385.0
+    let action = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+    let actions = [1]widget.Submit{ action }
+    let words = labels[0usize]
+    let (path_buffer, path_buffer_error) = mem.alloc[u8](a, 128usize)
+    if path_buffer_error != ok { ret (zero, control.TooLarge) }
+    let n = control.copy_text(path_buffer, words)
+    let (path_edit, path_edit_error) = control.button_edit(a, grid.key + dg.MENU_KEY + 852605u64, &wt, "Path", path_buffer, n, widget.Change[str] { ctx: zero, invoke: on_opt_text }, action, &actions[0usize], "Browse", options)
+    if path_edit_error != ok { ret (zero, path_edit_error) }
+    parts[3usize] = dg.st_place(a, 11.0, 323.0, path_edit)
+    let names = [4]str{ "&Add...", "&Replace...", "&Delete", "&Validate" }
+    let xs = [4]f32{ 215.0, 296.0, 377.0, 458.0 }
+    var b = 0usize
+    while b < 4usize {
+        taps[2usize + b] = dg.DesignTap { grid: grid, kind: 40u8, value: b }
+        let (button, button_error) = opt_button_state(a, grid, names[b], grid.key + dg.MENU_KEY + 852606u64 + u64(b), &taps[2usize + b], xs[b], 416.0, false, false, b >= 2usize)
+        if button_error != ok { ret (zero, button_error) }
+        parts[4usize + b] = dg.st_place(a, xs[b] - 203.0, 355.0, button)
+        b += 1usize
+    }
+    let none = style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }
+    var m = 0usize
+    while m < 2usize {
+        var move = control.button_options()
+        move.width = 25.0
+        move.height = 28.0
+        move.scaled = true
+        move.enabled = m == 1usize
+        var id = 58usize
+        if m == 1usize { id = 59usize }
+        var px = delphiimg.img(id)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(id), delphiimg.img_h(id), px[0usize..delphiimg.img_w(id) * delphiimg.img_h(id)])
+        if tile_error != ok { ret (zero, tile_error) }
+        taps[6usize + m] = dg.DesignTap { grid: grid, kind: 40u8, value: 4usize + m }
+        let (move_act, move_act_error) = mem.alloc[widget.Submit](a, 1usize)
+        if move_act_error != ok { ret (zero, control.TooLarge) }
+        move_act[0usize] = widget.Submit { ctx: mem.cast[*void](&taps[6usize + m]), invoke: dg.on_design_press }
+        let (move_button, move_error) = control.windows_button(a, grid.key + dg.MENU_KEY + 852610u64 + u64(m), &wt, "", tile, true, false, false, none, &move_act[0usize], move)
+        if move_error != ok { ret (zero, move_error) }
+        parts[8usize + m] = dg.st_place(a, 482.0, 28.0 + 34.0 * f32(m), move_button)
+        m += 1usize
+    }
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..10usize]), ok)
+}
+
 // A list-style combo box of the Options form: the value shown, the box not yet opening (no list state is kept for it).
 fn opt_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, key: u64, value: str, choices: []const str, edge_y: f32) -> (widget.Node, err) {
     let (buffer, buffer_error) = mem.alloc[u8](a, 64usize)
@@ -957,6 +1039,11 @@ fn opt_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 // A button of the Options form: the library Windows button, placed where the dfm puts it (`x`, 456 of the form). The form is DPI scaled,
 // so the button and its focus ring sit at sub-pixel phases that grow with the position: the factors of the looks sheet's Options row.
 fn opt_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.DesignTap, x: f32, y: f32, is_default: bool, focused: bool) -> (widget.Node, err) {
+    let (button, button_error) = opt_button_state(a, grid, text, key, tap, x, y, is_default, focused, true)
+    ret (button, button_error)
+}
+
+fn opt_button_state(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.DesignTap, x: f32, y: f32, is_default: bool, focused: bool, enabled: bool) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
     tok[0usize] = style.windows(.Light)
@@ -967,6 +1054,7 @@ fn opt_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.Desig
     var o = control.button_options()
     if is_default { o.variant = .Default }
     o.scaled = true
+    o.enabled = enabled
     o.focused = focused
     o.shift_x = 0.03 + x * 0.000714
     o.shift_y = 0.03 + y * 0.000990
@@ -1042,6 +1130,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         body_error = page_error
     } else if st(grid).sw_page == 8u8 {
         let (page, page_error) = opt_defaults(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 9u8 {
+        let (page, page_error) = opt_card_art(a, grid)
         body = page
         body_error = page_error
     } else {

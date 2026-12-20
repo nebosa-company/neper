@@ -38,6 +38,9 @@ PICKS = [
     # the Conditional Formatting Rules Manager's buttons: ilImages of DevExpress's own dialog (create, edit, delete, move up, move down), the three that can be disabled also greyed
     ("RuleNew", "dxlist", 0), ("RuleEdit", "dxlist", 1), ("RuleDelete", "dxlist", 2), ("RuleUp", "dxlist", 3), ("RuleDown", "dxlist", 4),
     ("RuleEditOff", "dxlistoff", 1), ("RuleDeleteOff", "dxlistoff", 2), ("RuleUpOff", "dxlistoff", 3), ("RuleDownOff", "dxlistoff", 4),
+    # the Options Card Art page's move buttons (the glyphs of btnUp and btnDown: normal, then disabled)
+    ("MoveUp", "glyph", ("options/card_art.vcl.form.dfm", "btnUp", 0)), ("MoveUpOff", "glyph", ("options/card_art.vcl.form.dfm", "btnUp", 1)),
+    ("MoveDown", "glyph", ("options/card_art.vcl.form.dfm", "btnDown", 0)), ("MoveDownOff", "glyph", ("options/card_art.vcl.form.dfm", "btnDown", 1)),
 ]
 
 
@@ -64,6 +67,15 @@ def dxlist(path, index):
     sheet = bmp32(b[b.index(b"BM"):])
     c, r = index % 4, index // 4
     return sheet.crop((c * 16, r * 16, c * 16 + 16, r * 16 + 16))
+
+
+def glyph(form, obj, frame):
+    """Frame `frame` (16 px, side by side: normal, disabled, pressed) of the OptionsImage.Glyph of button `obj` in a v3 form .dfm."""
+    t = open("%s/src/mtgstudio/ui/vcl/%s" % (ROOT, form), encoding="latin-1").read()
+    i = t.index("object %s:" % obj)
+    j = t.index("OptionsImage.Glyph.Data = {", i) + len("OptionsImage.Glyph.Data = {")
+    h = "".join(x.strip() for x in t[j:t.index("}", j)].split("\n"))
+    return bmp32(bytes.fromhex(h)).crop((frame * 16, 0, frame * 16 + 16, 16))
 
 
 def decker():
@@ -147,6 +159,8 @@ def main():
             im = dxlist(DX_RULES, src)
         elif kind == "dxlistoff":
             im = disabled(dxlist(DX_RULES, src))
+        elif kind == "glyph":
+            im = glyph(src[0], src[1], src[2])
         elif kind == "exeicon":
             im = exe_icon("%s/%s" % (ROOT, src))
         elif kind == "off":
