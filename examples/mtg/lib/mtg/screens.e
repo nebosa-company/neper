@@ -35,7 +35,7 @@ use e.ui.datagrid as dg
 use mtg.legality
 use mtg.about
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -50,6 +50,8 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     screens.opt_prices = [5]u8{ 1u8, 1u8, 1u8, 1u8, 1u8 }
     screens.opt_grid = [6]u8{ 1u8, 1u8, 1u8, 1u8, 0u8, 0u8 }
     screens.opt_art = [2]u8{ 1u8, 1u8 }
+    screens.opt_morph = [4]u8{ 1u8, 1u8, 1u8, 0u8 }
+    screens.opt_speed = [2]i64{ 650i64, 500i64 }
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
@@ -193,6 +195,7 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 34u8 { st(grid).opt_grid[4usize] = u8(value) }
     if kind == 35u8 { st(grid).opt_grid[5usize] = u8(value) }
     if kind == 36u8 { st(grid).opt_art[value] = st(grid).opt_art[value] ^ 1u8 }
+    if kind == 37u8 { st(grid).opt_morph[value] = st(grid).opt_morph[value] ^ 1u8 }
     if kind == 24u8 && st(grid).opt_pend != 0u32 {
         st(grid).opt_code[usize(st(grid).opt_row)] = st(grid).opt_pend
         st(grid).opt_pend = 0u32
@@ -648,6 +651,106 @@ fn opt_defaults(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if combo_error != ok { ret (zero, combo_error) }
     parts[2usize] = dg.st_place(a, 167.0, 37.0, combo)
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..3usize]), ok)
+}
+
+fn on_opt_morph_speed(ctx: *void, value: i64) -> err {
+    st(mem.cast[*dg.Grid](ctx)).opt_speed[0usize] = value
+    ret ok
+}
+
+fn on_opt_update_speed(ctx: *void, value: i64) -> err {
+    st(mem.cast[*dg.Grid](ctx)).opt_speed[1usize] = value
+    ret ok
+}
+
+// A label of the Morph page: the form's own Tahoma 13 label, or (hint = true) the grey wrapped Segoe 11 text under a spin edit.
+fn opt_morph_label(a: *mem.Arena, wt: *const control.Theme, text: str, hint: bool) -> (widget.Node, err) {
+    if hint {
+        let (note, note_error) = control.windows_label_faced(a, wt, text, 11.0, 400u32, style.hex(0x808080u32), false, 488.0, 7u32, 0.0, 0.0, true)
+        ret (note, note_error)
+    }
+    let (label, label_error) = control.windows_label_faced(a, wt, text, 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    ret (label, label_error)
+}
+
+// The Morph page (morph.vcl.form.dfm): the Use Morph effect check box, the Morph Speed and Update Speed spin edits each with its grey hint,
+// the Flip and Back check boxes and the Card Art Position image combo box. Positions are the capture's minus the body's origin.
+fn opt_morph(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 12usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 3usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (acts, acts_error) = mem.alloc[widget.Submit](a, 3usize)
+    if acts_error != ok { ret (zero, control.TooLarge) }
+    let box_labels = [3]str{ "&Use Morph effect", "Show '&Flip' button", "Show '&Back' button" }
+    let box_x = [3]f32{ 215.0, 215.0, 342.0 }
+    let box_y = [3]f32{ 71.0, 247.0, 247.0 }
+    var i = 0usize
+    while i < 3usize {
+        taps[i] = dg.DesignTap { grid: grid, kind: 37u8, value: i }
+        acts[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_press }
+        let (box, box_error) = control.windows_checkbox_phase(a, grid.key + dg.MENU_KEY + 852620u64 + u64(i), &wt, box_labels[i], st(grid).opt_morph[i] != 0u8, false, &acts[i], true, 21.0, false, 0u32, box_x[i], box_y[i])
+        if box_error != ok { ret (zero, box_error) }
+        var shift_x: f32 = 0.0
+        var shift_y: f32 = 0.0
+        if i == 2usize {
+            shift_x = 0.0 - 3.0
+            shift_y = 0.0 - 2.0
+        }
+        parts[i] = dg.st_place(a, box_x[i] - 203.0 + shift_x, box_y[i] - 62.0 + shift_y, box)
+        i += 1usize
+    }
+    let texts = [4]str{ "Morph &Speed:", "Defines the duration of the effect in milliseconds. 37 - very fast; 3000 - very slow. Default values is 650.", "&Update Speed:", "Defines the number of milliseconds before update of the card image and rulings is triggered. Default value is 500." }
+    let text_x = [4]f32{ 14.0, 17.0, 14.0, 17.0 }
+    let text_y = [4]f32{ 46.0, 70.0, 109.0, 136.0 }
+    var t = 0usize
+    while t < 4usize {
+        let (label, label_error) = opt_morph_label(a, &wt, texts[t], t % 2usize == 1usize)
+        if label_error != ok { ret (zero, label_error) }
+        parts[3usize + t] = dg.st_place(a, text_x[t], text_y[t], label)
+        t += 1usize
+    }
+    let spin_y = [2]f32{ 105.0, 169.0 }
+    var s = 0usize
+    while s < 2usize {
+        let (buffer, buffer_error) = mem.alloc[u8](a, 16usize)
+        if buffer_error != ok { ret (zero, control.TooLarge) }
+        var low = 37i64
+        var high = 3000i64
+        var change = widget.Change[i64] { ctx: mem.cast[*void](grid), invoke: on_opt_morph_speed }
+        if s == 1usize {
+            low = 200i64
+            high = 2000i64
+            change = widget.Change[i64] { ctx: mem.cast[*void](grid), invoke: on_opt_update_speed }
+        }
+        let (spin, spin_error) = control.windows_spin_with(a, grid.key + dg.MENU_KEY + 852630u64 + u64(s), &wt, "Speed", buffer, st(grid).opt_speed[s], low, high, 1i64, change, widget.Change[str] { ctx: zero, invoke: on_opt_text }, 67.0, false, spin_y[s])
+        if spin_error != ok { ret (zero, spin_error) }
+        parts[7usize + s] = dg.st_place(a, 202.0, spin_y[s] - 62.0, spin)
+        s += 1usize
+    }
+    let (position_label, position_label_error) = opt_morph_label(a, &wt, "Card Art &Position:", false)
+    if position_label_error != ok { ret (zero, position_label_error) }
+    parts[9usize] = dg.st_place(a, 10.0, 217.0, position_label)
+    let names = [3]str{ "Stretch", "Fit", "Center" }
+    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
+    if toggle_error != ok { ret (zero, control.TooLarge) }
+    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+    let (choices, choices_error) = mem.alloc[widget.Submit](a, 3usize)
+    if choices_error != ok { ret (zero, control.TooLarge) }
+    var c = 0usize
+    while c < 3usize {
+        choices[c] = toggle[0usize]
+        c += 1usize
+    }
+    var no_icons: []const widget.Node = zero
+    let (combo, combo_error) = control.image_select_at(a, grid.key + dg.MENU_KEY + 852635u64, &wt, "Position", names[0usize..3usize], no_icons, usize(st(grid).opt_morph[3usize]), false, true, &toggle[0usize], choices, 151.0, 278.0, 406.0)
+    if combo_error != ok { ret (zero, combo_error) }
+    parts[10usize] = dg.st_place(a, 202.0, 216.0, combo)
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..11usize]), ok)
 }
 
 // The Card Art page (card_art.vcl.form.dfm): the art folders in a check list box with a picture before each row (the folder and the
@@ -1134,6 +1237,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         body_error = page_error
     } else if st(grid).sw_page == 9u8 {
         let (page, page_error) = opt_card_art(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 10u8 {
+        let (page, page_error) = opt_morph(a, grid)
         body = page
         body_error = page_error
     } else {

@@ -92,6 +92,7 @@ const PRICES_CEILING: usize = 33900usize
 const GRIDS_CEILING: usize = 33700usize
 const DEFAULTS_CEILING: usize = 30750usize
 const CARD_ART_CEILING: usize = 34750usize
+const MORPH_CEILING: usize = 32100usize
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
@@ -256,6 +257,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(screens.opt_art[1usize] == 1u8, 130)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852600u64 + 2u64), 131)
     check(screens.opt_art[1usize] == 0u8, 132)
+    screens.sw_page = 10u8
+    mem.reset(&frame, 0usize)
+    let (morph_root, morph_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(morph_error == ok && settle(&harness, morph_root, now) == ok, 133)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-11-morph@1x.png", 8usize, 31usize, 31usize, 52usize, "morph off ", MORPH_CEILING), 134) }
+    check(screens.opt_morph[1usize] == 1u8, 135)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852620u64 + 1u64), 136)
+    check(screens.opt_morph[1usize] == 0u8, 137)
     os.exit(0)
     ret ok
 }
