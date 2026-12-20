@@ -54288,3 +54288,6 @@ Of the 177 tiles cut from the menu captures into `winmenuicon.e`, 118 are exactl
 
 ## D8166 — G012: the gallery's Options category icons are v3's ilDecker images; windlg.e keeps only the header's check icon
 The 11 icons `windlg.e` baked from the 1:1 Options capture (art 0 to 10) are the ilDecker images the page list already draws (`delphiimg` OptInterface to OptMorph, ids 198, 199, 200, 201, 102, 222, 228, 158, 115, 149 and 40), so `dialog.e`'s `art_node` takes them from `mtg.delphiimg.opt_page(n)` (a generated table from `gen_delphiimg.py`) and the `dialog_wide` sheet renders pixel for pixel the same as before (0 differing of 1050 x 738). `windlg.e` falls from 105 KB to 9 KB: only the header's check icon (16 x 16 on its gradient) stays baked, since it matches none of the 501 16 x 16 images of every dfm image list nor the 55 files under version-3.
+
+## D8167 — G012: the eBay Sales menu picture is v3's favicon, not a cut tile
+The cut tile of "eBay Sales..." is `graphics/favicon.ico` (16 x 16 frame) with 0.0 error, so `gen_delphiimg.py` reads it (kind "ico", id EbayLogo) and `menu_find` returns it; `winmenuicon.e` keeps six tiles (Both, Bottom, Align Left, All Cards, Show Indicator, Show Navigator), 24 KB. The ten menu captures in `ui_mtg_mainwindow` keep their counts.

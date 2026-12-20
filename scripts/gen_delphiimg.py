@@ -87,6 +87,8 @@ MENU = {}
 for _line in open("scripts/menu_pictures.tsv", encoding="utf-8"):
     _label, _k = _line.rstrip("\n").split("\t")
     MENU[_label] = int(_k)
+# the eBay Sales item's picture: the eBay logo, which is v3's favicon (matched exactly against the cut menu tile)
+PICKS.append(("EbayLogo", "ico", "graphics/favicon.ico"))
 _have = {p[2]: i for i, p in enumerate(PICKS) if p[1] == "decker"}
 for _k in sorted(set(MENU.values())):
     if _k not in _have:
@@ -245,6 +247,9 @@ def main():
                 for xx in range(16):
                     p = cell.getpixel((xx, yy))
                     im.putpixel((xx, yy), p + (0 if p == (192, 192, 192) else 255,))
+        elif kind == "ico":
+            ico = Image.open("%s/%s" % (ROOT, src))
+            im = ico.ico.getimage((16, 16)).convert("RGBA")
         elif kind == "exeicon":
             im = exe_icon("%s/%s" % (ROOT, src))
         elif kind == "off":
@@ -267,6 +272,7 @@ def menu_find_lines():
     out = ["", "// The picture of the popup menu item `label` (an ilDecker image: id for img), 1000 when v3 has none from there.", "fn menu_find(label: str) -> usize {"]
     for label in sorted(MENU):
         out.append('    if strs.eq(label, "%s") { ret %dusize }' % (label.replace('"', '\\"'), _have[MENU[label]]))
+    out.append('    if strs.eq(label, "eBay Sales...") { ret %dusize }' % [i for i, p in enumerate(PICKS) if p[0] == "EbayLogo"][0])
     out.append("    ret 1000usize\n}")
     return out
 
