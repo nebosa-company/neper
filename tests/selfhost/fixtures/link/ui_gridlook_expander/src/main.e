@@ -183,5 +183,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(fn_shot.pixels[((3usize + 7usize) * fn_w + 2usize + 3usize) * 4usize] < 200u8, 76)
     check(fn_shot.pixels[((3usize + 7usize) * fn_w + 2usize + 1usize) * 4usize] > 240u8, 77)
     check(fn_shot.pixels[((3usize + 8usize) * fn_w + 2usize + 7usize) * 4usize] > 240u8, 78)
+    // the arrow with a tail: DevExpress's CX_MULTIARROWBITMAP in 10 x 10; body dark on row 5, clear above and below it, head tip at column 9
+    var back_at = control.sized_style(16.0, 16.0)
+    back_at.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (at_parts, at_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(at_parts_error == ok, 80)
+    at_parts[0usize] = widget.box(0u64, back_at, zero)
+    let (at_node, at_error) = gl.arrow_tail(a, gl.rgb(0x000000u32))
+    check(at_error == ok, 81)
+    at_parts[1usize] = widget.positioned(0u64, 2.0, 3.0, style.defaults(), one(a, at_node))
+    let at_root = widget.stack(0u64, control.sized_style(16.0, 16.0), at_parts[0usize..2usize])
+    let at_at = time.Instant { nanos: 33000000000i64 }
+    check(testing.begin(&harness, at_at) == ok, 82)
+    check(testing.pump(&harness, at_root, at_at) == ok, 83)
+    let (at_shot, at_shot_error) = testing.snapshot(&harness, a)
+    check(at_shot_error == ok, 84)
+    let at_w = usize(at_shot.width)
+    check(at_shot.pixels[((3usize + 5usize) * at_w + 2usize + 3usize) * 4usize] < 40u8, 85)
+    check(at_shot.pixels[((3usize + 3usize) * at_w + 2usize + 3usize) * 4usize] > 240u8, 86)
+    check(at_shot.pixels[((3usize + 8usize) * at_w + 2usize + 3usize) * 4usize] > 240u8, 87)
+    check(at_shot.pixels[((3usize + 5usize) * at_w + 2usize + 0usize) * 4usize] > 240u8, 88)
     ret ok
 }

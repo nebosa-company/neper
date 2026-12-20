@@ -10004,7 +10004,7 @@ fn source_cell_body(ctx: *void, a: *mem.Arena, index: usize, column: usize, out:
         // a grid that edits in place shows the editing arrow on its current row (v3's collection)
         if current && grid.look.group_flat {
             // looks4-e: v3's own arrow, 1 in and 6 down in the 19 px row
-            let (long_pic, long_error) = gl.pixels(a, gl.gx_row_arrow_long(), gl.gx_row_arrow_long_w(), gl.gx_row_arrow_long_h())
+            let (long_pic, long_error) = gl.arrow_tail(a, gl.rgb(0x000000u32))
             if long_error != ok { ret long_error }
             var long_top: f32 = 6.0
             // round 17: the ungrouped top grid's arrow stands 3 px higher in the live capture
@@ -10013,12 +10013,12 @@ fn source_cell_body(ctx: *void, a: *mem.Arena, index: usize, column: usize, out:
             if !grid.look.group_counts && win_look(grid) && row > 0usize { long_top = 2.0 }
             if grid.look.crisp && !style.windows_dark_on() {
                 // round 87: the 1:1 capture's arrow, black and crisp (the older cut is soft), 10 x 10 on white
-                let (crisp_arrow, crisp_arrow_error) = gl.pixels(a, looks_x87.row_arrow(), 10.0, 10.0)
+                let (crisp_arrow, crisp_arrow_error) = gl.arrow_tail(a, gl.rgb(0x000000u32))
                 if crisp_arrow_error != ok { ret crisp_arrow_error }
                 *out = widget.padded(0u64, 1.0, 0.0, 0.0, 2.0, style.defaults(), one(a, crisp_arrow))
                 ret ok
             }
-            *out = widget.padded(0u64, 1.0, long_top, 0.0, 0.0, style.defaults(), one(a, long_pic))
+            *out = widget.padded(0u64, 0.0, long_top - 1.0, 0.0, 0.0, style.defaults(), one(a, long_pic))
             ret ok
         }
         var arrow_shape = gl.Shape.Right

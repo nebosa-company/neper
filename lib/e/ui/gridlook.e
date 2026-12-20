@@ -1299,27 +1299,45 @@ fn row_arrow(a: *mem.Arena, ink: paint.Color) -> (widget.Node, err) {
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
 
-// DevExpress's CX_FILTERBITMAP (cxLookAndFeelPainters_svg.res), the funnel polygon with its SVG transform (matrix 0.89 0 0 1 0 1) applied.
-fn poly_count() -> usize { ret 6usize }
+// DevExpress's vector indicator glyphs (cxLookAndFeelPainters_svg.res), each polygon with its SVG transform applied.
+// kind 0: CX_FILTERBITMAP, the funnel (matrix 0.89 0 0 1 0 1), 6 points in a 9 x 9 box.
+// kind 1: CX_MULTIARROWBITMAP, the arrow with a tail (matrix 0.958 0 0 0.958 -0.958 0.03, its rounded cap a square corner), 8 points, shifted by
+// (1, 1) inside a 10 x 10 box.
+fn poly_count(kind: usize) -> usize {
+    if kind == 0usize { ret 6usize }
+    ret 8usize
+}
 
-fn poly_point(i: usize) -> (f32, f32) {
-    if i == 0usize { ret (0.0, 1.0) }
-    if i == 1usize { ret (3.56, 5.0) }
-    if i == 2usize { ret (3.56, 9.0) }
-    if i == 3usize { ret (4.45, 9.0) }
-    if i == 4usize { ret (4.45, 5.0) }
-    ret (8.01, 1.0)
+fn poly_point(kind: usize, i: usize) -> (f32, f32) {
+    if kind == 0usize {
+        if i == 0usize { ret (0.0, 1.0) }
+        if i == 1usize { ret (3.56, 5.0) }
+        if i == 2usize { ret (3.56, 9.0) }
+        if i == 3usize { ret (4.45, 9.0) }
+        if i == 4usize { ret (4.45, 5.0) }
+        ret (8.01, 1.0)
+    }
+    if i == 0usize { ret (0.042, 5.82) }
+    if i == 1usize { ret (1.0, 6.778) }
+    if i == 2usize { ret (5.79, 6.778) }
+    if i == 3usize { ret (5.79, 9.652) }
+    if i == 4usize { ret (9.622, 5.82) }
+    if i == 5usize { ret (5.79, 1.988) }
+    if i == 6usize { ret (5.79, 4.862) }
+    ret (1.0, 4.862)
 }
 
 // Even-odd point in polygon.
-fn poly_inside(fx: f32, fy: f32) -> bool {
-    let n = poly_count()
+fn poly_inside(kind: usize, fx: f32, fy: f32) -> bool {
+    // the arrow's image box starts at x 1 of the 10 x 10 tile, and DevExpress clips the cap that its transform pushes left of the box
+    if kind == 1usize && fx < 1.0 { ret false }
+    let n = poly_count(kind)
     var inside = false
     var i = 0usize
     var j = n - 1usize
     while i < n {
-        let (xi, yi) = poly_point(i)
-        let (xj, yj) = poly_point(j)
+        let (xi, yi) = poly_point(kind, i)
+        let (xj, yj) = poly_point(kind, j)
         if (yi > fy) != (yj > fy) {
             if fx < (xj - xi) * (fy - yi) / (yj - yi) + xi { inside = !inside }
         }
@@ -1333,7 +1351,7 @@ fn poly_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
     let x = f32(i64(area.x + 0.5))
     let y = f32(i64(area.y + 0.5))
     var py = 0i64
-    while py < 9i64 {
+    while py < i64(m.cols) {
         var px = 0i64
         while px < i64(m.cols) {
             var hits = 0i64
@@ -1341,7 +1359,7 @@ fn poly_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
             while sy < 4i64 {
                 var sx = 0i64
                 while sx < 4i64 {
-                    if poly_inside(f32(px) + (f32(sx) + 0.5) / 4.0, f32(py) + (f32(sy) + 0.5) / 4.0) { hits += 1i64 }
+                    if poly_inside(m.skip, f32(px) + (f32(sx) + 0.5) / 4.0, f32(py) + (f32(sy) + 0.5) / 4.0) { hits += 1i64 }
                     sx += 1i64
                 }
                 sy += 1i64
@@ -1368,6 +1386,20 @@ fn funnel(a: *mem.Arena, w: f32, ink: paint.Color) -> (widget.Node, err) {
     size.height = style.Length { Px: 9.0 }
     size.min_width = style.Length { Px: w }
     size.min_height = style.Length { Px: 9.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
+}
+
+// The arrow with a tail (the current row of a grid that edits in place) in `ink`, 10 x 10.
+fn arrow_tail(a: *mem.Arena, ink: paint.Color) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    marks[0usize] = Mark { arena: a, color: ink, inner: rgb(0u32), shape: Shape.Poly, pix: "", cols: 10usize, skip: 1usize }
+    var size = style.defaults()
+    size.width = style.Length { Px: 10.0 }
+    size.height = style.Length { Px: 10.0 }
+    size.min_width = style.Length { Px: 10.0 }
+    size.min_height = style.Length { Px: 10.0 }
     var none: []const widget.Node = zero
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
@@ -1808,9 +1840,6 @@ fn sel_dots_split(a: *mem.Arena, width: f32, height: f32, left: usize, blue_from
 }
 
 // looks4-e: the current data row's arrow in the indicator column (live capture, states/grid-row-selected-focused-main), 9 x 10
-fn gx_row_arrow_long() -> str { ret "FFFFFFFFFFFFFFFFFFFFFFFFE8E8E8D2D2D2F9F9F9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD4D4D45D5D5DBFBFBFF9F9F9FFFFFFEEEEEEEBEBEBEBEBEBEBEBEBC2C2C21A1A1A434343BFBFBFF9F9F97373735F5F5F5F5F5F5F5F5F4F4F4F0A0A0A020202444444E8E8E83B3B3B1F1F1F1F1F1F1F1F1F191919030303000000151515E1E1E1B3B3B3A8A8A8A8A8A8A8A8A88B8B8B111111131313828282F1F1F1FFFFFFFFFFFFFFFFFFFFFFFFD3D3D32D2D2D828282E7E7E7FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFDEDEDE9B9B9BE7E7E7FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF4F4F4F3F3F3FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" }
-fn gx_row_arrow_long_w() -> f32 { ret 9.0 }
-fn gx_row_arrow_long_h() -> f32 { ret 10.0 }
 
 // looks4-e: the tree list's plus and minus boxes and check box (unchecked, and checked), cut from the live Filter dialog captures
 fn gx_tree_plus() -> str { ret "D1D2D2B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6D1D2D29F9F9FD8D8D8D8D8D8D8D8D8D8D8D8D8D8D8D8D8D8D8D8D89F9F9F919191FCFCFCFCFCFCFCFCFC6F80A0FCFCFCFCFCFCFCFCFC919191919191FBFBFBFBFBFBFBFBFB294272FBFBFBFBFBFBFBFBFB919191919191FAFBFB8595C38595C34058958595C38595C3FAFBFB919191919191F1F2F1B7BFD5B7BFD5344D84B7BFD5B7BFD5F1F2F1919191919191E6E6E6E6E6E6E6E6E6294272E6E6E6E6E6E6E6E6E6919191919191E3E3E3E3E3E3E3E3E3A5AEBDE3E3E3E3E3E3E3E3E3919191ACADAEACACACACACACACACACACACACACACACACACACACACACACADAEE8E8E9DADADADADADADADADADADADADADADADADADADADADAE8E8E9" }
