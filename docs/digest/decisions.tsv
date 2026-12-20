@@ -5044,4 +5044,5 @@ D8136	744	G012: the vertical grid's colour icons are the application's mana pict
 D8137	982	G012: the vertical grid's strategy bar and legality tags are the application's pictures
 D8138	1099	G012: the Price window is built from its dfm, with no pixel count
 D8139	755	G012: the library's Windows spin edit takes a number of decimals
-D8140	676	G012: the vertical grid's legality foot is two boxes
+D8140	677	G012: the vertical grid's legality foot is two boxes
+D8141	1015	G012: the editor's ellipsis button is drawn from boxes, not a pixel string
