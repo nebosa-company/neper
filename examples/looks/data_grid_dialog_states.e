@@ -19,7 +19,7 @@ use e.ui.looks
 use e.ui.style
 use e.ui.widget
 use mtg.delphiimg
-use e.ui.winedpic
+use e.ui.gridpics
 use e.ui.wintile
 
 const MAX: usize = 5usize
@@ -187,9 +187,9 @@ fn sort_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
     cell.padding = style.EdgeLengths { left: style.Length { Px: caption_x }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: caption_up } }
     let flowed = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Start, gap: 0.0 }, cell, held[0usize..1usize])
     if row == 1usize && t.tokens.profile == .Windows && app.light {
-        // round 86: the capture's sort glyph (z to a) before the Descending caption, cut from ref/windows-1to1
-        var glyph_px = winedpic.sort_glyph()
-        let (glyph, glyph_error) = wintile.tile_node(a, winedpic.sort_glyph_w(), winedpic.sort_glyph_h(), glyph_px[0usize..winedpic.sort_glyph_w() * winedpic.sort_glyph_h()])
+        // the sort glyph (z to a) before the Descending caption: v3's own picture (ilDecker 162, the Sort dialog's), 1 px right of the capture's cell
+        var glyph_px = gridpics.img(0usize)
+        let (glyph, glyph_error) = wintile.tile_node(a, gridpics.img_w(0usize), gridpics.img_w(0usize), glyph_px[0usize..gridpics.img_w(0usize) * gridpics.img_w(0usize)])
         if glyph_error != ok { ret glyph_error }
         let (layers, layers_error) = mem.alloc[widget.Node](a, 2usize)
         if layers_error != ok { ret layers_error }
@@ -197,7 +197,7 @@ fn sort_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
         if glyph_held_error != ok { ret glyph_held_error }
         glyph_held[0usize] = glyph
         layers[0usize] = flowed
-        layers[1usize] = widget.positioned(0u64, 2.0, 1.0, style.defaults(), glyph_held[0usize..1usize])
+        layers[1usize] = widget.positioned(0u64, 3.0, 1.0, style.defaults(), glyph_held[0usize..1usize])
         *out = widget.stack(0u64, style.defaults(), layers[0usize..2usize])
         ret ok
     }
