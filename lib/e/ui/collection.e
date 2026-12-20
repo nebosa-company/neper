@@ -28,6 +28,7 @@ use e.ui.looks_z88
 use e.ui.style
 use e.ui.vgridlook as vg
 use e.ui.widget
+use e.ui.wintile
 
 error TooLarge
 
@@ -12042,28 +12043,29 @@ fn reorderable_list_of(a: *mem.Arena, key: widget.Key, t: *const control.Theme, 
 // looks5-e: the shape of a row of the Windows property grid when it is not the plain 17 px one: its content height, up to two extra
 // lines in its header cell and in its value cell (x from the grid's left edge, 0 for none) and the captions of its header cells
 // (centred between the lines). An application sets the shapes before it builds the grid (a properties dialog's computed rows).
-type PropertyShape = struct { height: f32, hs1: f32, hs2: f32, vs1: f32, vs2: f32, l1: str, l2: str, l3: str, tx1: f32, tx2: f32, tx3: f32, px1: f32, px2: f32, px3: f32, pic1: str, pic2: str, pic3: str, pic_w: f32, pic_h: f32 }
+type PropertyShape = struct { height: f32, hs1: f32, hs2: f32, vs1: f32, vs2: f32, l1: str, l2: str, l3: str, tx1: f32, tx2: f32, tx3: f32, px1: f32, px2: f32, px3: f32, tile1: []const u32, tile2: []const u32, tile3: []const u32, tile_size: usize, tile_dy: f32 }
 var property_shapes: [64]PropertyShape = zero
 
 fn property_row_shape(index: usize, height: f32, hs1: f32, hs2: f32, vs1: f32, vs2: f32, l1: str, l2: str, l3: str) {
-    if index < 64usize { property_shapes[index] = PropertyShape { height: height, hs1: hs1, hs2: hs2, vs1: vs1, vs2: vs2, l1: l1, l2: l2, l3: l3, tx1: 0.0, tx2: 0.0, tx3: 0.0, px1: 0.0, px2: 0.0, px3: 0.0, pic1: "", pic2: "", pic3: "", pic_w: 0.0, pic_h: 0.0 } }
+    if index < 64usize { property_shapes[index] = PropertyShape { height: height, hs1: hs1, hs2: hs2, vs1: vs1, vs2: vs2, l1: l1, l2: l2, l3: l3, tx1: 0.0, tx2: 0.0, tx3: 0.0, px1: 0.0, px2: 0.0, px3: 0.0, tile1: zero, tile2: zero, tile3: zero, tile_size: 0usize, tile_dy: 0.0 } }
 }
 
-// looks13-r2: the left edges of the three header captions of a shaped row, where v3 draws them left-aligned after a picture (0 = centred)
-// looks13-r2: three pictures (pixel strings of `w` x `h`) at the given x in the header of a shaped row, as v3 draws the Land, Crea and Spell icons
-fn property_row_pics(index: usize, x1: f32, p1: str, x2: f32, p2: str, x3: f32, p3: str, w: f32, h: f32) {
+// The application's own pictures (`size` square ARGB tiles, e.g. an image list's bitmaps) at the three header positions of a shaped row, in
+// place of pixel strings: they draw over whatever the row's background is, `dy` below the row's top.
+fn property_row_tiles(index: usize, x1: f32, t1: []const u32, x2: f32, t2: []const u32, x3: f32, t3: []const u32, size: usize, dy: f32) {
     if index < 64usize {
+        property_shapes[index].tile_dy = dy
         property_shapes[index].px1 = x1
         property_shapes[index].px2 = x2
         property_shapes[index].px3 = x3
-        property_shapes[index].pic1 = p1
-        property_shapes[index].pic2 = p2
-        property_shapes[index].pic3 = p3
-        property_shapes[index].pic_w = w
-        property_shapes[index].pic_h = h
+        property_shapes[index].tile1 = t1
+        property_shapes[index].tile2 = t2
+        property_shapes[index].tile3 = t3
+        property_shapes[index].tile_size = size
     }
 }
 
+// looks13-r2: the left edges of the three header captions of a shaped row, where v3 draws them left-aligned after a picture (0 = centred)
 fn property_row_text_x(index: usize, x1: f32, x2: f32, x3: f32) {
     if index < 64usize {
         property_shapes[index].tx1 = x1
@@ -12075,7 +12077,7 @@ fn property_row_text_x(index: usize, x1: f32, x2: f32, x3: f32) {
 fn property_shapes_clear() {
     var at = 0usize
     while at < 64usize {
-        property_shapes[at] = PropertyShape { height: 0.0, hs1: 0.0, hs2: 0.0, vs1: 0.0, vs2: 0.0, l1: "", l2: "", l3: "", tx1: 0.0, tx2: 0.0, tx3: 0.0, px1: 0.0, px2: 0.0, px3: 0.0, pic1: "", pic2: "", pic3: "", pic_w: 0.0, pic_h: 0.0 }
+        property_shapes[at] = PropertyShape { height: 0.0, hs1: 0.0, hs2: 0.0, vs1: 0.0, vs2: 0.0, l1: "", l2: "", l3: "", tx1: 0.0, tx2: 0.0, tx3: 0.0, px1: 0.0, px2: 0.0, px3: 0.0, tile1: zero, tile2: zero, tile3: zero, tile_size: 0usize, tile_dy: 0.0 }
         at += 1usize
     }
 }
@@ -12320,26 +12322,26 @@ fn windows_property_grid(a: *mem.Arena, key: widget.Key, t: *const control.Theme
                         seg_from = seg_to + 2.0
                         seg_at += 1usize
                     }
-                    if shape.pic_w > 0.0 {
-                        var pic_at = 0usize
-                        while pic_at < 3usize {
-                            var pic = shape.pic1
-                            var pic_x = shape.px1
-                            if pic_at == 1usize {
-                                pic = shape.pic2
-                                pic_x = shape.px2
+                    if shape.tile_size > 0usize {
+                        var tile_at = 0usize
+                        while tile_at < 3usize {
+                            var tile = shape.tile1
+                            var tile_x = shape.px1
+                            if tile_at == 1usize {
+                                tile = shape.tile2
+                                tile_x = shape.px2
                             }
-                            if pic_at == 2usize {
-                                pic = shape.pic3
-                                pic_x = shape.px3
+                            if tile_at == 2usize {
+                                tile = shape.tile3
+                                tile_x = shape.px3
                             }
-                            if pic.len > 0usize {
-                                let (pic_node, pic_error) = gl.pixels(a, pic, shape.pic_w, shape.pic_h)
-                                if pic_error != ok { ret (zero, pic_error) }
-                                parts[n] = widget.positioned(0u64, pic_x, cursor, style.defaults(), one_node(a, pic_node))
+                            if tile.len >= shape.tile_size * shape.tile_size {
+                                let (tile_view, tile_error) = wintile.tile_node(a, shape.tile_size, shape.tile_size, tile[0usize..shape.tile_size * shape.tile_size])
+                                if tile_error != ok { ret (zero, tile_error) }
+                                parts[n] = widget.positioned(0u64, tile_x, cursor + shape.tile_dy, style.defaults(), one_node(a, tile_view))
                                 n += 1usize
                             }
-                            pic_at += 1usize
+                            tile_at += 1usize
                         }
                     }
                     rows += 1usize

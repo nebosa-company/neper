@@ -81,26 +81,18 @@ fn picture(a: *mem.Arena, id: usize) -> (widget.Node, err) {
     ret (node, node_error)
 }
 
-// A picture as the string the property grid's header pictures take (the same RGBA pixels).
-fn picture_text(a: *mem.Arena, id: usize) -> str {
-    let w = delphiimg.img_w(id)
-    let h = delphiimg.img_h(id)
-    var px = delphiimg.img(id)
-    let (buf, buf_error) = mem.alloc[u8](a, w * h * 8usize)
-    if buf_error != ok { ret "" }
+// A v3 image-list picture as the ARGB tile the property grid's header pictures take (empty when the arena is full).
+fn picture_tile(a: *mem.Arena, id: usize) -> []const u32 {
+    let size = delphiimg.img_w(id)
+    let px = delphiimg.img(id)
+    let (tile, tile_error) = mem.alloc[u32](a, size * size)
+    if tile_error != ok { ret zero }
     var at = 0usize
-    while at < w * h {
-        let p = px[at]
-        let parts = [4]u32{ (p >> 16u32) & 255u32, (p >> 8u32) & 255u32, p & 255u32, p >> 24u32 }
-        var d = 0usize
-        while d < 4usize {
-            buf[at * 8usize + d * 2usize] = hex_digit(parts[d] / 16u32)
-            buf[at * 8usize + d * 2usize + 1usize] = hex_digit(parts[d] % 16u32)
-            d += 1usize
-        }
+    while at < size * size {
+        tile[at] = px[at]
         at += 1usize
     }
-    ret buf[0usize..w * h * 8usize]
+    ret tile[0usize..size * size]
 }
 
 // The value cell's face: Segoe UI 11, as the capture draws the values.
@@ -312,7 +304,7 @@ fn shapes(a: *mem.Arena) {
     collection.property_row_shape(10usize, 17.0, 73.0, 119.0, 220.0, 275.0, "Land", "Crea", "Spell")
     collection.property_row_text_x(9usize, 49.0, 0.0, 0.0)
     collection.property_row_text_x(10usize, 47.0, 93.0, 139.0)
-    collection.property_row_pics(10usize, 28.0, picture_text(a, 61usize), 74.0, picture_text(a, 62usize), 120.0, picture_text(a, 63usize), 16.0, 16.0)
+    collection.property_row_tiles(10usize, 28.0, picture_tile(a, 61usize), 74.0, picture_tile(a, 62usize), 120.0, picture_tile(a, 63usize), 16usize, 0.0)
     collection.property_row_shape(11usize, 17.0, 0.0, 0.0, 0.0, 0.0, "", "", "")
     collection.property_row_shape(12usize, 18.0, 0.0, 0.0, 0.0, 0.0, "", "", "")
     collection.property_row_shape(13usize, 24.0, 0.0, 0.0, 0.0, 0.0, "", "", "")

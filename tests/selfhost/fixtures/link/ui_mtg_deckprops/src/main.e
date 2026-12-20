@@ -87,6 +87,26 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
 
 const DECKPROPS_CEILING: usize = 20250usize
 
+// The Land picture of the Computed category (the application's ilDecker bitmap handed to the property grid as an ARGB tile) has its dark ink
+// in the 16 square at (68, 337) of the shot; without the tile the header holds only its caption.
+fn land_ink(h: *testing.Harness, a: *mem.Arena) -> bool {
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret false }
+    var dark = 0usize
+    var y = 337usize
+    while y < 353usize {
+        var x = 68usize
+        while x < 84usize {
+            let px = shot.pixels[y * shot.stride + x * 4usize..y * shot.stride + x * 4usize + 3usize]
+            if usize(px[0usize]) < 90usize && usize(px[1usize]) < 90usize && usize(px[2usize]) < 90usize { dark += 1usize }
+            x += 1usize
+        }
+        y += 1usize
+    }
+    say("land dark ", dark)
+    ret dark >= 30usize
+}
+
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
     if !found { ret false }
@@ -209,6 +229,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(build_error == ok && settle(&harness, root, now) == ok, 98)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-properties@1x.png", 8usize, 31usize, 32usize, 52usize, "deckprops off ", DECKPROPS_CEILING), 99) }
+    if os.NATIVE_SEPARATOR == 92u8 { check(land_ink(&harness, a), 104) }
     // a tap on the Computed category's caption shuts it
     check(dp.shut[1usize] == 0u8, 105)
     check(tap_key(&harness, &runtime, collection.property_group_heading_key(grid.key + dg.MENU_KEY + 853400u64, "Computed")), 106)
