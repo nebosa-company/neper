@@ -317,7 +317,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (deck_root, deck_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(deck_error == ok, 124)
         check(settle(&harness, deck_root, now) == ok, 125)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-mode@1x.png", 8usize, 31usize, 32usize, 52usize, "deck mode ", 66900usize), 126)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-mode@1x.png", 8usize, 31usize, 32usize, 52usize, "deck mode ", 66550usize), 126)
         mw.deck = false
     }
     // the decks page control under the grids (a crop of the deck-open capture: its one tab, 496 wide)

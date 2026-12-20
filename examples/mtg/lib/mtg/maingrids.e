@@ -14,7 +14,7 @@ use e.ui.looks
 use e.ui.style
 use e.ui.widget
 use mtg.winsetpic
-use mtg.deckpics
+use mtg.setsymbols
 use mtg.delphiimg
 use e.ui.wintile
 
@@ -212,30 +212,39 @@ fn load_deck(a: *mem.Arena, m: *Main) -> err {
 // The deck's rows are greyed: v3 draws the cards the collection does not hold in clGrayText.
 fn deck_ink(ctx: *void, row: usize) -> (paint.Color, bool) { ret (gl.rgb(0x808080u32), true) }
 
-// The deck's picture columns: the red "!" dot (rows 0 to 6) and the Mystery Booster shield (black, gold, silver).
+
+// The deck's picture columns: the red "!" dot (rows 0 to 6, v3's ilDecker 206) and the Mystery Booster shield (v3's SVG).
 fn deck_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spec: usize, out: *widget.Node) -> err {
     if spec == 0usize && row > 6usize {
         *out = widget.spacer(0u64, 0.0)
         ret ok
     }
-    // the indicator's red dot is v3's own Error picture (ilDecker 206, an 18 x 18 tile of a 16 px image) in the 20 x 17 cell, as TIndicatorPainter draws it
+    // the indicator's red dot is v3's own Error picture (ilDecker 206, 16 x 16) in the 20 x 17 cell, as TIndicatorPainter draws it
     var px: [340]u32 = zero
     let dot = delphiimg.img(124usize)
     var y = 0usize
-    while y < 17usize {
+    while y < 16usize {
         var x = 0usize
-        while x < 18usize {
-            px[y * 20usize + x + 0usize] = dot[y * 18usize + x]
+        while x < 16usize {
+            px[y * 20usize + x + 2usize] = dot[y * 16usize + x]
             x += 1usize
         }
         y += 1usize
     }
     if spec == 1usize {
-        px = deckpics.silver()
-        if row == 0usize { px = deckpics.black() }
-        if row == 1usize || row == 7usize { px = deckpics.gold() }
+        // the Mystery Booster Commander symbol is v3's own SVG (icSetSymbols ed_mbc) in its rarity's ink: common black, rare gold, uncommon silver
+        var ink = 0x8C8C8Cu32
+        if row == 0usize { ink = 0x000000u32 }
+        if row == 1usize || row == 7usize { ink = 0xA07D00u32 }
+        let (mark, mark_error) = gl.svg_mark(a, setsymbols.mbc(), gl.rgb(ink), 14.0, 17.0)
+        if mark_error != ok { ret mark_error }
+        let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+        if held_error != ok { ret held_error }
+        held[0usize] = dg.st_place(a, 3.0, 0.0, mark)
+        *out = widget.stack(0u64, control.sized_style(20.0, 17.0), held[0usize..1usize])
+        ret ok
     }
-    let (tile, tile_error) = wintile.tile_node(a, deckpics.w(), deckpics.h(), px[0usize..deckpics.w() * deckpics.h()])
+    let (tile, tile_error) = wintile.tile_node(a, 20usize, 17usize, px[0usize..340usize])
     if tile_error != ok { ret tile_error }
     *out = tile
     ret ok
