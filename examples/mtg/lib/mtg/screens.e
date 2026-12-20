@@ -36,11 +36,12 @@ use mtg.legality
 use mtg.missingsets
 use mtg.searchcard
 use mtg.cardartpreview
+use mtg.mainwindow
 use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -234,7 +235,13 @@ fn show_search_card(grid: *dg.Grid) { dg.show_app_window(grid, 9u8) }
 
 fn show_cardart_preview(grid: *dg.Grid) { dg.show_app_window(grid, 10u8) }
 
+fn show_main_window(grid: *dg.Grid) { dg.show_app_window(grid, 11u8) }
+
 fn sw_panel(ctx: *void, a: *mem.Arena, grid: *dg.Grid, which: u8) -> (widget.Node, err) {
+    if which == 11u8 {
+        let (node, node_error) = mainwindow.mainwindow_panel(a, grid, st(grid).main)
+        ret (node, node_error)
+    }
     if which == 10u8 {
         let (node, node_error) = cardartpreview.cardartpreview_panel(a, grid, st(grid).preview)
         ret (node, node_error)

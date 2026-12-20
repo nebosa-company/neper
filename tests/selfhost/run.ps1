@@ -2958,6 +2958,15 @@ Push-Location $repo
 $uiCpExit = $LASTEXITCODE
 Pop-Location
 if ($uiCpExit -ne 0) { throw "a ui_mtg_cardartpreview check failed: exit $uiCpExit" }
+# the main window (examples/mtg), built region by region: the whole window against the v3 capture, the ceiling falling as regions land.
+$uiMwPath = Join-Path $testBuild 'ui-mtg-mainwindow-selfhost.exe'
+$uiMwWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_mainwindow\src\main.e') $repo 'x64' 'windows' $uiMwPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiMwWritten -ne 'executable written') { throw 'ui_mtg_mainwindow emission failed' }
+Push-Location $repo
+& $uiMwPath
+$uiMwExit = $LASTEXITCODE
+Pop-Location
+if ($uiMwExit -ne 0) { throw "a ui_mtg_mainwindow check failed: exit $uiMwExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
 $uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')
