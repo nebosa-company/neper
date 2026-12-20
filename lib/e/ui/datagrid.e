@@ -9627,18 +9627,12 @@ fn group_cell_plain(a: *mem.Arena, grid: *Grid, group: usize, spec: usize, out: 
         var box: widget.Node = zero
         var box_error: err = ok
         if grid.look.group_flat && !grp.is_expanded(grid.g, group) {
-            // looks4-e: the live capture's 10 px bevelled box with the blue plus (3 in, 4 down in the 17 px row)
-            let (picture, picture_error) = gl.pixels(a, gl.gx_expander(), gl.gx_expander_w(), gl.gx_expander_h())
+            // DevExpress's expander box, drawn by the library (the 1:1 capture's 9 x 9 tile, one pixel higher than the older 10 px cut)
+            let (picture, picture_error) = gl.expander_box(a, false)
             box_error = picture_error
             var box_left: f32 = 4.0
             if grid.look.group_counts && win_look(grid) { box_left = 3.0 }
-            box = widget.padded(0u64, box_left, 5.0, 0.0, 0.0, style.defaults(), one(a, picture))
-            if grid.has_cell_theme && grid.look.crisp && !style.windows_dark_on() {
-                // round 44: the 1:1 capture's 9 x 9 tile, one pixel higher
-                let (crisp_picture, crisp_picture_error) = gl.expander_box(a, false)
-                box_error = crisp_picture_error
-                box = widget.padded(0u64, box_left, 4.0, 0.0, 0.0, style.defaults(), one(a, crisp_picture))
-            }
+            box = widget.padded(0u64, box_left, 4.0, 0.0, 0.0, style.defaults(), one(a, picture))
         } else {
             let (drawn, drawn_error) = gl.mark(a, box_shape, gl.rgb(0x919191u32), gl.rgb(0xFFFFFFu32), 11.0, 11.0)
             box_error = drawn_error
