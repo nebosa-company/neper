@@ -5180,12 +5180,6 @@ fn windows_check_row(a: *mem.Arena, key: widget.Key, t: *const Theme, dialog_t: 
         if tile_error != ok { ret (zero, tile_error) }
         mark_node = widget.stack(0u64, sized_style(15.0, 15.0), widget_one_of(a, widget.positioned(0u64, 0.0, 1.0, style.defaults(), widget_one_of(a, tile))))
     }
-    // round 45: the light list's checked box is the 1:1 capture's bitmap (soft corners, a clear top row), the same as the tree list's
-    if chosen && !art && t.tokens.palette != .Dark && t.tokens.profile == .Windows {
-        let (picture, picture_error) = gl.pixels(a, gl.gx_tree_check_on_a(), gl.gx_tree_check_on_w(), gl.gx_tree_check_on_h())
-        if picture_error != ok { ret (zero, picture_error) }
-        mark_node = widget.stack(0u64, sized_style(15.0, 15.0), widget_one_of(a, widget.positioned(0u64, 0.0, 0.0, style.defaults(), widget_one_of(a, picture))))
-    }
     var caption = text_options()
     caption.role = .BodyMedium
     caption.wrap = .None
@@ -5250,14 +5244,8 @@ fn windows_check_row(a: *mem.Arena, key: widget.Key, t: *const Theme, dialog_t: 
             parts[n] = widget.positioned(0u64, light_left, 0.0, tail, zero)
             n += 1usize
         }
-        var (art_mark, art_mark_error) = windows_mark(a, t, state, chosen, false, false, 18.0, Phase { context: 8u32, x: 0.0 - 1.0, y: mark_y })
+        let (art_mark, art_mark_error) = windows_mark(a, t, state, chosen, false, false, 18.0, Phase { context: 8u32, x: 0.0 - 1.0, y: mark_y })
         if art_mark_error != ok { ret (zero, art_mark_error) }
-        // round 45: the light list's checked box is the 1:1 capture's bitmap here too
-        if chosen && t.tokens.palette != .Dark && t.tokens.profile == .Windows {
-            let (art_picture, art_picture_error) = gl.pixels(a, gl.gx_tree_check_on_a(), gl.gx_tree_check_on_w(), gl.gx_tree_check_on_h())
-            if art_picture_error != ok { ret (zero, art_picture_error) }
-            art_mark = widget.stack(0u64, sized_style(18.0, 18.0), widget_one_of(a, widget.positioned(0u64, 0.0, 1.0, style.defaults(), widget_one_of(a, art_picture))))
-        }
         parts[n] = widget.positioned(0u64, 19.0, 0.0, style.defaults(), widget_one_of(a, art_mark))
         n += 1usize
         var art_line = style.defaults()
