@@ -11,13 +11,14 @@ use e.ui.navigation
 use e.ui.style
 use e.ui.widget
 use e.gfx.scene
+use mtg.maingrids
 use e.str
 use e.text.fontset as fontset
 use e.ui.html_view as view
 use mtg.reportview
 
 // The main window's state: the title the form shows.
-type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View }
+type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main }
 
 fn width() -> f32 { ret 784.0 }
 
@@ -184,6 +185,26 @@ fn card_panel(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *Main
     ret (n, ok)
 }
 
+// The two grids on the right: the card pool above and the collection below (v3's TcxGrids, 497 wide; the collection's content is 576 wide).
+fn grid_panes(a: *mem.Arena, wt: *const control.Theme, mw: *MainWindow, out: []widget.Node, from: usize) -> (usize, err) {
+    var n = from
+    if mem.address_of(mw.grids) == 0usize { ret (n, ok) }
+    let (upper, upper_error) = maingrids.boxed(a, wt, &mw.grids.pool_grid, 497.0, 214.0)
+    if upper_error != ok { ret (0usize, upper_error) }
+    out[n] = dg.st_place(a, 287.0, 78.0, upper)
+    n += 1usize
+    let (lower, lower_error) = maingrids.boxed(a, wt, &mw.grids.coll_grid, 576.0, 243.0)
+    if lower_error != ok { ret (0usize, lower_error) }
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (0usize, control.TooLarge) }
+    held[0usize] = lower
+    var clip = control.sized_style(497.0, 243.0)
+    clip.overflow = .Clip
+    out[n] = dg.st_place(a, 287.0, 299.0, widget.stack(0u64, clip, held[0usize..1usize]))
+    n += 1usize
+    ret (n, ok)
+}
+
 // The status bar (v3's TdxStatusBar, 20 tall): the counts panel, the progress container and the state panel, as the looks sheet fitted them.
 fn status_bar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme) -> (widget.Node, err) {
     let (items, items_error) = mem.alloc[navigation.StatusItem](a, 3usize)
@@ -220,6 +241,9 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     let (card_n, card_error) = card_panel(a, grid, &wt, mw, parts[0usize..24usize], n)
     if card_error != ok { ret (zero, card_error) }
     n = card_n
+    let (grids_n, grids_error) = grid_panes(a, &wt, mw, parts[0usize..24usize], n)
+    if grids_error != ok { ret (zero, grids_error) }
+    n = grids_n
     let (status, status_error) = status_bar(a, grid, &wt)
     if status_error != ok { ret (zero, status_error) }
     parts[n] = dg.st_place(a, 0.0, 542.0, status)

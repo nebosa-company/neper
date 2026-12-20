@@ -29,6 +29,7 @@ use e.ui.widget
 
 use mtg.screens as mtg
 use mtg.mainwindow
+use mtg.maingrids
 use e.text.fontset as fontset
 fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
@@ -85,7 +86,7 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
     ret off <= ceiling
 }
 
-const MAIN_CEILING: usize = 134400usize
+const MAIN_CEILING: usize = 60300usize
 
 // The artwork's dark pixels in its framed panel (x 250 to 450, y 62 to 330 of the capture's frame).
 fn logo_ink(h: *testing.Harness, a: *mem.Arena) -> bool {
@@ -252,6 +253,15 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(page_bytes_error == ok, 98)
     var page_arena = mem.arena_from(page_bytes)
     check(mainwindow.open_rules(&page_arena, &mw, &page_fonts) == ok, 99)
+    // the two grids of the window: the capture's pool and collection samples
+    let (mains, mains_error) = mem.alloc[maingrids.Main](a, 1usize)
+    check(mains_error == ok, 102)
+    var mseed: maingrids.Main = zero
+    mseed.a = a
+    mseed.light = true
+    mains[0usize] = mseed
+    check(maingrids.setup_main(&mains[0usize], os.NATIVE_SEPARATOR == 92u8) == ok, 103)
+    mw.grids = &mains[0usize]
     mtg.show_main_window(&grid)
     mem.reset(&frame, 0usize)
     let (root, build_error) = dg.build(&frame, &grid, &theme, 1280.0)
