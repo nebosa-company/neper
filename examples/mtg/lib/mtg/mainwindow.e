@@ -11,6 +11,7 @@ use e.ui.navigation
 use e.ui.style
 use e.ui.widget
 use e.gfx.scene
+use mtg.delphiimg
 use mtg.maingrids
 use mtg.mainmenu
 use e.str
@@ -208,6 +209,61 @@ fn grid_panes(a: *mem.Arena, wt: *const control.Theme, mw: *MainWindow, out: []w
     ret (n, ok)
 }
 
+fn strip_rule(x: f32, y: f32, w: f32, rgb: u32) -> widget.Node {
+    var line = control.sized_style(w, 1.0)
+    line.background = paint.Brush { Solid: gl.rgb(rgb) }
+    ret widget.positioned(0u64, x, y, line, zero)
+}
+
+// The left panel's page control (v3's pcDecks, tabs at the bottom): two picture tabs from the ilDecker list on the library's bottom strip,
+// with the rows of the frame round it as the page_control_bottom sheet fitted them. It stands under the Rules page.
+fn deck_tabs(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widget.Node, from: usize) -> (usize, err) {
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 2usize)
+    if picks_error != ok { ret (0usize, control.TooLarge) }
+    picks[0usize] = widget.Submit { ctx: zero, invoke: nothing }
+    picks[1usize] = widget.Submit { ctx: zero, invoke: nothing }
+    let (pictures, pictures_error) = mem.alloc[control.TabPicture](a, 2usize)
+    if pictures_error != ok { ret (0usize, control.TooLarge) }
+    let ids = [2]usize{ 121usize, 122usize }
+    var i = 0usize
+    while i < 2usize {
+        let (pixels, pixels_error) = mem.alloc[u32](a, 324usize)
+        if pixels_error != ok { ret (0usize, control.TooLarge) }
+        let art = delphiimg.img(ids[i])
+        var k = 0usize
+        while k < 324usize {
+            pixels[k] = art[k]
+            k += 1usize
+        }
+        pictures[i] = control.TabPicture { size: delphiimg.img_w(ids[i]), pixels: pixels[0usize..324usize], ink: 0.0, ink_chosen: 0.0 }
+        i += 1usize
+    }
+    let icons = [2]control.GlyphKind{ .Picture, .Picture }
+    let blank = [2]str{ "", "" }
+    var options = control.tabs_options()
+    options.bottom = true
+    options.width = 282.0
+    options.icons = icons[0usize..2usize]
+    options.pictures = pictures[0usize..2usize]
+    let (bar, bar_error) = control.tabs_of(a, grid.key + dg.MENU_KEY + 855100u64, wt, blank[0usize..2usize], 0usize, picks[0usize..2usize], options)
+    if bar_error != ok { ret (0usize, bar_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 6usize)
+    if parts_error != ok { ret (0usize, control.TooLarge) }
+    parts[0usize] = strip_rule(0.0, 0.0, 1.0, 12763842u32)
+    parts[1usize] = strip_rule(1.0, 0.0, 281.0, 14934492u32)
+    parts[2usize] = strip_rule(0.0, 1.0, 282.0, 16448250u32)
+    parts[3usize] = strip_rule(0.0, 26.0, 282.0, 16448250u32)
+    parts[4usize] = strip_rule(0.0, 28.0, 282.0, 13948116u32)
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (0usize, control.TooLarge) }
+    held[0usize] = bar
+    parts[5usize] = widget.positioned(0u64, 0.0, 3.0, style.defaults(), held[0usize..1usize])
+    var strip = control.sized_style(282.0, 29.0)
+    strip.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    out[from] = dg.st_place(a, 0.0, 514.0, widget.stack(0u64, strip, parts[0usize..6usize]))
+    ret (from + 1usize, ok)
+}
+
 // The status bar (v3's TdxStatusBar, 20 tall): the counts panel, the progress container and the state panel, as the looks sheet fitted them.
 fn status_bar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme) -> (widget.Node, err) {
     let (items, items_error) = mem.alloc[navigation.StatusItem](a, 3usize)
@@ -247,6 +303,9 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     let (grids_n, grids_error) = grid_panes(a, &wt, mw, parts[0usize..24usize], n)
     if grids_error != ok { ret (zero, grids_error) }
     n = grids_n
+    let (tabs_n, tabs_error) = deck_tabs(a, grid, &wt, parts[0usize..24usize], n)
+    if tabs_error != ok { ret (zero, tabs_error) }
+    n = tabs_n
     let (status, status_error) = status_bar(a, grid, &wt)
     if status_error != ok { ret (zero, status_error) }
     parts[n] = dg.st_place(a, 0.0, 542.0, status)

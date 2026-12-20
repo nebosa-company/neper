@@ -10054,7 +10054,9 @@ fn tabs_of(a: *mem.Arena, key: widget.Key, t: *const Theme, labels: []const str,
             var tab_icon: GlyphKind = .Picture
             let has_icon = i < options.icons.len
             if has_icon { tab_icon = options.icons[i] }
-            let (tab, sep, tab_error) = windows_tab(a, t, tab_key, labels[i], chosen, enabled, state, &picks[i], i + 1usize < labels.len && i + 1usize != selected && !chosen, options.bottom, i == 0usize, has_icon, tab_icon)
+            var tab_art: TabPicture = zero
+            if i < options.pictures.len { tab_art = options.pictures[i] }
+            let (tab, sep, tab_error) = windows_tab(a, t, tab_key, labels[i], chosen, enabled, state, &picks[i], i + 1usize < labels.len && i + 1usize != selected && !chosen, options.bottom, i == 0usize, has_icon, tab_icon, tab_art)
             if tab_error != ok { ret (zero, tab_error) }
             items[windex] = tab
             items[windex + 1usize] = sep
@@ -16744,7 +16746,7 @@ fn v3_tab_line() -> style.Style {
 
 // One tab and the hairline that follows it (`with_sep`; else a 1 px gap carrying only the
 // strip's bottom line). Both are 22 tall.
-fn windows_tab(a: *mem.Arena, t: *const Theme, tab_key: widget.Key, label: str, chosen: bool, enabled: bool, raw_state: style.ControlState, action: *const widget.Submit, with_sep: bool, bottom: bool, first: bool, has_icon: bool, picture_kind: GlyphKind) -> (widget.Node, widget.Node, err) {
+fn windows_tab(a: *mem.Arena, t: *const Theme, tab_key: widget.Key, label: str, chosen: bool, enabled: bool, raw_state: style.ControlState, action: *const widget.Submit, with_sep: bool, bottom: bool, first: bool, has_icon: bool, picture_kind: GlyphKind, art: TabPicture) -> (widget.Node, widget.Node, err) {
     // looks5 group d: a tab under the pointer is as at rest (ref/windows/states/hover-tab-left-*).
     var state = raw_state
     state.hovered = false
@@ -16779,8 +16781,15 @@ fn windows_tab(a: *mem.Arena, t: *const Theme, tab_key: widget.Key, label: str, 
     }
     if has_icon {
         // A tab picture (v3's image list), 16 square before the caption (3 apart).
-        let (picture, picture_error) = icon_square(a, ink, picture_kind, 16.0)
+        let (glyph, picture_error) = icon_square(a, ink, picture_kind, 16.0)
         if picture_error != ok { ret (zero, zero, picture_error) }
+        var picture = glyph
+        // the application's own bitmap of the tab (TabsOptions.pictures) in place of the glyph
+        if art.size != 0usize {
+            let (tile, tile_error) = wintile.tile_node(a, art.size, art.size, art.pixels[0usize..art.size * art.size])
+            if tile_error != ok { ret (zero, zero, tile_error) }
+            picture = tile
+        }
         if label.len == 0usize {
             label_ink_node = picture
         } else {

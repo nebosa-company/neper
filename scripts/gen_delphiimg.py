@@ -63,6 +63,9 @@ for _n in BAR_OFF:
     PICKS.append(("Bar%dOff" % _n, "baroff", _n))
 # the main menu's second row: Reset All Filters (acSearchResetAllFilters, ilDecker 89), enabled
 PICKS.append(("Bar89", "decker", 89))
+# the pictures of the left panel's two bottom tabs (pcDecks of main.vcl.form.dfm, matched against the capture)
+PICKS.append(("Tab212", "decker", 212))
+PICKS.append(("Tab228", "decker", 228))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 
