@@ -170,7 +170,7 @@ fn has_children(ctx: *void, node: widget.Key) -> bool {
 
 // The first column: the node's check box, 3 px in (the plus box takes the first 14).
 fn build_row(ctx: *void, a: *mem.Arena, node: widget.Key, out: *widget.Node) -> err {
-    // v3's check box, cut from the live capture (the Windows look; the others keep the drawn box); node 2 is checked in the check sheet
+    // the library's Windows check box; node 2 is checked in the check sheet
     let t = mem.cast[*const control.Theme](ctx)
     let (press, press_error) = mem.alloc[widget.Submit](a, 1usize)
     if press_error != ok { ret press_error }
