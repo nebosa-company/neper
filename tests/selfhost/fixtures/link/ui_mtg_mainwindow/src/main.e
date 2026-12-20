@@ -84,7 +84,7 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
     ret off <= ceiling
 }
 
-const MAIN_CEILING: usize = 171800usize
+const MAIN_CEILING: usize = 171000usize
 
 // The artwork's dark pixels in its framed panel (x 250 to 450, y 62 to 330 of the capture's frame).
 fn logo_ink(h: *testing.Harness, a: *mem.Arena) -> bool {

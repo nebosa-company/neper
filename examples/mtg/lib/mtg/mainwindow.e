@@ -127,24 +127,43 @@ fn menu_row(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
     ret (n, ok)
 }
 
+// The status bar (v3's TdxStatusBar, 20 tall): the counts panel, the progress container and the state panel, as the looks sheet fitted them.
+fn status_bar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme) -> (widget.Node, err) {
+    let (items, items_error) = mem.alloc[navigation.StatusItem](a, 3usize)
+    if items_error != ok { ret (zero, control.TooLarge) }
+    items[0usize] = navigation.status_item("Sel: 0 Fil: 120 283 Shown: 120 283 All: 120 283 Rec: 1")
+    items[1usize] = navigation.status_item("")
+    items[2usize] = navigation.status_item("Idle")
+    items[0usize].panel_width = 282.0
+    items[0usize].centered = true
+    items[1usize].panel_width = 153.0
+    items[2usize].fills = true
+    let (bar, bar_error) = navigation.status_bar_of(a, grid.key + dg.MENU_KEY + 854100u64, wt, items[0usize..3usize], false, width())
+    ret (bar, bar_error)
+}
+
 fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.Node, err) {
     let (title, title_error) = dg.window_title(a, grid, 2u8, mw.title, width(), 31.0, false)
     if title_error != ok { ret (zero, title_error) }
     let (wt, wt_error) = windows_theme(a, grid)
     if wt_error != ok { ret (zero, wt_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 12usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 14usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
     let (menu, menu_error) = main_menu(a, grid, &wt)
     if menu_error != ok { ret (zero, menu_error) }
     parts[n] = dg.st_place(a, 0.0, 0.0, menu)
     n += 1usize
-    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..12usize], n)
+    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..14usize], n)
     if bars_error != ok { ret (zero, bars_error) }
     n = bars_n
-    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..12usize], n)
+    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..14usize], n)
     if row_error != ok { ret (zero, row_error) }
     n = row_n
+    let (status, status_error) = status_bar(a, grid, &wt)
+    if status_error != ok { ret (zero, status_error) }
+    parts[n] = dg.st_place(a, 0.0, 542.0, status)
+    n += 1usize
     var body_box = control.sized_style(width(), body_h())
     body_box.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
     let body = widget.stack(0u64, body_box, parts[0usize..n])
