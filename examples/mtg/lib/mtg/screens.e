@@ -534,6 +534,33 @@ fn opt_passwords(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..8usize]), ok)
 }
 
+// The Internet Authentication page (internet_authentication.vcl.form.dfm): the authentication type in an image combo box. The
+// username and password edits of the Basic type, which the dfm hides under No Authentication, are not drawn; the box does not open yet.
+fn opt_internet(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (label, label_error) = control.windows_label_faced(a, &wt, "&Authentication Type:", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if label_error != ok { ret (zero, label_error) }
+    parts[0usize] = dg.st_place(a, 10.0, 9.0, label)
+    let names = [2]str{ "No Authentication", "Basic Authentication" }
+    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
+    if toggle_error != ok { ret (zero, control.TooLarge) }
+    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 2usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    picks[0usize] = toggle[0usize]
+    picks[1usize] = toggle[0usize]
+    var no_icons: []const widget.Node = zero
+    let (combo, combo_error) = control.image_select_at(a, grid.key + dg.MENU_KEY + 852540u64, &wt, "Authentication Type", names[0usize..2usize], no_icons, 0usize, false, true, &toggle[0usize], picks, 189.0, 71.0, 371.0)
+    if combo_error != ok { ret (zero, combo_error) }
+    parts[1usize] = dg.st_place(a, 167.0, 9.0, combo)
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
+}
+
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
 fn on_opt_chord(ctx: *void) -> err {
     let t = mem.cast[*dg.DesignTap](ctx)
@@ -823,6 +850,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         body_error = page_error
     } else if st(grid).sw_page == 3u8 {
         let (page, page_error) = opt_passwords(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 4u8 {
+        let (page, page_error) = opt_internet(a, grid)
         body = page
         body_error = page_error
     } else {
