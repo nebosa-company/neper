@@ -87,6 +87,7 @@ const INTERFACE_CEILING: usize = 29000usize
 const DECKS_CEILING: usize = 31700usize
 const PASSWORDS_CEILING: usize = 34400usize
 const INTERNET_CEILING: usize = 28450usize
+const RULES_CEILING: usize = 34000usize
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
@@ -214,6 +215,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (net_root, net_error) = dg.build(&frame, &grid, &theme, 1280.0)
     check(net_error == ok && settle(&harness, net_root, now) == ok, 109)
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-05-internet-authentication@1x.png", 8usize, 31usize, 31usize, 52usize, "internet off ", INTERNET_CEILING), 110) }
+    screens.sw_page = 5u8
+    mem.reset(&frame, 0usize)
+    let (rules_root, rules_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(rules_error == ok && settle(&harness, rules_root, now) == ok, 111)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-06-rules@1x.png", 8usize, 31usize, 31usize, 52usize, "rules off ", RULES_CEILING), 112) }
+    check(screens.opt_rules[0usize] == 1u8, 113)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852550u64 + 1u64), 114)
+    check(screens.opt_rules[0usize] == 0u8, 115)
     os.exit(0)
     ret ok
 }
