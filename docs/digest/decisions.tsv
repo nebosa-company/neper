@@ -5045,4 +5045,5 @@ D8137	982	G012: the vertical grid's strategy bar and legality tags are the appli
 D8138	1099	G012: the Price window is built from its dfm, with no pixel count
 D8139	755	G012: the library's Windows spin edit takes a number of decimals
 D8140	677	G012: the vertical grid's legality foot is two boxes
-D8141	1015	G012: the editor's ellipsis button is drawn from boxes, not a pixel string
+D8141	1016	G012: the editor's ellipsis button is drawn from boxes, not a pixel string
+D8142	581	G012: the vertical grid's last pixel-string fallbacks are deleted
