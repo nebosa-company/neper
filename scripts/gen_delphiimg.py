@@ -108,14 +108,14 @@ def disabled(im):
 
 
 def disabled_bar(im):
-    """The dxBar's disabled picture, paler than the dialogs' one: grey 0.0147 r + 0.148 g + 0.0427 b + 186 (the dialogs' formula, then a fit of the main window's
-    greyed Standard bar to the capture: 0.35 x grey + 150), alpha kept."""
+    """The dxBar's disabled picture: v3 sets ImageOptions.MakeDisabledImagesFaded, so DevExpress draws idmFaded (cxGraphics.pas: btmFade, FadeMap = grey 0.299 r + 0.587 g
+    + 0.114 b at constant alpha 64): the grey over the bar face at 64/255 of the pixel's own alpha. Fitted on the toolbar capture's disabled tiles with an rms of 0.28."""
     out = Image.new("RGBA", im.size)
     for y in range(im.size[1]):
         for x in range(im.size[0]):
             r, g, b, a = im.getpixel((x, y))
-            v = max(0, min(255, int(round(0.0147 * r + 0.148 * g + 0.0427 * b + 186))))
-            out.putpixel((x, y), (v, v, v, a))
+            v = max(0, min(255, int(round(0.299 * r + 0.587 * g + 0.114 * b))))
+            out.putpixel((x, y), (v, v, v, int(round(a * 64 / 255))))
     return out
 
 

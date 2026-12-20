@@ -5059,4 +5059,5 @@ D8151	1137	G012: the deck's Mystery Booster shield is v3's own SVG, drawn by the
 D8152	1408	G012: the main window's pool symbols are v3's own SVGs (ed_mar, ed_tmt), not bitmaps cut from data_grid_bottom.png
 D8153	1495	G012: the Options shortcut table's row pictures are v3's own ilDecker images, not crops of the capture
 D8154	1342	G012: the Shortcuts grid's command icons are v3's own ilDecker images; winsetpic.cmd is gone
-D8155	1356	G012: the two looks sheets that draw the collection grid use the app's SVG symbols; winsetpic.e is deleted
+D8155	1357	G012: the two looks sheets that draw the collection grid use the app's SVG symbols; winsetpic.e is deleted
+D8156	1337	G012: the dxBar's disabled pictures are DevExpress's Fade, computed exactly (v3 sets MakeDisabledImagesFaded)
