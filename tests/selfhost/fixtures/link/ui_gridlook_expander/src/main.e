@@ -203,5 +203,40 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(at_shot.pixels[((3usize + 3usize) * at_w + 2usize + 3usize) * 4usize] > 240u8, 86)
     check(at_shot.pixels[((3usize + 8usize) * at_w + 2usize + 3usize) * 4usize] > 240u8, 87)
     check(at_shot.pixels[((3usize + 5usize) * at_w + 2usize + 0usize) * 4usize] > 240u8, 88)
+    // the scroll bar's arrow as DevExpress computes it: a 9 x 5 triangle, rows of 1, 3, 5, 7 and 9 pixels; down is the same flipped
+    var up_ok = true
+    var sa_dir = 0usize
+    while sa_dir < 2usize {
+        var back_sa = control.sized_style(16.0, 16.0)
+        back_sa.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+        let (sa_parts, sa_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(sa_parts_error == ok, 90)
+        sa_parts[0usize] = widget.box(0u64, back_sa, zero)
+        let (sa_node, sa_error) = gl.scroll_arrow(a, sa_dir == 1usize, gl.rgb(0x000000u32))
+        check(sa_error == ok, 91)
+        sa_parts[1usize] = widget.positioned(0u64, 2.0, 3.0, style.defaults(), one(a, sa_node))
+        let sa_root = widget.stack(0u64, control.sized_style(16.0, 16.0), sa_parts[0usize..2usize])
+        let sa_at = time.Instant { nanos: 34000000000i64 + i64(sa_dir) * 1000000000i64 }
+        check(testing.begin(&harness, sa_at) == ok, 92)
+        check(testing.pump(&harness, sa_root, sa_at) == ok, 93)
+        let (sa_shot, sa_shot_error) = testing.snapshot(&harness, a)
+        check(sa_shot_error == ok, 94)
+        let sa_w = usize(sa_shot.width)
+        var row = 0usize
+        while row < 5usize {
+            var drawn = row
+            if sa_dir == 1usize { drawn = 4usize - row }
+            var count = 0usize
+            var col = 0usize
+            while col < 9usize {
+                if sa_shot.pixels[((3usize + row) * sa_w + 2usize + col) * 4usize] < 40u8 { count += 1usize }
+                col += 1usize
+            }
+            if count != 2usize * drawn + 1usize { up_ok = false }
+            row += 1usize
+        }
+        sa_dir += 1usize
+    }
+    check(up_ok, 95)
     ret ok
 }

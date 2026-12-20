@@ -5093,4 +5093,5 @@ D8185	1020	G012: the customization glyph of the row indicator is one library gly
 D8186	1386	G012: the header's sort mark is the library's sort arrow in every state and look, the 8 x 9 tiles are gone
 D8187	1330	G012: the six baked menu pictures are v3's own ilDecker images; winmenuicon.e is gone
 D8188	706	G012: the Options header's icon is the open page's ilDecker image; windlg.e is gone
-D8189	1427	G012: the header's favourite star is v3's ilDecker 91, handed over by the application; the baked star tiles are gone
+D8189	1428	G012: the header's favourite star is v3's ilDecker 91, handed over by the application; the baked star tiles are gone
+D8190	1208	G012: the scroll bar's hot and held arrows are DevExpress's computed triangle; the three baked arrow tiles are gone

@@ -323,7 +323,7 @@ fn theme() -> Look {
 
 // ---- small marks the grid draws itself (the favourite star, the navigator's arrows) --------
 
-type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow, Poly }
+type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow, Poly, Triangle }
 
 type Mark = struct { arena: *mem.Arena, color: paint.Color, inner: paint.Color, shape: Shape, pix: str, cols: usize, skip: usize }
 
@@ -392,6 +392,7 @@ fn mark_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     if m.shape == Shape.Expander { ret expander_paint(m, b, area) }
     if m.shape == Shape.SortArrow { ret sort_arrow_paint(m, b, area) }
     if m.shape == Shape.Equals { ret equals_paint(m, b, area) }
+    if m.shape == Shape.Triangle { ret scroll_arrow_paint(m, b, area) }
     if m.shape == Shape.RowArrow { ret row_arrow_paint(m, b, area) }
     if m.shape == Shape.Poly { ret poly_paint(m, b, area) }
     if m.shape == Shape.TreeLines { ret tree_lines_paint(m, b, area) }
@@ -1238,6 +1239,36 @@ fn equals_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
     ret ok
 }
 
+// A scroll bar button's arrow as DevExpress computes it (CalculateArrowPoints): for a 17 px button the size is (17 - 1) div 4 + 1 = 5, a triangle 5 high
+// and 2 * 5 - 1 = 9 wide, filled by the polygon fill rule as rows of 1, 3, 5, 7 and 9 pixels; `skip` 0 points it up, 1 down.
+fn scroll_arrow_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
+    let x = f32(i64(area.x + 0.5))
+    let y = f32(i64(area.y + 0.5))
+    var row = 0usize
+    while row < 5usize {
+        var top = y + f32(row)
+        if m.skip == 1usize { top = y + f32(4usize - row) }
+        try winpx.fill(b, x + f32(4usize - row), top, f32(2usize * row + 1usize), 1.0, m.color)
+        row += 1usize
+    }
+    ret ok
+}
+
+fn scroll_arrow(a: *mem.Arena, down: bool, ink: paint.Color) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    var side = 0usize
+    if down { side = 1usize }
+    marks[0usize] = Mark { arena: a, color: ink, inner: rgb(0u32), shape: Shape.Triangle, pix: "", cols: 9usize, skip: side }
+    var size = style.defaults()
+    size.width = style.Length { Px: 9.0 }
+    size.height = style.Length { Px: 5.0 }
+    size.min_width = style.Length { Px: 9.0 }
+    size.min_height = style.Length { Px: 5.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
+}
+
 fn equals(a: *mem.Arena, ink: paint.Color) -> (widget.Node, err) {
     let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
     if marks_error != ok { ret (zero, marks_error) }
@@ -1453,14 +1484,7 @@ fn gx_chip_tri_c() -> str { ret "FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFF
 // round 44: the 1:1 capture's collapsed group expander, 9 x 9 (a #919191 frame with softened corners, a light gradient, a navy plus)
 fn gx_expander_c() -> str { ret "BABBBC919191919191919191919191919191919191919191BABBBC919191FCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFC919191919191FCFCFCFCFCFCFCFCFC294272FCFCFCFCFCFCFCFCFC919191919191FAFBFBFAFBFBFAFBFB294272FAFBFBFAFBFBFAFBFB919191919191FAFBFB4B63A74B63A74B63A74B63A74B63A7FAFBFB919191919191EDEDECEDEDECEDEDEC294272EDEDECEDEDECEDEDEC919191919191E3E3E3E3E3E3E3E3E3294272E3E3E3E3E3E3E3E3E3919191919191E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3919191BABBBC919191919191919191919191919191919191919191BABBBC" }
 // looks5-e: the scroll bar's pressed lower arrow, cut from states/scroll-bar-arrow-pressed-main-vertical (on #F0F0F0)
-fn gx_arrow_down() -> str { ret "E8E8E8D1D1D1C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3D4D4D4EAEAEAD6D6D69D9D9D7F7F7F7F7F7F7F7F7F7F7F7F7F7F7FA2A2A2DADADADCDCDC9A9A9A6A6A6A6666666666666666666B6B6BA1A1A1DFDFDFEEEEEEC6C6C6838383666666666666666666888888CCCCCCEEEEEEF0F0F0E8E8E8B1B1B1767676666666787878B8B8B8E9E9E9F0F0F0F0F0F0F0F0F0DCDCDCA7A7A7888888ACACACDFDFDFF0F0F0F0F0F0F0F0F0F0F0F0EFEFEFDCDCDCCDCDCDDFDFDFEFEFEFF0F0F0F0F0F0" }
-fn gx_arrow_down_w() -> f32 { ret 9.0 }
-fn gx_arrow_down_h() -> f32 { ret 7.0 }
 // the hot upper and lower arrow of the scroll bar, 11 x 9 on #F0F0F0 (states/hover-scroll-bar-vertical-arrow-up and -down)
-fn gx_arrow_hot_up() -> str { ret "F0F0F0F0F0F0F0F0F0F0F0F0E2E2E2D7D7D7E4E4E4F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0D7D7D7A5A5A58B8B8BA9A9A9DBDBDBF0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E5E5E5AAAAAA727272666666747474B1B1B1E6E6E6F0F0F0F0F0F0F0F0F0EDEDEDBEBEBE7D7D7D666666666666666666818181C5C5C5EEEEEEF0F0F0F0F0F0D1D1D18E8E8E696969666666666666666666696969949494D5D5D5F0F0F0E2E2E2A4A4A46F6F6F666666666666666666666666666666707070ABABABE4E4E4D0D0D08A8A8A666666666666666666666666666666666666666666909090D4D4D4DFDFDFB4B4B49B9B9B9B9B9B9B9B9B9B9B9B9B9B9B9B9B9B9B9B9BB8B8B8E1E1E1EFEFEFE4E4E4DCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCE6E6E6EFEFEF" }
-fn gx_arrow_hot_down() -> str { ret "EEEEEEE0E0E0D6D6D6D5D5D5D5D5D5D5D5D5D5D5D5D5D5D5D6D6D6E2E2E2EEEEEEDBDBDBAAAAAA909090909090909090909090909090909090909090AFAFAFDEDEDED2D2D28B8B8B666666666666666666666666666666666666666666929292D6D6D6E5E5E5AAAAAA727272666666666666666666666666666666747474B1B1B1E6E6E6F0F0F0D6D6D69494946A6A6A6666666666666666666A6A6A9B9B9BDADADAF0F0F0F0F0F0EEEEEEC4C4C4828282666666666666666666878787CACACAEEEEEEF0F0F0F0F0F0F0F0F0E7E7E7B0B0B0767676666666787878B7B7B7E8E8E8F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0DDDDDDB0B0B0989898B4B4B4DFDFDFF0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E5E5E5DCDCDCE7E7E7F0F0F0F0F0F0F0F0F0F0F0F0" }
-fn gx_arrow_hot_w() -> f32 { ret 11.0 }
-fn gx_arrow_hot_h() -> f32 { ret 9.0 }
 // round 43: cut from the 1:1 capture (scripts/gen_gridglyphs.py)
 // round 43: cut from the 1:1 capture (scripts/gen_gridglyphs.py)
 

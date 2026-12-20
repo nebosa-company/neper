@@ -17328,11 +17328,11 @@ fn windows_scroll_bar(a: *mem.Arena, key: widget.Key, t: *const Theme, vertical:
             count += 1usize
         }
         if has_held_box && widget.pointer_position(t.runtime).y - held_box.y > length - 16.0 {
-            let (held_arrow, held_arrow_error) = gl.pixels(a, gl.gx_arrow_down(), gl.gx_arrow_down_w(), gl.gx_arrow_down_h())
+            let (held_arrow, held_arrow_error) = gl.scroll_arrow(a, true, gl.rgb(0x666666u32))
             if held_arrow_error != ok { ret (zero, held_arrow_error) }
             let (held_arrow_children, held_arrow_children_error) = one_widget(a, held_arrow)
             if held_arrow_children_error != ok { ret (zero, held_arrow_children_error) }
-            layers[count] = widget.positioned(0u64, 4.0, length - 11.0, style.defaults(), held_arrow_children)
+            layers[count] = widget.positioned(0u64, 4.0, length - 10.0, style.defaults(), held_arrow_children)
             count += 1usize
         }
         arrow_done = true
@@ -17343,20 +17343,21 @@ fn windows_scroll_bar(a: *mem.Arena, key: widget.Key, t: *const Theme, vertical:
         let bar_pointer = widget.pointer_position(t.runtime)
         if has_bar_box {
             let bar_y = bar_pointer.y - bar_box.y
-            var hot_pix = ""
-            var hot_top: f32 = 4.0
-            if bar_y < 16.0 { hot_pix = gl.gx_arrow_hot_up() }
+            var hot_up = false
+            var hot_down = false
+            var hot_top: f32 = 6.0
+            if bar_y < 16.0 { hot_up = true }
             if bar_y > length - 16.0 {
-                hot_pix = gl.gx_arrow_hot_down()
-                hot_top = length - 12.0
+                hot_down = true
+                hot_top = length - 10.0
             }
-            if hot_pix.len > 0usize {
-                let (hot, hot_error) = gl.pixels(a, hot_pix, gl.gx_arrow_hot_w(), gl.gx_arrow_hot_h())
+            if hot_up || hot_down {
+                let (hot, hot_error) = gl.scroll_arrow(a, hot_down, gl.rgb(0x666666u32))
                 if hot_error != ok { ret (zero, hot_error) }
                 let (hot_held, hot_held_error) = mem.alloc[widget.Node](a, 1usize)
                 if hot_held_error != ok { ret (zero, TooLarge) }
                 hot_held[0usize] = hot
-                layers[count] = widget.positioned(0u64, 3.0, hot_top, style.defaults(), hot_held[0usize..1usize])
+                layers[count] = widget.positioned(0u64, 4.0, hot_top, style.defaults(), hot_held[0usize..1usize])
                 count += 1usize
             }
         }

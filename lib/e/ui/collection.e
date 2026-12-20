@@ -5529,30 +5529,26 @@ fn tabulated(a: *mem.Arena, key: widget.Key, t: *const control.Theme, label: str
             let (track_box, has_track_box) = control.keyed_bounds(t.runtime, track_key)
             let pointer_now = widget.pointer_position(t.runtime)
             if has_track_box && pointer_now.y > track_box.y + track_box.height * 0.5 {
-                let (arrow, arrow_error) = gl.pixels(a, gl.gx_arrow_down(), gl.gx_arrow_down_w(), gl.gx_arrow_down_h())
+                let (arrow, arrow_error) = gl.scroll_arrow(a, true, gl.rgb(0x666666u32))
                 if arrow_error != ok { ret (zero, arrow_error) }
                 let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
                 if pair_error != ok { ret (zero, TooLarge) }
                 pair[0usize] = thumb_holder[0usize]
-                pair[1usize] = widget.positioned(0u64, 4.0, track_h - 12.0, style.defaults(), one_node(a, arrow))
+                pair[1usize] = widget.positioned(0u64, 4.0, track_h - 11.0, style.defaults(), one_node(a, arrow))
                 thumb_holder[0usize] = widget.stack(0u64, style.defaults(), pair[0usize..2usize])
             }
         }
         // round 87: the 1:1 dialog grids (Shortcuts) show no arrow under the pointer
         if arrow_hot != 0u8 && !control.control_state(t, track_key, true, false).pressed && !(lk.crisp && lk.dialog_grid) {
-            var hot_pix = gl.gx_arrow_hot_up()
-            var hot_top: f32 = 4.0
-            if arrow_hot == 2u8 {
-                hot_pix = gl.gx_arrow_hot_down()
-                hot_top = track_h - 13.0
-            }
-            let (hot, hot_error) = gl.pixels(a, hot_pix, gl.gx_arrow_hot_w(), gl.gx_arrow_hot_h())
+            var hot_top: f32 = 6.0
+            if arrow_hot == 2u8 { hot_top = track_h - 11.0 }
+            let (hot, hot_error) = gl.scroll_arrow(a, arrow_hot == 2u8, gl.rgb(0x666666u32))
             if hot_error != ok { ret (zero, hot_error) }
             let (hot_pair, hot_pair_error) = mem.alloc[widget.Node](a, 2usize)
             if hot_pair_error != ok { ret (zero, TooLarge) }
             hot_pair[0usize] = thumb_holder[0usize]
-            var hot_left: f32 = 3.0
-            if lk.dialog_lines { hot_left = 2.0 }
+            var hot_left: f32 = 4.0
+            if lk.dialog_lines { hot_left = 3.0 }
             hot_pair[1usize] = widget.positioned(0u64, hot_left, hot_top, style.defaults(), one_node(a, hot))
             thumb_holder[0usize] = widget.stack(0u64, style.defaults(), hot_pair[0usize..2usize])
         }
