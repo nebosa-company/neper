@@ -39,11 +39,9 @@ fn editor(a: *mem.Arena, value: widget.Node, width: f32, tile: widget.Node, tile
 }
 
 fn spin(a: *mem.Arena, value: widget.Node, width: f32, pad: f32) -> (widget.Node, err) {
-    var left_px = winedpic.spin_left()
-    var right_px = winedpic.spin_right()
-    let (left, left_error) = wintile.tile_node(a, winedpic.spin_left_w(), winedpic.spin_left_h(), left_px[0usize..winedpic.spin_left_w() * winedpic.spin_left_h()])
+    let (left, left_error) = winedit.cell_spin_half(a, false)
     if left_error != ok { ret (zero, left_error) }
-    let (right, right_error) = wintile.tile_node(a, winedpic.spin_right_w(), winedpic.spin_right_h(), right_px[0usize..winedpic.spin_right_w() * winedpic.spin_right_h()])
+    let (right, right_error) = winedit.cell_spin_half(a, true)
     if right_error != ok { ret (zero, right_error) }
     let (node, node_error) = editor(a, value, width, left, 1.0 - pad, 1.0, right, width - 10.0 - pad, true)
     ret (node, node_error)
