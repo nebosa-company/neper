@@ -68,6 +68,8 @@ PICKS.append(("Tab212", "decker", 212))
 PICKS.append(("Tab228", "decker", 228))
 # the picture of a saved deck's tab in the decks page control (IMG_DECK_SAVED, ilDecker 0)
 PICKS.append(("DeckSaved", "decker", 0))
+# the red dot of the deck grid's indicator column: TIndicatorPainter draws THintType.Error = ilDecker 206 for a banned card
+PICKS.append(("IndicatorError", "decker", 206))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 

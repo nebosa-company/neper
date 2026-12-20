@@ -15,6 +15,7 @@ use e.ui.style
 use e.ui.widget
 use mtg.winsetpic
 use mtg.deckpics
+use mtg.delphiimg
 use e.ui.wintile
 
 fn mix(x: u64) -> u64 {
@@ -217,7 +218,18 @@ fn deck_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
         *out = widget.spacer(0u64, 0.0)
         ret ok
     }
-    var px = deckpics.dot()
+    // the indicator's red dot is v3's own Error picture (ilDecker 206, an 18 x 18 tile of a 16 px image) in the 20 x 17 cell, as TIndicatorPainter draws it
+    var px: [340]u32 = zero
+    let dot = delphiimg.img(124usize)
+    var y = 0usize
+    while y < 17usize {
+        var x = 0usize
+        while x < 18usize {
+            px[y * 20usize + x + 0usize] = dot[y * 18usize + x]
+            x += 1usize
+        }
+        y += 1usize
+    }
     if spec == 1usize {
         px = deckpics.silver()
         if row == 0usize { px = deckpics.black() }
