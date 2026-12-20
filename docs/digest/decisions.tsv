@@ -5046,4 +5046,5 @@ D8138	1099	G012: the Price window is built from its dfm, with no pixel count
 D8139	755	G012: the library's Windows spin edit takes a number of decimals
 D8140	677	G012: the vertical grid's legality foot is two boxes
 D8141	1016	G012: the editor's ellipsis button is drawn from boxes, not a pixel string
-D8142	581	G012: the vertical grid's last pixel-string fallbacks are deleted
+D8142	582	G012: the vertical grid's last pixel-string fallbacks are deleted
+D8143	979	G012: the main window's two splitters are library splitters

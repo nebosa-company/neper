@@ -206,6 +206,15 @@ fn grid_panes(a: *mem.Arena, wt: *const control.Theme, mw: *MainWindow, out: []w
     clip.overflow = .Clip
     out[n] = dg.st_place(a, 287.0, 299.0, widget.stack(0u64, clip, held[0usize..1usize]))
     n += 1usize
+    // v3's two TcxSplitters (8 thick): the upright one between the left panel and the grids, the lying one between the grids.
+    let (upright, upright_error) = control.windows_splitter(a, wt, false, 8.0, 463.0)
+    if upright_error != ok { ret (0usize, upright_error) }
+    out[n] = dg.st_place(a, 279.0, 77.0, upright)
+    n += 1usize
+    let (lying, lying_error) = control.windows_splitter(a, wt, true, 497.0, 8.0)
+    if lying_error != ok { ret (0usize, lying_error) }
+    out[n] = dg.st_place(a, 287.0, 290.0, lying)
+    n += 1usize
     ret (n, ok)
 }
 
@@ -284,26 +293,26 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     if title_error != ok { ret (zero, title_error) }
     let (wt, wt_error) = windows_theme(a, grid)
     if wt_error != ok { ret (zero, wt_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 24usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 28usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
     let (menu, menu_error) = main_menu(a, grid, &wt, mw.open)
     if menu_error != ok { ret (zero, menu_error) }
     parts[n] = dg.st_place(a, 0.0, 0.0, menu)
     n += 1usize
-    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..24usize], n)
+    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..28usize], n)
     if bars_error != ok { ret (zero, bars_error) }
     n = bars_n
-    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..24usize], n)
+    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..28usize], n)
     if row_error != ok { ret (zero, row_error) }
     n = row_n
-    let (card_n, card_error) = card_panel(a, grid, &wt, mw, parts[0usize..24usize], n)
+    let (card_n, card_error) = card_panel(a, grid, &wt, mw, parts[0usize..28usize], n)
     if card_error != ok { ret (zero, card_error) }
     n = card_n
-    let (grids_n, grids_error) = grid_panes(a, &wt, mw, parts[0usize..24usize], n)
+    let (grids_n, grids_error) = grid_panes(a, &wt, mw, parts[0usize..28usize], n)
     if grids_error != ok { ret (zero, grids_error) }
     n = grids_n
-    let (tabs_n, tabs_error) = deck_tabs(a, grid, &wt, parts[0usize..24usize], n)
+    let (tabs_n, tabs_error) = deck_tabs(a, grid, &wt, parts[0usize..28usize], n)
     if tabs_error != ok { ret (zero, tabs_error) }
     n = tabs_n
     let (status, status_error) = status_bar(a, grid, &wt)

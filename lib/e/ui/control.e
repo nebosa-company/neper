@@ -11024,14 +11024,17 @@ fn win5_hex6(table: str, at: usize) -> u32 {
 }
 
 fn win5_zone_paint(b: *scene.Builder, across: bool, ax: f32, ay: f32, u0: f32, len: usize, table: str) -> err {
-    var u = 0usize
-    while u < len {
-        var v = 0usize
-        while v < 8usize {
-            try v3_zone_px(b, across, ax, ay, u0 + f32(u), f32(v), 1.0, style.hex(win5_hex6(table, u * 8usize + v)))
-            v += 1usize
+    var v = 0usize
+    while v < 8usize {
+        var u = 0usize
+        while u < len {
+            let color = win5_hex6(table, u * 8usize + v)
+            var run = 1usize
+            while u + run < len && win5_hex6(table, (u + run) * 8usize + v) == color { run += 1usize }
+            try v3_zone_px(b, across, ax, ay, u0 + f32(u), f32(v), f32(run), style.hex(color))
+            u += run
         }
-        u += 1usize
+        v += 1usize
     }
     ret ok
 }
@@ -11588,6 +11591,21 @@ fn pane_with_collapse(a: *mem.Arena, key: widget.Key, t: *const Theme, label: st
 }
 
 // A split view: the named split of D966 below with its sash named "Divider".
+// A TcxSplitter on its own (the Windows look): the strip `width` x `height` (8 thick, `across` when it lies) with its simple hot
+// zone, as `split_view` draws it between two panes; the app places the panes and the strip.
+fn windows_splitter(a: *mem.Arena, t: *const Theme, across: bool, width: f32, height: f32) -> (widget.Node, err) {
+    let (sashes, sashes_error) = mem.alloc[Sash](a, 1usize)
+    if sashes_error != ok { ret (zero, TooLarge) }
+    let face = style.color(t.tokens, .Background)
+    let clear = paint.rgba(0.0, 0.0, 0.0, 0.0)
+    sashes[0usize] = Sash { line: clear, line_width: 1.0, grip: clear, across: across, arena: a, v3: true, face: face, edge: style.hex(10526880u32), dots: style.hex(5284063u32), ink: style.hex(1250067u32), hot_len: 0.0, hot_face: face, held: false }
+    var drawn_style = style.defaults()
+    drawn_style.width = style.Length { Px: width }
+    drawn_style.height = style.Length { Px: height }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&sashes[0usize]), measure: mark_measure, paint: sash_paint, state: widget.bytes_of[Sash](&sashes[0usize]) } }, style: drawn_style, children: none }, ok)
+}
+
 fn split_view(a: *mem.Arena, key: widget.Key, t: *const Theme, axis: ui_layout.Axis, first: widget.Node, second: widget.Node, position: f32, min_first: f32, min_second: f32, change: widget.Change[f32], width: f32, height: f32) -> (widget.Node, err) {
     let (made, made_error) = split_view_named(a, key, t, "Divider", axis, first, second, position, min_first, min_second, change, width, height)
     ret (made, made_error)
