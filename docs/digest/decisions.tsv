@@ -5014,4 +5014,5 @@ D8106	1643	G012: Deck Legality is a window of examples/mtg, its verdict page dra
 D8107	1141	A page's text is drawn unhinted, which gives back the space D8106 saw lost
 D8108	1741	G012: Help About is mtg.about, a two-tab window on a DPI-scaled form
 D8109	1649	G012: the Options Interface page is four library check boxes; the grid routes application taps 20 to 40
-D8110	1780	G012: the Options footer is three library Windows buttons at the dfm's positions; header and page list sit 1 px where the capture has them
+D8110	1781	G012: the Options footer is three library Windows buttons at the dfm's positions; header and page list sit 1 px where the capture has them
+D8111	1314	G012: the Options Decks page is a library button edit and a library spin edit with fast buttons

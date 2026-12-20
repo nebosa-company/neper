@@ -35,7 +35,7 @@ use e.ui.datagrid as dg
 use mtg.legality
 use mtg.about
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -46,6 +46,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     grid.document_title = "MTG Studio"
     // the Interface page's boxes as a fresh v3 installation has them: only the splash screen is not hidden by default
     screens.opt_flags = [4]u8{ 0u8, 1u8, 1u8, 1u8 }
+    screens.opt_max_same = 4i64
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
 
@@ -444,6 +445,53 @@ fn opt_interface(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..4usize]), ok)
 }
 
+fn on_opt_max_same(ctx: *void, value: i64) -> err {
+    st(mem.cast[*dg.Grid](ctx)).opt_max_same = value
+    ret ok
+}
+
+fn on_opt_text(ctx: *void, value: str) -> err { ret ok }
+fn on_opt_nothing(ctx: *void) -> err { ret ok }
+
+// The Decks page (decks.vcl.form.dfm): the deck folder in a button edit and the most copies of one card a deck may hold in a spin edit
+// with fast buttons. Positions are the capture's minus the body's origin (the same 12 and 12 as the check boxes of Interface).
+fn opt_decks(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (path_label, path_label_error) = control.windows_label_faced(a, &wt, "&Path to deck files:", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if path_label_error != ok { ret (zero, path_label_error) }
+    parts[0usize] = dg.st_place(a, 10.0, 9.0, path_label)
+    let words = "C:\\Users\\gaddl\\AppData\\Roaming\\MTG Studio\\My Decks"
+    let (path_buffer, path_buffer_error) = mem.alloc[u8](a, 128usize)
+    if path_buffer_error != ok { ret (zero, control.TooLarge) }
+    var n = 0usize
+    while n < words.len {
+        path_buffer[n] = words[n]
+        n += 1usize
+    }
+    var options = control.field_options()
+    options.width = 495.0
+    options.window_y = 94.0
+    let action = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+    let actions = [1]widget.Submit{ action }
+    let (path_edit, path_edit_error) = control.button_edit(a, grid.key + dg.MENU_KEY + 852510u64, &wt, "Path", path_buffer, n, widget.Change[str] { ctx: zero, invoke: on_opt_text }, action, &actions[0usize], "Browse", options)
+    if path_edit_error != ok { ret (zero, path_edit_error) }
+    parts[1usize] = dg.st_place(a, 11.0, 32.0, path_edit)
+    let (max_label, max_label_error) = control.windows_label_faced(a, &wt, "&Max Same Cards in Deck:", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if max_label_error != ok { ret (zero, max_label_error) }
+    parts[2usize] = dg.st_place(a, 9.0, 74.0, max_label)
+    let (spin_buffer, spin_buffer_error) = mem.alloc[u8](a, 16usize)
+    if spin_buffer_error != ok { ret (zero, control.TooLarge) }
+    let (spin, spin_error) = control.windows_spin_with(a, grid.key + dg.MENU_KEY + 852511u64, &wt, "Max Same Cards in Deck", spin_buffer, st(grid).opt_max_same, 1i64, 999i64, 1i64, widget.Change[i64] { ctx: mem.cast[*void](grid), invoke: on_opt_max_same }, widget.Change[str] { ctx: zero, invoke: on_opt_text }, 121.0, true, 159.0)
+    if spin_error != ok { ret (zero, spin_error) }
+    parts[3usize] = dg.st_place(a, 11.0, 97.0, spin)
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..4usize]), ok)
+}
+
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
 fn on_opt_chord(ctx: *void) -> err {
     let t = mem.cast[*dg.DesignTap](ctx)
@@ -725,6 +773,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     var body_error: err = ok
     if st(grid).sw_page == 0u8 {
         let (page, page_error) = opt_interface(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 1u8 {
+        let (page, page_error) = opt_decks(a, grid)
         body = page
         body_error = page_error
     } else {

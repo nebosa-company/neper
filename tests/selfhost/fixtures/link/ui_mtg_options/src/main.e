@@ -84,6 +84,7 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
 }
 
 const INTERFACE_CEILING: usize = 29000usize
+const DECKS_CEILING: usize = 31700usize
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
@@ -195,6 +196,12 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(screens.opt_flags[0usize] == 0u8, 101)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852500u64), 102)
     check(screens.opt_flags[0usize] == 1u8, 103)
+    screens.sw_page = 1u8
+    mem.reset(&frame, 0usize)
+    let (decks_root, decks_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(decks_error == ok && settle(&harness, decks_root, now) == ok, 104)
+    check(screens.opt_max_same == 4i64, 105)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-02-decks@1x.png", 8usize, 31usize, 31usize, 52usize, "decks off ", DECKS_CEILING), 106) }
     os.exit(0)
     ret ok
 }
