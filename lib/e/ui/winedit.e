@@ -321,6 +321,30 @@ fn combo_chrome(a: *mem.Arena, style_id: u32, width: f32, height: f32) -> (widge
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&made[0usize]), measure: wedit_measure, paint: lc_combo_paint, state: widget.bytes_of[LCombo](&made[0usize]) } }, style: s, children: none }, ok)
 }
 
+// The face of a grid navigator button (cxNavigator's flat button): the ellipsis button's box over the bar's #F0F0F0, no chevron.
+// style_id: 0 rest, 1 pointer over (frame #0078D4 over #E0EEF9), 2 pressed, 3 disabled.
+fn nav_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
+    let d = mem.cast[*LCombo](ctx)
+    let x = f32(i32(raw.x + 0.5))
+    let y = f32(i32(raw.y + 0.5))
+    let sides = [4]u32{ 0xD0D0D0u32, 0x0078D4u32, 0x005499u32, 0xE9E9E9u32 }
+    let feet = [4]u32{ 0xBABABAu32, 0x006BBEu32, 0x005499u32, 0xE9E9E9u32 }
+    let faces = [4]u32{ 0xFDFDFDu32, 0xE0EEF9u32, 0xCCE4F7u32, 0xF9F9F9u32 }
+    let id = usize(d.style_id)
+    ret lc_round(b, x, y, d.width, d.height, sides[id], feet[id], faces[id], 0xF0u32)
+}
+
+fn nav_chrome(a: *mem.Arena, style_id: u32, width: f32, height: f32) -> (widget.Node, err) {
+    let (made, made_error) = mem.alloc[LCombo](a, 1usize)
+    if made_error != ok { ret (zero, made_error) }
+    made[0usize] = LCombo { style_id: style_id, width: width, height: height }
+    var s = style.defaults()
+    s.width = style.Length { Px: width }
+    s.height = style.Length { Px: height }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&made[0usize]), measure: wedit_measure, paint: nav_paint, state: widget.bytes_of[LCombo](&made[0usize]) } }, style: s, children: none }, ok)
+}
+
 // ---- the cell editor of the image combo box ---------------------------------------------------------------------------------------
 // The Sort window's editor (a TcxImageComboBox in a grid, ref/windows-1to1/states/image-combo-box-*-sort): the cell's #EFEFEF face between a
 // #DCDCDC line and a white one under it, the focus rectangle's dots (the colour inverse of the face, on offsets where x + y is odd, the left side

@@ -326,6 +326,8 @@ cust_rgb: u32,
     tail_gap: f32,
     cell_select: usize,
     bar_on: bool,
+    nav_pic_px: [3888]u32,
+    nav_pic_size: usize,
     nav_icons: [7]scene.TextureId,
     nav_disabled: [6]scene.TextureId,
     has_nav_icons: bool,
@@ -1493,6 +1495,13 @@ fn set_header_menu_icons(grid: *Grid, icons: [9]scene.TextureId) {
 fn set_filter_operator_icons(grid: *Grid, icons: [12]scene.TextureId) {
     grid.filter_op_icons = icons
     grid.has_filter_op_icons = true
+}
+
+// The navigator's arrows as the application's own pictures (size x size, 0xAARRGGBB, at most 18 x 18): the enabled First, Previous page, Previous, Next,
+// Next page and Last, then the disabled ones, 324 words each. The Windows look draws each on the library's navigator button face.
+fn set_navigator_pictures(grid: *Grid, pixels: [3888]u32, size: usize) {
+    grid.nav_pic_px = pixels
+    grid.nav_pic_size = size
 }
 
 // v3's navigator pictures: the enabled First, Previous page, Previous, Next, Next page, Last and the
@@ -10801,7 +10810,54 @@ fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, 
     var mark: widget.Node = zero
     var live_nav = false
     var live_w: f32 = 19.0
-    if grid.look.on && grid.look.group_flat && !grid.has_nav_icons {
+    if grid.nav_pic_size != 0usize && win_look(grid) && grid.look.crisp && !style.windows_dark_on() {
+        // the application's own arrows on the library's navigator button face: 20 x 22 inside the 22 x 23 cell, the arrow 3 px in and 4 down
+        var pic_at = 0usize
+        if kind == Nav.PrevPage { pic_at = 1usize }
+        if kind == Nav.Prev { pic_at = 2usize }
+        if kind == Nav.Next { pic_at = 3usize }
+        if kind == Nav.NextPage { pic_at = 4usize }
+        if kind == Nav.Last { pic_at = 5usize }
+        if !enabled { pic_at += 6usize }
+        var pic_px = grid.nav_pic_px
+        let pic_n = grid.nav_pic_size
+        let (arrow, arrow_error) = wintile.tile_node(a, pic_n, pic_n, pic_px[pic_at * 324usize..pic_at * 324usize + pic_n * pic_n])
+        if arrow_error != ok { ret (zero, arrow_error) }
+        let nav_state = control.control_state(grid.theme, key, enabled, false)
+        var face_id = 0u32
+        if !enabled {
+            face_id = 3u32
+        } else if nav_state.pressed {
+            face_id = 2u32
+        } else if nav_state.hovered {
+            face_id = 1u32
+        }
+        let (face, face_error) = winedit.nav_chrome(a, face_id, 20.0, 22.0)
+        if face_error != ok { ret (zero, face_error) }
+        let (cell, cell_error) = mem.alloc[widget.Node](a, 2usize)
+        if cell_error != ok { ret (zero, cell_error) }
+        // First is one column narrower than the rest (its button starts at the cell's edge)
+        var cell_w: f32 = 22.0
+        var face_x: f32 = 1.0
+        var arrow_x: f32 = 3.0
+        if kind == Nav.First {
+            cell_w = 21.0
+            face_x = 0.0
+            arrow_x = 2.0
+        }
+        // the pool's navigator stands one row higher in the captures than the collection's
+        var face_y: f32 = 1.0
+        var arrow_y: f32 = 4.0
+        if nav_rule_on(grid) {
+            face_y = 0.0
+            arrow_y = 3.0
+        }
+        cell[0usize] = st_place(a, face_x, face_y, face)
+        cell[1usize] = st_place(a, arrow_x, arrow_y, arrow)
+        mark = widget.stack(0u64, control.sized_style(cell_w, 23.0), cell[0usize..2usize])
+        live_nav = true
+        live_w = cell_w
+    } else if grid.look.on && grid.look.group_flat && !grid.has_nav_icons {
         // looks4-e: v3's own button bitmaps, cut from the live capture
         var slot = 2usize
         if kind == Nav.First { slot = 0usize }

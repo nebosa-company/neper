@@ -5062,4 +5062,5 @@ D8154	1342	G012: the Shortcuts grid's command icons are v3's own ilDecker images
 D8155	1357	G012: the two looks sheets that draw the collection grid use the app's SVG symbols; winsetpic.e is deleted
 D8156	1346	G012: the dxBar's disabled pictures are DevExpress's Fade, computed exactly (v3 sets MakeDisabledImagesFaded)
 D8157	1845	G012: the library's toolbar picture atlas (wintoolicon.e) is gone; the toolbar sheet draws v3's own ilDecker pictures through the app
-D8158	2058	G012: the Filter tree's edition pictures are v3's own SVG symbols; wintreeicon.e and wintreeicon1.e are gone
+D8158	2059	G012: the Filter tree's edition pictures are v3's own SVG symbols; wintreeicon.e and wintreeicon1.e are gone
+D8159	1709	G012: the grid navigator's arrows are v3's ilDecker pictures on the library's button face; the baked tiles stay only as the fallback

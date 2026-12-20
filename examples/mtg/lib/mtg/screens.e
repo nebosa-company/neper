@@ -33,6 +33,7 @@ use e.ui.looks_x87
 use e.ui.widget
 use e.ui.datagrid as dg
 use mtg.legality
+use mtg.maingrids
 use mtg.missingsets
 use mtg.price
 use mtg.searchcard
@@ -63,6 +64,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     screens.opt_speed = [2]i64{ 650i64, 500i64 }
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
+    dg.set_navigator_pictures(grid, maingrids.navigator_pictures(), delphiimg.img_w(127usize))
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.

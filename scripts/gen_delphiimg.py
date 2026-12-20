@@ -73,6 +73,13 @@ PICKS.append(("IndicatorError", "decker", 206))
 # the Cards bar's Up and Down buttons enabled (ilDecker 208 and 217; the bar shows them greyed, ids 114 and 115, until a card is selected)
 PICKS.append(("Bar208", "decker", 208))
 PICKS.append(("Bar217", "decker", 217))
+# the grid navigator's arrows (cxGrid's navigator in v3 draws ilDecker 52, 50, 51, 47, 49, 48 for First, Previous page, Previous, Next, Next page and Last; matched against
+# the 1:1 captures' buttons to 0.1 to 0.2 levels), enabled as they are and disabled through DevExpress's disabled picture ("off", 2.7 to 3.3 levels off the captured tiles)
+NAV = (52, 50, 51, 47, 49, 48)
+for _n in NAV:
+    PICKS.append(("Nav%d" % _n, "decker", _n))
+for _n in NAV:
+    PICKS.append(("Nav%dOff" % _n, "off", _n))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 
