@@ -9546,13 +9546,13 @@ fn group_cell(a: *mem.Arena, grid: *Grid, group: usize, spec: usize, out: *widge
     layers[1usize] = dots
     if spec == 0usize && grid.look.group_flat {
         // looks4-e: the current row's arrow in the indicator column, cut from the live capture
-        let (arrow, arrow_error) = gl.pixels(a, gl.gx_row_arrow(), gl.gx_row_arrow_w(), gl.gx_row_arrow_h())
+        let (arrow, arrow_error) = gl.row_arrow(a, gl.rgb(0x000000u32))
         if arrow_error != ok { ret arrow_error }
         let (three, three_error) = mem.alloc[widget.Node](a, 3usize)
         if three_error != ok { ret control.TooLarge }
         three[0usize] = plain
         three[1usize] = dots
-        three[2usize] = widget.padded(0u64, 3.0, 5.0, 0.0, 0.0, style.defaults(), one(a, arrow))
+        three[2usize] = widget.padded(0u64, 1.0, 5.0, 0.0, 0.0, style.defaults(), one(a, arrow))
         *out = widget.stack(0u64, style.defaults(), three[0usize..3usize])
         ret ok
     }

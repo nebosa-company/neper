@@ -142,5 +142,26 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         ey += 1usize
     }
+    // the row indicator's arrow: DevExpress's CX_ARROWBITMAP triangle (2,0) (2,9) (7,5) in 8 x 9, black, area coverage at the tip
+    var back_ra = control.sized_style(16.0, 16.0)
+    back_ra.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (ra_parts, ra_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(ra_parts_error == ok, 60)
+    ra_parts[0usize] = widget.box(0u64, back_ra, zero)
+    let (ra_node, ra_error) = gl.row_arrow(a, gl.rgb(0x000000u32))
+    check(ra_error == ok, 61)
+    ra_parts[1usize] = widget.positioned(0u64, 2.0, 3.0, style.defaults(), one(a, ra_node))
+    let ra_root = widget.stack(0u64, control.sized_style(16.0, 16.0), ra_parts[0usize..2usize])
+    let ra_at = time.Instant { nanos: 31000000000i64 }
+    check(testing.begin(&harness, ra_at) == ok, 62)
+    check(testing.pump(&harness, ra_root, ra_at) == ok, 63)
+    let (ra_shot, ra_shot_error) = testing.snapshot(&harness, a)
+    check(ra_shot_error == ok, 64)
+    let ra_w = usize(ra_shot.width)
+    check(ra_shot.pixels[((3usize + 4usize) * ra_w + 2usize + 2usize) * 4usize] < 30u8, 65)
+    check(ra_shot.pixels[((3usize + 4usize) * ra_w + 2usize + 0usize) * 4usize] > 240u8, 66)
+    check(ra_shot.pixels[((3usize + 0usize) * ra_w + 2usize + 7usize) * 4usize] > 240u8, 67)
+    let tip = ra_shot.pixels[((3usize + 5usize) * ra_w + 2usize + 6usize) * 4usize]
+    check(tip > 100u8 && tip < 220u8, 68)
     ret ok
 }

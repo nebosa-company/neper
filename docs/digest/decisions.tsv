@@ -5083,4 +5083,5 @@ D8175	903	G012: the tree list's check boxes are the library's, not tiles cut fro
 D8176	1492	G012: the Filter Card Pool window is an application screen, from library controls
 D8177	1257	G012: the gallery's About window is the application's own panel, with the logo as a real texture
 D8178	1014	G012: the gallery's Statistics window is the application's own panel; no dialog skin is baked any more
-D8179	1056	G012: the filter row's equals sign is a library painter, the captured tile is gone
+D8179	1057	G012: the filter row's equals sign is a library painter, the captured tile is gone
+D8180	1177	G012: the row indicator's current-row arrow is DevExpress's own triangle, drawn by the library
