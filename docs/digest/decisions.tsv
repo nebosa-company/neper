@@ -5087,4 +5087,5 @@ D8179	1057	G012: the filter row's equals sign is a library painter, the captured
 D8180	1178	G012: the row indicator's current-row arrow is DevExpress's own triangle, drawn by the library
 D8181	1387	G012: the filter row's funnel is DevExpress's CX_FILTERBITMAP polygon, drawn by the library
 D8182	1441	G012: the current-row arrow with a tail is DevExpress's CX_MULTIARROWBITMAP, drawn by the library; both captured tiles are gone
-D8183	1048	G012: the group row's collapsed expander is the library's box in every look, the 10 px soft tile is gone
+D8183	1049	G012: the group row's collapsed expander is the library's box in every look, the 10 px soft tile is gone
+D8184	964	G012: the tree's plus and minus boxes are the library's expander box in the dark look too, the 9 x 10 tiles are gone

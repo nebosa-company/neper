@@ -6264,25 +6264,8 @@ fn tree_rows(a: *mem.Arena, key: widget.Key, t: *const control.Theme, source: Tr
         }
         if win && entry.branch {
             toggles[i] = RowPick { key: entry.key, pick: toggle, double: zero, has_double: false, runtime: zero, drag: 0u64, dropped: zero, has_drop: false }
-            var box_shape = gl.Shape.TreePlus
-            if open { box_shape = gl.Shape.TreeMinus }
-            // looks4-e: v3's own plus and minus boxes, cut from the live capture
-            var box_pic = gl.gx_tree_plus()
-            if open { box_pic = gl.gx_tree_minus() }
-            let box_w = gl.gx_tree_plus_w()
-            var box_h = gl.gx_tree_plus_h()
-            // the light look's boxes are the Windows visual style's 9 x 9 ones, which the library draws
-            let light_box = !style.windows_dark_on()
-            if light_box { box_h = 9.0 }
-            let (tile, tile_error) = gl.pixels(a, box_pic, box_w, box_h)
-            let (drawn, drawn_error) = gl.expander_box(a, open)
-            var box = tile
-            var box_error = tile_error
-            if light_box {
-                box = drawn
-                box_error = drawn_error
-            }
-            let _ = box_shape
+            // DevExpress's expander box, drawn by the library in the light and the dark look
+            let (box, box_error) = gl.expander_box(a, open)
             if box_error != ok { ret (none, box_error) }
             let (box_held, box_held_error) = mem.alloc[widget.Node](a, 1usize)
             if box_held_error != ok { ret (none, TooLarge) }
