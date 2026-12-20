@@ -2259,7 +2259,14 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
                         tri_pix = looks_x87.chip_tri_hot()
                     }
                 }
-                let (tri_node, tri_error) = gl.pixels(a, tri_pix, tri_w, tri_h)
+                let (pix_node, pix_error) = gl.pixels(a, tri_pix, tri_w, tri_h)
+                let (arrow_node, arrow_error) = gl.sort_arrow(a, true, gl.rgb(0xA0A0A0u32))
+                var tri_node = pix_node
+                var tri_error = pix_error
+                if crisp_head && !column_descending && !state.pressed && !state.hovered {
+                    tri_node = arrow_node
+                    tri_error = arrow_error
+                }
                 if tri_error != ok { ret (zero, tri_error) }
                 var tri_dx: f32 = 0.0
                 if crisp_head && !column_descending && filter_shown { tri_dx = 0.0 - 2.0 }

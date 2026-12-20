@@ -12308,7 +12308,7 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
                 chip_box.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
                 var chip_edge = control.sized_style(1.0, 19.0)
                 chip_edge.background = paint.Brush { Solid: gl.rgb(0xE5E5E5u32) }
-                let (crisp_tri, crisp_tri_error) = gl.pixels(a, gl.gx_chip_tri_c(), 7.0, 8.0)
+                let (crisp_tri, crisp_tri_error) = gl.sort_arrow(a, true, gl.rgb(0xA0A0A0u32))
                 if crisp_tri_error != ok { ret (zero, crisp_tri_error) }
                 let (crisp_parts, crisp_parts_error) = mem.alloc[widget.Node](a, 4usize)
                 if crisp_parts_error != ok { ret (zero, control.TooLarge) }

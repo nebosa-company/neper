@@ -5072,4 +5072,5 @@ D8164	876	G012: the library check list draws its checked rows with the library's
 D8165	1582	G012: the popup menus' pictures are v3's ilDecker images, the disabled ones computed; the 702 KB cut atlas is gone
 D8166	780	G012: the gallery's Options category icons are v3's ilDecker images; windlg.e keeps only the header's check icon
 D8167	429	G012: the eBay Sales menu picture is v3's favicon, not a cut tile
-D8168	975	G012: the tree box is drawn by the library from its border, gradient and ink, not stored as a tile
+D8168	976	G012: the tree box is drawn by the library from its border, gradient and ink, not stored as a tile
+D8169	895	G012: the sort arrow is DevExpress's own line rule in the library, pixel for pixel the capture's triangle

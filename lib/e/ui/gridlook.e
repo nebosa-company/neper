@@ -323,7 +323,7 @@ fn theme() -> Look {
 
 // ---- small marks the grid draws itself (the favourite star, the navigator's arrows) --------
 
-type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander }
+type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow }
 
 type Mark = struct { arena: *mem.Arena, color: paint.Color, inner: paint.Color, shape: Shape, pix: str, cols: usize, skip: usize }
 
@@ -390,6 +390,7 @@ fn mark_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     if m.shape == Shape.TreePlus || m.shape == Shape.TreeMinus || m.shape == Shape.TreeBox { ret tree_mark_paint(m, b, area) }
     if m.shape == Shape.Pixels || m.shape == Shape.PixelsA || m.shape == Shape.PixelsRaw { ret pixels_paint(m, b, area) }
     if m.shape == Shape.Expander { ret expander_paint(m, b, area) }
+    if m.shape == Shape.SortArrow { ret sort_arrow_paint(m, b, area) }
     if m.shape == Shape.TreeLines { ret tree_lines_paint(m, b, area) }
     if m.shape == Shape.DotsSoft || m.shape == Shape.DotsSoftLeft { ret dots_soft_paint(m, b, area) }
     if m.shape == Shape.SelDots { ret sel_dots_paint(m, b, area) }
@@ -1145,6 +1146,82 @@ fn expander_box(a: *mem.Arena, open: bool) -> (widget.Node, err) {
     size.height = style.Length { Px: 9.0 }
     size.min_width = style.Length { Px: 9.0 }
     size.min_height = style.Length { Px: 9.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
+}
+
+// DevExpress's DrawSortingArrow for a 7 x 8 mark (its WinXP and Office 2003 size): six vertices joined by GDI's line rule, one pixel wide.
+// Ascending points up. `k` is the vertex.
+fn sort_vertex(asc: bool, k: usize) -> (i64, i64) {
+    var sign = -1i64
+    var top = 7i64
+    if asc {
+        sign = 1i64
+        top = 0i64
+    }
+    if k == 0usize { ret (6i64, top + sign * 6i64) }
+    if k == 1usize || k == 4usize { ret (3i64, top) }
+    if k == 2usize { ret (6i64, top + sign * 7i64) }
+    ret (0i64, top + sign * 7i64)
+}
+
+// floor(a / b) for b > 0
+fn floor_div(a: i64, b: i64) -> i64 {
+    if a >= 0i64 { ret a / b }
+    ret 0i64 - (((0i64 - a) + b - 1i64) / b)
+}
+
+fn sort_arrow_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
+    let x = f32(i64(area.x + 0.5))
+    let y = f32(i64(area.y + 0.5))
+    let asc = m.skip == 1usize
+    var k = 0usize
+    while k < 5usize {
+        let (x0, y0) = sort_vertex(asc, k)
+        let (x1, y1) = sort_vertex(asc, k + 1usize)
+        let dx = x1 - x0
+        let dy = y1 - y0
+        var adx = dx
+        if adx < 0i64 { adx = 0i64 - dx }
+        var ady = dy
+        if ady < 0i64 { ady = 0i64 - dy }
+        var n = adx
+        if ady > adx { n = ady }
+        var i = 0i64
+        while i < n {
+            var px = 0i64
+            var py = 0i64
+            if ady >= adx {
+                var step = 1i64
+                if dy < 0i64 { step = -1i64 }
+                py = y0 + step * i
+                px = x0 + floor_div(2i64 * dx * i + n - 1i64, 2i64 * n)
+            } else {
+                var step = 1i64
+                if dx < 0i64 { step = -1i64 }
+                px = x0 + step * i
+                py = y0 + floor_div(2i64 * dy * i + n - 1i64, 2i64 * n)
+            }
+            try winpx.fill(b, x + f32(px), y + f32(py), 1.0, 1.0, m.color)
+            i += 1i64
+        }
+        k += 1usize
+    }
+    ret ok
+}
+
+// The sort arrow (`asc` points up) in `ink`, 7 x 8.
+fn sort_arrow(a: *mem.Arena, asc: bool, ink: paint.Color) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    var flag = 0usize
+    if asc { flag = 1usize }
+    marks[0usize] = Mark { arena: a, color: ink, inner: rgb(0u32), shape: Shape.SortArrow, pix: "", cols: 7usize, skip: flag }
+    var size = style.defaults()
+    size.width = style.Length { Px: 7.0 }
+    size.height = style.Length { Px: 8.0 }
+    size.min_width = style.Length { Px: 7.0 }
+    size.min_height = style.Length { Px: 8.0 }
     var none: []const widget.Node = zero
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
