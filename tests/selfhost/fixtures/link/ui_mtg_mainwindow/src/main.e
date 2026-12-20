@@ -250,7 +250,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(scene.register_font(&renderer, page_fonts.faces.items[0usize].font) == ok, 100)
     if os.NATIVE_SEPARATOR == 92u8 { check(scene.register_font(&renderer, page_fonts.faces.items[1usize].font) == ok, 101) }
     let (page_bytes, page_bytes_error) = mem.alloc[u8](a, 67108864usize)
-    check(page_bytes_error == ok, 98)
+    check(page_bytes_error == ok, 89)
     var page_arena = mem.arena_from(page_bytes)
     check(mainwindow.open_rules(&page_arena, &mw, &page_fonts) == ok, 99)
     // the two grids of the window: the capture's pool and collection samples
