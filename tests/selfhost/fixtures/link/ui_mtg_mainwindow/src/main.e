@@ -295,6 +295,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(measure(&harness, a, path, 0usize, 0usize, menu_x[menu_k], menu_y[menu_k], menu_names[menu_k], menu_ceiling[menu_k]), 110 + i32(menu_k))
         menu_k += 1usize
     }
+    // the decks page control under the grids (a crop of the deck-open capture: its one tab, 496 wide)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        mem.reset(&frame, 0usize)
+        let (pages_theme, pages_theme_error) = mainwindow.windows_theme(&frame, &grid)
+        check(pages_theme_error == ok, 120)
+        let (pages, pages_error) = mainwindow.deck_pages(&frame, &grid, &pages_theme)
+        check(pages_error == ok, 121)
+        check(settle(&harness, pages, now) == ok, 122)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-tabs@1x.png", 0usize, 0usize, 0usize, 0usize, "deck tabs", 1100usize), 123)
+    }
     os.exit(0)
     ret ok
 }

@@ -273,6 +273,64 @@ fn deck_tabs(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []wid
     ret (from + 1usize, ok)
 }
 
+// The decks page control under the grids (v3's pcDecks, tabs at the bottom, 496 of its 626 shown): one tab per open deck, here the new
+// deck "New Deck" with the saved-deck picture (ilDecker 0, IMG_DECK_SAVED), on the library's bottom strip.
+fn deck_pages(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme) -> (widget.Node, err) {
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 1usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    picks[0usize] = widget.Submit { ctx: zero, invoke: nothing }
+    let (pictures, pictures_error) = mem.alloc[control.TabPicture](a, 1usize)
+    if pictures_error != ok { ret (zero, control.TooLarge) }
+    let (pixels, pixels_error) = mem.alloc[u32](a, 324usize)
+    if pixels_error != ok { ret (zero, control.TooLarge) }
+    let art = delphiimg.img(123usize)
+    var k = 0usize
+    while k < 324usize {
+        pixels[k] = art[k]
+        k += 1usize
+    }
+    pictures[0usize] = control.TabPicture { size: delphiimg.img_w(123usize), pixels: pixels[0usize..324usize], ink: 0.0, ink_chosen: 0.0 }
+    let icons = [1]control.GlyphKind{ .Picture }
+    let names = [1]str{ "New Deck" }
+    var options = control.tabs_options()
+    options.bottom = true
+    options.width = 496.0
+    options.icons = icons[0usize..1usize]
+    options.pictures = pictures[0usize..1usize]
+    let (bar, bar_error) = control.tabs_of(a, grid.key + dg.MENU_KEY + 855200u64, wt, names[0usize..1usize], 0usize, picks[0usize..1usize], options)
+    if bar_error != ok { ret (zero, bar_error) }
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (zero, control.TooLarge) }
+    held[0usize] = bar
+    // the rows of the frame round it (measured down the capture's right side), the tab list button at the right end
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 18usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    parts[0usize] = strip_rule(0.0, 0.0, 496.0, 13159117u32)
+    parts[1usize] = strip_rule(0.0, 1.0, 496.0, 11185586u32)
+    parts[2usize] = strip_rule(0.0, 3.0, 496.0, 10131098u32)
+    parts[3usize] = strip_rule(0.0, 4.0, 496.0, 5987163u32)
+    var body = control.sized_style(496.0, 21.0)
+    body.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    parts[4usize] = widget.positioned(0u64, 0.0, 5.0, body, zero)
+    parts[6usize] = strip_rule(0.0, 26.0, 496.0, 16448250u32)
+    parts[7usize] = strip_rule(0.0, 28.0, 496.0, 13948116u32)
+    parts[8usize] = strip_rule(0.0, 29.0, 496.0, 12303291u32)
+    parts[9usize] = strip_rule(484.0, 8.0, 11.0, 13421772u32)
+    parts[10usize] = strip_rule(484.0, 23.0, 11.0, 13421772u32)
+    var side = control.sized_style(1.0, 16.0)
+    side.background = paint.Brush { Solid: gl.rgb(0xCCCCCCu32) }
+    parts[11usize] = widget.positioned(0u64, 484.0, 8.0, side, zero)
+    parts[12usize] = widget.positioned(0u64, 494.0, 8.0, side, zero)
+    parts[13usize] = strip_rule(486.0, 14.0, 8.0, 0u32)
+    parts[14usize] = strip_rule(487.0, 15.0, 6.0, 0u32)
+    parts[15usize] = strip_rule(488.0, 16.0, 4.0, 0u32)
+    parts[16usize] = strip_rule(489.0, 17.0, 2.0, 0u32)
+    parts[5usize] = widget.positioned(0u64, -2.0, 3.0, style.defaults(), held[0usize..1usize])
+    var strip = control.sized_style(496.0, 30.0)
+    strip.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    ret (widget.stack(0u64, strip, parts[0usize..17usize]), ok)
+}
+
 // The status bar (v3's TdxStatusBar, 20 tall): the counts panel, the progress container and the state panel, as the looks sheet fitted them.
 fn status_bar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme) -> (widget.Node, err) {
     let (items, items_error) = mem.alloc[navigation.StatusItem](a, 3usize)

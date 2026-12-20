@@ -66,6 +66,8 @@ PICKS.append(("Bar89", "decker", 89))
 # the pictures of the left panel's two bottom tabs (pcDecks of main.vcl.form.dfm, matched against the capture)
 PICKS.append(("Tab212", "decker", 212))
 PICKS.append(("Tab228", "decker", 228))
+# the picture of a saved deck's tab in the decks page control (IMG_DECK_SAVED, ilDecker 0)
+PICKS.append(("DeckSaved", "decker", 0))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 
