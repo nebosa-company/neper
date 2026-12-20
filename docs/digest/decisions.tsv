@@ -5073,4 +5073,13 @@ D8165	1582	G012: the popup menus' pictures are v3's ilDecker images, the disable
 D8166	780	G012: the gallery's Options category icons are v3's ilDecker images; windlg.e keeps only the header's check icon
 D8167	429	G012: the eBay Sales menu picture is v3's favicon, not a cut tile
 D8168	976	G012: the tree box is drawn by the library from its border, gradient and ink, not stored as a tile
-D8169	895	G012: the sort arrow is DevExpress's own line rule in the library, pixel for pixel the capture's triangle
+D8169	896	G012: the sort arrow is DevExpress's own line rule in the library, pixel for pixel the capture's triangle
+D8170	940	G012: the gallery's Deck Legality form draws its chrome from library controls, not a baked tile
+D8171	923	G012: the gallery's Customization window is the grid's own chooser, from library controls
+D8172	866	G012: the gallery's Advanced Filter window is the grid's own criteria panel, from library controls
+D8173	749	G012: the gallery's Rules Manager window is the grid's own dialog, from library controls
+D8174	990	G012: the gallery's Deck Properties window is the application's own panel, from library controls
+D8175	903	G012: the tree list's check boxes are the library's, not tiles cut from the capture
+D8176	1492	G012: the Filter Card Pool window is an application screen, from library controls
+D8177	1257	G012: the gallery's About window is the application's own panel, with the logo as a real texture
+D8178	1013	G012: the gallery's Statistics window is the application's own panel; no dialog skin is baked any more
