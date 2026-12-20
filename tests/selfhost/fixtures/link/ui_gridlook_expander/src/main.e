@@ -271,6 +271,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check((ring[3usize] >> 24u32) > 0xE0u32, 115)
     check(ring[4usize] == 0xFFD0D0D0u32, 116)
     check(ring[35usize] == 0xFFFDFDFDu32, 117)
+    // the dialogs' resampled ring: the crisp ring a third of a pixel lower, so the top rail covers 2/3 of its first row and the bottom rail 1/3 of the row below
+    check(winbutton.ring_edge(0u32, 0usize) == 0xAAD0D0D0u32, 118)
+    check(winbutton.ring_edge(0u32, 1usize) == 0xFFEEEEEEu32, 119)
+    check(winbutton.ring_edge(0u32, 2usize) == 0xFFD0D0D0u32, 120)
+    check(winbutton.ring_edge(0u32, 3usize) == 0x55BABABAu32, 121)
+    check(winbutton.ring_cell(0u32, 0usize) == 0u32, 122)
+    check((winbutton.ring_cell(0u32, 2usize) >> 24u32) > 0x40u32 && (winbutton.ring_cell(0u32, 2usize) >> 24u32) < 0xA0u32, 123)
     // the Windows light radio mark: off is a dark ring round a light face, on a blue disc with a white dot, clear in the corners
     var rd_kind = 0usize
     while rd_kind < 2usize {

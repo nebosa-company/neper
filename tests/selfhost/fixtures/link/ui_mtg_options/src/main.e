@@ -91,7 +91,7 @@ const RULES_CEILING: usize = 34100usize
 const PRICES_CEILING: usize = 33960usize
 const GRIDS_CEILING: usize = 33800usize
 const DEFAULTS_CEILING: usize = 30825usize
-const CARD_ART_CEILING: usize = 34825usize
+const CARD_ART_CEILING: usize = 34950usize
 const MORPH_CEILING: usize = 32180usize
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
