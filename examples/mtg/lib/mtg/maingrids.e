@@ -17,11 +17,11 @@ use mtg.setsymbols
 use mtg.delphiimg
 use e.ui.wintile
 
-// The grid navigator's arrows (ilDecker 52, 50, 51, 47, 49, 48 enabled, then greyed: delphiimg ids 127 to 138), 324 words each.
-fn navigator_pictures() -> [3888]u32 {
-    var out: [3888]u32 = zero
+// The grid navigator's arrows (ilDecker 52, 50, 51, 47, 49, 48 enabled, then greyed, then the funnel: delphiimg ids 127 to 139), 324 words each.
+fn navigator_pictures() -> [4212]u32 {
+    var out: [4212]u32 = zero
     var k = 0usize
-    while k < 12usize {
+    while k < 13usize {
         let one = delphiimg.img(127usize + k)
         var j = 0usize
         while j < 324usize {

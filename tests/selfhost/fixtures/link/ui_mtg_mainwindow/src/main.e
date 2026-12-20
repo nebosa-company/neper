@@ -140,24 +140,23 @@ fn logo_ink(h: *testing.Harness, a: *mem.Arena) -> bool {
     ret dark > 2000usize
 }
 
-// A marker magenta in the middle of the 16 x 16 arrow at (x, y) of the frame: the navigator draws the picture the application supplied.
-fn arrow_is_marker(h: *testing.Harness, a: *mem.Arena, x: usize, y: usize) -> bool {
+// Marker magenta (#FF00FF) pixels in the rectangle (x0, y0) to (x1, y1) of the frame: the navigator draws the picture the application supplied.
+fn marker_in(h: *testing.Harness, a: *mem.Arena, x0: usize, y0: usize, x1: usize, y1: usize) -> usize {
     let (shot, shot_error) = testing.snapshot(h, a)
-    if shot_error != ok { ret false }
+    if shot_error != ok { ret 0usize }
     var hits = 0usize
-    var dy = 4usize
-    while dy < 12usize {
-        var dx = 4usize
-        while dx < 12usize {
-            let at = (y + dy) * shot.stride + (x + dx) * 4usize
-            let px = shot.pixels[at..at + 3usize]
-            if usize(px[0usize]) > 200usize && usize(px[1usize]) < 60usize && usize(px[2usize]) > 200usize { hits += 1usize }
-            dx += 1usize
+    var y = y0
+    while y < y1 {
+        var x = x0
+        while x < x1 {
+            let at = y * shot.stride + x * 4usize
+            if usize(shot.pixels[at]) > 200usize && usize(shot.pixels[at + 1usize]) < 60usize && usize(shot.pixels[at + 2usize]) > 200usize { hits += 1usize }
+            x += 1usize
         }
-        dy += 1usize
+        y += 1usize
     }
     say("marker pixels ", hits)
-    ret hits > 40usize
+    ret hits
 }
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
@@ -336,17 +335,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(settle(&harness, root, now) == ok, 98)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window@1x.png", 8usize, 31usize, 32usize, 52usize, "main off ", MAIN_CEILING), 99) }
-    // the pool navigator's arrows are the application's pictures on the library's button face: a marker picture handed in for Next is what the button shows
+    // the pool navigator's arrows and funnel are the application's pictures on the library's button face: a marker handed in for Next (slot 3) and for the funnel
+    // (slot 12) is what the buttons show
     if os.NATIVE_SEPARATOR == 92u8 {
         var marker = 0usize
         while marker < 256usize {
             mains[0usize].pool_grid.nav_pic_px[3usize * 324usize + marker] = 0xFFFF00FFu32
+            mains[0usize].pool_grid.nav_pic_px[12usize * 324usize + marker] = 0xFFFF00FFu32
             marker += 1usize
         }
         // no reset: a rebuilt tile at the same address has the same state bytes and would not repaint
         let (marked_root, marked_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(marked_error == ok && settle(&harness, marked_root, now) == ok, 108)
-        check(arrow_is_marker(&harness, a, 459usize, 323usize), 109)
+        check(marker_in(&harness, a, 459usize, 323usize, 475usize, 339usize) > 40usize, 109)
+        check(marker_in(&harness, a, 515usize, 316usize, 550usize, 348usize) > 40usize, 110)
         mains[0usize].pool_grid.nav_pic_px = maingrids.navigator_pictures()
     }
     // each menu opened under its title against its own capture (Windows only): the popup's top-left in the window and the ceiling per menu

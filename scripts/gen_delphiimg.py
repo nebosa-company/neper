@@ -80,6 +80,7 @@ for _n in NAV:
     PICKS.append(("Nav%d" % _n, "decker", _n))
 for _n in NAV:
     PICKS.append(("Nav%dOff" % _n, "off", _n))
+PICKS.append(("NavFunnel", "decker", 127))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 

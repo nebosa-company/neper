@@ -326,7 +326,7 @@ cust_rgb: u32,
     tail_gap: f32,
     cell_select: usize,
     bar_on: bool,
-    nav_pic_px: [3888]u32,
+    nav_pic_px: [4212]u32,
     nav_pic_size: usize,
     nav_icons: [7]scene.TextureId,
     nav_disabled: [6]scene.TextureId,
@@ -1498,8 +1498,8 @@ fn set_filter_operator_icons(grid: *Grid, icons: [12]scene.TextureId) {
 }
 
 // The navigator's arrows as the application's own pictures (size x size, 0xAARRGGBB, at most 18 x 18): the enabled First, Previous page, Previous, Next,
-// Next page and Last, then the disabled ones, 324 words each. The Windows look draws each on the library's navigator button face.
-fn set_navigator_pictures(grid: *Grid, pixels: [3888]u32, size: usize) {
+// Next page and Last, the disabled ones, then the funnel, 324 words each. The Windows look draws each on the library's navigator button face.
+fn set_navigator_pictures(grid: *Grid, pixels: [4212]u32, size: usize) {
     grid.nav_pic_px = pixels
     grid.nav_pic_size = size
 }
@@ -10788,6 +10788,46 @@ fn on_navigate(ctx: *void) -> err {
 
 // First / Prev / Next / Last buttons and "Row n of m".
 // A navigator button of the measured look: a blue arrow mark (grey where it cannot move).
+// One navigator button of the Windows light look: the application's arrow `pic_at` (16 x 16) on the library's button face, 20 x 22 in the 22 x 23 cell
+// with the arrow 3 px in and 4 down. `narrow` (First and the funnel) is one column less, its face at the cell's edge; the pool's navigator stands one row
+// higher in the captures than the collection's.
+fn nav_button(a: *mem.Arena, grid: *Grid, key: widget.Key, pic_at: usize, enabled: bool, narrow: bool) -> (widget.Node, err) {
+    var pic_px = grid.nav_pic_px
+    let pic_n = grid.nav_pic_size
+    let (arrow, arrow_error) = wintile.tile_node(a, pic_n, pic_n, pic_px[pic_at * 324usize..pic_at * 324usize + pic_n * pic_n])
+    if arrow_error != ok { ret (zero, arrow_error) }
+    let nav_state = control.control_state(grid.theme, key, enabled, false)
+    var face_id = 0u32
+    if !enabled {
+        face_id = 3u32
+    } else if nav_state.pressed {
+        face_id = 2u32
+    } else if nav_state.hovered {
+        face_id = 1u32
+    }
+    let (face, face_error) = winedit.nav_chrome(a, face_id, 20.0, 22.0)
+    if face_error != ok { ret (zero, face_error) }
+    let (cell, cell_error) = mem.alloc[widget.Node](a, 2usize)
+    if cell_error != ok { ret (zero, cell_error) }
+    var cell_w: f32 = 22.0
+    var face_x: f32 = 1.0
+    var arrow_x: f32 = 3.0
+    if narrow {
+        cell_w = 21.0
+        face_x = 0.0
+        arrow_x = 2.0
+    }
+    var face_y: f32 = 1.0
+    var arrow_y: f32 = 4.0
+    if nav_rule_on(grid) {
+        face_y = 0.0
+        arrow_y = 3.0
+    }
+    cell[0usize] = st_place(a, face_x, face_y, face)
+    cell[1usize] = st_place(a, arrow_x, arrow_y, arrow)
+    ret (widget.stack(0u64, control.sized_style(cell_w, 23.0), cell[0usize..2usize]), ok)
+}
+
 fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, action: *const widget.Submit) -> (widget.Node, err) {
     let (position, has) = current_position(grid)
     let visible = grp.visible_len(grid.g)
@@ -10811,7 +10851,6 @@ fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, 
     var live_nav = false
     var live_w: f32 = 19.0
     if grid.nav_pic_size != 0usize && win_look(grid) && grid.look.crisp && !style.windows_dark_on() {
-        // the application's own arrows on the library's navigator button face: 20 x 22 inside the 22 x 23 cell, the arrow 3 px in and 4 down
         var pic_at = 0usize
         if kind == Nav.PrevPage { pic_at = 1usize }
         if kind == Nav.Prev { pic_at = 2usize }
@@ -10819,44 +10858,12 @@ fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, 
         if kind == Nav.NextPage { pic_at = 4usize }
         if kind == Nav.Last { pic_at = 5usize }
         if !enabled { pic_at += 6usize }
-        var pic_px = grid.nav_pic_px
-        let pic_n = grid.nav_pic_size
-        let (arrow, arrow_error) = wintile.tile_node(a, pic_n, pic_n, pic_px[pic_at * 324usize..pic_at * 324usize + pic_n * pic_n])
-        if arrow_error != ok { ret (zero, arrow_error) }
-        let nav_state = control.control_state(grid.theme, key, enabled, false)
-        var face_id = 0u32
-        if !enabled {
-            face_id = 3u32
-        } else if nav_state.pressed {
-            face_id = 2u32
-        } else if nav_state.hovered {
-            face_id = 1u32
-        }
-        let (face, face_error) = winedit.nav_chrome(a, face_id, 20.0, 22.0)
-        if face_error != ok { ret (zero, face_error) }
-        let (cell, cell_error) = mem.alloc[widget.Node](a, 2usize)
-        if cell_error != ok { ret (zero, cell_error) }
-        // First is one column narrower than the rest (its button starts at the cell's edge)
-        var cell_w: f32 = 22.0
-        var face_x: f32 = 1.0
-        var arrow_x: f32 = 3.0
-        if kind == Nav.First {
-            cell_w = 21.0
-            face_x = 0.0
-            arrow_x = 2.0
-        }
-        // the pool's navigator stands one row higher in the captures than the collection's
-        var face_y: f32 = 1.0
-        var arrow_y: f32 = 4.0
-        if nav_rule_on(grid) {
-            face_y = 0.0
-            arrow_y = 3.0
-        }
-        cell[0usize] = st_place(a, face_x, face_y, face)
-        cell[1usize] = st_place(a, arrow_x, arrow_y, arrow)
-        mark = widget.stack(0u64, control.sized_style(cell_w, 23.0), cell[0usize..2usize])
+        let (button, button_error) = nav_button(a, grid, key, pic_at, enabled, kind == Nav.First)
+        if button_error != ok { ret (zero, button_error) }
+        mark = button
         live_nav = true
-        live_w = cell_w
+        live_w = 22.0
+        if kind == Nav.First { live_w = 21.0 }
     } else if grid.look.on && grid.look.group_flat && !grid.has_nav_icons {
         // looks4-e: v3's own button bitmaps, cut from the live capture
         var slot = 2usize
@@ -11045,7 +11052,13 @@ fn navigator_row_look(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var funnel_ink = gl.rgb(0x8A8A8Au32)
     let funnel_key = navigator_key(grid) + 7u64
     var funnel_mark: widget.Node = zero
-    if live_row {
+    if live_row && grid.nav_pic_size != 0usize && win_look(grid) && grid.look.crisp && !style.windows_dark_on() {
+        let (funnel_button, funnel_button_error) = nav_button(a, grid, funnel_key, 12usize, true, true)
+        if funnel_button_error != ok { ret (zero, funnel_button_error) }
+        funnel_mark = funnel_button
+        // round 12: the Windows funnel stands one pixel further right (live captures, every state)
+        if !grid.immediate_edit { funnel_mark = widget.padded(0u64, 1.0, 0.0, 0.0, 0.0, style.defaults(), one(a, funnel_button)) }
+    } else if live_row {
         var funnel_pix = gl.gx_nav(7usize, true)
         if win_look(grid) { funnel_pix = gl.gx_nav_win(7usize, true) }
         if nav_rule_on(grid) && gl.gx_nav_top(7usize, true).len != 0usize { funnel_pix = gl.gx_nav_top(7usize, true) }
