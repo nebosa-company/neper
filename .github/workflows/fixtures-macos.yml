@@ -1,4 +1,4 @@
-# Runs the named link fixtures on a real Mac (aarch64): cross-built on Linux from the commit, run on macos-15. Minutes, where macos-corpus is hours.
+# Runs the named link fixtures on real Macs (aarch64 on macos-15, x64 on macos-15-intel): cross-built on Linux from the commit. Minutes, where macos-corpus is hours.
 name: fixtures-macos
 on:
   push:
@@ -22,18 +22,26 @@ jobs:
           build/linux/neper build src/main.e --arena 1g --output build/linux/neper-self
       - name: Cross-build the fixtures
         run: |
-          mkdir -p /tmp/fx
+          for arch in aarch64 x64; do
+          mkdir -p /tmp/fx-$arch
           for n in $NAMES; do
-            build/linux/neper-self emit-executable tests/selfhost/fixtures/link/$n/src/main.e "$PWD" aarch64 macos /tmp/fx/$n --arena 768m --project "$PWD/examples/mtg" $(cat tests/selfhost/fixtures/link/$n/emit-flags 2>/dev/null)
+            build/linux/neper-self emit-executable tests/selfhost/fixtures/link/$n/src/main.e "$PWD" $arch macos /tmp/fx-$arch/$n --arena 768m --project "$PWD/examples/mtg" $(cat tests/selfhost/fixtures/link/$n/emit-flags 2>/dev/null)
           done
-          tar -czf /tmp/fx.tar.gz -C /tmp/fx .
+          tar -czf /tmp/fx-$arch.tar.gz -C /tmp/fx-$arch .
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: fx
-          path: /tmp/fx.tar.gz
+          path: /tmp/fx-*.tar.gz
   run:
     needs: build
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: aarch64, runner: macos-15 }
+          - { arch: x64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -43,11 +51,11 @@ jobs:
           path: /tmp
       - name: Run
         run: |
-          mkdir -p /tmp/fxr && tar -xzf /tmp/fx.tar.gz -C /tmp/fxr
+          mkdir -p /tmp/fxr && tar -xzf /tmp/fx-${{ matrix.arch }}.tar.gz -C /tmp/fxr
           bad=0
           for n in $NAMES; do
             chmod +x /tmp/fxr/$n
-            if (cd "$GITHUB_WORKSPACE" && /tmp/fxr/$n); then echo "$n passed on aarch64-macos"; else echo "$n FAILED on aarch64-macos (exit $?)"; bad=$((bad+1)); fi
+            if (cd "$GITHUB_WORKSPACE" && /tmp/fxr/$n); then echo "$n passed on ${{ matrix.arch }}-macos"; else echo "$n FAILED on ${{ matrix.arch }}-macos (exit $?)"; bad=$((bad+1)); fi
           done
           echo "failed: $bad"
           [ "$bad" -eq 0 ]
