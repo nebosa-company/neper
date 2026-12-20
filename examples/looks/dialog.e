@@ -14,6 +14,7 @@ use e.gfx.paint
 use e.mem
 use e.ui.control
 use e.ui.datagrid as dg
+use mtg.delphiimg
 use mtg.dlggrid as dlg
 use e.ui.layout as ui_layout
 use e.ui.looks
@@ -334,9 +335,16 @@ fn px_frame(a: *mem.Arena, kids: []widget.Node, from: usize, x: f32, y: f32, w: 
     kids[from + 3usize] = px_rect(a, x + w - 1.0, y + 1.0, 1.0, h - 2.0, color)
 }
 
+// An Options category icon (id 0 to 10) is v3's ilDecker image of the page; the header's check icon (id 11) is baked.
 fn art_node(a: *mem.Arena, id: usize) -> (widget.Node, err) {
-    var px = windlg.art(id)
-    let (tile, tile_error) = wintile.tile_node(a, windlg.art_w(id), windlg.art_h(id), px[0usize..windlg.art_w(id) * windlg.art_h(id)])
+    if id < 11usize {
+        let pic = delphiimg.opt_page(id)
+        let px = delphiimg.img(pic)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(pic), delphiimg.img_h(pic), px[0usize..delphiimg.img_w(pic) * delphiimg.img_h(pic)])
+        ret (tile, tile_error)
+    }
+    var px = windlg.art(id - 11usize)
+    let (tile, tile_error) = wintile.tile_node(a, windlg.art_w(id - 11usize), windlg.art_h(id - 11usize), px[0usize..windlg.art_w(id - 11usize) * windlg.art_h(id - 11usize)])
     ret (tile, tile_error)
 }
 

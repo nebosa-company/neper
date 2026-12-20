@@ -925,3 +925,19 @@ fn menu_find(label: str) -> usize {
     if strs.eq(label, "Update Prices...") { ret 122usize }
     ret 1000usize
 }
+
+// The picture of Options page n (0 Interface, 1 Decks, 2 Shortcuts, 3 Passwords, 4 Internet Authentication, 5 Rules, 6 Prices, 7 Grids, 8 Defaults, 9 Card Art, 10 Morph).
+fn opt_page(n: usize) -> usize {
+    if n == 0usize { ret 23usize }
+    if n == 1usize { ret 24usize }
+    if n == 2usize { ret 25usize }
+    if n == 3usize { ret 26usize }
+    if n == 4usize { ret 27usize }
+    if n == 5usize { ret 28usize }
+    if n == 6usize { ret 29usize }
+    if n == 7usize { ret 30usize }
+    if n == 8usize { ret 31usize }
+    if n == 9usize { ret 32usize }
+    if n == 10usize { ret 33usize }
+    ret 1000usize
+}
