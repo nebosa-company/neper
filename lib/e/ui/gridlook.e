@@ -1638,6 +1638,101 @@ fn radio(a: *mem.Arena, color: paint.Color, inner: paint.Color, variant: usize) 
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
 
+// The native Windows 11 check box and radio marks (docs/ui/looks/ref/windows-native), 13 x 13, from their geometry. `slot` is theme * 15 +
+// id * 3 + state: theme 0 light, 1 dark; id check box off 0, on 1, mixed 2, radio off 3, on 4; state rest 0, pressed 1, disabled 2. The box is a
+// rounded square (corner radius 3) with a 1 px border round its face, the check a polyline 0.79 px wide and the mixed dash a pixel high; the
+// radio is a 6.49 radius ring round a 5.5 radius face with a dot inside. The table holds each slot's border, face, ink and dot radius in tenths.
+type NativeMark = struct { arena: *mem.Arena, border: paint.Color, face: paint.Color, ink: paint.Color, kind: u32, dot: f32 }
+
+fn native_table() -> [120]u32 {
+    ret [120]u32{
+    0x626262u32, 0xF3F3F3u32, 0xF3F3F3u32, 0u32,  0xC3C3C3u32, 0xE2E2E2u32, 0xE2E2E2u32, 0u32,  0xC3C3C3u32, 0xF9F9F9u32, 0xF9F9F9u32, 0u32,
+    0x005FB8u32, 0x005FB8u32, 0xF3F8FCu32, 0u32,  0x327EC5u32, 0x327EC5u32, 0xBAD3EBu32, 0u32,  0xC3C3C3u32, 0xC3C3C3u32, 0xFCFCFCu32, 0u32,
+    0x005FB8u32, 0x005FB8u32, 0xBFD7EDu32, 0u32,  0x327EC5u32, 0x327EC5u32, 0x9DC2E3u32, 0u32,  0xC3C3C3u32, 0xC3C3C3u32, 0xF0F0F0u32, 0u32,
+    0x626262u32, 0xF3F3F3u32, 0xF3F3F3u32, 0u32,  0xC3C3C3u32, 0xE2E2E2u32, 0xFFFFFFu32, 20u32,  0xC3C3C3u32, 0xF9F9F9u32, 0xF9F9F9u32, 0u32,
+    0x005FB8u32, 0x005FB8u32, 0xFFFFFFu32, 25u32,  0x005FB8u32, 0x005FB8u32, 0xFFFFFFu32, 25u32,  0xC3C3C3u32, 0xC3C3C3u32, 0xFFFFFFu32, 25u32,
+    0xAAAAAAu32, 0x242424u32, 0x242424u32, 0u32,  0x4A4A4Au32, 0x373737u32, 0x373737u32, 0u32,  0x4A4A4Au32, 0x282828u32, 0x282828u32, 0u32,
+    0x60CDFFu32, 0x60CDFFu32, 0x04090Cu32, 0u32,  0x55ACD4u32, 0x55ACD4u32, 0x2C596Eu32, 0u32,  0x4A4A4Au32, 0x4A4A4Au32, 0xA6A6A6u32, 0u32,
+    0x60CDFFu32, 0x60CDFFu32, 0x183340u32, 0u32,  0x55ACD4u32, 0x55ACD4u32, 0x356C84u32, 0u32,  0x4A4A4Au32, 0x4A4A4Au32, 0x929292u32, 0u32,
+    0xAAAAAAu32, 0x242424u32, 0x242424u32, 0u32,  0x454545u32, 0x323232u32, 0x000000u32, 20u32,  0x4A4A4Au32, 0x373737u32, 0x373737u32, 0u32,
+    0x60CDFFu32, 0x60CDFFu32, 0x000000u32, 25u32,  0x55ACD4u32, 0x55ACD4u32, 0x000000u32, 20u32,  0x4A4A4Au32, 0x4A4A4Au32, 0x000000u32, 25u32,
+    }
+}
+
+fn dash_cover(px: usize, py: usize) -> f32 {
+    if py != 6usize { ret 0.0 }
+    var lo = f32(px)
+    if lo < 3.92 { lo = 3.92 }
+    var hi = f32(px) + 1.0
+    if hi > 9.08 { hi = 9.08 }
+    if hi <= lo { ret 0.0 }
+    ret hi - lo
+}
+
+fn native_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let m = mem.cast[*NativeMark](ctx)
+    let x0 = f32(i64(area.x + 0.5))
+    let y0 = f32(i64(area.y + 0.5))
+    var py = 0usize
+    while py < 13usize {
+        var px = 0usize
+        while px < 13usize {
+            var outer: f32 = 0.0
+            var inner: f32 = 0.0
+            if m.kind >= 3u32 {
+                outer = disc_cover(6.49, px, py)
+                inner = disc_cover(5.5, px, py)
+            } else {
+                outer = box_cover(3.0, 0.0, 0.0, 13.0, px, py)
+                inner = box_cover(3.0, 1.0, 0.0, 13.0, px, py)
+            }
+            if outer > 0.0 {
+                var c = m.border
+                c.alpha = c.alpha * outer
+                try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, c)
+                if inner > 0.0 {
+                    var f = m.face
+                    f.alpha = f.alpha * inner
+                    try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, f)
+                    var share: f32 = 0.0
+                    if m.kind == 1u32 {
+                        share = stroke_cover(3.55, 6.97, 5.6, 8.78, 0.79, px, py)
+                        let second = stroke_cover(5.6, 8.78, 9.5, 4.88, 0.79, px, py)
+                        if second > share { share = second }
+                    } else if m.kind == 2u32 {
+                        share = dash_cover(px, py)
+                    } else if m.kind >= 3u32 && m.dot > 0.0 {
+                        share = disc_cover(m.dot, px, py)
+                    }
+                    if share > 0.0 {
+                        var k = m.ink
+                        k.alpha = k.alpha * share * inner
+                        try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, k)
+                    }
+                }
+            }
+            px += 1usize
+        }
+        py += 1usize
+    }
+    ret ok
+}
+
+fn native_mark(a: *mem.Arena, slot: u32) -> (widget.Node, err) {
+    let table = native_table()
+    let at = usize(slot % 30u32) * 4usize
+    let (marks, marks_error) = mem.alloc[NativeMark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    marks[0usize] = NativeMark { arena: a, border: rgb(table[at]), face: rgb(table[at + 1usize]), ink: rgb(table[at + 2usize]), kind: (slot % 15u32) / 3u32, dot: f32(table[at + 3usize]) / 10.0 }
+    var size = style.defaults()
+    size.width = style.Length { Px: 13.0 }
+    size.height = style.Length { Px: 13.0 }
+    size.min_width = style.Length { Px: 13.0 }
+    size.min_height = style.Length { Px: 13.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: native_paint, state: widget.bytes_of[NativeMark](&marks[0usize]) } }, style: size, children: none }, ok)
+}
+
 fn flat_box(a: *mem.Arena, w: f32, h: f32, color: paint.Color) -> widget.Node {
     var s = style.defaults()
     s.width = style.Length { Px: w }

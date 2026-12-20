@@ -362,5 +362,39 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         cb_kind += 1usize
     }
+    // the native Windows 11 marks (theme * 15 + id * 3 + state): the dark check's ink and accent fill, the light mixed disabled box's dash, the dark radio's dot
+    // inside its accent ring, and the light pressed off radio's dot on its grey face. Each is the red channel at one pixel of the 13 x 13 mark.
+    let nm_slots = [4]u32{ 15u32 + 3u32, 2u32 * 3u32 + 2u32, 15u32 + 4u32 * 3u32, 3u32 * 3u32 + 1u32 }
+    let nm_probe_x = [8]usize{ 8usize, 5usize, 6usize, 0usize, 6usize, 1usize, 6usize, 2usize }
+    let nm_probe_y = [8]usize{ 3usize, 8usize, 6usize, 6usize, 6usize, 6usize, 6usize, 6usize }
+    let nm_low = [8]u8{ 88u8, 0u8, 232u8, 189u8, 0u8, 88u8, 252u8, 220u8 }
+    let nm_high = [8]u8{ 104u8, 60u8, 248u8, 201u8, 10u8, 104u8, 255u8, 232u8 }
+    var nm_case = 0usize
+    while nm_case < 4usize {
+        var back_nm = control.sized_style(15.0, 15.0)
+        back_nm.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+        let (nm_parts, nm_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(nm_parts_error == ok, 150)
+        nm_parts[0usize] = widget.box(0u64, back_nm, zero)
+        let (nm_node, nm_error) = gl.native_mark(a, nm_slots[nm_case])
+        check(nm_error == ok, 151)
+        nm_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, nm_node))
+        let nm_root = widget.stack(0u64, control.sized_style(15.0, 15.0), nm_parts[0usize..2usize])
+        let nm_at = time.Instant { nanos: 44000000000i64 + i64(nm_case) * 1000000000i64 }
+        check(testing.begin(&harness, nm_at) == ok, 152)
+        check(testing.pump(&harness, nm_root, nm_at) == ok, 153)
+        let (nm_shot, nm_shot_error) = testing.snapshot(&harness, a)
+        check(nm_shot_error == ok, 154)
+        let nm_w = usize(nm_shot.width)
+        check(nm_shot.pixels[((1usize + 0usize) * nm_w + 1usize + 0usize) * 4usize] > 250u8, 155)
+        var nm_probe = 0usize
+        while nm_probe < 2usize {
+            let nm_i = nm_case * 2usize + nm_probe
+            let nm_value = nm_shot.pixels[((1usize + nm_probe_y[nm_i]) * nm_w + 1usize + nm_probe_x[nm_i]) * 4usize]
+            check(nm_value >= nm_low[nm_i] && nm_value <= nm_high[nm_i], 156 + i32(nm_i))
+            nm_probe += 1usize
+        }
+        nm_case += 1usize
+    }
     ret ok
 }

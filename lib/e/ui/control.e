@@ -4602,8 +4602,7 @@ fn windows_mark(a: *mem.Arena, t: *const Theme, state: style.ControlState, chose
         }
         var theme_id: u32 = 0u32
         if t.tokens.palette == .Dark { theme_id = 1u32 }
-        let tile = winnative.nmark(theme_id, id * 3u32 + st)
-        let (native_mark, native_error) = wintile.tile_node(a, 13usize, 13usize, tile[0usize..169usize])
+        let (native_mark, native_error) = gl.native_mark(a, theme_id * 15u32 + id * 3u32 + st)
         if native_error != ok { ret (zero, native_error) }
         let (native_cell, native_cell_error) = mem.alloc[widget.Node](a, 1usize)
         if native_cell_error != ok { ret (zero, TooLarge) }
