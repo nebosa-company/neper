@@ -33,6 +33,7 @@ use e.ui.looks_x87
 use e.ui.widget
 use e.ui.datagrid as dg
 use mtg.legality
+use mtg.filter
 use mtg.maingrids
 use mtg.missingsets
 use mtg.price
@@ -43,7 +44,7 @@ use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -220,6 +221,7 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
         if id == 5usize { st(grid).opt_font = pick }
         st(grid).opt_drop = 0u8
     }
+    if kind == 49u8 { st(grid).filter.mode = u8(value) }
     if kind == 41u8 { st(grid).missing.row = value }
     if kind == 42u8 { st(grid).missing.mode = value }
     if kind == 43u8 { st(grid).search.mode = value }
@@ -237,7 +239,7 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
         st(grid).opt_code = st(grid).opt_saved
         st(grid).opt_pend = 0u32
     }
-    ret kind == 22u8 || kind == 27u8
+    ret kind == 22u8 || kind == 27u8 || (kind == 51u8 && value >= 2usize && value <= 3usize)
 }
 
 fn show_legality(grid: *dg.Grid) { dg.show_app_window(grid, 4u8) }
@@ -258,7 +260,13 @@ fn show_main_window(grid: *dg.Grid) { dg.show_app_window(grid, 11u8) }
 
 fn show_price(grid: *dg.Grid) { dg.show_app_window(grid, 12u8) }
 
+fn show_filter(grid: *dg.Grid) { dg.show_app_window(grid, 13u8) }
+
 fn sw_panel(ctx: *void, a: *mem.Arena, grid: *dg.Grid, which: u8) -> (widget.Node, err) {
+    if which == 13u8 {
+        let (node, node_error) = filter.filter_panel(a, grid, st(grid).filter, "Filter Card Pool")
+        ret (node, node_error)
+    }
     if which == 12u8 {
         let (node, node_error) = price.price_panel(a, grid, st(grid).price)
         ret (node, node_error)

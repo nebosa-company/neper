@@ -2913,6 +2913,15 @@ Push-Location $repo
 $uiLegExit = $LASTEXITCODE
 Pop-Location
 if ($uiLegExit -ne 0) { throw "a ui_mtg_legality check failed: exit $uiLegExit" }
+# the Filter Card Pool window (examples/mtg): the block list, the radios, the page drawn by e.ui.html_view, the chrome against the v3 capture, Formats and OK.
+$uiFilPath = Join-Path $testBuild 'ui-mtg-filter-selfhost.exe'
+$uiFilWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_filter\src\main.e') $repo 'x64' 'windows' $uiFilPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiFilWritten -ne 'executable written') { throw 'ui_mtg_filter emission failed' }
+Push-Location $repo
+& $uiFilPath
+$uiFilExit = $LASTEXITCODE
+Pop-Location
+if ($uiFilExit -ne 0) { throw "a ui_mtg_filter check failed: exit $uiFilExit" }
 # the About window (examples/mtg): two tabs, the artwork from the application's texture, OK, the chrome against the v3 capture.
 $uiAboutPath = Join-Path $testBuild 'ui-mtg-about-selfhost.exe'
 $uiAboutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_about\src\main.e') $repo 'x64' 'windows' $uiAboutPath --arena 768m --project (Join-Path $repo 'examples\mtg')

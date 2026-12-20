@@ -86,7 +86,7 @@ SPECS['props'] = dict(cap='dialog-deck-properties-rest', w=348, h=545, live=True
 
 _fn = ['Expansions', 'Core Sets', 'Masters', 'Draft Innovation', 'Duel Decks', 'Alchemy', 'Archenemy', 'Arsenal', 'Box', 'Commander', 'From the Vault', 'Funny', 'Masterpiece', 'Memorabilia',
        'Planechase', 'Premium Deck', 'Promo', 'Spellbook']
-SPECS['filter'] = dict(cap='dialog-filter-rest', w=692, h=485,
+SPECS['filter'] = dict(cap='dialog-filter-rest', w=692, h=485, live=True,
                        erase=buttons([(28, 413, 75, 23), (109, 413, 75, 23), (195, 413, 75, 23)], (249, 249, 249)) + buttons([(23, 455, 75, 23), (104, 455, 75, 23), (451, 455, 75, 23), (532, 455, 75, 23), (616, 455, 75, 23)]),
                        texts=[('Blocks / Formats / Editions', (16, 36, 151, 51)), ('Cards', (151, 36, 189, 51)), ('Options', (192, 36, 240, 51)),
                               ('Blocks', (35, 65, 70, 82)), ('Formats', (123, 65, 168, 82)), ('Editions', (218, 65, 261, 82)),

@@ -17,6 +17,7 @@ use e.ui.widget
 use e.ui.gridpics
 use e.ui.wintile
 use mtg.deckprops
+use mtg.filter
 use mtg.delphiimg
 
 const SORT_ROWS: usize = 20usize
@@ -306,10 +307,10 @@ fn setup(app: *App) -> err {
 }
 
 // A live window panel as the capture shows it: the window's 8 px invisible border is not part of the capture, so show the `w` x `h` inside it.
-fn cropped(a: *mem.Arena, panel: widget.Node, w: f32, h: f32, lift: f32) -> (widget.Node, err) {
+fn cropped(a: *mem.Arena, panel: widget.Node, w: f32, h: f32, lift: f32, pull: f32) -> (widget.Node, err) {
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (zero, held_error) }
-    held[0usize] = widget.positioned(0u64, 0.0 - 8.0, 0.0 - lift, style.defaults(), one(a, panel))
+    held[0usize] = widget.positioned(0u64, 0.0 - 8.0 - pull, 0.0 - lift, style.defaults(), one(a, panel))
     var box = control.sized_style(w, h)
     box.overflow = .Clip
     ret (widget.stack(0u64, box, held[0usize..1usize]), ok)
@@ -320,7 +321,7 @@ fn customization(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.N
     app.cust_grid.theme = t
     let (panel, panel_error) = dg.chooser_panel_v3(a, &app.cust_grid)
     if panel_error != ok { ret (zero, panel_error) }
-    let (shown, shown_error) = cropped(a, panel, 164.0, 293.0, 0.0)
+    let (shown, shown_error) = cropped(a, panel, 164.0, 293.0, 0.0, 0.0)
     ret (shown, shown_error)
 }
 
@@ -330,7 +331,7 @@ fn advanced_filter(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget
     dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     let (panel, panel_error) = dg.criteria_panel(a, &app.sort_grid)
     if panel_error != ok { ret (zero, panel_error) }
-    let (shown, shown_error) = cropped(a, panel, 544.0, 347.0, 0.0)
+    let (shown, shown_error) = cropped(a, panel, 544.0, 347.0, 0.0, 0.0)
     ret (shown, shown_error)
 }
 
@@ -340,7 +341,7 @@ fn rules_manager(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.N
     dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     let (panel, panel_error) = dg.rules_dialog_panel(a, &app.sort_grid)
     if panel_error != ok { ret (zero, panel_error) }
-    let (shown, shown_error) = cropped(a, panel, 684.0, 413.0, 0.0)
+    let (shown, shown_error) = cropped(a, panel, 684.0, 413.0, 0.0, 0.0)
     ret (shown, shown_error)
 }
 
@@ -355,7 +356,22 @@ fn deck_properties(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget
     let (panel, panel_error) = deckprops.deckprops_panel(a, &app.sort_grid, &decks[0usize])
     app.sort_grid.title_v3 = false
     if panel_error != ok { ret (zero, panel_error) }
-    let (shown, shown_error) = cropped(a, panel, 348.0, 545.0, 2.0)
+    let (shown, shown_error) = cropped(a, panel, 348.0, 545.0, 2.0, 0.0)
+    ret (shown, shown_error)
+}
+
+// The Filter Card Pool window on its first page, drawn by the application's own panel.
+fn filter_card_pool(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
+    app.sort_grid.theme = t
+    app.sort_grid.title_v3 = true
+    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
+    let (states, states_error) = mem.alloc[filter.Filter](a, 1usize)
+    if states_error != ok { ret (zero, states_error) }
+    states[0usize] = filter.Filter { mode: 0u8, page: zero }
+    let (panel, panel_error) = filter.filter_panel(a, &app.sort_grid, &states[0usize], "Filter Card Pool")
+    app.sort_grid.title_v3 = false
+    if panel_error != ok { ret (zero, panel_error) }
+    let (shown, shown_error) = cropped(a, panel, 692.0, 485.0, 0.0, 0.0 - 8.0)
     ret (shown, shown_error)
 }
 

@@ -221,8 +221,8 @@ fn form(i: usize) -> Form {
         f.width = 692.0
         f.height = 485.0
         f.tkind = 2u32
-        f.items = [24]Item{ itemb(0u32, 109.0, 413.0, 75.0, 23.0, "None", false, 0xF9F9F9u32), itemb(0u32, 195.0, 413.0, 75.0, 23.0, "Invert", false, 0xF9F9F9u32), itemb(0u32, 28.0, 413.0, 75.0, 23.0, "All", false, 0xF9F9F9u32), itemb(0u32, 104.0, 455.0, 75.0, 23.0, "&Help", false, 0x000000u32), itemb(0u32, 616.0, 455.0, 75.0, 23.0, "&Apply", false, 0x000000u32), itemb(0u32, 532.0, 455.0, 75.0, 23.0, "Cancel", false, 0x000000u32), itemb(0u32, 23.0, 455.0, 75.0, 23.0, "C&lear", false, 0x000000u32), itemb(0u32, 451.0, 455.0, 75.0, 23.0, "OK", false, 0x000000u32), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
-        f.count = 8usize
+        f.items = [24]Item{ none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
+        f.count = 0usize
     }
     if i == 10usize {
         f.title = "Advanced Filter"
@@ -274,7 +274,6 @@ fn x88_body(i: usize) -> usize {
     if i == 13usize { ret 4usize }
     if i == 12usize { ret 5usize }
     if i == 4usize || i == 5usize { ret 6usize }
-    if i == 9usize { ret 8usize }
     ret 0usize
 }
 
@@ -632,6 +631,10 @@ fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []loo
             let (props_win, props_win_error) = dlg.deck_properties(a, t, app)
             win = props_win
             win_error = props_win_error
+        } else if first + i == 9usize {
+            let (pool_win, pool_win_error) = dlg.filter_card_pool(a, t, app)
+            win = pool_win
+            win_error = pool_win_error
         } else if first + i == 11usize {
             let (rules_win, rules_win_error) = dlg.rules_manager(a, t, app)
             win = rules_win

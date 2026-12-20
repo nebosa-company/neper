@@ -2551,6 +2551,11 @@ ui_leg_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fi
 [ "$ui_leg_written" = 'executable written' ]
 chmod +x "$test_build/ui-mtg-legality-selfhost"
 (cd "$repo" && "$test_build/ui-mtg-legality-selfhost")
+# the Filter Card Pool window (examples/mtg): the block list, the radios, the page drawn by e.ui.html_view, the chrome against the v3 capture, Formats and OK.
+ui_fil_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_filter/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-filter-selfhost" --arena 768m --project "$repo/examples/mtg")
+[ "$ui_fil_written" = 'executable written' ]
+chmod +x "$test_build/ui-mtg-filter-selfhost"
+(cd "$repo" && "$test_build/ui-mtg-filter-selfhost")
 # the About window (examples/mtg): two tabs, the artwork from the application's texture, OK, the chrome against the v3 capture.
 ui_about_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_about/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-about-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_about_written" = 'executable written' ]
