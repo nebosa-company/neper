@@ -35,7 +35,7 @@ use e.ui.datagrid as dg
 use mtg.legality
 use mtg.about
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -48,6 +48,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     screens.opt_flags = [4]u8{ 0u8, 1u8, 1u8, 1u8 }
     screens.opt_max_same = 4i64
     screens.opt_prices = [5]u8{ 1u8, 1u8, 1u8, 1u8, 1u8 }
+    screens.opt_grid = [6]u8{ 1u8, 1u8, 1u8, 1u8, 0u8, 0u8 }
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
@@ -187,6 +188,9 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 30u8 { st(grid).opt_flags[value] = st(grid).opt_flags[value] ^ 1u8 }
     if kind == 31u8 { st(grid).opt_rules[value] = st(grid).opt_rules[value] ^ 1u8 }
     if kind == 32u8 { st(grid).opt_prices[value] = st(grid).opt_prices[value] ^ 1u8 }
+    if kind == 33u8 { st(grid).opt_grid[value] = st(grid).opt_grid[value] ^ 1u8 }
+    if kind == 34u8 { st(grid).opt_grid[4usize] = u8(value) }
+    if kind == 35u8 { st(grid).opt_grid[5usize] = u8(value) }
     if kind == 24u8 && st(grid).opt_pend != 0u32 {
         st(grid).opt_code[usize(st(grid).opt_row)] = st(grid).opt_pend
         st(grid).opt_pend = 0u32
@@ -610,6 +614,91 @@ fn opt_prices(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (page, page_error)
 }
 
+// A list-style combo box of the Options form: the value shown, the box not yet opening (no list state is kept for it).
+fn opt_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, key: u64, value: str, choices: []const str, edge_y: f32) -> (widget.Node, err) {
+    let (buffer, buffer_error) = mem.alloc[u8](a, 64usize)
+    if buffer_error != ok { ret (zero, control.TooLarge) }
+    let n = control.copy_text(buffer, value)
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, choices.len)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < choices.len {
+        picks[i] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+        i += 1usize
+    }
+    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
+    if toggle_error != ok { ret (zero, control.TooLarge) }
+    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+    var options = control.field_options()
+    options.width = 389.0
+    options.edge_y = edge_y
+    options.edge_x = 321.0
+    let (combo, combo_error) = control.combo_box(a, key, wt, "Combo", buffer, n, widget.Change[str] { ctx: zero, invoke: on_opt_nothing_str }, choices, 0usize, false, picks, widget.Change[usize] { ctx: zero, invoke: on_opt_nothing_at }, &toggle[0usize], options)
+    ret (combo, combo_error)
+}
+
+fn on_opt_nothing_at(ctx: *void, value: usize) -> err { ret ok }
+
+// The Grids page (grids.vcl.form.dfm): Row Color and Font Size combo boxes, the Foil Symbol and Filter Row check boxes, and the
+// Incremental Search and Enter Key Action radio groups (486 x 105). Positions are the capture's minus the body origin of Decks.
+fn opt_grids(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let colors = [3]str{ "Not Colored", "Against Card Color", "Against Card Rarity" }
+    let sizes = [4]str{ "Small", "Medium", "Large", "Extra Large" }
+    let (color_label, color_label_error) = control.windows_label_faced(a, &wt, "Row &Color: ", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if color_label_error != ok { ret (zero, color_label_error) }
+    parts[0usize] = dg.st_place(a, 19.0, 11.0, color_label)
+    let (color, color_error) = opt_combo(a, grid, &wt, grid.key + dg.MENU_KEY + 852570u64, colors[usize(st(grid).opt_grid[0usize])], colors[0usize..3usize], 71.0)
+    if color_error != ok { ret (zero, color_error) }
+    parts[1usize] = dg.st_place(a, 117.0, 9.0, color)
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 6usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (acts, acts_error) = mem.alloc[widget.Submit](a, 6usize)
+    if acts_error != ok { ret (zero, control.TooLarge) }
+    let box_labels = [2]str{ "Show Foil &Symbol", "Show Filter &Row" }
+    let box_y = [2]f32{ 40.0, 70.0 }
+    let box_window_y = [2]f32{ 102.0, 132.0 }
+    var i = 0usize
+    while i < 2usize {
+        taps[i] = dg.DesignTap { grid: grid, kind: 33u8, value: 1usize + i }
+        acts[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_press }
+        let (box, box_error) = control.windows_checkbox_phase(a, grid.key + dg.MENU_KEY + 852571u64 + u64(i), &wt, box_labels[i], st(grid).opt_grid[1usize + i] != 0u8, false, &acts[i], true, 21.0, false, 0u32, 224.0, box_window_y[i])
+        if box_error != ok { ret (zero, box_error) }
+        parts[2usize + i] = dg.st_place(a, 21.0, box_y[i], box)
+        i += 1usize
+    }
+    let (size_label, size_label_error) = control.windows_label_faced(a, &wt, "&Font Size: ", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if size_label_error != ok { ret (zero, size_label_error) }
+    parts[4usize] = dg.st_place(a, 19.0, 99.0, size_label)
+    let (size, size_error) = opt_combo(a, grid, &wt, grid.key + dg.MENU_KEY + 852573u64, sizes[usize(st(grid).opt_grid[3usize])], sizes[0usize..4usize], 159.0)
+    if size_error != ok { ret (zero, size_error) }
+    parts[5usize] = dg.st_place(a, 117.0, 97.0, size)
+    let incremental = [2]str{ "Search from start (typing \"War\" would not find \"Fog of War\")", "Search within (typing \"War\" would find \"Fog of War\")" }
+    let enter = [2]str{ "Move to next column", "Move to next row" }
+    var g = 0usize
+    while g < 2usize {
+        var k = 0usize
+        while k < 2usize {
+            taps[2usize + 2usize * g + k] = dg.DesignTap { grid: grid, kind: 34u8 + u8(g), value: k }
+            acts[2usize + 2usize * g + k] = widget.Submit { ctx: mem.cast[*void](&taps[2usize + 2usize * g + k]), invoke: dg.on_design_press }
+            k += 1usize
+        }
+        g += 1usize
+    }
+    let (g0, g0_error) = control.windows_radio_group_at(a, grid.key + dg.MENU_KEY + 852575u64, &wt, "Incremental Search: ", incremental[0usize..2usize], usize(st(grid).opt_grid[4usize]), acts[2usize..4usize], true, 486.0, 105.0, false, 224.0, 194.0)
+    if g0_error != ok { ret (zero, g0_error) }
+    parts[6usize] = dg.st_place(a, 20.0, 132.0, g0)
+    let (g1, g1_error) = control.windows_radio_group_at(a, grid.key + dg.MENU_KEY + 852580u64, &wt, "Enter Key Action: ", enter[0usize..2usize], usize(st(grid).opt_grid[5usize]), acts[4usize..6usize], true, 486.0, 105.0, false, 224.0, 305.0)
+    if g1_error != ok { ret (zero, g1_error) }
+    parts[7usize] = dg.st_place(a, 20.0, 244.0, g1)
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..8usize]), ok)
+}
+
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
 fn on_opt_chord(ctx: *void) -> err {
     let t = mem.cast[*dg.DesignTap](ctx)
@@ -911,6 +1000,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         body_error = page_error
     } else if st(grid).sw_page == 6u8 {
         let (page, page_error) = opt_prices(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 7u8 {
+        let (page, page_error) = opt_grids(a, grid)
         body = page
         body_error = page_error
     } else {
