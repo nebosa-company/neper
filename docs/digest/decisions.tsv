@@ -5095,4 +5095,5 @@ D8187	1330	G012: the six baked menu pictures are v3's own ilDecker images; winme
 D8188	706	G012: the Options header's icon is the open page's ilDecker image; windlg.e is gone
 D8189	1428	G012: the header's favourite star is v3's ilDecker 91, handed over by the application; the baked star tiles are gone
 D8190	1209	G012: the scroll bar's hot and held arrows are DevExpress's computed triangle; the three baked arrow tiles are gone
-D8191	2488	G012: the header filter button, the chip's triangle, ring and filter button, the hot Favorite header, the picture header and the editing pencil are library parts; the capture tiles are gone
+D8191	2489	G012: the header filter button, the chip's triangle, ring and filter button, the hot Favorite header, the picture header and the editing pencil are library parts; the capture tiles are gone
+D8192	1877	G012: the Windows light radio mark is drawn from its geometry, the 4 baked 13 x 13 tiles of winradio.e are gone

@@ -262,5 +262,46 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(pn_shot.pixels[((3usize + 2usize) * pn_w + 2usize + 7usize) * 4usize] < 40u8, 101)
     check(pn_shot.pixels[((3usize + 0usize) * pn_w + 2usize + 0usize) * 4usize] > 240u8, 102)
     check(pn_shot.pixels[((3usize + 9usize) * pn_w + 2usize + 8usize) * 4usize] > 240u8, 103)
+    // the Windows light radio mark: off is a dark ring round a light face, on a blue disc with a white dot, clear in the corners
+    var rd_kind = 0usize
+    while rd_kind < 2usize {
+        var back_rd = control.sized_style(16.0, 16.0)
+        back_rd.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+        let (rd_parts, rd_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(rd_parts_error == ok, 104)
+        rd_parts[0usize] = widget.box(0u64, back_rd, zero)
+        var rd_node: widget.Node = zero
+        var rd_error: err = ok
+        if rd_kind == 0usize {
+            let (off_node, off_error) = gl.radio(a, gl.rgb(0x626262u32), gl.rgb(0xF3F3F3u32), 0usize)
+            rd_node = off_node
+            rd_error = off_error
+        } else {
+            let (on_node, on_error) = gl.radio(a, gl.rgb(0x005FB8u32), gl.rgb(0xFFFFFFu32), 1usize)
+            rd_node = on_node
+            rd_error = on_error
+        }
+        check(rd_error == ok, 105)
+        rd_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, rd_node))
+        let rd_root = widget.stack(0u64, control.sized_style(16.0, 16.0), rd_parts[0usize..2usize])
+        let rd_at = time.Instant { nanos: 41000000000i64 + i64(rd_kind) * 1000000000i64 }
+        check(testing.begin(&harness, rd_at) == ok, 106)
+        check(testing.pump(&harness, rd_root, rd_at) == ok, 107)
+        let (rd_shot, rd_shot_error) = testing.snapshot(&harness, a)
+        check(rd_shot_error == ok, 108)
+        let rd_w = usize(rd_shot.width)
+        // the left edge of the ring, the centre, and a corner of the box
+        let edge = rd_shot.pixels[((1usize + 6usize) * rd_w + 1usize + 0usize) * 4usize]
+        let centre = rd_shot.pixels[((1usize + 6usize) * rd_w + 1usize + 6usize) * 4usize]
+        let corner = rd_shot.pixels[((1usize + 0usize) * rd_w + 1usize + 0usize) * 4usize]
+        check(corner > 250u8, 109)
+        if rd_kind == 0usize {
+            check(edge < 120u8 && centre > 235u8 && centre < 250u8, 110)
+        } else {
+            check(edge < 10u8 && centre > 250u8, 111)
+            check(rd_shot.pixels[((1usize + 6usize) * rd_w + 1usize + 2usize) * 4usize] < 10u8, 112)
+        }
+        rd_kind += 1usize
+    }
     ret ok
 }

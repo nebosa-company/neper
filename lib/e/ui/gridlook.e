@@ -323,7 +323,7 @@ fn theme() -> Look {
 
 // ---- small marks the grid draws itself (the favourite star, the navigator's arrows) --------
 
-type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow, Poly, Triangle }
+type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow, Poly, Triangle, Radio }
 
 type Mark = struct { arena: *mem.Arena, color: paint.Color, inner: paint.Color, shape: Shape, pix: str, cols: usize, skip: usize }
 
@@ -393,6 +393,7 @@ fn mark_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     if m.shape == Shape.SortArrow { ret sort_arrow_paint(m, b, area) }
     if m.shape == Shape.Equals { ret equals_paint(m, b, area) }
     if m.shape == Shape.Triangle { ret scroll_arrow_paint(m, b, area) }
+    if m.shape == Shape.Radio { ret radio_paint(m, b, area) }
     if m.shape == Shape.RowArrow { ret row_arrow_paint(m, b, area) }
     if m.shape == Shape.Poly { ret poly_paint(m, b, area) }
     if m.shape == Shape.TreeLines { ret tree_lines_paint(m, b, area) }
@@ -1448,6 +1449,83 @@ fn kid(a: *mem.Arena, node: widget.Node) -> []widget.Node {
     if nodes_error != ok { ret zero }
     nodes[0usize] = node
     ret nodes[0usize..1usize]
+}
+
+// The share of the pixel (`px`, `py`) that a disc of radius `r` about (6.5, 6.5) covers, 8 x 8 samples.
+fn disc_cover(r: f32, px: usize, py: usize) -> f32 {
+    var hits = 0i64
+    var sy = 0i64
+    while sy < 8i64 {
+        var sx = 0i64
+        while sx < 8i64 {
+            let dx = f32(px) + (f32(sx) + 0.5) / 8.0 - 6.5
+            let dy = f32(py) + (f32(sy) + 0.5) / 8.0 - 6.5
+            if dx * dx + dy * dy <= r * r { hits += 1i64 }
+            sx += 1i64
+        }
+        sy += 1i64
+    }
+    ret f32(hits) / 64.0
+}
+
+// The Windows light radio mark, 13 x 13, from its geometry: off is a 1 px ring (outer radius 6.5) round the face (`inner`), on is the accent disc
+// `color` with a white dot (radius 2.5, or 2.9 pressed) inside a ring of shade one pixel wide that darkens toward the bottom. `skip`: 0 off, 1 on,
+// 2 on pressed. Each pixel is blended by the area its shapes cover, so the edge shows the page behind it.
+fn radio_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
+    let x0 = f32(i64(area.x + 0.5))
+    let y0 = f32(i64(area.y + 0.5))
+    var dot: f32 = 2.5
+    if m.skip == 2usize { dot = 2.9 }
+    var py = 0usize
+    while py < 13usize {
+        var px = 0usize
+        while px < 13usize {
+            let outer = disc_cover(6.5, px, py)
+            if outer > 0.0 {
+                var c = m.color
+                c.alpha = c.alpha * outer
+                try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, c)
+                if m.skip == 0usize {
+                    let face = disc_cover(5.5, px, py)
+                    if face > 0.0 {
+                        var f = m.inner
+                        f.alpha = f.alpha * face
+                        try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, f)
+                    }
+                } else {
+                    let ring = disc_cover(dot + 1.0, px, py) - disc_cover(dot, px, py)
+                    if ring > 0.0 {
+                        let down = (f32(py) + 0.5 - 6.5) / 13.0 + 0.5
+                        var shade = style.mix(m.color, rgb(0x000000u32), 0.05 + 0.1 * down)
+                        shade.alpha = ring
+                        try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, shade)
+                    }
+                    let center = disc_cover(dot, px, py)
+                    if center > 0.0 {
+                        var w = m.inner
+                        w.alpha = w.alpha * center
+                        try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, w)
+                    }
+                }
+            }
+            px += 1usize
+        }
+        py += 1usize
+    }
+    ret ok
+}
+
+fn radio(a: *mem.Arena, color: paint.Color, inner: paint.Color, variant: usize) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    marks[0usize] = Mark { arena: a, color: color, inner: inner, shape: Shape.Radio, pix: "", cols: 13usize, skip: variant }
+    var size = style.defaults()
+    size.width = style.Length { Px: 13.0 }
+    size.height = style.Length { Px: 13.0 }
+    size.min_width = style.Length { Px: 13.0 }
+    size.min_height = style.Length { Px: 13.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
 
 fn flat_box(a: *mem.Arena, w: f32, h: f32, color: paint.Color) -> widget.Node {

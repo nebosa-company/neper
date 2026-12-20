@@ -50,7 +50,6 @@ use e.ui.winhint
 use e.ui.winedit
 use e.ui.winmark
 use e.ui.winnative
-use e.ui.winradio
 use e.ui.wintile
 use e.ui.winpx
 
@@ -4527,19 +4526,27 @@ fn windows_crisp(t: *const Theme) -> bool { ret t.tokens.profile == .Windows && 
 // scripts/gen_winmark.py for the contexts).
 type Phase = struct { context: u32, x: f32, y: f32 }
 
-// Windows light radio marks as the true 1:1 captures show them (e.ui.winradio): off, on, on under the pointer or pressed, off pressed; the same
+// Windows light radio marks as the true 1:1 captures show them (gridlook.radio): off, on, on under the pointer or pressed, off pressed; the same
 // at every position, so no sub-pixel phase. The default of Windows light (`windows_crisp`); the other looks keep the old marks.
 
 fn windows_mark(a: *mem.Arena, t: *const Theme, state: style.ControlState, chosen: bool, mixed: bool, round: bool, high: f32, phase: Phase) -> (widget.Node, err) {
     if windows_crisp(t) && round && !state.disabled && !mixed {
-        var tile = winradio.radio_off()
+        // the Windows light radio: off is a #626262 ring round the #F3F3F3 face (#EAEAEA pressed), on the #005FB8 disc (#196EBF pressed) with a white dot
+        var ring_ink = gl.rgb(0x626262u32)
+        var face_ink = gl.rgb(0xF3F3F3u32)
+        var variant = 0usize
         if chosen {
-            tile = winradio.radio_on()
-            if state.pressed { tile = winradio.radio_onpressed() }
+            ring_ink = gl.rgb(0x005FB8u32)
+            face_ink = gl.rgb(0xFFFFFFu32)
+            variant = 1usize
+            if state.pressed {
+                ring_ink = gl.rgb(0x196EBFu32)
+                variant = 2usize
+            }
         } else if state.pressed {
-            tile = winradio.radio_offpressed()
+            face_ink = gl.rgb(0xEAEAEAu32)
         }
-        let (crisp_mark, crisp_error) = wintile.tile_node(a, 13usize, 13usize, tile[0usize..169usize])
+        let (crisp_mark, crisp_error) = gl.radio(a, ring_ink, face_ink, variant)
         if crisp_error != ok { ret (zero, crisp_error) }
         let (crisp_cell, crisp_cell_error) = mem.alloc[widget.Node](a, 1usize)
         if crisp_cell_error != ok { ret (zero, TooLarge) }
