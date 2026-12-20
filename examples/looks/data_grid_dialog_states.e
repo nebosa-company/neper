@@ -18,7 +18,6 @@ use e.ui.layout as ui_layout
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
-use mtg.winsetpic
 use mtg.delphiimg
 use e.ui.winedpic
 use e.ui.wintile

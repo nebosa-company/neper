@@ -13,7 +13,6 @@ use e.ui.datagrid as dg
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
-use mtg.winsetpic
 use mtg.setsymbols
 use mtg.delphiimg
 use e.ui.wintile

@@ -22,7 +22,7 @@ use e.ui.datagrid as dg
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
-use mtg.winsetpic
+use mtg.maingrids
 use e.ui.wintile
 
 const ROWS: usize = 40usize
@@ -303,13 +303,7 @@ fn coll_ink(ctx: *void, row: usize) -> (paint.Color, bool) {
 // The icon column: v3's orange card-back disc (the real picture is not in this repo).
 fn coll_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spec: usize, out: *widget.Node) -> err {
     if t.tokens.profile == .Windows {
-        // round 85: v3's set symbol, cut from the 1:1 capture (the Mirage symbol; row 0 is the Timeshifted disc)
-        var px = winsetpic.mar()
-        if row == 0usize { px = winsetpic.tmt() }
-        let (tile, tile_error) = wintile.tile_node(a, winsetpic.set_w(), winsetpic.set_h(), px[0usize..winsetpic.set_w() * winsetpic.set_h()])
-        if tile_error != ok { ret tile_error }
-        *out = tile
-        ret ok
+        ret maingrids.coll_cell(ctx, a, t, row, spec, out)
     }
     var disc = style.defaults()
     disc.width = style.Length { Px: 15.0 }
