@@ -2571,6 +2571,11 @@ ui_sc_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fix
 [ "$ui_sc_written" = 'executable written' ]
 chmod +x "$test_build/ui-mtg-searchcard-selfhost"
 (cd "$repo" && "$test_build/ui-mtg-searchcard-selfhost")
+# the Card Art preview (examples/mtg): the full-screen canvas with the card's picture and texts against the v3 capture (the picture is read from the user's Card Art folder when it exists).
+ui_cp_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_cardartpreview/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-cardartpreview-selfhost" --arena 768m --project "$repo/examples/mtg")
+[ "$ui_cp_written" = 'executable written' ]
+chmod +x "$test_build/ui-mtg-cardartpreview-selfhost"
+(cd "$repo" && "$test_build/ui-mtg-cardartpreview-selfhost")
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 ui_opt_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_options/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-options-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_opt_written" = 'executable written' ]

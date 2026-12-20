@@ -2949,6 +2949,15 @@ Push-Location $repo
 $uiScExit = $LASTEXITCODE
 Pop-Location
 if ($uiScExit -ne 0) { throw "a ui_mtg_searchcard check failed: exit $uiScExit" }
+# the Card Art preview (examples/mtg): the full-screen canvas with the card's picture and texts against the v3 capture (the picture is read from the user's Card Art folder when it exists).
+$uiCpPath = Join-Path $testBuild 'ui-mtg-cardartpreview-selfhost.exe'
+$uiCpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_cardartpreview\src\main.e') $repo 'x64' 'windows' $uiCpPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiCpWritten -ne 'executable written') { throw 'ui_mtg_cardartpreview emission failed' }
+Push-Location $repo
+& $uiCpPath
+$uiCpExit = $LASTEXITCODE
+Pop-Location
+if ($uiCpExit -ne 0) { throw "a ui_mtg_cardartpreview check failed: exit $uiCpExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
 $uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')
