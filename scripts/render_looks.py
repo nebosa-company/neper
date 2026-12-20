@@ -21,6 +21,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 import tempfile
 from html import escape
 from pathlib import Path
@@ -190,7 +191,8 @@ def main():
     byid = {c["id"]: c for c in controls}
     extras = {}
     for f in sorted((SHOTS / "status.d").glob("*.json")):
-        for cid, patch in json.loads(f.read_text(encoding="utf-8")).items():
+        long_path = Path("\\\\?\\" + str(f.resolve())) if os.name == "nt" else f
+        for cid, patch in json.loads(long_path.read_text(encoding="utf-8")).items():
             if cid in byid:
                 target = byid[cid]
             else:
