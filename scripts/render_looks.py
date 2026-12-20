@@ -214,7 +214,7 @@ def main():
                 raise SystemExit("%s/%s: unknown status %r" % (c["id"], l["id"], st))
             counts[l["id"]][st] += 1
     p = []
-    p.append('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">')
+    p.append('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">')
     p.append("<title>Neper looks progress</title><style>%s</style></head><body><main>" % CSS)
     p.append("<h1>Neper looks progress</h1>")
     p.append('<p class="mut">One widget set, five platform flavors in priority order (Windows, Linux, Neper, macOS / iOS, Android), each in a Light and a Dark look (docs/ui/looks-plan.md). Generated from '
