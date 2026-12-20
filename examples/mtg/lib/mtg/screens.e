@@ -35,8 +35,9 @@ use e.ui.datagrid as dg
 use mtg.legality
 use mtg.about
 use mtg.deckprops
+use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -219,7 +220,13 @@ fn show_about(grid: *dg.Grid) { dg.show_app_window(grid, 5u8) }
 
 fn show_deck_properties(grid: *dg.Grid) { dg.show_app_window(grid, 6u8) }
 
+fn show_report_view(grid: *dg.Grid) { dg.show_app_window(grid, 7u8) }
+
 fn sw_panel(ctx: *void, a: *mem.Arena, grid: *dg.Grid, which: u8) -> (widget.Node, err) {
+    if which == 7u8 {
+        let (node, node_error) = reportview.reportview_panel(a, grid, st(grid).reportview)
+        ret (node, node_error)
+    }
     if which == 6u8 {
         let (node, node_error) = deckprops.deckprops_panel(a, grid, st(grid).deckprops)
         ret (node, node_error)

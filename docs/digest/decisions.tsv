@@ -5024,4 +5024,5 @@ D8116	1569	G012: the Options Grids page is two list combos, two check boxes and 
 D8117	1022	G012: the Options Defaults page is two labels and the library image combo box
 D8118	1567	G012: the Options Card Art page is the library check list with pictures, a button edit, four buttons and two move buttons
 D8119	1682	G012: the Options Morph page is three check boxes, two spin edits with grey hints and the image combo box
-D8120	1086	G012: Deck Properties is built in examples/mtg on the library's property grid (mtg.deckprops, app window 6)
+D8120	1087	G012: Deck Properties is built in examples/mtg on the library's property grid (mtg.deckprops, app window 6)
+D8121	1411	G012: FastReport's preview form is mtg.reportview (app window 7), Game Rules its first use

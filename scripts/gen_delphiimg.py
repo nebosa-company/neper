@@ -49,6 +49,34 @@ PICKS = [
 for _format in ("standard", "modern", "extended", "legacy", "vintage"):
     for _state in ("legal", "banned", "restricted", "has_legal_reprint"):
         PICKS.append(("Leg_%s_%s" % (_format, _state), "legality", "%s_%s" % (_format, _state)))
+# FastReport's preview toolbar (PREVIEWBUTTONS of frxPreview.res, a gzipped 448 x 32 strip of 16 x 16 cells, 192,192,192 transparent), by ImageList index:
+# Save, Print, Find, page settings, First, Prior, Next, Last, Zoom in, Zoom out, Edit
+for _name, _at in (("Save", 1), ("Print", 2), ("Find", 4), ("Margins", 7), ("First", 8), ("Prior", 9), ("Next", 10), ("Last", 11), ("ZoomIn", 15), ("ZoomOut", 16), ("Edit", 21)):
+    PICKS.append(("Frx_" + _name, "frx", _at))
+FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
+
+
+def frx_strip():
+    import gzip, struct
+    b = open(FRX_RES, "rb").read()
+    o = 0
+    while o < len(b):
+        ds, hs = struct.unpack_from("<II", b, o)
+        p = o + 8
+        for _ in range(2):
+            if struct.unpack_from("<H", b, p)[0] == 0xFFFF:
+                p += 4
+            else:
+                while struct.unpack_from("<H", b, p)[0] != 0:
+                    p += 2
+                p += 2
+        if b[p - 4:p].startswith(b"\x00") or True:
+            name_end = o + 8
+        data = b[o + hs:o + hs + ds]
+        if data[:2] == b"\x1f\x8b":
+            return Image.open(io.BytesIO(gzip.decompress(data))).convert("RGB")
+        o = (o + hs + ds + 3) & ~3
+    raise SystemExit("no PREVIEWBUTTONS")
 
 
 def disabled(im):
@@ -170,6 +198,14 @@ def main():
             im = glyph(src[0], src[1], src[2])
         elif kind == "legality":
             im = Image.open("%s/bin/data/bmp/legality/letters/%s.bmp" % (ROOT, src)).convert("RGBA")
+        elif kind == "frx":
+            strip = frx_strip()
+            cell = strip.crop((16 * (src % 28), 16 * (src // 28), 16 * (src % 28) + 16, 16 * (src // 28) + 16))
+            im = Image.new("RGBA", cell.size)
+            for yy in range(16):
+                for xx in range(16):
+                    p = cell.getpixel((xx, yy))
+                    im.putpixel((xx, yy), p + (0 if p == (192, 192, 192) else 255,))
         elif kind == "exeicon":
             im = exe_icon("%s/%s" % (ROOT, src))
         elif kind == "off":

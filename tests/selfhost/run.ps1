@@ -2922,6 +2922,15 @@ Push-Location $repo
 $uiDpExit = $LASTEXITCODE
 Pop-Location
 if ($uiDpExit -ne 0) { throw "a ui_mtg_deckprops check failed: exit $uiDpExit" }
+# the Game Rules window (examples/mtg): FastReport's preview form over a report page, the chrome against the v3 capture, Close.
+$uiRvPath = Join-Path $testBuild 'ui-mtg-reportview-selfhost.exe'
+$uiRvWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_reportview\src\main.e') $repo 'x64' 'windows' $uiRvPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiRvWritten -ne 'executable written') { throw 'ui_mtg_reportview emission failed' }
+Push-Location $repo
+& $uiRvPath
+$uiRvExit = $LASTEXITCODE
+Pop-Location
+if ($uiRvExit -ne 0) { throw "a ui_mtg_reportview check failed: exit $uiRvExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
 $uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')
