@@ -295,6 +295,18 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(measure(&harness, a, path, 0usize, 0usize, menu_x[menu_k], menu_y[menu_k], menu_names[menu_k], menu_ceiling[menu_k]), 110 + i32(menu_k))
         menu_k += 1usize
     }
+    // deck mode (Mode: Deck from Pool): the open deck replaces the collection grid and the decks page control sits under it
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
+        mw.open = 99usize
+        mw.deck = true
+        mw.title = "MTG Studio - Deck [Assertions] [No Optimization]"
+        mem.reset(&frame, 0usize)
+        let (deck_root, deck_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(deck_error == ok, 124)
+        check(settle(&harness, deck_root, now) == ok, 125)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-mode@1x.png", 8usize, 31usize, 32usize, 52usize, "deck mode ", 60800usize), 126)
+        mw.deck = false
+    }
     // the decks page control under the grids (a crop of the deck-open capture: its one tab, 496 wide)
     if os.NATIVE_SEPARATOR == 92u8 {
         mem.reset(&frame, 0usize)
@@ -303,7 +315,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (pages, pages_error) = mainwindow.deck_pages(&frame, &grid, &pages_theme)
         check(pages_error == ok, 121)
         check(settle(&harness, pages, now) == ok, 122)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-tabs@1x.png", 0usize, 0usize, 0usize, 0usize, "deck tabs", 800usize), 123)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-tabs@1x.png", 0usize, 0usize, 0usize, 0usize, "deck tabs", 260usize), 123)
     }
     os.exit(0)
     ret ok

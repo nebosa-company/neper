@@ -9969,6 +9969,7 @@ fn source_cell_body(ctx: *void, a: *mem.Arena, index: usize, column: usize, out:
 
         ret edit_scope(a, grid, field, out)
     }
+    if grid.specs[column].kind == CellKind.Indicator && grid.look.indicator_custom { ret grid.events.custom_cell(grid.events.ctx, a, grid.theme, row, grid.origin[column], out) }
     if grid.specs[column].kind == CellKind.Indicator {
         // v3: a triangle on the current row, a thin arrow on each other selected row
         var current = grid.has_selection && grid.selected_row == row

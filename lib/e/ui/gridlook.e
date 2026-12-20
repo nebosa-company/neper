@@ -127,6 +127,8 @@ type Look = struct {
     cell_down: f32,
     // round 46: v3's dialog grid under the 1:1 look (the dialog bar with a white first pixel)
     dialog_grid: bool,
+    // the application draws the indicator column's cells (a row picture beside the current-row arrow's place): custom_cell is asked for them
+    indicator_custom: bool,
     // round 46: the hot header as the 1:1 capture draws it (its filter button's crisp bitmap, the caption placed from the capture)
     hot_crisp: bool,
     // round 46: the crisp navigator thumb's offset from the buttons' row (the collection grid's capture has it one pixel lower)
@@ -237,6 +239,7 @@ fn v3() -> Look {
         crisp: false,
         cell_down: 0.0,
         dialog_grid: false,
+        indicator_custom: false,
         hot_crisp: false,
         hthumb_dy: 0.0
     }

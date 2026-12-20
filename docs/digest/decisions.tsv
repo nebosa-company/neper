@@ -5049,4 +5049,5 @@ D8141	1016	G012: the editor's ellipsis button is drawn from boxes, not a pixel s
 D8142	582	G012: the vertical grid's last pixel-string fallbacks are deleted
 D8143	980	G012: the main window's two splitters are library splitters
 D8144	1326	G012: the decks page control from a v3 capture with a deck open
-D8145	851	G012: a tab with a picture and a caption takes 3 px of padding, not 8
+D8145	852	G012: a tab with a picture and a caption takes 3 px of padding, not 8
+D8146	1282	G012: the main window's deck mode (Mode: Deck from Pool)

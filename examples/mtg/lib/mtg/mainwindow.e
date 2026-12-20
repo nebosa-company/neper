@@ -20,7 +20,7 @@ use e.ui.html_view as view
 use mtg.reportview
 
 // The main window's state: the title the form shows.
-type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize }
+type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize, deck: bool }
 
 fn width() -> f32 { ret 784.0 }
 
@@ -124,7 +124,7 @@ fn toolbars(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
 }
 
 // The main menu's second row: the quick-search combo, Next and Reset All Filters, and the Mode label and combo at the right.
-fn menu_row(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widget.Node, from: usize) -> (usize, err) {
+fn menu_row(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widget.Node, from: usize, deck: bool) -> (usize, err) {
     var n = from
     let (search, search_error) = control.windows_bar_combo(a, wt, "", 134.0)
     if search_error != ok { ret (0usize, search_error) }
@@ -136,7 +136,9 @@ fn menu_row(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
     if pair_error != ok { ret (0usize, pair_error) }
     out[n] = dg.st_place(a, 151.0, 27.0, pair)
     n += 1usize
-    let (mode, mode_error) = control.windows_bar_combo(a, wt, "Collection from Pool", 113.0)
+    var mode_text = "Collection from Pool"
+    if deck { mode_text = "Deck from Pool" }
+    let (mode, mode_error) = control.windows_bar_combo(a, wt, mode_text, 113.0)
     if mode_error != ok { ret (0usize, mode_error) }
     out[n] = dg.st_place(a, 655.0, 31.0, mode)
     n += 1usize
@@ -197,12 +199,19 @@ fn grid_panes(a: *mem.Arena, wt: *const control.Theme, mw: *MainWindow, out: []w
     if upper_error != ok { ret (0usize, upper_error) }
     out[n] = dg.st_place(a, 287.0, 78.0, upper)
     n += 1usize
-    let (lower, lower_error) = maingrids.boxed(a, wt, &mw.grids.coll_grid, 576.0, 243.0)
+    // deck mode: the open deck takes the lower grid's place and 27 px of its height go to the decks page control under it
+    var lower_h = 243.0f32
+    var lower_grid = &mw.grids.coll_grid
+    if mw.deck {
+        lower_h = 218.0f32
+        lower_grid = &mw.grids.deck_grid
+    }
+    let (lower, lower_error) = maingrids.boxed(a, wt, lower_grid, 576.0, lower_h)
     if lower_error != ok { ret (0usize, lower_error) }
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (0usize, control.TooLarge) }
     held[0usize] = lower
-    var clip = control.sized_style(497.0, 243.0)
+    var clip = control.sized_style(497.0, lower_h)
     clip.overflow = .Clip
     out[n] = dg.st_place(a, 287.0, 299.0, widget.stack(0u64, clip, held[0usize..1usize]))
     n += 1usize
@@ -351,28 +360,34 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     if title_error != ok { ret (zero, title_error) }
     let (wt, wt_error) = windows_theme(a, grid)
     if wt_error != ok { ret (zero, wt_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 28usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 30usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
     let (menu, menu_error) = main_menu(a, grid, &wt, mw.open)
     if menu_error != ok { ret (zero, menu_error) }
     parts[n] = dg.st_place(a, 0.0, 0.0, menu)
     n += 1usize
-    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..28usize], n)
+    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..30usize], n)
     if bars_error != ok { ret (zero, bars_error) }
     n = bars_n
-    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..28usize], n)
+    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..30usize], n, mw.deck)
     if row_error != ok { ret (zero, row_error) }
     n = row_n
-    let (card_n, card_error) = card_panel(a, grid, &wt, mw, parts[0usize..28usize], n)
+    let (card_n, card_error) = card_panel(a, grid, &wt, mw, parts[0usize..30usize], n)
     if card_error != ok { ret (zero, card_error) }
     n = card_n
-    let (grids_n, grids_error) = grid_panes(a, &wt, mw, parts[0usize..28usize], n)
+    let (grids_n, grids_error) = grid_panes(a, &wt, mw, parts[0usize..30usize], n)
     if grids_error != ok { ret (zero, grids_error) }
     n = grids_n
-    let (tabs_n, tabs_error) = deck_tabs(a, grid, &wt, parts[0usize..28usize], n)
+    let (tabs_n, tabs_error) = deck_tabs(a, grid, &wt, parts[0usize..30usize], n)
     if tabs_error != ok { ret (zero, tabs_error) }
     n = tabs_n
+    if mw.deck {
+        let (pages, pages_error) = deck_pages(a, grid, &wt)
+        if pages_error != ok { ret (zero, pages_error) }
+        parts[n] = dg.st_place(a, 288.0, 515.0, pages)
+        n += 1usize
+    }
     let (status, status_error) = status_bar(a, grid, &wt)
     if status_error != ok { ret (zero, status_error) }
     parts[n] = dg.st_place(a, 0.0, 542.0, status)

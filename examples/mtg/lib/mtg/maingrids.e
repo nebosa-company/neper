@@ -14,6 +14,7 @@ use e.ui.looks
 use e.ui.style
 use e.ui.widget
 use mtg.winsetpic
+use mtg.deckpics
 use e.ui.wintile
 
 fn mix(x: u64) -> u64 {
@@ -31,6 +32,12 @@ const CC_EDITION: usize = 1usize
 const CC_QTY: usize = 2usize
 const CC_USED: usize = 3usize
 const CC_BUY: usize = 4usize
+const DC_NAME: usize = 0usize
+const DC_QTY: usize = 1usize
+const DC_SB: usize = 2usize
+const DC_EDITION: usize = 3usize
+const DC_COLOR: usize = 4usize
+const DC_TYPE: usize = 5usize
 
 type Main = struct {
     a: *mem.Arena,
@@ -42,10 +49,14 @@ type Main = struct {
     coll: table.Table,
     coll_view: view.View,
     coll_group: grp.Grouping,
+    deck: table.Table,
+    deck_view: view.View,
+    deck_group: grp.Grouping,
     scratch: mem.Arena,
     store: mem.Arena,
     pool_grid: dg.Grid,
     coll_grid: dg.Grid,
+    deck_grid: dg.Grid,
     light: bool
 }
 
@@ -153,6 +164,87 @@ fn coll_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
     ret ok
 }
 
+// The open deck of the deck-mode capture (twelve cards of Mystery Booster, eight in view): name, type.
+fn deck_name(row: usize) -> str {
+    if row == 0usize { ret "Path of Ancestry" }
+    if row == 1usize { ret "Exotic Orchard" }
+    if row == 2usize { ret "Thought Vessel" }
+    if row == 3usize { ret "Swiftfoot Boots" }
+    if row == 4usize { ret "Mind Stone" }
+    if row == 5usize { ret "Jeweled Amulet" }
+    if row == 6usize { ret "Fellwar Stone" }
+    if row == 7usize { ret "Chromatic Lantern" }
+    if row == 8usize { ret "Sol Ring" }
+    if row == 9usize { ret "Arcane Signet" }
+    if row == 10usize { ret "Commander's Sphere" }
+    ret "Gilded Lotus"
+}
+
+fn load_deck(a: *mem.Arena, m: *Main) -> err {
+    var spec: [6]table.Spec = zero
+    spec[DC_NAME] = table.Spec { name: "Name", kind: table.Kind.Dict, heap_bytes: 512usize, dict_cap: 16usize }
+    spec[DC_QTY] = table.Spec { name: "Qty", kind: table.Kind.I32, heap_bytes: 0usize, dict_cap: 0usize }
+    spec[DC_SB] = table.Spec { name: "SB", kind: table.Kind.I32, heap_bytes: 0usize, dict_cap: 0usize }
+    spec[DC_EDITION] = table.Spec { name: "Edition", kind: table.Kind.Dict, heap_bytes: 64usize, dict_cap: 4usize }
+    spec[DC_COLOR] = table.Spec { name: "Color", kind: table.Kind.Dict, heap_bytes: 64usize, dict_cap: 4usize }
+    spec[DC_TYPE] = table.Spec { name: "Type", kind: table.Kind.Dict, heap_bytes: 128usize, dict_cap: 4usize }
+    let (made, made_error) = table.create(a, spec[0..], 12usize)
+    if made_error != ok { ret made_error }
+    m.deck = made
+    table.begin_load(&m.deck)
+    var row = 0usize
+    while row < 12usize {
+        let (got, append_error) = table.append_row(&m.deck)
+        if append_error != ok { ret append_error }
+        try table.set_str(&m.deck, DC_NAME, got, deck_name(row))
+        table.set_i32(&m.deck, DC_QTY, got, 1)
+        table.set_i32(&m.deck, DC_SB, got, 0)
+        try table.set_str(&m.deck, DC_EDITION, got, "MBC")
+        try table.set_str(&m.deck, DC_COLOR, got, "N")
+        if row < 2usize { try table.set_str(&m.deck, DC_TYPE, got, "Land") } else { try table.set_str(&m.deck, DC_TYPE, got, "Artifact") }
+        row += 1usize
+    }
+    table.end_load(&m.deck)
+    ret ok
+}
+
+// The deck's rows are greyed: v3 draws the cards the collection does not hold in clGrayText.
+fn deck_ink(ctx: *void, row: usize) -> (paint.Color, bool) { ret (gl.rgb(0x808080u32), true) }
+
+// The deck's picture columns: the red "!" dot (rows 0 to 6) and the Mystery Booster shield (black, gold, silver).
+fn deck_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spec: usize, out: *widget.Node) -> err {
+    if spec == 0usize && row > 6usize {
+        *out = widget.spacer(0u64, 0.0)
+        ret ok
+    }
+    var px = deckpics.dot()
+    if spec == 1usize {
+        px = deckpics.silver()
+        if row == 0usize { px = deckpics.black() }
+        if row == 1usize || row == 7usize { px = deckpics.gold() }
+    }
+    let (tile, tile_error) = wintile.tile_node(a, deckpics.w(), deckpics.h(), px[0usize..deckpics.w() * deckpics.h()])
+    if tile_error != ok { ret tile_error }
+    *out = tile
+    ret ok
+}
+
+fn deck_specs(a: *mem.Arena) -> ([]dg.ColumnSpec, err) {
+    let (specs, specs_error) = mem.alloc[dg.ColumnSpec](a, 9usize)
+    if specs_error != ok { ret (zero, specs_error) }
+    let sk = grp.SummaryKind.Rows
+    specs[0usize] = dg.ColumnSpec { title: "", width: 20.0, column: DC_NAME, kind: dg.CellKind.Indicator, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    specs[1usize] = dg.ColumnSpec { title: "", width: 21.0, column: DC_EDITION, kind: dg.CellKind.Picture, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    specs[2usize] = dg.ColumnSpec { title: "Name", width: 150.0, column: DC_NAME, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    specs[3usize] = dg.ColumnSpec { title: "Qty", width: 50.0, column: DC_QTY, kind: dg.CellKind.Int, decimals: 0u8, summary: 0, summary_kind: grp.SummaryKind.Sum, filter: false, editable: false, choice: false }
+    specs[4usize] = dg.ColumnSpec { title: "SB", width: 50.0, column: DC_SB, kind: dg.CellKind.Int, decimals: 0u8, summary: 1, summary_kind: grp.SummaryKind.Sum, filter: false, editable: false, choice: false }
+    specs[5usize] = dg.ColumnSpec { title: "Edition", width: 70.0, column: DC_EDITION, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    specs[6usize] = dg.ColumnSpec { title: "Color", width: 60.0, column: DC_COLOR, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    specs[7usize] = dg.ColumnSpec { title: "Type", width: 54.0, column: DC_TYPE, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    specs[8usize] = dg.ColumnSpec { title: "Rarity", width: 900.0, column: DC_TYPE, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    ret (specs, ok)
+}
+
 fn pool_specs(a: *mem.Arena) -> ([]dg.ColumnSpec, err) {
     let (specs, specs_error) = mem.alloc[dg.ColumnSpec](a, 9usize)
     if specs_error != ok { ret (zero, specs_error) }
@@ -191,6 +283,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     let a = m.a
     try load_pool(a, m)
     try load_coll(a, m)
+    try load_deck(a, m)
     let (scratch_bytes, scratch_error) = mem.alloc[u8](a, 16777216usize)
     if scratch_error != ok { ret scratch_error }
     m.scratch = mem.arena_from(scratch_bytes)
@@ -226,6 +319,20 @@ fn setup_main(m: *Main, windows: bool) -> err {
     sums[1usize] = grp.SummarySpec { column: CC_USED }
     sums[2usize] = grp.SummarySpec { column: CC_BUY }
     try grp.apply_summaries(&m.coll_group, sums[0usize..3usize], &m.store)
+    let (dv, dv_error) = view.create(a, &m.deck)
+    if dv_error != ok { ret dv_error }
+    m.deck_view = dv
+    let (dgp, dgp_error) = grp.create(a, &m.deck_view, 12usize)
+    if dgp_error != ok { ret dgp_error }
+    m.deck_group = dgp
+    var dnone: [1]grp.GroupLevel = zero
+    var dorder: [1]view.Key = zero
+    dorder[0usize] = view.column_key(DC_NAME, false, true)
+    try grp.group_by(&m.deck_group, dnone[0usize..0usize], dorder[0usize..0usize], &m.scratch)
+    var dsums: [2]grp.SummarySpec = zero
+    dsums[0usize] = grp.SummarySpec { column: DC_QTY }
+    dsums[1usize] = grp.SummarySpec { column: DC_SB }
+    try grp.apply_summaries(&m.deck_group, dsums[0usize..2usize], &m.store)
     let (ps, ps_error) = pool_specs(a)
     if ps_error != ok { ret ps_error }
     let (g1, g1_error) = dg.create(a, &m.pool, &m.pool_group, ps, dg.no_events(), 100u64)
@@ -325,6 +432,31 @@ fn setup_main(m: *Main, windows: bool) -> err {
     m.coll_grid.aligns[3usize] = 2u8
     m.coll_grid.aligns[4usize] = 2u8
     m.coll_grid.aligns[5usize] = 2u8
+    let (ds, ds_error) = deck_specs(a)
+    if ds_error != ok { ret ds_error }
+    var deck_events = dg.no_events()
+    deck_events.custom_cell = deck_cell
+    let (g3, g3_error) = dg.create(a, &m.deck, &m.deck_group, ds, deck_events, 30000u64)
+    if g3_error != ok { ret g3_error }
+    m.deck_grid = g3
+    var dlook = look
+    if windows {
+        dlook.ring_gy = 196.0
+        dlook.ring_h = 217.0
+    }
+    dlook.footer_band = gl.rgb(0xFFFFDDu32)
+    dlook.indicator_custom = true
+    dg.set_look(&m.deck_grid, dlook)
+    dg.set_row_ink(&m.deck_grid, mem.cast[*void](m), deck_ink)
+    dg.set_footer_label(&m.deck_grid, "Lands: 2, Spells: 8, Creatures")
+    dg.set_grid_lines(&m.deck_grid, dg.GridLines.Both)
+    dg.show_navigator(&m.deck_grid, true)
+    dg.set_pane_hint(&m.deck_grid, 493.0)
+    dg.show_sort(&m.deck_grid, 1usize, true)
+    m.deck_grid.aligns[3usize] = 2u8
+    m.deck_grid.aligns[4usize] = 2u8
+    m.deck_grid.aligns[5usize] = 2u8
+    m.deck_grid.aligns[6usize] = 2u8
     ret ok
 }
 
