@@ -5043,4 +5043,5 @@ D8135	1093	G012: the Computed header pictures are the application's tiles, not p
 D8136	744	G012: the vertical grid's colour icons are the application's mana pictures
 D8137	982	G012: the vertical grid's strategy bar and legality tags are the application's pictures
 D8138	1099	G012: the Price window is built from its dfm, with no pixel count
-D8139	754	G012: the library's Windows spin edit takes a number of decimals
+D8139	755	G012: the library's Windows spin edit takes a number of decimals
+D8140	676	G012: the vertical grid's legality foot is two boxes
