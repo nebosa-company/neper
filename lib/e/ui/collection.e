@@ -2083,19 +2083,10 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
         }
         if look.on && mem.address_of(look.kind_ctx) != 0usize && look.glyph(look.kind_ctx, i) == 3u8 {
             glyph_header = true
-            // the customization glyph of the row indicator
-            var list_pix = gl.gx_list()
-            if crisp_head { list_pix = gl.gx_list_c() }
-            let (glyph_node, glyph_error) = gl.pixels(a, list_pix, gl.gx_list_w(), gl.gx_list_h())
-            if glyph_error != ok { ret (zero, glyph_error) }
-            body[0usize] = widget.padded(0u64, 0.0, 2.0, 0.0, 0.0, style.defaults(), one_node(a, glyph_node))
-            if crisp_head {
-                // round 86: the capture's glyph has five lines of dots and bars, the cell centres it
-                let (list_node, list_error) = looks_x86.list_glyph(a)
-                if list_error != ok { ret (zero, list_error) }
-                // round 87: one pixel higher, as the capture (the centred cell put it a row lower)
-                body[0usize] = widget.padded(0u64, 0.0, 0.0, 0.0, 2.0, style.defaults(), one_node(a, list_node))
-            }
+            // the customization glyph of the row indicator: five lines of dots and bars, drawn by the library, one pixel higher than the centred cell puts it
+            let (list_node, list_error) = looks_x86.list_glyph(a)
+            if list_error != ok { ret (zero, list_error) }
+            body[0usize] = widget.padded(0u64, 0.0, 0.0, 0.0, 2.0, style.defaults(), one_node(a, list_node))
         }
         var b = 1usize
         // round 15: the Options Shortcuts grid's hot header shows no filter button (live hover grabs)
