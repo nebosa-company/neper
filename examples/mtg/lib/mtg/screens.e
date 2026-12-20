@@ -492,6 +492,48 @@ fn opt_decks(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..4usize]), ok)
 }
 
+fn on_opt_nothing_str(ctx: *void, value: str) -> err { ret ok }
+
+// The Passwords page (passwords.vcl.form.dfm): three masked edits under their labels, the Change button and the note on what the
+// password unlocks. The positions are the capture's minus the body origin, as for Decks.
+fn opt_passwords(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let names = [3]str{ "&Old Password:", "&New Password:", "&Confirm Password:" }
+    let label_y = [3]f32{ 9.0, 59.0, 113.0 }
+    let edit_y = [3]f32{ 27.0, 82.0, 136.0 }
+    let window_y = [3]f32{ 89.0, 144.0, 198.0 }
+    var i = 0usize
+    while i < 3usize {
+        let (label, label_error) = control.windows_label_faced(a, &wt, names[i], 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+        if label_error != ok { ret (zero, label_error) }
+        parts[2usize * i] = dg.st_place(a, 10.0, label_y[i], label)
+        let (buffer, buffer_error) = mem.alloc[u8](a, 32usize)
+        if buffer_error != ok { ret (zero, control.TooLarge) }
+        var options = control.field_options()
+        options.width = 495.0
+        options.window_y = window_y[i]
+        let (edit, edit_error) = control.password_field(a, grid.key + dg.MENU_KEY + 852520u64 + u64(i), &wt, names[i], buffer, 0usize, widget.Change[str] { ctx: zero, invoke: on_opt_nothing_str }, widget.Submit { ctx: zero, invoke: on_opt_nothing }, options)
+        if edit_error != ok { ret (zero, edit_error) }
+        parts[2usize * i + 1usize] = dg.st_place(a, 11.0, edit_y[i], edit)
+        i += 1usize
+    }
+    let (tap, tap_error) = mem.alloc[dg.DesignTap](a, 1usize)
+    if tap_error != ok { ret (zero, control.TooLarge) }
+    tap[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    let (change, change_error) = opt_button(a, grid, "C&hange", grid.key + dg.MENU_KEY + 852530u64, &tap[0usize], 215.0, 232.0, false, false)
+    if change_error != ok { ret (zero, change_error) }
+    parts[6usize] = dg.st_place(a, 12.0, 171.0, change)
+    let (note, note_error) = control.windows_label_faced(a, &wt, "The password is used to unlock you MTG Studio after being locked from  File \xE2\x96\xBA Minimize and Lock menu. The default password is \"1234\".", 11.0, 400u32, style.hex(0x808080u32), false, 495.0, 7u32, 0.0, 0.0, true)
+    if note_error != ok { ret (zero, note_error) }
+    parts[7usize] = dg.st_place(a, 11.0, 202.0, note)
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..8usize]), ok)
+}
+
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
 fn on_opt_chord(ctx: *void) -> err {
     let t = mem.cast[*dg.DesignTap](ctx)
@@ -715,7 +757,7 @@ fn opt_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 
 // A button of the Options form: the library Windows button, placed where the dfm puts it (`x`, 456 of the form). The form is DPI scaled,
 // so the button and its focus ring sit at sub-pixel phases that grow with the position: the factors of the looks sheet's Options row.
-fn opt_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.DesignTap, x: f32, is_default: bool, focused: bool) -> (widget.Node, err) {
+fn opt_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.DesignTap, x: f32, y: f32, is_default: bool, focused: bool) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
     tok[0usize] = style.windows(.Light)
@@ -728,9 +770,9 @@ fn opt_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.Desig
     o.scaled = true
     o.focused = focused
     o.shift_x = 0.03 + x * 0.000714
-    o.shift_y = 0.03 + 456.0 * 0.000990
+    o.shift_y = 0.03 + y * 0.000990
     o.ring_x = 0.0 - 0.005 + x * 0.000738
-    o.ring_y = 0.0 - 0.0243 + 456.0 * 0.000742
+    o.ring_y = 0.0 - 0.0243 + y * 0.000742
     let none = style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }
     let (button, button_error) = control.windows_button(a, key, &wt, text, zero, false, true, false, none, &act[0usize], o)
     ret (button, button_error)
@@ -747,11 +789,11 @@ fn opt_footer(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if parts_error != ok { ret (zero, control.TooLarge) }
     let cancel_key = grid.key + dg.MENU_KEY + 852402u64
     let cancel_focused = control.control_state(grid.theme, cancel_key, true, false).focus_visible
-    let (ok_button, ok_error) = opt_button(a, grid, "OK", grid.key + dg.MENU_KEY + 852401u64, &taps[0usize], 468.0, true, false)
+    let (ok_button, ok_error) = opt_button(a, grid, "OK", grid.key + dg.MENU_KEY + 852401u64, &taps[0usize], 468.0, 456.0, true, false)
     if ok_error != ok { ret (zero, ok_error) }
-    let (cancel_button, cancel_error) = opt_button(a, grid, "Cancel", cancel_key, &taps[1usize], 552.0, false, cancel_focused)
+    let (cancel_button, cancel_error) = opt_button(a, grid, "Cancel", cancel_key, &taps[1usize], 552.0, 456.0, false, cancel_focused)
     if cancel_error != ok { ret (zero, cancel_error) }
-    let (apply_button, apply_error) = opt_button(a, grid, "&Apply", grid.key + dg.MENU_KEY + 852407u64, &taps[2usize], 636.0, false, false)
+    let (apply_button, apply_error) = opt_button(a, grid, "&Apply", grid.key + dg.MENU_KEY + 852407u64, &taps[2usize], 636.0, 456.0, false, false)
     if apply_error != ok { ret (zero, apply_error) }
     parts[0usize] = dg.st_place(a, 462.0, 11.0, ok_button)
     parts[1usize] = dg.st_place(a, 546.0, 11.0, cancel_button)
@@ -777,6 +819,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         body_error = page_error
     } else if st(grid).sw_page == 1u8 {
         let (page, page_error) = opt_decks(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 3u8 {
+        let (page, page_error) = opt_passwords(a, grid)
         body = page
         body_error = page_error
     } else {
