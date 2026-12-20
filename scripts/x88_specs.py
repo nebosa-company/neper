@@ -56,7 +56,7 @@ for _i, _name in enumerate(_rules):
     _lines.append(('Not more than 4 copies of %s are allowed %s' % (_name, 'in ' + _first[_i] if _first[_i] != 'in' else 'in'), (126, _y - 1, 524, _y + 12), dict(size=13)))
     _lines.append((_second[_i], (28, _y + 12, 524, _y + 25), dict(size=13)))
 
-SPECS['legality'] = dict(cap='dialog-deck-legality-rest', w=539, h=479,
+SPECS['legality'] = dict(cap='dialog-deck-legality-rest', w=539, h=479, live=True,
                          erase=buttons([(22, 448, 75, 23), (460, 448, 75, 23)] + [(x, y, 75, 23) for x in (41, 122, 203, 284, 365, 446) for y in (66, 95)]) + [(33, 38, 549, 136, (240, 240, 240))],
                          texts=_legality() + _lines + [('Last update on October 10, 2026', (110, 448, 385, 470), dict(face=8))])
 

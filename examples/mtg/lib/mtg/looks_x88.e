@@ -5,6 +5,7 @@
 use e.mem
 use e.gfx.paint
 use e.ui.control
+use e.ui.datagrid as dg
 use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.widget
@@ -81,12 +82,39 @@ fn dark_ink(v: u32) -> u32 {
     ret (nr << 16u32) | (ng << 8u32) | nb
 }
 
+// Deck Legality's chrome from library controls (no baked pixels): the sunken white page panel with its two scroll bars, at the skin's own
+// coordinates. The group box and the buttons are live items of the form.
+fn legality_chrome(a: *mem.Arena, t: *const control.Theme) -> (widget.Node, err) {
+    let (panel, panel_error) = dg.st_rect(a, 0.0, 0.0, 516.0, 295.0, 0xFFFFFFu32, 0xA0A0A0u32, 0.0)
+    if panel_error != ok { ret (zero, panel_error) }
+    let (vbar, vbar_error) = control.windows_scroll_bar(a, 88001u64, t, true, 277.0, 90.0, 1000.0, 0.0)
+    if vbar_error != ok { ret (zero, vbar_error) }
+    let (hbar, hbar_error) = control.windows_scroll_bar(a, 88002u64, t, false, 499.0, 480.0, 520.0, 0.0)
+    if hbar_error != ok { ret (zero, hbar_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, TooLarge) }
+    parts[0usize] = at(a, 15.0, 107.0, panel)
+    parts[1usize] = at(a, 515.0, 108.0, vbar)
+    parts[2usize] = at(a, 16.0, 385.0, hbar)
+    ret (widget.stack(0u64, control.sized_style(539.0, 448.0), parts[0usize..3usize]), ok)
+}
+
 fn body(a: *mem.Arena, t: *const control.Theme, id: usize) -> (widget.Node, err) {
     let w = skins.skin_w(id)
     let h = skins.skin_h(id)
-    let (skin_pix, skin_error) = decode(a, skins.skin(id), w, h)
-    if skin_error != ok { ret (zero, skin_error) }
-    let (skin_node, skin_node_error) = gl.pixels(a, skin_pix, f32(w), f32(h))
+    var skin_node: widget.Node = zero
+    var skin_node_error: err = ok
+    if id == 4usize {
+        let (live, live_error) = legality_chrome(a, t)
+        skin_node = live
+        skin_node_error = live_error
+    } else {
+        let (skin_pix, skin_error) = decode(a, skins.skin(id), w, h)
+        if skin_error != ok { ret (zero, skin_error) }
+        let (baked, baked_error) = gl.pixels(a, skin_pix, f32(w), f32(h))
+        skin_node = baked
+        skin_node_error = baked_error
+    }
     if skin_node_error != ok { ret (zero, skin_node_error) }
     let pics = skins.pic_count(id)
     let labels = skins.label_count(id)
