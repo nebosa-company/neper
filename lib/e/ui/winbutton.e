@@ -16,7 +16,6 @@ use e.ui.layout as ui_layout
 use e.ui.style
 use e.ui.winnative
 use e.ui.winpx
-use e.ui.winring
 use e.ui.widget
 
 // Generated from the v3 captures in docs/ui/looks/ref/windows/dialogs (the crisp 96 DPI buttons of Search for Card,
@@ -798,7 +797,7 @@ fn focus_paint_native(d: *const FocusDots, b: *scene.Builder, area: geometry.Rec
 // docs/ui/looks/ref/windows-1to1 shows v3's TcxButton as the native theme draws it at 96 dpi: a box W - 2 by H - 2, one pixel rails
 // (the line colour on top and at the sides, a darker line on the bottom row), the face between, and four 6 x 6 anti-aliased corners. Every
 // position and every state of the captures shows the same corners (24 identical pressed buttons), so there is no sub-pixel phase.
-// The corners are small baked tiles per state (e.ui.winring); everything else is drawn.
+// The corners are painted from a radius 4 quarter circle (crisp_tile); everything else is drawn.
 
 // The line colour of the sides and top, and of the bottom row, of a ring kind (0 rest, 1 accent, 2 disabled, 3 pressed).
 fn crisp_line(kind: u32) -> u32 {
@@ -816,12 +815,63 @@ fn crisp_bottom(kind: u32) -> u32 {
 }
 
 // The corner tile of a ring: the accent ring on the hover face (#E0EEF9) is the hover ring.
+// The share of a pixel an outer or inner corner curve covers: the rounded rectangle's corner quarter circle of radius `r` about (x0 + r, x0 + r), 8 x 8 samples.
+fn corner_cover(px: usize, py: usize, x0: f32, r: f32) -> f32 {
+    var hits = 0i64
+    var sy = 0i64
+    while sy < 8i64 {
+        var sx = 0i64
+        while sx < 8i64 {
+            let x = f32(px) + (f32(sx) + 0.5) / 8.0
+            let y = f32(py) + (f32(sy) + 0.5) / 8.0
+            if x >= x0 && y >= x0 {
+                var inside = true
+                if x < x0 + r && y < x0 + r {
+                    let dx = x - x0 - r
+                    let dy = y - x0 - r
+                    if dx * dx + dy * dy > r * r { inside = false }
+                }
+                if inside { hits += 1i64 }
+            }
+            sx += 1i64
+        }
+        sy += 1i64
+    }
+    ret f32(hits) / 64.0
+}
+
+fn channel_mix(a: u32, b: u32, share: f32) -> u32 {
+    ret u32(f32(a) * (1.0 - share) + f32(b) * share + 0.5)
+}
+
+// The four 6 x 6 corners of a ring, painted from a radius 4 quarter circle: the line colour on the outer ring, the face inside.
 fn crisp_tile(kind: u32, face: u32) -> [144]u32 {
-    if kind == 1u32 && face == 0xE0EEF9u32 { ret winring.crisp_hover() }
-    if kind == 1u32 { ret winring.crisp_accent() }
-    if kind == 2u32 { ret winring.crisp_disabled() }
-    if kind == 3u32 { ret winring.crisp_pressed() }
-    ret winring.crisp_rest()
+    var out: [144]u32 = zero
+    var c = 0usize
+    while c < 4usize {
+        var ink = crisp_line(kind)
+        if c >= 2usize { ink = crisp_bottom(kind) }
+        var k = 0usize
+        while k < 36usize {
+            var px = k % 6usize
+            var py = k / 6usize
+            if c == 1usize || c == 3usize { px = 5usize - px }
+            if c >= 2usize { py = 5usize - py }
+            let outer = corner_cover(px, py, 0.0, 4.0)
+            if outer > 0.0 {
+                let inner = corner_cover(px, py, 1.0, 3.0)
+                let share = inner / outer
+                let r = channel_mix((ink >> 16u32) & 255u32, (face >> 16u32) & 255u32, share)
+                let g = channel_mix((ink >> 8u32) & 255u32, (face >> 8u32) & 255u32, share)
+                let bl = channel_mix(ink & 255u32, face & 255u32, share)
+                let alpha = u32(outer * 255.0 + 0.5)
+                out[c * 36usize + k] = (alpha << 24u32) | (r << 16u32) | (g << 8u32) | bl
+            }
+            k += 1usize
+        }
+        c += 1usize
+    }
+    ret out
 }
 
 // The origin of a crisp ring on whole device pixels: a box centred by its parent (an odd height in an even room) lands on a half pixel, and

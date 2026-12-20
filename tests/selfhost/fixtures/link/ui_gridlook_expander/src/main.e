@@ -14,6 +14,7 @@ use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.testing
 use e.ui.widget
+use e.ui.winbutton
 
 fn one(a: *mem.Arena, node: widget.Node) -> []widget.Node {
     let (nodes, nodes_error) = mem.alloc[widget.Node](a, 1usize)
@@ -262,6 +263,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(pn_shot.pixels[((3usize + 2usize) * pn_w + 2usize + 7usize) * 4usize] < 40u8, 101)
     check(pn_shot.pixels[((3usize + 0usize) * pn_w + 2usize + 0usize) * 4usize] > 240u8, 102)
     check(pn_shot.pixels[((3usize + 9usize) * pn_w + 2usize + 8usize) * 4usize] > 240u8, 103)
+    // the Windows light button ring's corners: the outer pixel clear, a radius 4 curve (the top row's third pixel mostly covered, the first
+    // barely), the ring line on the straight run and the face inside
+    let ring = winbutton.crisp_tile(0u32, 0xFDFDFDu32)
+    check((ring[0usize] >> 24u32) == 0u32, 113)
+    check((ring[1usize] >> 24u32) < 0x60u32, 114)
+    check((ring[3usize] >> 24u32) > 0xE0u32, 115)
+    check(ring[4usize] == 0xFFD0D0D0u32, 116)
+    check(ring[35usize] == 0xFFFDFDFDu32, 117)
     // the Windows light radio mark: off is a dark ring round a light face, on a blue disc with a white dot, clear in the corners
     var rd_kind = 0usize
     while rd_kind < 2usize {
