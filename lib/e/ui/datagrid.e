@@ -11362,7 +11362,7 @@ fn v3_filter_row(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
                 sign_text = cell_pic
             } else if grid.filter_ops[orig] == 0u8 {
                 // looks4-e: v3's equals mark (10 x 4, two dark bars), cut from the live capture
-                let (equals_pic, equals_error) = gl.pixels(a, gl.gx_equals(), gl.gx_equals_w(), gl.gx_equals_h())
+                let (equals_pic, equals_error) = gl.equals(a, gl.rgb(0x6B6B6Bu32))
                 if equals_error != ok { ret (zero, equals_error) }
                 sign_text = equals_pic
             } else {

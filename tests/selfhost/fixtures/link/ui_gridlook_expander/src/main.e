@@ -115,5 +115,32 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         variant += 1usize
     }
+    // the filter row's equals sign: two dark bars on rows 0 and 2, columns 0 to 8, clear between and beside
+    var back_eq = control.sized_style(16.0, 16.0)
+    back_eq.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (eq_parts, eq_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(eq_parts_error == ok, 50)
+    eq_parts[0usize] = widget.box(0u64, back_eq, zero)
+    let (eq_node, eq_error) = gl.equals(a, gl.rgb(0x6B6B6Bu32))
+    check(eq_error == ok, 51)
+    eq_parts[1usize] = widget.positioned(0u64, 2.0, 3.0, style.defaults(), one(a, eq_node))
+    let eq_root = widget.stack(0u64, control.sized_style(16.0, 16.0), eq_parts[0usize..2usize])
+    let eq_at = time.Instant { nanos: 30000000000i64 }
+    check(testing.begin(&harness, eq_at) == ok, 52)
+    check(testing.pump(&harness, eq_root, eq_at) == ok, 53)
+    let (eq_shot, eq_shot_error) = testing.snapshot(&harness, a)
+    check(eq_shot_error == ok, 54)
+    var ey = 0usize
+    while ey < 4usize {
+        var ex = 0usize
+        while ex < 10usize {
+            let p = ((3usize + ey) * usize(eq_shot.width) + 2usize + ex) * 4usize
+            let dark = eq_shot.pixels[p] == 0x6Bu8
+            let want = (ey == 0usize || ey == 2usize) && ex < 9usize
+            check(dark == want, 55)
+            ex += 1usize
+        }
+        ey += 1usize
+    }
     ret ok
 }
