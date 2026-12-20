@@ -1,7 +1,7 @@
 // The toolbar button (TdxBarButton) in every state under every look, and a whole dxBar strip:
 // docs/ui/looks/<look>/toolbar_button.png. Run from the repository root; see
 // docs/ui/looks-howto.md. Under the Windows look the buttons are flat 22 squares with a 16
-// glyph (the v3 bitmaps are not available, so a drawn glyph stands in) and the strip has the
+// glyph (v3's own bitmaps from the app's delphiimg) and the strip has the
 // grip, the light/dark edge lines and the separators.
 
 use e.mem
@@ -12,12 +12,65 @@ use e.ui.looks
 use e.ui.navigation
 use e.ui.style
 use e.ui.widget
+use e.ui.looks_x85
+use e.ui.wintile
+use mtg.delphiimg
+use mtg.reportview
 
 fn noop_submit(ctx: *void) -> err { ret ok }
 
+// v3's picture for the dark bar: the ilDecker picture over the light bar face as the captured tiles were (a pixel that is the face stays unpainted), then the
+// library's tile mapping for the dark bar (e.ui.looks_x85).
+fn dark_picture(a: *mem.Arena, id: usize, enabled: bool) -> (widget.Node, err) {
+    let src = delphiimg.img(id)
+    let (px, px_error) = mem.alloc[u32](a, 272usize)
+    if px_error != ok { ret (zero, px_error) }
+    var i = 0usize
+    while i < 272usize {
+        px[i] = 0u32
+        i += 1usize
+    }
+    i = 0usize
+    while i < 256usize {
+        let p = src[i]
+        let al = p >> 24u32
+        let r = (((p >> 16u32) & 255u32) * al + 240u32 * (255u32 - al)) / 255u32
+        let g = (((p >> 8u32) & 255u32) * al + 240u32 * (255u32 - al)) / 255u32
+        let b = ((p & 255u32) * al + 240u32 * (255u32 - al)) / 255u32
+        if r != 240u32 || g != 240u32 || b != 240u32 { px[i] = 0xFF000000u32 | (r << 16u32) | (g << 8u32) | b }
+        i += 1usize
+    }
+    let (mapped, mapped_error) = looks_x85.dark_tile(a, px[0usize..272usize], !enabled)
+    if mapped_error != ok { ret (zero, mapped_error) }
+    let (tile, tile_error) = wintile.tile_node(a, 16usize, 17usize, mapped)
+    ret (tile, tile_error)
+}
+
 fn glyph(a: *mem.Arena, t: *const control.Theme, action: *const widget.Submit, key: widget.Key, kind: control.GlyphKind, label: str, enabled: bool, checked: bool, along: f32, art: usize) -> (widget.Node, err) {
     if t.tokens.profile == .Windows {
-        let (flat, flat_error) = control.windows_glyph_toggle_art(a, key, t, kind, label, action, enabled, checked, along, art)
+        // v3's own picture of the button (ilDecker, through the app's delphiimg): the bars' order, 1000 = the drawn glyph
+        let ids = [27]usize{ 100usize, 101usize, 102usize, 103usize, 104usize, 105usize, 106usize, 107usize, 108usize, 109usize, 110usize, 111usize, 112usize, 113usize, 114usize, 115usize, 116usize, 95usize, 96usize, 97usize, 117usize, 118usize, 119usize, 98usize, 99usize, 125usize, 126usize }
+        var picture: widget.Node = zero
+        if art < 1000usize {
+            var made: widget.Node = zero
+            var made_error: err = ok
+            if style.windows_dark_on() {
+                let (dark, dark_error) = dark_picture(a, ids[art], enabled)
+                made = dark
+                made_error = dark_error
+            } else {
+                let (light, light_error) = reportview.picture(a, ids[art])
+                made = light
+                made_error = light_error
+            }
+            if made_error != ok { ret (zero, made_error) }
+            // the sheet's capture seats the picture one column right of the button's 16 x 16 box
+            let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+            if held_error != ok { ret (zero, held_error) }
+            held[0usize] = made
+            picture = widget.padded(0u64, 1.0, 0.0, 0.0, 0.0, control.sized_style(16.0, 16.0), held[0usize..1usize])
+        }
+        let (flat, flat_error) = control.windows_glyph_toggle_picture(a, key, t, kind, label, action, enabled, checked, along, picture, art < 1000usize)
         ret (flat, flat_error)
     }
     let (round, round_error) = control.glyph_toggle_state(a, key, t, kind, label, action, 32.0, 18.0, checked, enabled)

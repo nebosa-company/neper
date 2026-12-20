@@ -83,7 +83,7 @@ fn toolbar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, base: u64, i
         }
         let (pic, pic_error) = reportview.picture(a, ids[i])
         if pic_error != ok { ret (zero, pic_error) }
-        let (button, button_error) = control.windows_glyph_toggle_picture(a, grid.key + dg.MENU_KEY + base + u64(i), wt, .Add, "", &action[0usize], ids[i] < 100usize, false, 0.0, 1000usize, pic, true)
+        let (button, button_error) = control.windows_glyph_toggle_picture(a, grid.key + dg.MENU_KEY + base + u64(i), wt, .Add, "", &action[0usize], ids[i] < 100usize, false, 0.0, pic, true)
         if button_error != ok { ret (zero, button_error) }
         nodes[n] = button
         n += 1usize

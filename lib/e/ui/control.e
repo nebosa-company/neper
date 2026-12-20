@@ -52,7 +52,6 @@ use e.ui.winmark
 use e.ui.winnative
 use e.ui.winradio
 use e.ui.wintile
-use e.ui.wintoolicon
 use e.ui.winpx
 
 // What a page is set in: the theme's tokens, the fonts in preference order, the
@@ -17645,18 +17644,12 @@ fn windows_glyph_toggle(a: *mem.Arena, key: widget.Key, t: *const Theme, kind: G
 
 // The same for a button at x `along` of v3's 800 px window (the greys of the box drift along it).
 fn windows_glyph_toggle_at(a: *mem.Arena, key: widget.Key, t: *const Theme, kind: GlyphKind, label: str, action: *const widget.Submit, enabled: bool, checked: bool, along: f32) -> (widget.Node, err) {
-    let (node, node_error) = windows_glyph_toggle_art(a, key, t, kind, label, action, enabled, checked, along, 1000usize)
+    let (node, node_error) = windows_glyph_toggle_picture(a, key, t, kind, label, action, enabled, checked, along, zero, false)
     ret (node, node_error)
 }
 
-// The same with v3's own picture `art` (a tile of e.ui.wintoolicon; 1000 = none, the drawn glyph) in the Windows light look.
-fn windows_glyph_toggle_art(a: *mem.Arena, key: widget.Key, t: *const Theme, kind: GlyphKind, label: str, action: *const widget.Submit, enabled: bool, checked: bool, along: f32, art: usize) -> (widget.Node, err) {
-    let (node, node_error) = windows_glyph_toggle_picture(a, key, t, kind, label, action, enabled, checked, along, art, zero, false)
-    ret (node, node_error)
-}
-
-// The same with a picture the application supplies (a 16 x 16 node: its own toolbar image) in place of a tile of e.ui.wintoolicon.
-fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme, kind: GlyphKind, label: str, action: *const widget.Submit, enabled: bool, checked: bool, along: f32, art: usize, picture: widget.Node, have_picture: bool) -> (widget.Node, err) {
+// The same with a picture the application supplies (a 16 x 16 node: its own toolbar image) in place of the drawn glyph.
+fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme, kind: GlyphKind, label: str, action: *const widget.Submit, enabled: bool, checked: bool, along: f32, picture: widget.Node, have_picture: bool) -> (widget.Node, err) {
     style.windows_dark_enter(t.tokens)
     let state = control_state(t, key, enabled, checked)
     var look = windows_bar_look(state, style.hex(4210752u32))
@@ -17672,20 +17665,6 @@ fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme,
     var mark: widget.Node = zero
     if have_picture {
         mark = picture
-    } else if art < 1000usize {
-        let atlas = wintoolicon.atlas()
-        var tile_px = atlas[art * 272usize..art * 272usize + 272usize]
-        if style.windows_dark_on() {
-            let (mapped, mapped_error) = looks_x85.dark_tile(a, tile_px, !enabled)
-            if mapped_error != ok { ret (zero, mapped_error) }
-            tile_px = mapped
-        }
-        let (tile, tile_error) = wintile.tile_node(a, 16usize, 17usize, tile_px)
-        if tile_error != ok { ret (zero, tile_error) }
-        let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
-        if held_error != ok { ret (zero, held_error) }
-        held[0usize] = tile
-        mark = widget.padded(0u64, f32(wintoolicon.dx(art)), 0.0, 0.0, 0.0, sized_style(16.0, 16.0), held[0usize..1usize])
     } else {
         let (glyph_mark, glyph_error) = icon_square(a, ink, kind, 16.0)
         if glyph_error != ok { ret (zero, glyph_error) }

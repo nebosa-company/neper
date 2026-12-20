@@ -70,6 +70,9 @@ PICKS.append(("Tab228", "decker", 228))
 PICKS.append(("DeckSaved", "decker", 0))
 # the red dot of the deck grid's indicator column: TIndicatorPainter draws THintType.Error = ilDecker 206 for a banned card
 PICKS.append(("IndicatorError", "decker", 206))
+# the Cards bar's Up and Down buttons enabled (ilDecker 208 and 217; the bar shows them greyed, ids 114 and 115, until a card is selected)
+PICKS.append(("Bar208", "decker", 208))
+PICKS.append(("Bar217", "decker", 217))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 
