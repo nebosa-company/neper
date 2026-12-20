@@ -5033,4 +5033,5 @@ D8125	1098	G012: the Card Art preview is a black canvas of library parts over th
 D8126	1287	G012: the main window is built from the top down; the menu bar comes first
 D8127	1728	G012: the main window's four toolbars are library toolbar buttons over the application's own pictures
 D8128	1172	G012: the main menu's second row is a library bar combo, two bar buttons and a label
-D8129	1225	G012: the main window's status bar is the library status bar, panels as the looks sheet fitted them
+D8129	1226	G012: the main window's status bar is the library status bar, panels as the looks sheet fitted them
+D8130	1419	G012: the main window's card panel starts with the card picture and the four counters

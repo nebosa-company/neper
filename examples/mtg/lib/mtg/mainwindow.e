@@ -10,10 +10,11 @@ use e.ui.layout as ui_layout
 use e.ui.navigation
 use e.ui.style
 use e.ui.widget
+use e.gfx.scene
 use mtg.reportview
 
 // The main window's state: the title the form shows.
-type MainWindow = struct { title: str }
+type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool }
 
 fn width() -> f32 { ret 784.0 }
 fn body_h() -> f32 { ret 561.0 }
@@ -127,6 +128,34 @@ fn menu_row(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
     ret (n, ok)
 }
 
+// The card panel on the left: the card's picture (200 x 285 at the panel's top, from the application's texture) and the four
+// counters under it (v3's TGridPanel of TPanels: info yellow, money green, salmon, sky blue; Tahoma 11, "-" centred).
+fn card_panel(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *MainWindow, out: []widget.Node, from: usize) -> (usize, err) {
+    var n = from
+    if mw.have_card {
+        let (picture, picture_error) = control.image(a, 0u64, mw.card, 200.0, 285.0, .Fill, "")
+        if picture_error != ok { ret (0usize, picture_error) }
+        out[n] = dg.st_place(a, 1.0, 79.0, picture)
+        n += 1usize
+    }
+    let xs = [4]f32{ 0.0, 70.0, 140.0, 209.0 }
+    let ws = [4]f32{ 70.0, 70.0, 69.0, 70.0 }
+    let fills = [4]u32{ 0xFFFFE1u32, 0xC0DCC0u32, 0xFA8072u32, 0xA6CAF0u32 }
+    var i = 0usize
+    while i < 4usize {
+        var box = control.sized_style(ws[i], 17.0)
+        box.background = paint.Brush { Solid: gl.rgb(fills[i]) }
+        out[n] = dg.st_place(a, xs[i], 368.0, widget.stack(0u64, box, zero))
+        n += 1usize
+        let (dash, dash_error) = control.windows_label_faced(a, wt, "-", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0, 8u32, ws[i], 0.0, false)
+        if dash_error != ok { ret (0usize, dash_error) }
+        out[n] = dg.st_place(a, xs[i], 369.0, dash)
+        n += 1usize
+        i += 1usize
+    }
+    ret (n, ok)
+}
+
 // The status bar (v3's TdxStatusBar, 20 tall): the counts panel, the progress container and the state panel, as the looks sheet fitted them.
 fn status_bar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme) -> (widget.Node, err) {
     let (items, items_error) = mem.alloc[navigation.StatusItem](a, 3usize)
@@ -147,19 +176,22 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     if title_error != ok { ret (zero, title_error) }
     let (wt, wt_error) = windows_theme(a, grid)
     if wt_error != ok { ret (zero, wt_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 14usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 24usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
     let (menu, menu_error) = main_menu(a, grid, &wt)
     if menu_error != ok { ret (zero, menu_error) }
     parts[n] = dg.st_place(a, 0.0, 0.0, menu)
     n += 1usize
-    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..14usize], n)
+    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..24usize], n)
     if bars_error != ok { ret (zero, bars_error) }
     n = bars_n
-    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..14usize], n)
+    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..24usize], n)
     if row_error != ok { ret (zero, row_error) }
     n = row_n
+    let (card_n, card_error) = card_panel(a, grid, &wt, mw, parts[0usize..24usize], n)
+    if card_error != ok { ret (zero, card_error) }
+    n = card_n
     let (status, status_error) = status_bar(a, grid, &wt)
     if status_error != ok { ret (zero, status_error) }
     parts[n] = dg.st_place(a, 0.0, 542.0, status)
