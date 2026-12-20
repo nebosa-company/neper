@@ -5018,4 +5018,5 @@ D8110	1781	G012: the Options footer is three library Windows buttons at the dfm'
 D8111	1315	G012: the Options Decks page is a library button edit and a library spin edit with fast buttons
 D8112	1637	G012: the Options Passwords page is three library password fields, the Change button and a wrapped note
 D8113	1105	G012: the Options Internet Authentication page is a label and the library image combo box at the capture's fit
-D8114	1317	G012: the Options Rules page is the library check list box with the capture's eighteen items
+D8114	1318	G012: the Options Rules page is the library check list box with the capture's eighteen items
+D8115	1307	G012: the Options Prices page and the Rules page share one check list page

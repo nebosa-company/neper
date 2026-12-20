@@ -35,7 +35,7 @@ use e.ui.datagrid as dg
 use mtg.legality
 use mtg.about
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -47,6 +47,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     // the Interface page's boxes as a fresh v3 installation has them: only the splash screen is not hidden by default
     screens.opt_flags = [4]u8{ 0u8, 1u8, 1u8, 1u8 }
     screens.opt_max_same = 4i64
+    screens.opt_prices = [5]u8{ 1u8, 1u8, 1u8, 1u8, 1u8 }
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
 }
@@ -185,6 +186,7 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 23u8 { st(grid).opt_row = u8(value) }
     if kind == 30u8 { st(grid).opt_flags[value] = st(grid).opt_flags[value] ^ 1u8 }
     if kind == 31u8 { st(grid).opt_rules[value] = st(grid).opt_rules[value] ^ 1u8 }
+    if kind == 32u8 { st(grid).opt_prices[value] = st(grid).opt_prices[value] ^ 1u8 }
     if kind == 24u8 && st(grid).opt_pend != 0u32 {
         st(grid).opt_code[usize(st(grid).opt_row)] = st(grid).opt_pend
         st(grid).opt_pend = 0u32
@@ -565,34 +567,47 @@ fn opt_internet(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 
 // The Rules page (rules_options.vcl.form.dfm): the details of the Rules panel in a check list box, 495 x 343. The capture's list has
 // two more items than the dfm of this tree (User Card Notes, and Card Notes reworded), so the items are the capture's.
-fn opt_rules(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+fn opt_check_page(a: *mem.Arena, grid: *dg.Grid, heading: str, labels: []const str, state: []const u8, kind: u8, key: u64) -> (widget.Node, err) {
+    let count = labels.len
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
     tok[0usize] = style.windows(.Light)
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (head, head_error) = control.windows_label_faced(a, &wt, "&Card details to display in Rules panel:", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    let (head, head_error) = control.windows_label_faced(a, &wt, heading, 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
     if head_error != ok { ret (zero, head_error) }
     parts[0usize] = dg.st_place(a, 10.0, 9.0, head)
-    let labels: [18]str = [18]str{ "Card Details (Cost, Type, Rarity, Set, etc.)", "Rules Printed on Card", "Flavor Text", "User Card Notes", "Oracle\xE2\x84\xA2 Rules (latest card rules)", "Card Notes (Official FAQ, Card of the Day, Lexicon, Ask Wizards, etc.)", "Reprint Notes (promos and digital cards details)", "Cycles", "Similar Cards", "Lexicon", "Abilities", "Converted Mana Cost", "Legality", "Collector No", "Artist Details", "Combos", "Online Tools", "Copies in the collection and in the opened decks" }
-    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 18usize)
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, count)
     if taps_error != ok { ret (zero, control.TooLarge) }
-    let (picks, picks_error) = mem.alloc[widget.Submit](a, 18usize)
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, count)
     if picks_error != ok { ret (zero, control.TooLarge) }
-    let (chosen, chosen_error) = mem.alloc[bool](a, 18usize)
+    let (chosen, chosen_error) = mem.alloc[bool](a, count)
     if chosen_error != ok { ret (zero, control.TooLarge) }
     var i = 0usize
-    while i < 18usize {
-        taps[i] = dg.DesignTap { grid: grid, kind: 31u8, value: i }
+    while i < count {
+        taps[i] = dg.DesignTap { grid: grid, kind: kind, value: i }
         picks[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_press }
-        chosen[i] = st(grid).opt_rules[i] != 0u8
+        chosen[i] = state[i] != 0u8
         i += 1usize
     }
-    let (list, list_error) = control.windows_check_list_at(a, grid.key + dg.MENU_KEY + 852550u64, &wt, "Card details", labels[0usize..18usize], chosen[0usize..18usize], picks[0usize..18usize], 495.0, 343.0, 0usize, 215.0, 94.0)
+    let (list, list_error) = control.windows_check_list_at(a, grid.key + dg.MENU_KEY + key, &wt, "Card details", labels, chosen[0usize..count], picks[0usize..count], 495.0, 343.0, 0usize, 215.0, 94.0)
     if list_error != ok { ret (zero, list_error) }
     parts[1usize] = dg.st_place(a, 11.0, 32.0, list)
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
+}
+
+fn opt_rules(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let labels: [18]str = [18]str{ "Card Details (Cost, Type, Rarity, Set, etc.)", "Rules Printed on Card", "Flavor Text", "User Card Notes", "Oracle\xE2\x84\xA2 Rules (latest card rules)", "Card Notes (Official FAQ, Card of the Day, Lexicon, Ask Wizards, etc.)", "Reprint Notes (promos and digital cards details)", "Cycles", "Similar Cards", "Lexicon", "Abilities", "Converted Mana Cost", "Legality", "Collector No", "Artist Details", "Combos", "Online Tools", "Copies in the collection and in the opened decks" }
+    let (page, page_error) = opt_check_page(a, grid, "&Card details to display in Rules panel:", labels[0usize..18usize], st(grid).opt_rules[0usize..18usize], 31u8, 852550u64)
+    ret (page, page_error)
+}
+
+// The Prices page (prices.vcl.form.dfm): the online prices of the Prices panel in the same check list box.
+fn opt_prices(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let labels: [5]str = [5]str{ "TCG Player (Aggregated)", "TCG Player", "Magic Traders", "Find Magic Cards", "Wizards Cupboard" }
+    let (page, page_error) = opt_check_page(a, grid, "Online prices to display in the Prices panel:", labels[0usize..5usize], st(grid).opt_prices[0usize..5usize], 32u8, 852560u64)
+    ret (page, page_error)
 }
 
 // The Shortcuts page: the commands in a read-only table, then the shortcut box with Set and Reset.
@@ -892,6 +907,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         body_error = page_error
     } else if st(grid).sw_page == 5u8 {
         let (page, page_error) = opt_rules(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 6u8 {
+        let (page, page_error) = opt_prices(a, grid)
         body = page
         body_error = page_error
     } else {

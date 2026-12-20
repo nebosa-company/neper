@@ -88,6 +88,7 @@ const DECKS_CEILING: usize = 31700usize
 const PASSWORDS_CEILING: usize = 34400usize
 const INTERNET_CEILING: usize = 28450usize
 const RULES_CEILING: usize = 34000usize
+const PRICES_CEILING: usize = 33900usize
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
@@ -223,6 +224,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(screens.opt_rules[0usize] == 1u8, 113)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852550u64 + 1u64), 114)
     check(screens.opt_rules[0usize] == 0u8, 115)
+    screens.sw_page = 6u8
+    mem.reset(&frame, 0usize)
+    let (prices_root, prices_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(prices_error == ok && settle(&harness, prices_root, now) == ok, 116)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-07-prices@1x.png", 8usize, 31usize, 31usize, 52usize, "prices off ", PRICES_CEILING), 117) }
+    check(screens.opt_prices[4usize] == 1u8, 118)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852560u64 + 5u64), 119)
+    check(screens.opt_prices[4usize] == 0u8, 120)
     os.exit(0)
     ret ok
 }
