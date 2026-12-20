@@ -323,7 +323,7 @@ fn theme() -> Look {
 
 // ---- small marks the grid draws itself (the favourite star, the navigator's arrows) --------
 
-type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow }
+type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow, Poly }
 
 type Mark = struct { arena: *mem.Arena, color: paint.Color, inner: paint.Color, shape: Shape, pix: str, cols: usize, skip: usize }
 
@@ -393,6 +393,7 @@ fn mark_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     if m.shape == Shape.SortArrow { ret sort_arrow_paint(m, b, area) }
     if m.shape == Shape.Equals { ret equals_paint(m, b, area) }
     if m.shape == Shape.RowArrow { ret row_arrow_paint(m, b, area) }
+    if m.shape == Shape.Poly { ret poly_paint(m, b, area) }
     if m.shape == Shape.TreeLines { ret tree_lines_paint(m, b, area) }
     if m.shape == Shape.DotsSoft || m.shape == Shape.DotsSoftLeft { ret dots_soft_paint(m, b, area) }
     if m.shape == Shape.SelDots { ret sel_dots_paint(m, b, area) }
@@ -1298,6 +1299,79 @@ fn row_arrow(a: *mem.Arena, ink: paint.Color) -> (widget.Node, err) {
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
 
+// DevExpress's CX_FILTERBITMAP (cxLookAndFeelPainters_svg.res), the funnel polygon with its SVG transform (matrix 0.89 0 0 1 0 1) applied.
+fn poly_count() -> usize { ret 6usize }
+
+fn poly_point(i: usize) -> (f32, f32) {
+    if i == 0usize { ret (0.0, 1.0) }
+    if i == 1usize { ret (3.56, 5.0) }
+    if i == 2usize { ret (3.56, 9.0) }
+    if i == 3usize { ret (4.45, 9.0) }
+    if i == 4usize { ret (4.45, 5.0) }
+    ret (8.01, 1.0)
+}
+
+// Even-odd point in polygon.
+fn poly_inside(fx: f32, fy: f32) -> bool {
+    let n = poly_count()
+    var inside = false
+    var i = 0usize
+    var j = n - 1usize
+    while i < n {
+        let (xi, yi) = poly_point(i)
+        let (xj, yj) = poly_point(j)
+        if (yi > fy) != (yj > fy) {
+            if fx < (xj - xi) * (fy - yi) / (yj - yi) + xi { inside = !inside }
+        }
+        j = i
+        i += 1usize
+    }
+    ret inside
+}
+
+fn poly_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
+    let x = f32(i64(area.x + 0.5))
+    let y = f32(i64(area.y + 0.5))
+    var py = 0i64
+    while py < 9i64 {
+        var px = 0i64
+        while px < i64(m.cols) {
+            var hits = 0i64
+            var sy = 0i64
+            while sy < 4i64 {
+                var sx = 0i64
+                while sx < 4i64 {
+                    if poly_inside(f32(px) + (f32(sx) + 0.5) / 4.0, f32(py) + (f32(sy) + 0.5) / 4.0) { hits += 1i64 }
+                    sx += 1i64
+                }
+                sy += 1i64
+            }
+            if hits > 0i64 {
+                var c = m.color
+                c.alpha = c.alpha * f32(hits) / 16.0
+                try winpx.fill(b, x + f32(px), y + f32(py), 1.0, 1.0, c)
+            }
+            px += 1i64
+        }
+        py += 1i64
+    }
+    ret ok
+}
+
+// The filter funnel in `ink`, `w` x 9.
+fn funnel(a: *mem.Arena, w: f32, ink: paint.Color) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    marks[0usize] = Mark { arena: a, color: ink, inner: rgb(0u32), shape: Shape.Poly, pix: "", cols: usize(w), skip: 0usize }
+    var size = style.defaults()
+    size.width = style.Length { Px: w }
+    size.height = style.Length { Px: 9.0 }
+    size.min_width = style.Length { Px: w }
+    size.min_height = style.Length { Px: 9.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
+}
+
 // A `w` x `h` pixel glyph from `pix` (see the gx_ functions).
 fn pixels(a: *mem.Arena, pix: str, w: f32, h: f32) -> (widget.Node, err) {
     let (node, node_error) = pixels_with(a, pix, w, h, false)
@@ -1369,9 +1443,6 @@ fn gx_list() -> str { ret "818181E4E4E4818181676767676767676767E4E4E4A9A9A9EDEDE
 fn gx_list_c() -> str { ret "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000FFFFFF000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000FFFFFF000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" }
 fn gx_list_w() -> f32 { ret 7.0 }
 fn gx_list_h() -> f32 { ret 10.0 }
-fn gx_funnel() -> str { ret "BBBBBB7676766B6B6B6B6B6B6B6B6B6B6B6B6B6B6B9E9E9EF0F0F0CDCDCD4B4B4B090909000000000000000000272727A7A7A7F4F4F4FEFEFEC1C1C13F3F3F0707070000001D1D1D989898F1F1F1FFFFFFFFFFFFFDFDFDB5B5B53333331919198A8A8AECECECFEFEFEFFFFFFFFFFFFFFFFFFF9F9F97F7F7F636363DDDDDDFEFEFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA3A3A38D8D8DEBEBEBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA3A3A38D8D8DEBEBEBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA3A3A38D8D8DEBEBEBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD8D8D8CFCFCFF6F6F6FFFFFFFFFFFFFFFFFF" }
-fn gx_funnel_w() -> f32 { ret 9.0 }
-fn gx_funnel_h() -> f32 { ret 9.0 }
 fn gx_star() -> str { ret "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8F8F8F6F6F6FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFEFEFECECECFBFBFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFDFDECECECE8E8E8F8F8F8FEFEFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF6F6F6ECECECEBEBEBF2F2F2FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEDEDEDF1F1F1F2F2F2EBEBEBFBFBFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCFCFCE7E7E7F3F3F3F7F7F7E6E6E6F7F7F7FEFEFEFFFFFFFFFFFFFFFFFFFFFFFFEEEEEEEAEAEAEAEAEAEAEAEAEAEAEAE8E8E8E5E5E5F1F1F1F4F4F4E7E7E7E7E7E7E9E9E9EAEAEAEAEAEAEAEAEAEAEAEAF0F0F0E2E2E2DFDFDFE8E8E8EBEBEBEAEAEAEDEDEDF0F0F0F0F0F0EEEEEEEAEAEAEAEAEAE8E8E8E0E0E0DFDFDFEAEAEAFDFDFDF5F5F5EBEBEBE7E7E7EDEDEDF2F2F2F0F0F0ECECECEAEAEAE9E9E9EAEAEAE9E9E9E5E5E5E8E8E8F1F1F1FBFBFBFFFFFFFFFFFFF9F9F9F0F0F0E6E6E6EAEAEAE9E9E9E7E7E7E5E5E5E4E4E4E4E4E4E1E1E1EBEBEBF6F6F6FEFEFEFFFFFFFFFFFFFFFFFFFFFFFFFDFDFDE3E3E3E4E4E4E7E7E7E7E7E7E7E7E7E7E7E7E4E4E4DFDFDFF7F7F7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFEFEDCDCDCE5E5E5EAEAEAEBEBEBEBEBEBEAEAEAE8E8E8D7D7D7F6F6F6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8F8F8D8D8D8E9E9E9ECECECDFDFDFDCDCDCE8E8E8EDEDEDD5D5D5EFEFEFFDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEDEDEDD9D9D9E2E2E2DBDBDBDCDCDCDDDDDDD9D9D9E2E2E2D8D8D8E5E5E5FBFBFBFFFFFFFFFFFFFFFFFFFCFCFCF9F9F9DFDFDFD2D2D2D3D3D3DADADAEBEBEBEFEFEFE0E0E0D5D5D5D1D1D1D8D8D8F2F2F2FBFBFBFEFEFEFEFEFEF7F7F7EEEEEED1D1D1CECECED8D8D8E6E6E6F0F0F0F2F2F2ECECECDFDFDFD1D1D1CCCCCCE6E6E6F4F4F4FCFCFCFEFEFEFBFBFBF6F6F6EAEAEAEBEBEBF3F3F3F6F6F6F8F8F8F8F8F8F7F7F7F5F5F5EEEEEEE8E8E8F3F3F3F9F9F9FDFDFD" }
 // round 43: cut from the 1:1 capture (scripts/gen_gridglyphs.py)
 fn gx_star_c() -> str { ret "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE9E9E9E9E9E9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFAFAFAE7E7E7E7E7E7FAFAFAFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF0F0F0EDEDEDEDEDEDF0F0F0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE5E5E5F6F6F6F6F6F6E5E5E5FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9F9F9E1E1E1F7F7F7F7F7F7E1E1E1F9F9F9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBE6E6E6F2F2F2F1F1F1E6E6E6DBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBF9F9F9E2E2E2E1E1E1F5F5F5F7F7F7F4F4F4F4F4F4EFEFEFEFEFEFF3F3F3F2F2F2F4F4F4F0F0F0E0E0E0E2E2E2F9F9F9FFFFFFFFFFFFEEEEEEDDDDDDE9E9E9F2F2F2EDEDEDE9E9E9E5E5E5E2E2E2E5E5E5E2E2E2DCDCDCEEEEEEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9F9F9E0E0E0E8E8E8E5E5E5E5E5E5E5E5E5E5E5E5E4E4E4E0E0E0F9F9F9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDCDCDCE4E4E4E8E8E8E8E8E8E8E8E8E8E8E8E2E2E2DCDCDCFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFDFDCECECEEDEDEDECECECEDEDEDEDEDEDECECECEBEBEBCECECEFDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF2F2F2D2D2D2EFEFEFEBEBEBD1D1D1D1D1D1EAEAEAEFEFEFD1D1D1F2F2F2FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE3E3E3D8D8D8DEDEDECBCBCBE5E5E5E5E5E5CBCBCBDDDDDDD8D8D8E3E3E3FFFFFFFFFFFFFFFFFFFEFEFEF9F9F9F3F3F3D3D3D3CBCBCBCCCCCCE8E8E8F6F6F6F7F7F7E9E9E9CDCDCDCBCBCBD3D3D3F3F3F3F9F9F9FEFEFEFDFDFDF3F3F3E7E7E7C6C6C6D1D1D1E5E5E5EAEAEAEEEEEEEFEFEFECECECE6E6E6D1D1D1C6C6C6E7E7E7F3F3F3FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" }

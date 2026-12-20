@@ -11348,9 +11348,9 @@ fn v3_filter_row(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         if held_spec <= grid.all.len && held_spec != orig { cell_style.background = paint.Brush { Solid: gl.rgb(0xA6D2FFu32) } }
         if s.kind == CellKind.Indicator {
             // the funnel of the filter row stands in the indicator column
-            let (funnel, funnel_error) = gl.pixels(a, gl.gx_funnel(), gl.gx_funnel_w(), gl.gx_funnel_h())
+            let (funnel, funnel_error) = gl.funnel(a, 9.0, gl.rgb(0x000000u32))
             if funnel_error != ok { ret (zero, funnel_error) }
-            cells[at] = widget.padded(0u64, 1.0, 11.0, 0.0, 0.0, cell_style, one(a, funnel))
+            cells[at] = widget.padded(0u64, 1.0, 10.0, 0.0, 0.0, cell_style, one(a, funnel))
             at += 1usize
             continue
         }

@@ -163,5 +163,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(ra_shot.pixels[((3usize + 0usize) * ra_w + 2usize + 7usize) * 4usize] > 240u8, 67)
     let tip = ra_shot.pixels[((3usize + 5usize) * ra_w + 2usize + 6usize) * 4usize]
     check(tip > 100u8 && tip < 220u8, 68)
+    // the filter funnel: DevExpress's CX_FILTERBITMAP polygon, black; the bar on row 1, the stem at columns 3 and 4 on row 7, clear beside the stem
+    var back_fn = control.sized_style(16.0, 16.0)
+    back_fn.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (fn_parts, fn_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(fn_parts_error == ok, 70)
+    fn_parts[0usize] = widget.box(0u64, back_fn, zero)
+    let (fn_node, fn_error) = gl.funnel(a, 9.0, gl.rgb(0x000000u32))
+    check(fn_error == ok, 71)
+    fn_parts[1usize] = widget.positioned(0u64, 2.0, 3.0, style.defaults(), one(a, fn_node))
+    let fn_root = widget.stack(0u64, control.sized_style(16.0, 16.0), fn_parts[0usize..2usize])
+    let fn_at = time.Instant { nanos: 32000000000i64 }
+    check(testing.begin(&harness, fn_at) == ok, 72)
+    check(testing.pump(&harness, fn_root, fn_at) == ok, 73)
+    let (fn_shot, fn_shot_error) = testing.snapshot(&harness, a)
+    check(fn_shot_error == ok, 74)
+    let fn_w = usize(fn_shot.width)
+    check(fn_shot.pixels[((3usize + 1usize) * fn_w + 2usize + 3usize) * 4usize] < 60u8, 75)
+    check(fn_shot.pixels[((3usize + 7usize) * fn_w + 2usize + 3usize) * 4usize] < 200u8, 76)
+    check(fn_shot.pixels[((3usize + 7usize) * fn_w + 2usize + 1usize) * 4usize] > 240u8, 77)
+    check(fn_shot.pixels[((3usize + 8usize) * fn_w + 2usize + 7usize) * 4usize] > 240u8, 78)
     ret ok
 }
