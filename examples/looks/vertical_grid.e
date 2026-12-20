@@ -18,6 +18,7 @@ use e.ui.looks
 use e.ui.widget
 use e.gfx.geometry
 use e.ui.wintile
+use mtg.deckprops
 use mtg.delphiimg
 
 const COUNT: usize = 12usize
@@ -195,102 +196,6 @@ fn tag(a: *mem.Arena, t: *const control.Theme, letter: str, color: u32) -> (widg
 // keeps small tiles of the artwork itself (the colour discs, the strip's marker, the tag letters), all cut from the 1:1 capture
 fn light_on(t: *const control.Theme) -> bool { ret t.tokens.profile == .Windows && !style.windows_dark_on() }
 
-fn put_box(a: *mem.Arena, x: f32, y: f32, w: f32, h: f32, rgb: u32) -> widget.Node {
-    ret widget.positioned(0u64, x, y, style.defaults(), mem_one_node(a, swatch(rgb, w, h, 0.0)))
-}
-
-// one channel of a vertical ramp from `top` (row 0) to `mid` (row 10), rounded as the capture's is
-fn ramp_channel(top: u32, mid: u32, row: i64) -> u32 {
-    let v = (20i64 * i64(top) + 2i64 * (i64(mid) - i64(top)) * row + 10i64) / 20i64
-    ret u32(v)
-}
-
-fn ramp_rgb(top: u32, mid: u32, row: i64) -> u32 {
-    let r = ramp_channel((top >> 16u32) & 255u32, (mid >> 16u32) & 255u32, row)
-    let g = ramp_channel((top >> 8u32) & 255u32, (mid >> 8u32) & 255u32, row)
-    let b = ramp_channel(top & 255u32, mid & 255u32, row)
-    ret (r << 16u32) | (g << 8u32) | b
-}
-
-// a flat `w` x `h` picture of one colour (a picture is not clipped by the row as boxes are; the tags run into the row's hairline)
-fn flat_picture(a: *mem.Arena, rgb: u32, w: usize, h: usize) -> (widget.Node, err) {
-    let (buf, buf_error) = mem.alloc[u8](a, w * h * 6usize)
-    if buf_error != ok { ret (zero, buf_error) }
-    var at = 0usize
-    while at < w * h {
-        var d = 0usize
-        while d < 6usize {
-            buf[at * 6usize + d] = hex_digit((rgb >> u32(20usize - 4usize * d)) & 15u32)
-            d += 1usize
-        }
-        at += 1usize
-    }
-    let (node, node_error) = gl.pixels(a, buf[0usize..w * h * 6usize], f32(w), f32(h))
-    ret (node, node_error)
-}
-
-// a tag box: eleven ramp rows and a flat foot of seven (the row's last row lies on the hairline, the capture has the tags run into it), `x` and `w` in the editor's pixels, from row `y`
-fn tag_box(a: *mem.Arena, parts: []widget.Node, n: usize, x: f32, y: f32, w: f32, top: u32, mid: u32, bottom: u32) -> (usize, err) {
-    var row = 0i64
-    var k = n
-    while row <= 10i64 {
-        parts[k] = put_box(a, x, y + f32(row), w, 1.0, ramp_rgb(top, mid, row))
-        k += 1usize
-        row += 1i64
-    }
-    let (flat, flat_error) = flat_picture(a, bottom, usize(w), 7usize)
-    if flat_error != ok { ret (k, flat_error) }
-    parts[k] = widget.positioned(0u64, x, y + 11.0, style.defaults(), mem_one_node(a, flat))
-    ret (k + 1usize, ok)
-}
-
-fn light_tags(a: *mem.Arena, out: *widget.Node) -> err {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 29usize)
-    if parts_error != ok { ret parts_error }
-    let (red_end, red_error) = tag_box(a, parts, 0usize, 42.0, 0.0, 45.0, 0xECC9C9u32, 0xCF7272u32, 0xBF4444u32)
-    if red_error != ok { ret red_error }
-    let (green_end, green_error) = tag_box(a, parts, red_end, 87.0, 0.0, 30.0, 0xCAE7BCu32, 0x75C250u32, 0x48AE17u32)
-    if green_error != ok { ret green_error }
-    var n = green_end
-    var xs = [5]f32{ 44.0, 58.0, 75.0, 90.0, 104.0 }
-    var ws = [5]f32{ 12.0, 13.0, 10.0, 10.0, 11.0 }
-    var hs = [5]f32{ 14.0, 13.0, 13.0, 13.0, 13.0 }
-    var pics = [5]str{ vg_letter_c0(), vg_letter_c1(), vg_letter_c2(), vg_letter_c3(), vg_letter_c4() }
-    var i = 0usize
-    while i < 5usize {
-        let (letter, letter_error) = gl.pixels(a, pics[i], ws[i], hs[i])
-        if letter_error != ok { ret letter_error }
-        parts[n] = widget.positioned(0u64, xs[i], 2.0, style.defaults(), mem_one_node(a, letter))
-        n += 1usize
-        i += 1usize
-    }
-    *out = widget.stack(0u64, looks.size_style(160.0, 19.0), parts[0usize..n])
-    ret ok
-}
-
-// round 85: the dark twin of the tags: deep red and green boxes with white letters (the capture's dark letters on mapped pastel boxes were 2.7 : 1), 9.4 and 6.5 : 1
-fn dark_tags(a: *mem.Arena, t: *const control.Theme, out: *widget.Node) -> err {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize)
-    if parts_error != ok { ret parts_error }
-    var red = looks.size_style(45.0, 19.0)
-    red.background = paint.Brush { Solid: style.hex_raw(0x7A2E2Eu32) }
-    var green = looks.size_style(30.0, 19.0)
-    green.background = paint.Brush { Solid: style.hex_raw(0x2E6B1Fu32) }
-    parts[0usize] = widget.positioned(0u64, 42.0, 0.0, style.defaults(), mem_one_node(a, widget.box(0u64, red, zero)))
-    parts[1usize] = widget.positioned(0u64, 87.0, 0.0, style.defaults(), mem_one_node(a, widget.box(0u64, green, zero)))
-    var xs = [5]f32{ 46.0, 60.0, 76.0, 91.0, 105.0 }
-    var letters = [5]str{ "S", "M", "E", "L", "V" }
-    var i = 0usize
-    while i < 5usize {
-        let (text, text_error) = control.colored_text(a, 0u64, letters[i], t, control.text_options(), style.hex_raw(0xFFFFFFu32))
-        if text_error != ok { ret text_error }
-        parts[2usize + i] = widget.positioned(0u64, xs[i], 1.0, style.defaults(), mem_one_node(a, text))
-        i += 1usize
-    }
-    *out = widget.stack(0u64, looks.size_style(160.0, 19.0), parts[0usize..7usize])
-    ret ok
-}
-
 // v3's four colour icons: the White, Black, Red and Green mana pictures (mtg.delphiimg) as the library's tiles.
 fn colour_discs(a: *mem.Arena, out: *widget.Node) -> err {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
@@ -313,48 +218,6 @@ fn colour_discs(a: *mem.Arena, out: *widget.Node) -> err {
 fn hex_digit(v: u32) -> u8 {
     if v < 10u32 { ret u8(48u32 + v) }
     ret u8(55u32 + v)
-}
-
-// the red-to-green bar under the word: the capture's ramp is linear in each channel (fitted to its 160 columns, within two levels), in 2 px
-// steps as the capture's own pairs of equal columns are, as one 160 x 5 picture built here (a picture is not clipped by the row as boxes are)
-fn strip_bar(a: *mem.Arena) -> (str, err) {
-    let (buf, buf_error) = mem.alloc[u8](a, 4800usize)
-    if buf_error != ok { ret ("", buf_error) }
-    var x = 0usize
-    while x < 160usize {
-        let centre = f32(x / 2usize) * 2.0 + 1.0
-        let red = u32(252.34 - 1.5803 * (centre - 0.5) + 0.5)
-        let green = u32(1.33 + 0.7933 * (centre - 0.5) + 0.5)
-        var row = 0usize
-        while row < 5usize {
-            let at = (row * 160usize + x) * 6usize
-            buf[at] = hex_digit(red / 16u32)
-            buf[at + 1usize] = hex_digit(red % 16u32)
-            buf[at + 2usize] = hex_digit(green / 16u32)
-            buf[at + 3usize] = hex_digit(green % 16u32)
-            buf[at + 4usize] = 48u8
-            buf[at + 5usize] = 48u8
-            row += 1usize
-        }
-        x += 1usize
-    }
-    ret (buf[0usize..4800usize], ok)
-}
-
-// ... with the marker's tile over its left end
-fn light_strip(a: *mem.Arena, out: *widget.Node) -> err {
-    let (pix, pix_error) = strip_bar(a)
-    if pix_error != ok { ret pix_error }
-    let (bar, bar_error) = gl.pixels(a, pix, 160.0, 5.0)
-    if bar_error != ok { ret bar_error }
-    let (marker, marker_error) = gl.pixels(a, vg_marker_c(), 9.0, 10.0)
-    if marker_error != ok { ret marker_error }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
-    if parts_error != ok { ret parts_error }
-    parts[0usize] = widget.positioned(0u64, 0.0, 6.0, style.defaults(), mem_one_node(a, bar))
-    parts[1usize] = widget.positioned(0u64, 0.0, 1.0, style.defaults(), mem_one_node(a, marker))
-    *out = widget.stack(0u64, looks.size_style(160.0, 11.0), parts[0usize..2usize])
-    ret ok
 }
 
 // The cells of the Computed rows as the capture shows them; the pictures (the Land, Crea and Spell icons, the colour discs) are
@@ -406,8 +269,10 @@ fn computed_editor(a: *mem.Arena, t: *const control.Theme, index: usize, out: *w
         // v3's red-to-green bar with its marker, the capture's pixels (artwork), under the word
         var strip: widget.Node = zero
         var strip_error: err = ok
-        if light_on(t) {
-            strip_error = light_strip(a, &strip)
+        if t.tokens.profile == .Windows {
+            let (bar, bar_error) = deckprops.strategy_strip(a, 0usize)
+            strip = bar
+            strip_error = bar_error
         } else {
             let (picture, picture_error) = gl.pixels(a, vg_strip(), vg_strip_w(), vg_strip_h())
             strip = picture
@@ -425,10 +290,18 @@ fn computed_editor(a: *mem.Arena, t: *const control.Theme, index: usize, out: *w
         // v3's five tags S M E L V, the capture's pixels (artwork)
         var tags: widget.Node = zero
         var tags_error: err = ok
-        if style.windows_dark_on() {
-            tags_error = dark_tags(a, t, &tags)
-        } else if t.tokens.profile == .Windows {
-            tags_error = light_tags(a, &tags)
+        if t.tokens.profile == .Windows {
+            let (kids, kids_error) = mem.alloc[widget.Node](a, 5usize)
+            if kids_error != ok { ret kids_error }
+            var states = [5]usize{ 1usize, 1usize, 1usize, 0usize, 0usize }
+            var f = 0usize
+            while f < 5usize {
+                let (letter, letter_error) = deckprops.picture(a, 64usize + f * 4usize + states[f])
+                if letter_error != ok { ret letter_error }
+                kids[f] = widget.positioned(0u64, 42.0 + 15.0 * f32(f), 1.0, style.defaults(), mem_one_node(a, letter))
+                f += 1usize
+            }
+            tags = widget.stack(0u64, looks.size_style(160.0, 19.0), kids[0usize..5usize])
         } else {
             let (picture, picture_error) = gl.pixels(a, vg_legality(), vg_legality_w(), vg_legality_h())
             tags = picture
@@ -719,9 +592,3 @@ fn vg_legality_foot_w() -> f32 { ret 75.0 }
 fn vg_legality_foot_h() -> f32 { ret 1.0 }
 
 // round 46: the 1:1 capture's tiles of the Computed rows (see scripts/gen_vgtiles.py)
-fn vg_marker_c() -> str { ret "000000000000000000000000000000000000000000000000FFFFFFFFFFE1FFFFE1FFFFE1FFFFE1FFFFE1FFFFE1FFFFE1000000FFFFFFFFFFE1FFFFE1FFFFE1FFFFE1FFFFE1FFFFE1000000FFFFFFFFFFFF000000FFFFE1FFFFE1FFFFE1FFFFE1FFFFE1000000FFFFFFFFFFFF000000FFFFE1FFFFE1FFFFE1FFFFE1000000FFFFFFFFFFFFFFFFFFFC0100000000FFFFE1FFFFE1FFFFE1000000F20600F20600F00800FC0100000000FFFFE1FFFFE1000000F50500F20600F20600F00800FC0100FA0300000000FFFFE1000000F50500F20600F20600F00800FC0100FA0300000000000000F70400F50500F20600F20600F00800FC0100FA0300FA0300000000F70400F50500F20600F20600F00800" }
-fn vg_letter_c0() -> str { ret "E7B8B8E7B8B8E6B8B8E5B7B7E4B7B7E2B6B6E2B6B6E2B6B6E4B7B7E6B7B7E6B8B8E7B8B8E4AFAFE3AFAFE0AEAEDBACACD5AAAAD1A9A9D0A8A8D3A9A9D8ABABDEADADE2AFAFE4AFAFE0A6A6DDA5A5D5A2A2CCA4A4DBC7C7EDE5E5EDE5E5E7DADADDC2C2D5A2A2DDA5A5E1A6A6DD9D9DD59A9AC89B9BF0EAEAFFFFFFF9F7F7EFE9E9FFFFFFFFFFFFCD9898D89B9BDE9D9DD99595CD9090D1B4B4FFFFFFF1EFEFA18686A68282B58D8DE1CCCCCA9090D59494DB9595D58C8CC98787C8A6A6FFFFFFFFFFFFCDC1C1B29898A77B7BB48080C68686D28B8BD88D8DD48383C98080B98080ECE3E3FFFFFFFFFFFFFFFFFFF8F5F5D1B9B9BA7A7ACC8181D48383D07A7AC97777B87272A97373C2A7A7E0D7D7FFFFFFFFFFFFFFFFFFB88888C27575D07A7ACC7171C26E6EC18484A66B6B935D5D8659597D5C5CECE9E9FFFFFFC6A5A5BA6B6BCC7171B94242A93C3CC69898EDE3E3BEA0A0885959A88E8EFFFFFFFFFFFF9A5555A93C3CBC4343BA4242AB3D3DB97F7FF6F1F1FFFFFFFFFFFFFFFFFFF5F1F1AD7A7A9A3737B34040BE4343BD4343B44040A33A3A9234349B5555A06161A262628E32329E3838B03F3FBB4242BF4444BE4444BB4343B54141AE3E3EA73B3BA43A3AA63B3BAD3E3EB54040BB4343BE4444BF4444BF4444BF4444BF4444BE4444BC4343BB4343BC4343BE4343BF4444BF4444BF4444BF4444" }
-fn vg_letter_c1() -> str { ret "E6B7B7E5B7B7E3B7B7E3B7B7E4B7B7E6B7B7E6B7B7E5B7B7E3B7B7E3B6B6E4B7B7E5B7B7E6B8B8E2AEAEDDADADD7AAAAD6AAAAD9ABABDEADADDFAEAEDCADADD6AAAAD5AAAAD8ABABDEADADE2AFAFDCA4A4D1A1A1F6EFEFF5EFEFDDC5C5D1A1A1D4A2A2CC9F9FF5EFEFF5EFEFE7D6D6D3A2A2DDA5A5D69B9BC69595FFFFFFFFFFFFFFFFFFBF9393C49494D0B4B4FFFFFFFFFFFFF3EEEEC99696D79B9BD29292BD8B8BFFFFFFFFFFFFFFFFFFC5ACACAE8686F8F6F6FFFFFFFFFFFFF1ECECC18C8CD39393CD8989B78181FFFFFFFFFFFFFBFBFBFBFBFBA88B8BFFFFFFFBFBFBFFFFFFF0EAEABB8282CF8A8ACA8080B27777FFFFFFFFFFFFC2B3B3FFFFFFF7F4F4FFFFFFCAC0C0FFFFFFEFE9E9B67979CB8181C67777AC6E6EFFFFFFFFFFFF896464FFFFFFFFFFFFD5C8C8C0AFAFFFFFFFEEE7E7B16F6FC77777C26E6EA76464FFFFFFFFFFFF8D5B5BDAC7C7FFFFFF946161C2ABABFFFFFFEDE5E5AB6565C46E6EB03F3F913333FFFFFFFFFFFF822E2E9435359A37378C3232B99494FFFFFFE9DEDE953535B23F3FB440409C3737FFFFFFFFFFFF983636AC3D3DB13F3FA33A3AC59898FFFFFFECDFDFA03939B54141BA4242AE3E3EA23A3AA23A3AAE3E3EBA4242BD4343B44040A63B3B9E3838A23A3AAF3E3EBA4242BE4343BA4242B64141B64141BA4242BE4343BE4444BB4343B74141B54040B64141BA4242BE4343" }
-fn vg_letter_c2() -> str { ret "E6B7B7E5B7B7E3B7B7E2B6B6E1B6B6E1B6B6E2B6B6E3B7B7E5B7B7E6B7B7E2AEAEDDADADD6AAAAD2A9A9D0A8A8D0A8A8D2A9A9D6AAAADDADADE2AEAEDCA4A4D1A1A1F6EFEFF4EFEFF4EFEFF4EFEFF5EFEFF6F0F0D4A2A2DCA5A5D69B9BC69595FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCE9898D99C9CD29292BD8B8BFFFFFFFFFFFFAB9393A58282B08686BD8B8BCC9090D69494CD8989B78181FFFFFFFFFFFFDACFCFCFBCBCD6BEBED1ABABCA8888D48B8BCA8080B27777FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF4EAEAC77F7FD18282C67777AC6E6EFFFFFFFFFFFFB9A2A2A87F7FB68383BB7B7BC47676CE7A7AC26E6EA76464FFFFFFFFFFFF937070905C5C9F6161AD6666BE6C6CCA7171B03F3F913333FFFFFFFFFFFFF3EFEFE7DDDDEADEDEECDFDFA43A3AB64141B440409C3737FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA33A3AB64141BA4242AE3E3E9C37379133338C32328D32329334349E3838AF3E3EBA4242BE4343BA4242B44040AF3E3EAE3E3EAE3E3EAF3E3EB44040BA4242BE4343" }
-fn vg_letter_c3() -> str { ret "B9E0A7B9DEA6B8DDA6B8DDA6B9DEA6B9E0A7B9E0A7B9E0A7B9E0A7B9E0A7B0DA9BAED69BADD29BADD29BAED69BB0DA9BB1DC9CB1DC9CB1DC9CB1DC9CA6D490A2CB8FF0F6EDF0F5EDA8CD97A6D390A8D891A8D991A8D991A8D9919CCD8597BF83FFFFFFFFFFFFA6C7969CCC859FD486A0D586A0D586A0D58694C97B8DB779FFFFFFFFFFFF9DBF8D93C67A97D17C98D17C98D17C98D17C8BC47083B06DFFFFFFFFFFFF95B9838AC16F8ECC718FCD718FCD718FCD7182BF6579AA62FFFFFFFFFFFF8CB37A81BC6486C86686CA6686CA6686CA667ABB5A70A457FFFFFFFFFFFF82A87075AF587ABD5A7CC25B7DC45B7EC55B71B64F669E4CFFFFFFFFFFFF74976564994B6BA84D6FB34E73BC5074C15042A015368411FFFFFFFFFFFFF0F3EEDEE7DADFE9DA7AB160429F1547AB1744A4163B8E13FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9CC489429E1547AB1746A916429E153B8E13368411358011368311398B123F981444A41647AC1747AD1746A91644A41642A015429E15429F1543A21545A61647AB1748AD17" }
-fn vg_letter_c4() -> str { ret "B9DFA7B9DEA6B8DDA6B8DEA6B9DFA7B9E0A7B9DFA7B8DEA6B8DDA6B9DEA6B9DFA7AFDA9BAED69BADD29BADD39BAFD79BAFD99BAFD79BADD39BADD29BAED69BAFDA9BA6D390B8D6AAF0F6EDD7E6D0A2CB8FA4D090A2CB8FD7E6D0F0F6EDB8D6AAA6D3909CCD859AC287FFFFFFFFFFFF96BD8398C48496BD83FFFFFFFFFFFF9AC2879CCD8595CA7B8FBB79F7F9F5FFFFFFA5C1988CB478A5C198FFFFFFF7F9F58FBB7995CA7B8DC97087BA6FB4CBA9FFFFFFD1DDCC7DA16BD1DDCCFFFFFFB4CBA987BA6F8DC97086C86681BC647DAA66FFFFFFFFFFFF6D8D5EFFFFFFFFFFFF7DAA6681BC6486C8667EC55B7ABD5A72A857F4F7F3FFFFFF93A68BFFFFFFF4F7F372A8577ABD5A7EC55B75C25073BD506BAB4DA2BE95FFFFFFFFFFFFFFFFFFA2BE956BAB4D73BD5075C25048AE1747AB17409A14397F18FFFFFFFFFFFFFFFFFF397F18409A1447AB1748AE1748AE1748AD1743A2153A8D13F0F5EEFFFFFFF0F5EE3A8D1343A21548AD1748AE1748AE1748AE1746A916429F153B8F13398A123B8F13429F1546A91648AE1748AE1748AE1748AE1747AD1746A91644A41643A21544A41646A91647AD1748AE1748AE17" }
