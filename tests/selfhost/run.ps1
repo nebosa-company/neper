@@ -2940,6 +2940,15 @@ Push-Location $repo
 $uiMsExit = $LASTEXITCODE
 Pop-Location
 if ($uiMsExit -ne 0) { throw "a ui_mtg_missingsets check failed: exit $uiMsExit" }
+# the Search for Card window (examples/mtg): the combo, Search in radios and buttons against the v3 capture, a radio tap, OK.
+$uiScPath = Join-Path $testBuild 'ui-mtg-searchcard-selfhost.exe'
+$uiScWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_searchcard\src\main.e') $repo 'x64' 'windows' $uiScPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiScWritten -ne 'executable written') { throw 'ui_mtg_searchcard emission failed' }
+Push-Location $repo
+& $uiScPath
+$uiScExit = $LASTEXITCODE
+Pop-Location
+if ($uiScExit -ne 0) { throw "a ui_mtg_searchcard check failed: exit $uiScExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
 $uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')
