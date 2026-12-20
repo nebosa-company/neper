@@ -614,6 +614,40 @@ fn opt_prices(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (page, page_error)
 }
 
+// The Defaults page (collection_defaults.vcl.form.dfm): the note and the Condition image combo box (335 wide, edge 371 by 99, the
+// fit the image_combo_box looks sheet has for this capture). The condition names are filled in by v3's code, not its dfm: the list
+// here is the usual grading words, only "Unknown" (the capture's value) is certain.
+fn opt_defaults(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    let (note, note_error) = control.windows_label_faced(a, &wt, "Define default values for cards added to collection.", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if note_error != ok { ret (zero, note_error) }
+    parts[0usize] = dg.st_place(a, 10.0, 9.0, note)
+    let (label, label_error) = control.windows_label_faced(a, &wt, "&Condition", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if label_error != ok { ret (zero, label_error) }
+    parts[1usize] = dg.st_place(a, 10.0, 39.0, label)
+    let names = [7]str{ "Unknown", "Mint", "Near Mint", "Excellent", "Good", "Played", "Poor" }
+    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
+    if toggle_error != ok { ret (zero, control.TooLarge) }
+    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 7usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    var i = 0usize
+    while i < 7usize {
+        picks[i] = toggle[0usize]
+        i += 1usize
+    }
+    var no_icons: []const widget.Node = zero
+    let (combo, combo_error) = control.image_select_at(a, grid.key + dg.MENU_KEY + 852590u64, &wt, "Condition", names[0usize..7usize], no_icons, 0usize, false, true, &toggle[0usize], picks, 335.0, 99.0, 371.0)
+    if combo_error != ok { ret (zero, combo_error) }
+    parts[2usize] = dg.st_place(a, 167.0, 37.0, combo)
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..3usize]), ok)
+}
+
 // A list-style combo box of the Options form: the value shown, the box not yet opening (no list state is kept for it).
 fn opt_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, key: u64, value: str, choices: []const str, edge_y: f32) -> (widget.Node, err) {
     let (buffer, buffer_error) = mem.alloc[u8](a, 64usize)
@@ -1004,6 +1038,10 @@ fn options_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         body_error = page_error
     } else if st(grid).sw_page == 7u8 {
         let (page, page_error) = opt_grids(a, grid)
+        body = page
+        body_error = page_error
+    } else if st(grid).sw_page == 8u8 {
+        let (page, page_error) = opt_defaults(a, grid)
         body = page
         body_error = page_error
     } else {

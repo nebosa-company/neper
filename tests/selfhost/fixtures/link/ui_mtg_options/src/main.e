@@ -90,6 +90,7 @@ const INTERNET_CEILING: usize = 28450usize
 const RULES_CEILING: usize = 34000usize
 const PRICES_CEILING: usize = 33900usize
 const GRIDS_CEILING: usize = 33700usize
+const DEFAULTS_CEILING: usize = 30750usize
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
@@ -241,6 +242,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(screens.opt_grid[1usize] == 1u8, 123)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852571u64), 124)
     check(screens.opt_grid[1usize] == 0u8, 125)
+    screens.sw_page = 8u8
+    mem.reset(&frame, 0usize)
+    let (defaults_root, defaults_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(defaults_error == ok && settle(&harness, defaults_root, now) == ok, 126)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-09-defaults@1x.png", 8usize, 31usize, 31usize, 52usize, "defaults off ", DEFAULTS_CEILING), 127) }
     os.exit(0)
     ret ok
 }
