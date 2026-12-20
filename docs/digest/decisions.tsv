@@ -5039,4 +5039,5 @@ D8131	1294	G012: the main window's Rules page is an html_view page, as the Deck 
 D8132	1504	G012: the main window's two grids are the library data grid, built by mtg.maingrids from the live-fitted look
 D8133	1630	G012: the main window's ten menus are the library menu bar's commands, listed by mtg.mainmenu
 D8134	1535	G012: the left panel's bottom tab strip is the library bottom tabs with the application's own pictures
-D8135	1092	G012: the Computed header pictures are the application's tiles, not pixel strings
+D8135	1093	G012: the Computed header pictures are the application's tiles, not pixel strings
+D8136	743	G012: the vertical grid's colour icons are the application's mana pictures
