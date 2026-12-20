@@ -2931,6 +2931,15 @@ Push-Location $repo
 $uiAboutExit = $LASTEXITCODE
 Pop-Location
 if ($uiAboutExit -ne 0) { throw "a ui_mtg_about check failed: exit $uiAboutExit" }
+# the popup menu pictures (examples/mtg): v3's own ilDecker images, a disabled item's faded, no tile cut from a capture.
+$uiMpPath = Join-Path $testBuild 'ui-mtg-menupics-selfhost.exe'
+$uiMpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_menupics\src\main.e') $repo 'x64' 'windows' $uiMpPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiMpWritten -ne 'executable written') { throw 'ui_mtg_menupics emission failed' }
+Push-Location $repo
+& $uiMpPath
+$uiMpExit = $LASTEXITCODE
+Pop-Location
+if ($uiMpExit -ne 0) { throw "a ui_mtg_menupics check failed: exit $uiMpExit" }
 # the Deck Properties window (examples/mtg): the library's property grid with v3's rows, the chrome against the v3 capture, a category shut, OK.
 $uiDpPath = Join-Path $testBuild 'ui-mtg-deckprops-selfhost.exe'
 $uiDpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_deckprops\src\main.e') $repo 'x64' 'windows' $uiDpPath --arena 768m --project (Join-Path $repo 'examples\mtg')

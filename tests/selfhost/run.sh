@@ -2561,6 +2561,11 @@ ui_about_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/
 [ "$ui_about_written" = 'executable written' ]
 chmod +x "$test_build/ui-mtg-about-selfhost"
 (cd "$repo" && "$test_build/ui-mtg-about-selfhost")
+# the popup menu pictures (examples/mtg): v3's own ilDecker images, a disabled item's faded, no tile cut from a capture.
+ui_mp_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_menupics/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-menupics-selfhost" --arena 768m --project "$repo/examples/mtg")
+[ "$ui_mp_written" = 'executable written' ]
+chmod +x "$test_build/ui-mtg-menupics-selfhost"
+(cd "$repo" && "$test_build/ui-mtg-menupics-selfhost")
 # the Deck Properties window (examples/mtg): the library's property grid with v3's rows, the chrome against the v3 capture, a category shut, OK.
 ui_dp_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_mtg_deckprops/src/main.e" "$repo" x64 linux "$test_build/ui-mtg-deckprops-selfhost" --arena 768m --project "$repo/examples/mtg")
 [ "$ui_dp_written" = 'executable written' ]

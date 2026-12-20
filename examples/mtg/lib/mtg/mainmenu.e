@@ -1,6 +1,6 @@
 // The ten drop-down menus of MTG Studio's main window (v3's TdxBarSubItems): each command's label, shortcut and flags as the live menus show them
 // (d disabled, p pictured, s separator before, a submenu, c checked, h header, u split, t table picture, m sigma picture, x highlighted), the pictures
-// from mtg.winmenuicon. The text is the captures'; `commands` makes the library's BarCommands of one menu.
+// from mtg.menupics. The text is the captures'; `commands` makes the library's BarCommands of one menu.
 use e.mem
 use e.str as strs
 use e.ui.control

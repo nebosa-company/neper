@@ -1,8 +1,6 @@
-// The pictures of MTG Studio's popup menu items: v3's own ilDecker image of each (mtg.delphiimg.menu_find), a disabled item's faded; the seven pictures that come
-// from other image lists stay baked in mtg.winmenuicon.
+// The pictures of MTG Studio's popup menu items: v3's own ilDecker image of each (mtg.delphiimg.menu_find), a disabled item's faded.
 use e.mem
 use mtg.delphiimg
-use mtg.winmenuicon
 
 // DevExpress's faded picture: the pixel's luma at a quarter of its opacity.
 fn faded(px: u32) -> u32 {
@@ -19,25 +17,15 @@ fn faded(px: u32) -> u32 {
 fn item_art(a: *mem.Arena, label: str, bare: str, enabled: bool, framed: bool) -> ([]const u32, err) {
     var id = delphiimg.menu_find(label)
     if id >= 1000usize { id = delphiimg.menu_find(bare) }
-    var cut = winmenuicon.find(label, !enabled, framed)
-    if cut >= 1000usize { cut = winmenuicon.find(bare, !enabled, framed) }
-    if id >= 1000usize && cut >= 1000usize { ret (zero, ok) }
+    if id >= 1000usize { ret (zero, ok) }
     let (art, art_error) = mem.alloc[u32](a, 256usize)
     if art_error != ok { ret (zero, art_error) }
+    let picture = delphiimg.img(id)
     var k = 0usize
-    if id < 1000usize {
-        let picture = delphiimg.img(id)
-        while k < 256usize {
-            art[k] = picture[k]
-            if !enabled { art[k] = faded(picture[k]) }
-            k += 1usize
-        }
-    } else {
-        let atlas = winmenuicon.atlas()
-        while k < 256usize {
-            art[k] = atlas[cut * 256usize + k]
-            k += 1usize
-        }
+    while k < 256usize {
+        art[k] = picture[k]
+        if !enabled { art[k] = faded(picture[k]) }
+        k += 1usize
     }
     ret (art[0usize..256usize], ok)
 }
