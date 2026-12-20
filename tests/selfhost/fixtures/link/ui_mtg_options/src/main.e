@@ -220,6 +220,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (net_root, net_error) = dg.build(&frame, &grid, &theme, 1280.0)
     check(net_error == ok && settle(&harness, net_root, now) == ok, 109)
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-05-internet-authentication@1x.png", 8usize, 31usize, 31usize, 52usize, "internet off ", INTERNET_CEILING), 110) }
+    // the combo opens on a tap, and under Basic Authentication the username and password edits appear (v3's pnlBasicAuthentication)
+    check(!tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852545u64), 140)
+    check(screens.opt_drop == 0u8, 141)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852540u64), 142)
+    check(screens.opt_drop == 1u8, 143)
+    screens.opt_drop = 0u8
+    screens.opt_auth = 1u8
+    mem.reset(&frame, 0usize)
+    let (basic_root, basic_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(basic_error == ok && settle(&harness, basic_root, now) == ok, 144)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852545u64), 145)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852546u64), 146)
+    screens.opt_auth = 0u8
+    mem.reset(&frame, 0usize)
+    let (back_root, back_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(back_error == ok && settle(&harness, back_root, now) == ok, 147)
     screens.sw_page = 5u8
     mem.reset(&frame, 0usize)
     let (rules_root, rules_error) = dg.build(&frame, &grid, &theme, 1280.0)

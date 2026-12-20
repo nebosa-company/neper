@@ -42,7 +42,7 @@ use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -203,6 +203,17 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 35u8 { st(grid).opt_grid[5usize] = u8(value) }
     if kind == 36u8 { st(grid).opt_art[value] = st(grid).opt_art[value] ^ 1u8 }
     if kind == 37u8 { st(grid).opt_morph[value] = st(grid).opt_morph[value] ^ 1u8 }
+    if kind == 46u8 {
+        if st(grid).opt_drop == u8(value) { st(grid).opt_drop = 0u8 } else { st(grid).opt_drop = u8(value) }
+    }
+    if kind == 47u8 {
+        let id = value / 16usize
+        let pick = u8(value % 16usize)
+        if id == 1usize { st(grid).opt_auth = pick }
+        if id == 2usize { st(grid).opt_cond = pick }
+        if id == 3usize { st(grid).opt_morph[3usize] = pick }
+        st(grid).opt_drop = 0u8
+    }
     if kind == 41u8 { st(grid).missing.row = value }
     if kind == 42u8 { st(grid).missing.mode = value }
     if kind == 43u8 { st(grid).search.mode = value }
@@ -600,6 +611,25 @@ fn opt_passwords(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..8usize]), ok)
 }
 
+// An image combo box that opens: tapping it (kind 46) toggles its list, tapping an item (kind 47, value id * 16 + item) picks it and closes it.
+fn opt_drop_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, id: u8, key: u64, label: str, names: []const str, selected: usize, width: f32, edge_y: f32, edge_x: f32) -> (widget.Node, err) {
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 1usize + names.len)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (acts, acts_error) = mem.alloc[widget.Submit](a, 1usize + names.len)
+    if acts_error != ok { ret (zero, control.TooLarge) }
+    taps[0usize] = dg.DesignTap { grid: grid, kind: 46u8, value: usize(id) }
+    acts[0usize] = widget.Submit { ctx: mem.cast[*void](&taps[0usize]), invoke: dg.on_design_press }
+    var i = 0usize
+    while i < names.len {
+        taps[1usize + i] = dg.DesignTap { grid: grid, kind: 47u8, value: usize(id) * 16usize + i }
+        acts[1usize + i] = widget.Submit { ctx: mem.cast[*void](&taps[1usize + i]), invoke: dg.on_design_press }
+        i += 1usize
+    }
+    var no_icons: []const widget.Node = zero
+    let (combo, combo_error) = control.image_select_at(a, key, wt, label, names, no_icons, selected, st(grid).opt_drop == id, true, &acts[0usize], acts[1usize..1usize + names.len], width, edge_y, edge_x)
+    ret (combo, combo_error)
+}
+
 // The Internet Authentication page (internet_authentication.vcl.form.dfm): the authentication type in an image combo box. The
 // username and password edits of the Basic type, which the dfm hides under No Authentication, are not drawn; the box does not open yet.
 fn opt_internet(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
@@ -607,24 +637,54 @@ fn opt_internet(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if tok_error != ok { ret (zero, control.TooLarge) }
     tok[0usize] = style.windows(.Light)
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     let (label, label_error) = control.windows_label_faced(a, &wt, "&Authentication Type:", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
     if label_error != ok { ret (zero, label_error) }
     parts[0usize] = dg.st_place(a, 10.0, 9.0, label)
+    var n = 1usize
+    // v3 shows the Basic panel (pnlBasicAuthentication) only under Basic Authentication: the username and password edits and what the credentials are for
+    if st(grid).opt_auth == 1u8 {
+        let texts = [2]str{ "&Username:", "&Password:" }
+        let label_y = [2]f32{ 53.0, 107.0 }
+        let edit_y = [2]f32{ 76.0, 130.0 }
+        var k = 0usize
+        while k < 2usize {
+            let (field_label, field_label_error) = control.windows_label_faced(a, &wt, texts[k], 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+            if field_label_error != ok { ret (zero, field_label_error) }
+            parts[n] = dg.st_place(a, 11.0, label_y[k], field_label)
+            n += 1usize
+            let (buffer, buffer_error) = mem.alloc[u8](a, 64usize)
+            if buffer_error != ok { ret (zero, control.TooLarge) }
+            var options = control.field_options()
+            options.width = 345.0
+            var edit: widget.Node = zero
+            var edit_error: err = ok
+            if k == 0usize {
+                let (made, made_error) = control.text_field(a, grid.key + dg.MENU_KEY + 852545u64, &wt, texts[k], buffer, 0usize, widget.Change[str] { ctx: zero, invoke: on_opt_nothing_str }, widget.Submit { ctx: zero, invoke: on_opt_nothing }, options)
+                edit = made
+                edit_error = made_error
+            } else {
+                let (made, made_error) = control.password_field(a, grid.key + dg.MENU_KEY + 852546u64, &wt, texts[k], buffer, 0usize, widget.Change[str] { ctx: zero, invoke: on_opt_nothing_str }, widget.Submit { ctx: zero, invoke: on_opt_nothing }, options)
+                edit = made
+                edit_error = made_error
+            }
+            if edit_error != ok { ret (zero, edit_error) }
+            parts[n] = dg.st_place(a, 11.0, edit_y[k], edit)
+            n += 1usize
+            k += 1usize
+        }
+        let (note, note_error) = control.windows_label_faced(a, &wt, "Those credentials are used to authenticate you during Internet connections being established to either download card art, prices, or software updates.", 13.0, 400u32, style.hex(0u32), false, 345.0, 8u32, 0.0, 0.0, true)
+        if note_error != ok { ret (zero, note_error) }
+        parts[n] = dg.st_place(a, 11.0, 163.0, note)
+        n += 1usize
+    }
     let names = [2]str{ "No Authentication", "Basic Authentication" }
-    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
-    if toggle_error != ok { ret (zero, control.TooLarge) }
-    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
-    let (picks, picks_error) = mem.alloc[widget.Submit](a, 2usize)
-    if picks_error != ok { ret (zero, control.TooLarge) }
-    picks[0usize] = toggle[0usize]
-    picks[1usize] = toggle[0usize]
-    var no_icons: []const widget.Node = zero
-    let (combo, combo_error) = control.image_select_at(a, grid.key + dg.MENU_KEY + 852540u64, &wt, "Authentication Type", names[0usize..2usize], no_icons, 0usize, false, true, &toggle[0usize], picks, 189.0, 71.0, 371.0)
+    let (combo, combo_error) = opt_drop_combo(a, grid, &wt, 1u8, grid.key + dg.MENU_KEY + 852540u64, "Authentication Type", names[0usize..2usize], usize(st(grid).opt_auth), 189.0, 71.0, 371.0)
     if combo_error != ok { ret (zero, combo_error) }
-    parts[1usize] = dg.st_place(a, 167.0, 9.0, combo)
-    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
+    parts[n] = dg.st_place(a, 167.0, 9.0, combo)
+    n += 1usize
+    ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..n]), ok)
 }
 
 // The Rules page (rules_options.vcl.form.dfm): the details of the Rules panel in a check list box, 495 x 343. The capture's list has
@@ -689,18 +749,7 @@ fn opt_defaults(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if label_error != ok { ret (zero, label_error) }
     parts[1usize] = dg.st_place(a, 10.0, 39.0, label)
     let names = [7]str{ "Unknown", "Mint", "Near Mint", "Excellent", "Good", "Played", "Poor" }
-    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
-    if toggle_error != ok { ret (zero, control.TooLarge) }
-    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
-    let (picks, picks_error) = mem.alloc[widget.Submit](a, 7usize)
-    if picks_error != ok { ret (zero, control.TooLarge) }
-    var i = 0usize
-    while i < 7usize {
-        picks[i] = toggle[0usize]
-        i += 1usize
-    }
-    var no_icons: []const widget.Node = zero
-    let (combo, combo_error) = control.image_select_at(a, grid.key + dg.MENU_KEY + 852590u64, &wt, "Condition", names[0usize..7usize], no_icons, 0usize, false, true, &toggle[0usize], picks, 335.0, 99.0, 371.0)
+    let (combo, combo_error) = opt_drop_combo(a, grid, &wt, 2u8, grid.key + dg.MENU_KEY + 852590u64, "Condition", names[0usize..7usize], usize(st(grid).opt_cond), 335.0, 99.0, 371.0)
     if combo_error != ok { ret (zero, combo_error) }
     parts[2usize] = dg.st_place(a, 167.0, 37.0, combo)
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..3usize]), ok)
@@ -789,18 +838,7 @@ fn opt_morph(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if position_label_error != ok { ret (zero, position_label_error) }
     parts[9usize] = dg.st_place(a, 10.0, 217.0, position_label)
     let names = [3]str{ "Stretch", "Fit", "Center" }
-    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
-    if toggle_error != ok { ret (zero, control.TooLarge) }
-    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
-    let (choices, choices_error) = mem.alloc[widget.Submit](a, 3usize)
-    if choices_error != ok { ret (zero, control.TooLarge) }
-    var c = 0usize
-    while c < 3usize {
-        choices[c] = toggle[0usize]
-        c += 1usize
-    }
-    var no_icons: []const widget.Node = zero
-    let (combo, combo_error) = control.image_select_at(a, grid.key + dg.MENU_KEY + 852635u64, &wt, "Position", names[0usize..3usize], no_icons, usize(st(grid).opt_morph[3usize]), false, true, &toggle[0usize], choices, 151.0, 278.0, 406.0)
+    let (combo, combo_error) = opt_drop_combo(a, grid, &wt, 3u8, grid.key + dg.MENU_KEY + 852635u64, "Position", names[0usize..3usize], usize(st(grid).opt_morph[3usize]), 151.0, 278.0, 406.0)
     if combo_error != ok { ret (zero, combo_error) }
     parts[10usize] = dg.st_place(a, 202.0, 216.0, combo)
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..11usize]), ok)
