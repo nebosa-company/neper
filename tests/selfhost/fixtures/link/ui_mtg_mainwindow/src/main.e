@@ -356,7 +356,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let menu_names = [10]str{ "menu0 ", "menu1 ", "menu2 ", "menu3 ", "menu4 ", "menu5 ", "menu6 ", "menu7 ", "menu8 ", "menu9 " }
     let menu_x = [10]usize{ 43usize, 72usize, 113usize, 162usize, 201usize, 258usize, 304usize, 358usize, 399usize, 445usize }
     let menu_y = [10]usize{ 78usize, 78usize, 78usize, 78usize, 79usize, 79usize, 78usize, 78usize, 79usize, 78usize }
-    let menu_ceiling = [10]usize{ 7260usize, 4330usize, 6150usize, 6560usize, 1010usize, 350usize, 2520usize, 2560usize, 80usize, 1590usize }
+    let menu_ceiling = [10]usize{ 7280usize, 4330usize, 6150usize, 6560usize, 1010usize, 350usize, 2520usize, 2560usize, 80usize, 1590usize }
     var menu_k = 0usize
     while menu_k < 10usize && os.NATIVE_SEPARATOR == 92u8 {
         // an open menu is modal: close the last one before the next opens

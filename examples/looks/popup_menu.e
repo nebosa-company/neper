@@ -9,7 +9,7 @@ use e.ui.control
 use e.ui.looks
 use e.ui.navigation
 use e.ui.style
-use mtg.winmenuicon
+use mtg.menupics
 use e.ui.widget
 
 fn noop_submit(ctx: *void) -> err { ret ok }
@@ -176,24 +176,12 @@ fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, sub
             c.glyph = .Picture
             if has_flag(flags, 116u8) { c.glyph = .Table }
             if has_flag(flags, 109u8) { c.glyph = .Sigma }
-            var id = winmenuicon.find(label, !c.enabled, c.checked || has_flag(flags, 120u8))
-            if id >= 1000usize {
-                // the baked pictures are keyed by the spelling v3's menus had when they were cut: try the label without its marks
-                let (bare, bare_error) = unmark(a, label)
-                if bare_error != ok { ret (zero, bare_error) }
-                id = winmenuicon.find(bare, !c.enabled, c.checked || has_flag(flags, 120u8))
-            }
-            if id < 1000usize {
-                let (art, art_error) = mem.alloc[u32](a, 256usize)
-                if art_error != ok { ret (zero, art_error) }
-                let atlas = winmenuicon.atlas()
-                var k = 0usize
-                while k < 256usize {
-                    art[k] = atlas[id * 256usize + k]
-                    k += 1usize
-                }
-                c.art = art[0usize..256usize]
-            }
+            let framed = c.checked || has_flag(flags, 120u8)
+            let (bare, bare_error) = unmark(a, label)
+            if bare_error != ok { ret (zero, bare_error) }
+            let (art, art_error) = menupics.item_art(a, label, bare, c.enabled, framed)
+            if art_error != ok { ret (zero, art_error) }
+            if art.len == 256usize { c.art = art }
         }
         // x: the highlighted row (a keyboard's selection in the captures).
         c.selected = has_flag(flags, 120u8)
