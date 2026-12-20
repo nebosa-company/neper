@@ -5091,4 +5091,5 @@ D8183	1049	G012: the group row's collapsed expander is the library's box in ever
 D8184	965	G012: the tree's plus and minus boxes are the library's expander box in the dark look too, the 9 x 10 tiles are gone
 D8185	1020	G012: the customization glyph of the row indicator is one library glyph in every look, the two captured tiles are gone
 D8186	1386	G012: the header's sort mark is the library's sort arrow in every state and look, the 8 x 9 tiles are gone
-D8187	1329	G012: the six baked menu pictures are v3's own ilDecker images; winmenuicon.e is gone
+D8187	1330	G012: the six baked menu pictures are v3's own ilDecker images; winmenuicon.e is gone
+D8188	705	G012: the Options header's icon is the open page's ilDecker image; windlg.e is gone
