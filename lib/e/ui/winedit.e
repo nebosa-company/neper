@@ -334,6 +334,28 @@ fn nav_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
     ret lc_round(b, x, y, d.width, d.height, sides[id], feet[id], faces[id], 0xF0u32)
 }
 
+// The ellipsis button of a grid cell's editor (a TcxButtonEdit in a cell): the ellipsis box 15 x 14 over the cell's face, its three dots on row 6.
+fn cell_dots_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
+    let x = f32(i32(raw.x + 0.5))
+    let y = f32(i32(raw.y + 0.5))
+    try lc_round(b, x, y, 15.0, 14.0, 0xD0D0D0u32, 0xBABABAu32, 0xFDFDFDu32, 0xF0u32)
+    var d = 0usize
+    while d < 3usize {
+        try lc_fill(b, x + 4.0 + f32(d * 3usize), y + 6.0, 1.0, 1.0, 0u32)
+        d += 1usize
+    }
+    ret ok
+}
+
+fn cell_dots(a: *mem.Arena) -> (widget.Node, err) {
+    var s = style.defaults()
+    s.width = style.Length { Px: 15.0 }
+    s.height = style.Length { Px: 14.0 }
+    var none: []const widget.Node = zero
+    var state: []const u8 = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&s), measure: wedit_measure, paint: cell_dots_paint, state: state } }, style: s, children: none }, ok)
+}
+
 fn nav_chrome(a: *mem.Arena, style_id: u32, width: f32, height: f32) -> (widget.Node, err) {
     let (made, made_error) = mem.alloc[LCombo](a, 1usize)
     if made_error != ok { ret (zero, made_error) }

@@ -5064,4 +5064,5 @@ D8156	1346	G012: the dxBar's disabled pictures are DevExpress's Fade, computed e
 D8157	1845	G012: the library's toolbar picture atlas (wintoolicon.e) is gone; the toolbar sheet draws v3's own ilDecker pictures through the app
 D8158	2059	G012: the Filter tree's edition pictures are v3's own SVG symbols; wintreeicon.e and wintreeicon1.e are gone
 D8159	1710	G012: the grid navigator's arrows are v3's ilDecker pictures on the library's button face; the baked tiles stay only as the fallback
-D8160	1016	G012: the navigator's funnel is ilDecker 127 on the same library button face
+D8160	1017	G012: the navigator's funnel is ilDecker 127 on the same library button face
+D8161	1087	G012: the in-cell ellipsis button is the library's ellipsis box, not a cut tile

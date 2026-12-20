@@ -8,6 +8,7 @@ use e.ui.style
 use e.ui.widget
 use e.ui.wintile
 use e.ui.winedpic
+use e.ui.winedit
 
 // v3's open in-cell editor of the current row, light 1:1 capture (data_grid_bottom): the spin editor's step buttons one pixel inside the
 // cell's left and right edges, the button editor's three-dots button two pixels inside the right edge, the value between them.
@@ -49,8 +50,7 @@ fn spin(a: *mem.Arena, value: widget.Node, width: f32, pad: f32) -> (widget.Node
 }
 
 fn dots(a: *mem.Arena, value: widget.Node, width: f32, pad: f32) -> (widget.Node, err) {
-    var dots_px = winedpic.dots()
-    let (button, button_error) = wintile.tile_node(a, winedpic.dots_w(), winedpic.dots_h(), dots_px[0usize..winedpic.dots_w() * winedpic.dots_h()])
+    let (button, button_error) = winedit.cell_dots(a)
     if button_error != ok { ret (zero, button_error) }
     let (node, node_error) = editor(a, value, width, button, width - 18.0 - pad, 2.0, button, 0.0, false)
     ret (node, node_error)
