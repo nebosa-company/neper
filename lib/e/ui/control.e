@@ -48,7 +48,6 @@ use e.ui.looks_z86
 use e.ui.winbutton
 use e.ui.winhint
 use e.ui.winedit
-use e.ui.winmark
 use e.ui.winnative
 use e.ui.wintile
 use e.ui.winpx
@@ -4520,16 +4519,14 @@ fn dotted_focus(a: *mem.Arena, color: paint.Color, width: f32, height: f32, geom
 // winpx, so it holds at every device scale (looks_scale_check). Windows dark and the other looks keep the older paths.
 fn windows_crisp(t: *const Theme) -> bool { ret t.tokens.profile == .Windows && t.tokens.palette == .Light }
 
-// The 13 unit mark: a box (round for a radio) with its tick, dash or dot.
-// looks5: which window's marks to paint and the control's y in it (negative: unknown, the family's first table):
-// the theme bitmap's sub-pixel phase follows the y of the row (the mark stands (high - 14) / 2 below it; see
-// scripts/gen_winmark.py for the contexts).
+// A window context (which of the looks sheets' windows the row is in) and the row's position in it: they set the caption's face and its sub-pixel
+// offset (`windows_choice_high`). A context of 1000 and up marks a derived radio whose dark caption is light text.
 type Phase = struct { context: u32, x: f32, y: f32 }
 
 // Windows light radio marks as the true 1:1 captures show them (gridlook.radio): off, on, on under the pointer or pressed, off pressed; the same
 // at every position, so no sub-pixel phase. The default of Windows light (`windows_crisp`); the other looks keep the old marks.
 
-fn windows_mark(a: *mem.Arena, t: *const Theme, state: style.ControlState, chosen: bool, mixed: bool, round: bool, high: f32, phase: Phase) -> (widget.Node, err) {
+fn windows_mark(a: *mem.Arena, t: *const Theme, state: style.ControlState, chosen: bool, mixed: bool, round: bool, high: f32) -> (widget.Node, err) {
     if windows_crisp(t) && !round && !state.disabled && !mixed {
         // the Windows light check box: off is a #777777 border round the #F3F3F3 face (#EAEAEA under the pointer, #E2E2E2 pressed), on the accent box
         // (#005FB8, #196EBF under the pointer, #327EC5 pressed) with its white check
@@ -4612,29 +4609,6 @@ fn windows_mark(a: *mem.Arena, t: *const Theme, state: style.ControlState, chose
         if native_cell_error != ok { ret (zero, TooLarge) }
         native_cell[0usize] = widget.positioned(0u64, 0.0, f32(i32((high - 14.0) * 0.5 + 0.5)), style.defaults(), mem_one_node(a, native_mark))
         ret (widget.stack(0u64, sized_style(13.0, high), native_cell[0usize..1usize]), ok)
-    }
-    // looks4: rest and pressed are painted pixel for pixel from the live captures (e.ui.winmark); hover,
-    // disabled and mixed have no capture and keep the drawn mark below.
-    if (t.tokens.palette == .Light || t.tokens.palette == .Dark) && !state.disabled && !mixed {
-        var kind: u32 = 0u32
-        if round { kind = 4u32 }
-        if chosen { kind += 2u32 }
-        if state.pressed {
-            kind += 1u32
-        } else if state.hovered {
-            // looks5: the hover grabs (a check box's face changes; a radio's look is its rest's).
-            kind = 8u32
-            if round { kind += 2u32 }
-            if chosen { kind += 1u32 }
-        }
-        var at_y = phase.y
-        if at_y >= 0.0 { at_y += f32(i32((high - 14.0) * 0.5 + 0.5)) }
-        let (baked, baked_error) = winmark.mark_node(a, phase.context, kind, at_y, t.tokens.palette == .Dark)
-        if baked_error != ok { ret (zero, baked_error) }
-        let (cell, cell_error) = mem.alloc[widget.Node](a, 1usize)
-        if cell_error != ok { ret (zero, TooLarge) }
-        cell[0usize] = widget.positioned(0u64, 0.0, f32(i32((high - 14.0) * 0.5 + 0.5)), style.defaults(), mem_one_node(a, baked))
-        ret (widget.stack(0u64, sized_style(13.0, high), cell[0usize..1usize]), ok)
     }
     let look = style.windows_choice_resolve(t.tokens, chosen || mixed, state)
     var face = sized_style(13.0, 13.0)
@@ -4858,7 +4832,7 @@ fn windows_choice_high(a: *mem.Arena, key: widget.Key, t: *const Theme, role: u8
     }
     var mark_state = state
     mark_state.pressed = looks_x84.lit_pressed(t.tokens.palette == .Dark && round && high > 24.0, chosen, state.pressed)
-    let (mark_node, mark_error) = windows_mark(a, t, mark_state, chosen, mixed, round, high, phase)
+    let (mark_node, mark_error) = windows_mark(a, t, mark_state, chosen, mixed, round, high)
     if mark_error != ok { ret (zero, mark_error) }
     let (dialog_t, dialog_error) = windows_dialog_theme(a, t)
     if dialog_error != ok { ret (zero, dialog_error) }
@@ -4978,7 +4952,7 @@ fn dark_dots_phase(a: *mem.Arena, w: f32, h: f32, rgb: u32, phase: i32) -> (widg
 fn windows_dark_choice(a: *mem.Arena, key: widget.Key, t: *const Theme, role: u8, label: str, chosen: bool, mixed: bool, round: bool, action: *const widget.Submit, enabled: bool, state: style.ControlState, lit: bool) -> (widget.Node, err) {
     var mark_state = state
     mark_state.pressed = looks_x84.lit_pressed(lit, chosen, state.pressed)
-    let (mark_node, mark_error) = windows_mark(a, t, mark_state, chosen, mixed, round, 22.0, Phase { context: 0u32, x: 0.0 - 1.0, y: 0.0 - 1.0 })
+    let (mark_node, mark_error) = windows_mark(a, t, mark_state, chosen, mixed, round, 22.0)
     if mark_error != ok { ret (zero, mark_error) }
     let (ft, ft_error) = windows_edit_theme(a, t, 15.0)
     if ft_error != ok { ret (zero, ft_error) }
@@ -5209,7 +5183,7 @@ fn list_edge_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
 // highlight from 34.16, 18 tall from 0.4, the caption from 36.
 fn windows_check_row(a: *mem.Arena, key: widget.Key, t: *const Theme, dialog_t: *const Theme, label: str, chosen: bool, current: bool, below: bool, action: *const widget.Submit, width: f32, art: bool, mark_y: f32, row_x: f32, row_y: f32, last: bool) -> (widget.Node, err) {
     let state = control_state(t, key, true, false)
-    var (mark_node, mark_error) = windows_mark(a, t, state, chosen, false, false, 15.0, Phase { context: 7u32, x: 0.0 - 1.0, y: mark_y })
+    var (mark_node, mark_error) = windows_mark(a, t, state, chosen, false, false, 15.0)
     if mark_error != ok { ret (zero, mark_error) }
     let dark_list = t.tokens.palette == .Dark && t.tokens.profile == .Windows && !art
     if dark_list {
@@ -5282,7 +5256,7 @@ fn windows_check_row(a: *mem.Arena, key: widget.Key, t: *const Theme, dialog_t: 
             parts[n] = widget.positioned(0u64, light_left, 0.0, tail, zero)
             n += 1usize
         }
-        let (art_mark, art_mark_error) = windows_mark(a, t, state, chosen, false, false, 18.0, Phase { context: 8u32, x: 0.0 - 1.0, y: mark_y })
+        let (art_mark, art_mark_error) = windows_mark(a, t, state, chosen, false, false, 18.0)
         if art_mark_error != ok { ret (zero, art_mark_error) }
         parts[n] = widget.positioned(0u64, 19.0, 0.0, style.defaults(), widget_one_of(a, art_mark))
         n += 1usize
@@ -5354,7 +5328,7 @@ fn windows_check_list_sized(a: *mem.Arena, key: widget.Key, t: *const Theme, lab
     ret (list, list_error)
 }
 
-// looks5: the list `window_y` px down its window (the marks' sub-pixel phase follows it, see e.ui.winmark).
+// looks5: the list `window_y` px down its window (the rows' caption offset follows it).
 fn windows_check_list_at(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, options: []const str, chosen: []const bool, picks: []const widget.Submit, rect_width: f32, rect_height: f32, current: usize, window_x: f32, window_y: f32) -> (widget.Node, err) {
     let (list, list_error) = windows_check_list_rows(a, key, t, label, options, chosen, picks, rect_width, rect_height, current, false, window_x, window_y)
     ret (list, list_error)
@@ -19543,7 +19517,7 @@ fn windows_checkbox_sized(a: *mem.Arena, key: widget.Key, t: *const Theme, label
 }
 
 // looks5: `windows_checkbox_sized` as the window `context` of the live captures draws it, the control `window_y` px down
-// its window (context 0 the Options pages, 1 the Filter window's Cards tab; see scripts/gen_winmark.py).
+// its window (context 0 the Options pages, 1 the Filter window's Cards tab).
 fn windows_checkbox_phase(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, checked: bool, mixed: bool, action: *const widget.Submit, enabled: bool, high: f32, flush: bool, context: u32, window_x: f32, window_y: f32) -> (widget.Node, err) {
     let (row, row_error) = windows_choice_high(a, key, t, 4u8, label, checked, mixed, false, action, enabled, high, flush, Phase { context: context, x: window_x, y: window_y })
     ret (row, row_error)
@@ -19555,7 +19529,7 @@ fn windows_radio_sized(a: *mem.Arena, key: widget.Key, t: *const Theme, label: s
     ret (row, row_error)
 }
 
-// `windows_radio_sized` for a radio of the Options pages' groups (their discs are resampled, see e.ui.winmark).
+// `windows_radio_sized` for a radio of the Options pages' groups.
 fn windows_radio_options(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, selected: bool, action: *const widget.Submit, enabled: bool, high: f32) -> (widget.Node, err) {
     let (row, row_error) = windows_choice_high(a, key, t, 5u8, label, selected, false, true, action, enabled, high, true, Phase { context: 6u32, x: 0.0 - 1.0, y: 0.0 - 1.0 })
     ret (row, row_error)

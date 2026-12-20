@@ -4441,17 +4441,6 @@
    ]
   },
   {
-   "module": "e.ui.winmark",
-   "milestone": null,
-   "schedule": "later",
-   "catalogue": 2,
-   "delivered": 2,
-   "pending": [],
-   "fixtures": [
-    "ui_windows_looks"
-   ]
-  },
-  {
    "module": "e.ui.vgridlook",
    "milestone": null,
    "schedule": "later",

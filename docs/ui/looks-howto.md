@@ -93,7 +93,7 @@ throwaway; never point a script at the repo or installed exe.
 - Keep a sheet's rig under the scratch size (768 MB); `popup_menu`, `data_grid` with all sheets, and the
   `material_*` / `cup_*` apps are far below it.
 - Compile with `--arena 4g`; 512m runs out on the big sheets.
-- Baked tiles (`winbutton`, `winedit`, `winmark`) are 96 DPI: judge the 1.5x sheets separately (D5112).
+- Baked tiles (`winbutton`, `winedit`) are 96 DPI: judge the 1.5x sheets separately (D5112).
 
 ## Traps
 

@@ -13,7 +13,6 @@ use e.ui.style as style
 use e.ui.winbutton as winbutton
 use e.ui.winchrome as winchrome
 use e.ui.winedit as winedit
-use e.ui.winmark as winmark
 use e.ui.linuxmark_lb as linuxmark
 use e.ui.linuxspin_lb as linuxspin
 use e.ui.vgridlook as vgridlook
@@ -116,12 +115,6 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if !combo_width_ok || !combo_height_ok || combo_width != 122.0 || combo_height != 22.0 { os.exit(27) }
     let (combo_commands, combo_paint_error) = painted(a, combo, combo_width, combo_height)
     if combo_paint_error != ok || combo_commands == 0usize { os.exit(28) }
-
-    // winmark: a check mark
-    let (m, me) = winmark.mark_node(a, 0u32, 0u32, 0.0, false)
-    if me != ok { os.exit(13) }
-    let (n8, e8) = painted(a, m, 14.0, 14.0)
-    if e8 != ok || n8 == 0usize { os.exit(14) }
 
     // vgridlook: a frame with no bands paints without an error
     var empty_f: []const f32 = zero
