@@ -2123,18 +2123,19 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
             if has_cup_chevron { body[1usize] = cup_chevron }
             b = 2usize
             if look.on {
-                // looks4-e: v3 marks the sort with an outlined triangle (up ascending, down descending), 8 x 9
-                var pic = gl.gx_sort_up()
-                var pic_w = gl.gx_sort_up_w()
-                var pic_h = gl.gx_sort_up_h()
-                if sorted && column_descending { pic = gl.gx_sort_down() }
-                if !sorted {
+                // v3 marks the sort with DevExpress's triangle (up ascending, down descending)
+                var tri: widget.Node = zero
+                var tri_error: err = ok
+                if sorted {
+                    let (sort_mark, sort_mark_error) = gl.sort_arrow(a, !column_descending, gl.rgb(0xA0A0A0u32))
+                    tri = sort_mark
+                    tri_error = sort_mark_error
+                } else {
                     // a hot header that is not the sort shows its filter button (captured pressed)
-                    pic = gl.gx_header_filter()
-                    pic_w = gl.gx_header_filter_w()
-                    pic_h = gl.gx_header_filter_h()
+                    let (filter_node, filter_error) = gl.pixels(a, gl.gx_header_filter(), gl.gx_header_filter_w(), gl.gx_header_filter_h())
+                    tri = filter_node
+                    tri_error = filter_error
                 }
-                let (tri, tri_error) = gl.pixels(a, pic, pic_w, pic_h)
                 if tri_error != ok { ret (zero, tri_error) }
                 body[1usize] = tri
             }
@@ -2231,12 +2232,11 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
             if filter_shown && sorted { tri_at = columns[i].width - 25.0 }
             if sorted {
                 var tri_pix = gl.gx_chip_tri_rest()
-                if column_descending { tri_pix = gl.gx_sort_down() }
                 if state.pressed { tri_pix = gl.gx_chip_tri_pressed() } else if state.hovered { tri_pix = gl.gx_chip_tri_hover() }
                 var tri_w: f32 = 8.0
                 var tri_h: f32 = 9.0
                 var tri_top: f32 = 4.0
-                if crisp_head && !column_descending {
+                if crisp_head {
                     // round 87: the 1:1 capture's sort triangle, 7 x 8 in #A0A0A0 at rest (the older cut is 8 x 9 and faint), 8 x 8 on the hot and
                     // pressed fills
                     tri_pix = gl.gx_chip_tri_c()
@@ -2251,16 +2251,16 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
                     }
                 }
                 let (pix_node, pix_error) = gl.pixels(a, tri_pix, tri_w, tri_h)
-                let (arrow_node, arrow_error) = gl.sort_arrow(a, true, gl.rgb(0xA0A0A0u32))
+                let (arrow_node, arrow_error) = gl.sort_arrow(a, !column_descending, gl.rgb(0xA0A0A0u32))
                 var tri_node = pix_node
                 var tri_error = pix_error
-                if crisp_head && !column_descending && !state.pressed && !state.hovered {
+                if !state.pressed && !state.hovered {
                     tri_node = arrow_node
                     tri_error = arrow_error
                 }
                 if tri_error != ok { ret (zero, tri_error) }
                 var tri_dx: f32 = 0.0
-                if crisp_head && !column_descending && filter_shown { tri_dx = 0.0 - 2.0 }
+                if crisp_head && filter_shown { tri_dx = 0.0 - 2.0 }
                 layers[layer_n] = widget.positioned(0u64, tri_at - pad + tri_dx, tri_top, style.defaults(), one_node(a, tri_node))
                 layer_n += 1usize
             }

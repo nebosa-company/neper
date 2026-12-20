@@ -12211,16 +12211,9 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         }
         var triangle: widget.Node = zero
         var triangle_error: err = ok
-        if grid.look.on && grid.look.group_flat {
-            // looks4-e: the sort mark is v3's own 8 x 9 bitmap
-            let (picture, picture_error) = gl.pixels(a, gl.gx_sort_up(), gl.gx_sort_up_w(), gl.gx_sort_up_h())
-            triangle = picture
-            triangle_error = picture_error
-        } else {
-            let (drawn_mark, drawn_error) = gl.mark(a, .UpOutline, gl.rgb(0xB9B9B9u32), gl.rgb(0xFFFFFFu32), 9.0, 8.0)
-            triangle = drawn_mark
-            triangle_error = drawn_error
-        }
+        let (drawn_mark, drawn_error) = gl.mark(a, .UpOutline, gl.rgb(0xB9B9B9u32), gl.rgb(0xFFFFFFu32), 9.0, 8.0)
+        triangle = drawn_mark
+        triangle_error = drawn_error
         if triangle_error != ok { ret (zero, triangle_error) }
         let (inside, inside_error) = mem.alloc[widget.Node](a, 2usize)
         if inside_error != ok { ret (zero, control.TooLarge) }

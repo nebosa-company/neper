@@ -5089,4 +5089,5 @@ D8181	1387	G012: the filter row's funnel is DevExpress's CX_FILTERBITMAP polygon
 D8182	1441	G012: the current-row arrow with a tail is DevExpress's CX_MULTIARROWBITMAP, drawn by the library; both captured tiles are gone
 D8183	1049	G012: the group row's collapsed expander is the library's box in every look, the 10 px soft tile is gone
 D8184	965	G012: the tree's plus and minus boxes are the library's expander box in the dark look too, the 9 x 10 tiles are gone
-D8185	1019	G012: the customization glyph of the row indicator is one library glyph in every look, the two captured tiles are gone
+D8185	1020	G012: the customization glyph of the row indicator is one library glyph in every look, the two captured tiles are gone
+D8186	1385	G012: the header's sort mark is the library's sort arrow in every state and look, the 8 x 9 tiles are gone
