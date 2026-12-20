@@ -5034,4 +5034,5 @@ D8126	1287	G012: the main window is built from the top down; the menu bar comes 
 D8127	1728	G012: the main window's four toolbars are library toolbar buttons over the application's own pictures
 D8128	1172	G012: the main menu's second row is a library bar combo, two bar buttons and a label
 D8129	1226	G012: the main window's status bar is the library status bar, panels as the looks sheet fitted them
-D8130	1419	G012: the main window's card panel starts with the card picture and the four counters
+D8130	1420	G012: the main window's card panel starts with the card picture and the four counters
+D8131	1293	G012: the main window's Rules page is an html_view page, as the Deck Legality verdict is

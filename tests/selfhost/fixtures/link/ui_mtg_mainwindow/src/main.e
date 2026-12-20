@@ -85,7 +85,7 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
     ret off <= ceiling
 }
 
-const MAIN_CEILING: usize = 159600usize
+const MAIN_CEILING: usize = 134400usize
 
 // The artwork's dark pixels in its framed panel (x 250 to 450, y 62 to 330 of the capture's frame).
 fn logo_ink(h: *testing.Harness, a: *mem.Arena) -> bool {
@@ -227,6 +227,31 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     mw.title = "MTG Studio - Card Pool [Assertions] [No Optimization]"
     screens.main = &mw
+    // the Rules page: Verdana where it exists (the capture's), Cantarell elsewhere
+    let (made_set, set_error) = fontset.new(a)
+    check(set_error == ok, 90)
+    var page_fonts = made_set
+    var regular_path: str = "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf"
+    var family: str = "Cantarell"
+    if os.NATIVE_SEPARATOR == 92u8 {
+        regular_path = "C:/Windows/Fonts/verdana.ttf"
+        family = "Verdana"
+    }
+    let (regular, regular_error) = fs.read_file(a, regular_path, 16777216usize)
+    check(regular_error == ok, 94)
+    check(fontset.add(&page_fonts, family, 400u32, false, regular, 0u32) == ok, 95)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let (bold, bold_error) = fs.read_file(a, "C:/Windows/Fonts/verdanab.ttf", 16777216usize)
+        check(bold_error == ok, 96)
+        check(fontset.add(&page_fonts, family, 700u32, false, bold, 0u32) == ok, 97)
+    }
+    fontset.set_generic(&page_fonts, "sans-serif", family)
+    check(scene.register_font(&renderer, page_fonts.faces.items[0usize].font) == ok, 100)
+    if os.NATIVE_SEPARATOR == 92u8 { check(scene.register_font(&renderer, page_fonts.faces.items[1usize].font) == ok, 101) }
+    let (page_bytes, page_bytes_error) = mem.alloc[u8](a, 67108864usize)
+    check(page_bytes_error == ok, 98)
+    var page_arena = mem.arena_from(page_bytes)
+    check(mainwindow.open_rules(&page_arena, &mw, &page_fonts) == ok, 99)
     mtg.show_main_window(&grid)
     mem.reset(&frame, 0usize)
     let (root, build_error) = dg.build(&frame, &grid, &theme, 1280.0)
