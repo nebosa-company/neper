@@ -237,9 +237,8 @@ fn form(i: usize) -> Form {
         f.width = 684.0
         f.height = 413.0
         f.tkind = 3u32
-        // round 88: the three buttons with icons are part of the skin (e.ui.looks_x88); the OK, Cancel and Apply row stays live
-        f.items = [24]Item{ itemb(4u32, 597.0, 378.0, 85.0, 25.0, "&Apply", false, 0x000000u32), itemb(0u32, 415.0, 378.0, 85.0, 25.0, "OK", true, 0x000000u32), itemb(0u32, 506.0, 378.0, 85.0, 25.0, "Cancel", false, 0x000000u32), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
-        f.count = 3usize
+        f.items = [24]Item{ none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
+        f.count = 0usize
     }
     if i == 12usize {
         f.kx = 0.000769
@@ -272,7 +271,6 @@ fn form(i: usize) -> Form {
 // round 88: the bodies baked from the 1:1 captures (e.ui.looks_x88, scripts/x88_specs.py); the skin goes first so that the live buttons lie over it.
 // `x88_body` is the skin id plus one of form `i`, 0 for none.
 fn x88_body(i: usize) -> usize {
-    if i == 11usize { ret 3usize }
     if i == 13usize { ret 4usize }
     if i == 12usize { ret 5usize }
     if i == 4usize || i == 5usize { ret 6usize }
@@ -631,6 +629,10 @@ fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []loo
             let (filter_win, filter_win_error) = dlg.advanced_filter(a, t, app)
             win = filter_win
             win_error = filter_win_error
+        } else if first + i == 11usize {
+            let (rules_win, rules_win_error) = dlg.rules_manager(a, t, app)
+            win = rules_win
+            win_error = rules_win_error
         } else {
             let (made_win, made_win_error) = window(a, t, first + i, &actions[0usize], app)
             win = made_win

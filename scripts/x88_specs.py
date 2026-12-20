@@ -19,7 +19,7 @@ SPECS['adv'] = dict(cap='dialog-advanced-filter-rest', w=544, h=347, live=True,
                     texts=[('Filter', (16, 36, 45, 48), dict(face=7)), ('And', (57, 36, 77, 49), dict(face=7, underline=True, ink=(255, 0, 51))),
                            ('<root>', (84, 35, 122, 49), dict(face=7)), ('press the button to add a new condition', (15, 56, 213, 70), dict(face=7))])
 
-SPECS['cond'] = dict(cap='dialog-conditional-formatting-rest', w=684, h=413,
+SPECS['cond'] = dict(cap='dialog-conditional-formatting-rest', w=684, h=413, live=True,
                      erase=buttons([(415, 378, 85, 25), (506, 378, 85, 25), (597, 378, 85, 25)]),
                      pics=[(40, 88, 58, 102), (172, 88, 192, 105), (303, 88, 323, 105)],
                      texts=[('&Show formatting rules for:', (16, 42, 146, 60), dict(face=8)), ('All', (152, 46, 170, 58), dict(face=8)),

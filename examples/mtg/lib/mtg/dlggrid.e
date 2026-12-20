@@ -333,6 +333,16 @@ fn advanced_filter(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget
     ret (shown, shown_error)
 }
 
+// The Conditional Formatting Rules Manager with no rule, drawn by the grid's own dialog.
+fn rules_manager(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
+    app.sort_grid.theme = t
+    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
+    let (panel, panel_error) = dg.rules_dialog_panel(a, &app.sort_grid)
+    if panel_error != ok { ret (zero, panel_error) }
+    let (shown, shown_error) = cropped(a, panel, 684.0, 413.0)
+    ret (shown, shown_error)
+}
+
 fn one(a: *mem.Arena, node: widget.Node) -> []const widget.Node {
     let (nodes, nodes_error) = mem.alloc[widget.Node](a, 1usize)
     if nodes_error != ok { ret zero }
