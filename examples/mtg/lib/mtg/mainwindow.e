@@ -46,7 +46,7 @@ fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme) -> (widget
 
 // One dxBar of picture buttons: `ids` are mtg.delphiimg pictures (the ones from 100 up are the disabled ones), `rules` mark the
 // buttons that begin a group (a separator before them).
-fn toolbar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, base: u64, ids: []const usize, rules: []const bool) -> (widget.Node, err) {
+fn toolbar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, base: u64, ids: []const usize, rules: []const bool, grip: bool) -> (widget.Node, err) {
     let (nodes, nodes_error) = mem.alloc[widget.Node](a, 2usize * ids.len)
     if nodes_error != ok { ret (zero, control.TooLarge) }
     let (action, action_error) = mem.alloc[widget.Submit](a, 1usize)
@@ -69,7 +69,7 @@ fn toolbar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, base: u64, i
         n += 1usize
         i += 1usize
     }
-    let (strip, strip_error) = navigation.windows_bar_strip(a, nodes[0usize..n], 26.0, true, 0.0, false, 16777215u32, false)
+    let (strip, strip_error) = navigation.windows_bar_strip(a, nodes[0usize..n], 26.0, grip, 0.0, false, 16777215u32, false)
     ret (strip, strip_error)
 }
 
@@ -78,27 +78,51 @@ fn toolbars(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
     var n = from
     let std_ids = [8]usize{ 100usize, 101usize, 102usize, 103usize, 104usize, 105usize, 106usize, 107usize }
     let std_rules = [8]bool{ false, false, true, false, true, true, false, false }
-    let (std, std_error) = toolbar(a, grid, wt, 853710u64, std_ids[0usize..8usize], std_rules[0usize..8usize])
+    let (std, std_error) = toolbar(a, grid, wt, 853710u64, std_ids[0usize..8usize], std_rules[0usize..8usize], true)
     if std_error != ok { ret (0usize, std_error) }
     out[n] = dg.st_place(a, 1.0, 52.0, std)
     n += 1usize
     let cards_ids = [9]usize{ 108usize, 109usize, 110usize, 111usize, 112usize, 113usize, 114usize, 115usize, 116usize }
     let cards_rules = [9]bool{ false, false, false, false, true, false, true, false, false }
-    let (cards, cards_error) = toolbar(a, grid, wt, 853730u64, cards_ids[0usize..9usize], cards_rules[0usize..9usize])
+    let (cards, cards_error) = toolbar(a, grid, wt, 853730u64, cards_ids[0usize..9usize], cards_rules[0usize..9usize], true)
     if cards_error != ok { ret (0usize, cards_error) }
     out[n] = dg.st_place(a, 216.0, 52.0, cards)
     n += 1usize
     let search_ids = [6]usize{ 95usize, 96usize, 97usize, 117usize, 118usize, 119usize }
     let search_rules = [6]bool{ false, false, false, false, false, false }
-    let (search, search_error) = toolbar(a, grid, wt, 853750u64, search_ids[0usize..6usize], search_rules[0usize..6usize])
+    let (search, search_error) = toolbar(a, grid, wt, 853750u64, search_ids[0usize..6usize], search_rules[0usize..6usize], true)
     if search_error != ok { ret (0usize, search_error) }
     out[n] = dg.st_place(a, 448.0, 52.0, search)
     n += 1usize
     let help_ids = [2]usize{ 98usize, 99usize }
     let help_rules = [2]bool{ false, false }
-    let (help, help_error) = toolbar(a, grid, wt, 853770u64, help_ids[0usize..2usize], help_rules[0usize..2usize])
+    let (help, help_error) = toolbar(a, grid, wt, 853770u64, help_ids[0usize..2usize], help_rules[0usize..2usize], true)
     if help_error != ok { ret (0usize, help_error) }
     out[n] = dg.st_place(a, 599.0, 52.0, help)
+    n += 1usize
+    ret (n, ok)
+}
+
+// The main menu's second row: the quick-search combo, Next and Reset All Filters, and the Mode label and combo at the right.
+fn menu_row(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widget.Node, from: usize) -> (usize, err) {
+    var n = from
+    let (search, search_error) = control.windows_bar_combo(a, wt, "", 134.0)
+    if search_error != ok { ret (0usize, search_error) }
+    out[n] = dg.st_place(a, 13.0, 31.0, search)
+    n += 1usize
+    let ids = [2]usize{ 117usize, 120usize }
+    let rules = [2]bool{ false, false }
+    let (pair, pair_error) = toolbar(a, grid, wt, 853800u64, ids[0usize..2usize], rules[0usize..2usize], false)
+    if pair_error != ok { ret (0usize, pair_error) }
+    out[n] = dg.st_place(a, 151.0, 27.0, pair)
+    n += 1usize
+    let (mode, mode_error) = control.windows_bar_combo(a, wt, "Collection from Pool", 113.0)
+    if mode_error != ok { ret (0usize, mode_error) }
+    out[n] = dg.st_place(a, 655.0, 31.0, mode)
+    n += 1usize
+    let (said, said_error) = control.windows_label_faced(a, wt, "Mode:", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    if said_error != ok { ret (0usize, said_error) }
+    out[n] = dg.st_place(a, 615.0, 31.0, said)
     n += 1usize
     ret (n, ok)
 }
@@ -108,16 +132,19 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     if title_error != ok { ret (zero, title_error) }
     let (wt, wt_error) = windows_theme(a, grid)
     if wt_error != ok { ret (zero, wt_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 12usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
     let (menu, menu_error) = main_menu(a, grid, &wt)
     if menu_error != ok { ret (zero, menu_error) }
     parts[n] = dg.st_place(a, 0.0, 0.0, menu)
     n += 1usize
-    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..8usize], n)
+    let (bars_n, bars_error) = toolbars(a, grid, &wt, parts[0usize..12usize], n)
     if bars_error != ok { ret (zero, bars_error) }
     n = bars_n
+    let (row_n, row_error) = menu_row(a, grid, &wt, parts[0usize..12usize], n)
+    if row_error != ok { ret (zero, row_error) }
+    n = row_n
     var body_box = control.sized_style(width(), body_h())
     body_box.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
     let body = widget.stack(0u64, body_box, parts[0usize..n])

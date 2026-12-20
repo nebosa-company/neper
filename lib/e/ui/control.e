@@ -17653,6 +17653,56 @@ fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme,
     ret (widget.stack(0u64, wrap, parts[0usize..n]), ok)
 }
 
+fn bar_combo_rect(x: f32, y: f32, w: f32, h: f32, rgb: u32) -> widget.Node {
+    var s = sized_style(w, h)
+    s.background = paint.Brush { Solid: paint.rgba(f32((rgb >> 16u32) & 255u32) / 255.0, f32((rgb >> 8u32) & 255u32) / 255.0, f32(rgb & 255u32) / 255.0, 1.0) }
+    ret widget.positioned(0u64, x, y, s, zero)
+}
+
+// A TdxBarCombo in the Windows light look: a white field `field_w` wide with its text (Tahoma 11), then the 12 px drop-down cell on the bar's face with
+// a black triangle, 17 px tall (the field's lighter top and bottom rows and the cell's edge as v3's bar draws them).
+fn windows_bar_combo(a: *mem.Arena, t: *const Theme, said_text: str, field_w: f32) -> (widget.Node, err) {
+    let (bar_t, bar_error) = windows_bar_theme(a, t)
+    if bar_error != ok { ret (zero, bar_error) }
+    let total = field_w + 12.0
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 14usize)
+    if parts_error != ok { ret (zero, parts_error) }
+    var n = 0usize
+    parts[n] = bar_combo_rect(0.0, 0.0, total, 1.0, 0xFAFAFAu32)
+    n += 1usize
+    parts[n] = bar_combo_rect(0.0, 1.0, field_w, 14.0, 0xFFFFFFu32)
+    n += 1usize
+    parts[n] = bar_combo_rect(0.0, 15.0, field_w, 1.0, 0xFAFAFAu32)
+    n += 1usize
+    parts[n] = bar_combo_rect(0.0, 16.0, total, 1.0, 0xF5F5F5u32)
+    n += 1usize
+    parts[n] = bar_combo_rect(field_w, 1.0, 12.0, 1.0, 0xF5F5F5u32)
+    n += 1usize
+    parts[n] = bar_combo_rect(field_w, 2.0, 12.0, 13.0, 0xF0F0F0u32)
+    n += 1usize
+    parts[n] = bar_combo_rect(field_w + 11.0, 1.0, 1.0, 14.0, 0xF1F1F1u32)
+    n += 1usize
+    parts[n] = bar_combo_rect(field_w + 3.0, 6.0, 6.0, 1.0, 0x555555u32)
+    n += 1usize
+    parts[n] = bar_combo_rect(field_w + 3.5, 7.0, 5.0, 1.0, 0x0E0E0Eu32)
+    n += 1usize
+    parts[n] = bar_combo_rect(field_w + 4.5, 8.0, 3.0, 1.0, 0x0E0E0Eu32)
+    n += 1usize
+    parts[n] = bar_combo_rect(field_w + 5.5, 9.0, 1.0, 1.0, 0x555555u32)
+    n += 1usize
+    var caption = text_options()
+    caption.role = .BodyMedium
+    caption.wrap = .None
+    let (said, said_error) = colored_text(a, 0u64, said_text, &bar_t, caption, style.hex(0u32))
+    if said_error != ok { ret (zero, said_error) }
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (zero, held_error) }
+    held[0usize] = said
+    parts[n] = widget.positioned(0u64, 2.0, 1.0, style.defaults(), held[0usize..1usize])
+    n += 1usize
+    ret (widget.stack(0u64, sized_style(total, 17.0), parts[0usize..n]), ok)
+}
+
 // A TdxBarButton with a caption: the same flat button, 6 at its sides, Tahoma 11.
 fn windows_bar_button(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, action: *const widget.Submit, enabled: bool, checked: bool) -> (widget.Node, err) {
     let (bar_t, bar_error) = windows_bar_theme(a, t)

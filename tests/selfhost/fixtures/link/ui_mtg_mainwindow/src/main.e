@@ -84,7 +84,7 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
     ret off <= ceiling
 }
 
-const MAIN_CEILING: usize = 173900usize
+const MAIN_CEILING: usize = 171800usize
 
 // The artwork's dark pixels in its framed panel (x 250 to 450, y 62 to 330 of the capture's frame).
 fn logo_ink(h: *testing.Harness, a: *mem.Arena) -> bool {
@@ -215,7 +215,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mtg.show_main_window(&grid)
     mem.reset(&frame, 0usize)
     let (root, build_error) = dg.build(&frame, &grid, &theme, 1280.0)
-    check(build_error == ok && settle(&harness, root, now) == ok, 98)
+    check(build_error == ok, 97)
+    check(settle(&harness, root, now) == ok, 98)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window@1x.png", 8usize, 31usize, 32usize, 52usize, "main off ", MAIN_CEILING), 99) }
     os.exit(0)
