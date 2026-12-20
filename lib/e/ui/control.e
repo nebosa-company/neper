@@ -4530,6 +4530,37 @@ type Phase = struct { context: u32, x: f32, y: f32 }
 // at every position, so no sub-pixel phase. The default of Windows light (`windows_crisp`); the other looks keep the old marks.
 
 fn windows_mark(a: *mem.Arena, t: *const Theme, state: style.ControlState, chosen: bool, mixed: bool, round: bool, high: f32, phase: Phase) -> (widget.Node, err) {
+    if windows_crisp(t) && !round && !state.disabled && !mixed {
+        // the Windows light check box: off is a #777777 border round the #F3F3F3 face (#EAEAEA under the pointer, #E2E2E2 pressed), on the accent box
+        // (#005FB8, #196EBF under the pointer, #327EC5 pressed) with its white check
+        var box_ink = gl.rgb(0x777777u32)
+        var box_face = gl.rgb(0xF3F3F3u32)
+        var box_variant = 0usize
+        if chosen {
+            box_variant = 1usize
+            box_ink = gl.rgb(0x005FB8u32)
+            box_face = box_ink
+            if state.pressed {
+                box_variant = 2usize
+                box_ink = gl.rgb(0x327EC5u32)
+                box_face = box_ink
+            } else if state.hovered {
+                box_ink = gl.rgb(0x196EBFu32)
+                box_face = box_ink
+            }
+        } else if state.pressed {
+            box_ink = gl.rgb(0xC8C8C8u32)
+            box_face = gl.rgb(0xE2E2E2u32)
+        } else if state.hovered {
+            box_face = gl.rgb(0xEAEAEAu32)
+        }
+        let (box_mark, box_error) = gl.check_box(a, box_ink, box_face, box_variant)
+        if box_error != ok { ret (zero, box_error) }
+        let (box_cell, box_cell_error) = mem.alloc[widget.Node](a, 1usize)
+        if box_cell_error != ok { ret (zero, TooLarge) }
+        box_cell[0usize] = widget.positioned(0u64, 0.0, f32(i32((high - 14.0) * 0.5 + 0.5)), style.defaults(), mem_one_node(a, box_mark))
+        ret (widget.stack(0u64, sized_style(13.0, high), box_cell[0usize..1usize]), ok)
+    }
     if windows_crisp(t) && round && !state.disabled && !mixed {
         // the Windows light radio: off is a #626262 ring round the #F3F3F3 face (#EAEAEA pressed), on the #005FB8 disc (#196EBF pressed) with a white dot
         var ring_ink = gl.rgb(0x626262u32)

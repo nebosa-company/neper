@@ -319,5 +319,48 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         rd_kind += 1usize
     }
+    // the Windows light check box: off is a dark border round a light face, on the accent box with a half transparent white check, clear in the corners
+    var cb_kind = 0usize
+    while cb_kind < 2usize {
+        var back_cb = control.sized_style(16.0, 17.0)
+        back_cb.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+        let (cb_parts, cb_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(cb_parts_error == ok, 140)
+        cb_parts[0usize] = widget.box(0u64, back_cb, zero)
+        var cb_node: widget.Node = zero
+        var cb_error: err = ok
+        if cb_kind == 0usize {
+            let (off_cb, off_cb_error) = gl.check_box(a, gl.rgb(0x777777u32), gl.rgb(0xF3F3F3u32), 0usize)
+            cb_node = off_cb
+            cb_error = off_cb_error
+        } else {
+            let (on_cb, on_cb_error) = gl.check_box(a, gl.rgb(0x005FB8u32), gl.rgb(0x005FB8u32), 1usize)
+            cb_node = on_cb
+            cb_error = on_cb_error
+        }
+        check(cb_error == ok, 141)
+        cb_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, cb_node))
+        let cb_root = widget.stack(0u64, control.sized_style(16.0, 17.0), cb_parts[0usize..2usize])
+        let cb_at = time.Instant { nanos: 43000000000i64 + i64(cb_kind) * 1000000000i64 }
+        check(testing.begin(&harness, cb_at) == ok, 142)
+        check(testing.pump(&harness, cb_root, cb_at) == ok, 143)
+        let (cb_shot, cb_shot_error) = testing.snapshot(&harness, a)
+        check(cb_shot_error == ok, 144)
+        let cb_w = usize(cb_shot.width)
+        // the left edge, the centre and the top left corner of the box, a pixel off the check, and one on it
+        let cb_edge = cb_shot.pixels[((1usize + 7usize) * cb_w + 1usize + 0usize) * 4usize]
+        let cb_centre = cb_shot.pixels[((1usize + 3usize) * cb_w + 1usize + 8usize) * 4usize]
+        let cb_corner = cb_shot.pixels[((1usize + 0usize) * cb_w + 1usize + 0usize) * 4usize]
+        let cb_check = cb_shot.pixels[((1usize + 8usize) * cb_w + 1usize + 4usize) * 4usize]
+        check(cb_corner > 250u8, 145)
+        if cb_kind == 0usize {
+            check(cb_edge < 150u8 && cb_edge > 100u8 && cb_centre > 235u8 && cb_centre < 250u8, 146)
+            check(cb_check > 235u8, 147)
+        } else {
+            check(cb_edge < 10u8 && cb_centre < 10u8, 148)
+            check(cb_check > 40u8 && cb_check < 200u8, 149)
+        }
+        cb_kind += 1usize
+    }
     ret ok
 }

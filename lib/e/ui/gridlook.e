@@ -323,7 +323,7 @@ fn theme() -> Look {
 
 // ---- small marks the grid draws itself (the favourite star, the navigator's arrows) --------
 
-type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow, Poly, Triangle, Radio }
+type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander, SortArrow, Equals, RowArrow, CheckBox, Poly, Triangle, Radio }
 
 type Mark = struct { arena: *mem.Arena, color: paint.Color, inner: paint.Color, shape: Shape, pix: str, cols: usize, skip: usize }
 
@@ -394,6 +394,7 @@ fn mark_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     if m.shape == Shape.Equals { ret equals_paint(m, b, area) }
     if m.shape == Shape.Triangle { ret scroll_arrow_paint(m, b, area) }
     if m.shape == Shape.Radio { ret radio_paint(m, b, area) }
+    if m.shape == Shape.CheckBox { ret check_box_paint(m, b, area) }
     if m.shape == Shape.RowArrow { ret row_arrow_paint(m, b, area) }
     if m.shape == Shape.Poly { ret poly_paint(m, b, area) }
     if m.shape == Shape.TreeLines { ret tree_lines_paint(m, b, area) }
@@ -1513,6 +1514,115 @@ fn radio_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
         py += 1usize
     }
     ret ok
+}
+
+// Coverage of the pixel (`px`, `py`) by the rounded box 13 wide that runs from y `top` to `bottom`, of corner radius `r`, inset by `inset` on every side
+// (its radius shrinks with it).
+fn box_cover(r: f32, inset: f32, top: f32, bottom: f32, px: usize, py: usize) -> f32 {
+    let lo = inset
+    let hi = 13.0 - inset
+    let lo_y = top + inset
+    let hi_y = bottom - inset
+    let rr = r - inset
+    var hits = 0i64
+    var sy = 0i64
+    while sy < 8i64 {
+        var sx = 0i64
+        while sx < 8i64 {
+            let x = f32(px) + (f32(sx) + 0.5) / 8.0
+            let y = f32(py) + (f32(sy) + 0.5) / 8.0
+            if x >= lo && x <= hi && y >= lo_y && y <= hi_y {
+                var dx: f32 = 0.0
+                var dy: f32 = 0.0
+                if x < lo + rr { dx = lo + rr - x } else if x > hi - rr { dx = x - (hi - rr) }
+                if y < lo_y + rr { dy = lo_y + rr - y } else if y > hi_y - rr { dy = y - (hi_y - rr) }
+                if dx * dx + dy * dy <= rr * rr { hits += 1i64 }
+            }
+            sx += 1i64
+        }
+        sy += 1i64
+    }
+    ret f32(hits) / 64.0
+}
+
+// Coverage of the pixel by a stroke `w` wide along the segment (`ax`, `ay`) to (`bx`, `by`), round capped.
+fn stroke_cover(ax: f32, ay: f32, bx: f32, by: f32, w: f32, px: usize, py: usize) -> f32 {
+    let dx = bx - ax
+    let dy = by - ay
+    let len2 = dx * dx + dy * dy
+    var hits = 0i64
+    var sy = 0i64
+    while sy < 8i64 {
+        var sx = 0i64
+        while sx < 8i64 {
+            let x = f32(px) + (f32(sx) + 0.5) / 8.0
+            let y = f32(py) + (f32(sy) + 0.5) / 8.0
+            var t = ((x - ax) * dx + (y - ay) * dy) / len2
+            if t < 0.0 { t = 0.0 }
+            if t > 1.0 { t = 1.0 }
+            let ex = x - (ax + t * dx)
+            let ey = y - (ay + t * dy)
+            if ex * ex + ey * ey <= w * w * 0.25 { hits += 1i64 }
+            sx += 1i64
+        }
+        sy += 1i64
+    }
+    ret f32(hits) / 64.0
+}
+
+// The Windows light check box, 13 x 14, from its geometry: a rounded box (corner radius 3, 13.3 high from y 0.3, as the live captures stretch it) with a
+// 1.2 px border `color` round the face `inner`, the empty box's border fading toward the bottom; `skip`
+// 0 is the empty box, 1 and 2 the checked box (the accent fills it, border and all) with its white check, a polyline 1.4 px wide that is half
+// transparent at rest and a third pressed. Each pixel is blended by the area its shapes cover, so the edge shows the page behind it.
+fn check_box_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
+    let x0 = f32(i64(area.x + 0.5))
+    let y0 = f32(i64(area.y + 0.5))
+    var py = 0usize
+    while py < 14usize {
+        var px = 0usize
+        while px < 13usize {
+            let outer = box_cover(3.0, 0.0, 0.3, 13.6, px, py)
+            if outer > 0.0 {
+                var c = m.color
+                if m.skip == 0usize { c = style.mix(m.color, rgb(0xFFFFFFu32), 0.2 * f32(py) / 13.0) }
+                c.alpha = c.alpha * outer
+                try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, c)
+                let face = box_cover(3.0, 1.2, 0.3, 13.6, px, py)
+                if face > 0.0 {
+                    var f = m.inner
+                    f.alpha = f.alpha * face
+                    try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, f)
+                }
+                if m.skip != 0usize {
+                    var share = stroke_cover(3.7, 7.3, 5.6, 9.3, 1.4, px, py)
+                    let second = stroke_cover(5.6, 9.3, 9.6, 5.2, 1.4, px, py)
+                    if second > share { share = second }
+                    if share > 0.0 {
+                        var ink = rgb(0xFFFFFFu32)
+                        ink.alpha = share * 0.46
+                        if m.skip == 2usize { ink.alpha = share * 0.34 }
+                        try winpx.fill(b, x0 + f32(px), y0 + f32(py), 1.0, 1.0, ink)
+                    }
+                }
+            }
+            px += 1usize
+        }
+        py += 1usize
+    }
+    ret ok
+}
+
+fn check_box(a: *mem.Arena, color: paint.Color, inner: paint.Color, variant: usize) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    marks[0usize] = Mark { arena: a, color: color, inner: inner, shape: Shape.CheckBox, pix: "", cols: 13usize, skip: variant }
+    var size = style.defaults()
+    size.width = style.Length { Px: 13.0 }
+    size.height = style.Length { Px: 14.0 }
+    size.min_width = style.Length { Px: 13.0 }
+    size.min_height = style.Length { Px: 14.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
 
 fn radio(a: *mem.Arena, color: paint.Color, inner: paint.Color, variant: usize) -> (widget.Node, err) {
