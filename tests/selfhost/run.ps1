@@ -2940,6 +2940,15 @@ Push-Location $repo
 $uiMsExit = $LASTEXITCODE
 Pop-Location
 if ($uiMsExit -ne 0) { throw "a ui_mtg_missingsets check failed: exit $uiMsExit" }
+# the Price window (examples/mtg): the form from its dfm, a Correction radio tap, OK.
+$uiPrPath = Join-Path $testBuild 'ui-mtg-price-selfhost.exe'
+$uiPrWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_price\src\main.e') $repo 'x64' 'windows' $uiPrPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+if ($LASTEXITCODE -ne 0 -or $uiPrWritten -ne 'executable written') { throw 'ui_mtg_price emission failed' }
+Push-Location $repo
+& $uiPrPath
+$uiPrExit = $LASTEXITCODE
+Pop-Location
+if ($uiPrExit -ne 0) { throw "a ui_mtg_price check failed: exit $uiPrExit" }
 # the Search for Card window (examples/mtg): the combo, Search in radios and buttons against the v3 capture, a radio tap, OK.
 $uiScPath = Join-Path $testBuild 'ui-mtg-searchcard-selfhost.exe'
 $uiScWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_searchcard\src\main.e') $repo 'x64' 'windows' $uiScPath --arena 768m --project (Join-Path $repo 'examples\mtg')

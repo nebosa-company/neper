@@ -5041,4 +5041,5 @@ D8133	1630	G012: the main window's ten menus are the library menu bar's commands
 D8134	1535	G012: the left panel's bottom tab strip is the library bottom tabs with the application's own pictures
 D8135	1093	G012: the Computed header pictures are the application's tiles, not pixel strings
 D8136	744	G012: the vertical grid's colour icons are the application's mana pictures
-D8137	981	G012: the vertical grid's strategy bar and legality tags are the application's pictures
+D8137	982	G012: the vertical grid's strategy bar and legality tags are the application's pictures
+D8138	1098	G012: the Price window is built from its dfm, with no pixel count

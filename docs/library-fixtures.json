@@ -534,7 +534,8 @@
    "fixtures": [
     "fmt_jpeg",
     "pdf_write_media",
-    "ui_mtg_cardartpreview"
+    "ui_mtg_cardartpreview",
+    "ui_mtg_mainwindow"
    ]
   },
   {
@@ -738,6 +739,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_report_media"
@@ -990,6 +992,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_print",
@@ -1407,6 +1410,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation",
@@ -2047,6 +2051,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation2_v2",
@@ -2290,6 +2295,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_multiwindow",
@@ -2572,6 +2578,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation",
@@ -2805,6 +2812,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation",
@@ -3630,6 +3638,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation",
@@ -3838,6 +3847,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_multiwindow",
@@ -4151,6 +4161,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation",
@@ -4328,6 +4339,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard"
    ]
@@ -4355,6 +4367,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard"
    ]
@@ -4448,6 +4461,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard"
    ]
@@ -4696,6 +4710,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation",
@@ -4929,6 +4944,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_multiwindow",
@@ -5062,6 +5078,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_navigation",
@@ -5208,6 +5225,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard",
     "ui_multiwindow",
@@ -5373,6 +5391,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard"
    ]
@@ -5423,6 +5442,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard"
    ]
@@ -5463,6 +5483,7 @@
     "ui_mtg_mainwindow",
     "ui_mtg_missingsets",
     "ui_mtg_options",
+    "ui_mtg_price",
     "ui_mtg_reportview",
     "ui_mtg_searchcard"
    ]
