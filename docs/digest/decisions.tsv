@@ -5057,4 +5057,5 @@ D8149	838	G012: the left panel's two-tab strip is removed from the main window
 D8150	1057	G012: the deck grid's red dot is v3's own picture, not a cut from the capture
 D8151	1137	G012: the deck's Mystery Booster shield is v3's own SVG, drawn by the library, not pixels cut from the capture
 D8152	1408	G012: the main window's pool symbols are v3's own SVGs (ed_mar, ed_tmt), not bitmaps cut from data_grid_bottom.png
-D8153	1494	G012: the Options shortcut table's row pictures are v3's own ilDecker images, not crops of the capture
+D8153	1495	G012: the Options shortcut table's row pictures are v3's own ilDecker images, not crops of the capture
+D8154	1341	G012: the Shortcuts grid's command icons are v3's own ilDecker images; winsetpic.cmd is gone

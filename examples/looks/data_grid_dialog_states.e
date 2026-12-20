@@ -19,6 +19,7 @@ use e.ui.looks
 use e.ui.style
 use e.ui.widget
 use mtg.winsetpic
+use mtg.delphiimg
 use e.ui.winedpic
 use e.ui.wintile
 
@@ -207,10 +208,21 @@ fn sort_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
 
 // the Shortcuts grid's icon column (the icons are artwork, not drawn)
 fn blank_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spec: usize, out: *widget.Node) -> err {
-    if t.tokens.profile == .Windows && row < winsetpic.cmd_count() {
-        // round 85: the command's picture, cut from the 1:1 capture (data_grid_shortcuts_hover)
-        let px = winsetpic.cmd()
-        let (tile, tile_error) = wintile.tile_node(a, winsetpic.cmd_w(), winsetpic.cmd_h(), px[row * winsetpic.cmd_w() * winsetpic.cmd_h()..(row + 1usize) * winsetpic.cmd_w() * winsetpic.cmd_h()])
+    // v3's own picture of each command (ilDecker, the Options page's row pictures), at the row's 2 px left offset; rows without a command draw none
+    let pictures = [18]usize{ 34usize, 35usize, 36usize, 37usize, 38usize, 39usize, 40usize, 41usize, 42usize, 43usize, 44usize, 0usize, 0usize, 0usize, 45usize, 0usize, 46usize, 0usize }
+    if t.tokens.profile == .Windows && row < 18usize && pictures[row] != 0usize {
+        var px: [336]u32 = zero
+        let pic = delphiimg.img(pictures[row])
+        var y = 0usize
+        while y < 16usize {
+            var x = 0usize
+            while x < 16usize {
+                px[y * 21usize + x + 2usize] = pic[y * 16usize + x]
+                x += 1usize
+            }
+            y += 1usize
+        }
+        let (tile, tile_error) = wintile.tile_node(a, 21usize, 16usize, px[0usize..336usize])
         if tile_error != ok { ret tile_error }
         *out = tile
         ret ok
