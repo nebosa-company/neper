@@ -303,7 +303,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (pages, pages_error) = mainwindow.deck_pages(&frame, &grid, &pages_theme)
         check(pages_error == ok, 121)
         check(settle(&harness, pages, now) == ok, 122)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-tabs@1x.png", 0usize, 0usize, 0usize, 0usize, "deck tabs", 1100usize), 123)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-tabs@1x.png", 0usize, 0usize, 0usize, 0usize, "deck tabs", 800usize), 123)
     }
     os.exit(0)
     ret ok

@@ -16880,6 +16880,8 @@ fn windows_tab(a: *mem.Arena, t: *const Theme, tab_key: widget.Key, label: str, 
     look.opacity = 1.0
     look.custom_padding = true
     look.padding = 8.0
+    // a tab with a picture and a caption (the decks page control's "New Deck"): v3 sets the picture 6 from the tab's edge, the caption's end 4 from it
+    if art.size != 0usize && label.len != 0usize { look.padding = 3.0 }
     look.padding_y = 3.0
     if chosen { look.padding_y = 2.0 }
     look.min_height = 21.0
