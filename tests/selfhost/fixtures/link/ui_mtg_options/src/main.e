@@ -281,6 +281,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(screens.opt_morph[1usize] == 1u8, 135)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852620u64 + 1u64), 136)
     check(screens.opt_morph[1usize] == 0u8, 137)
+    // Row Color and Font Size open on a tap (last, so the pointer left on their buttons cannot change a later page's pixels)
+    screens.sw_page = 7u8
+    mem.reset(&frame, 0usize)
+    let (again_root, again_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(again_error == ok && settle(&harness, again_root, now) == ok, 148)
+    // Row Color and Font Size open on a tap
+    check(screens.opt_drop == 0u8, 149)
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852700u64 + 1u64), 150)
+    check(screens.opt_drop == 4u8, 151)
+    screens.opt_drop = 0u8
+    check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852710u64 + 1u64), 152)
+    check(screens.opt_drop == 5u8, 153)
+    screens.opt_drop = 0u8
     os.exit(0)
     ret ok
 }

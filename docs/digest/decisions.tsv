@@ -5051,4 +5051,5 @@ D8143	980	G012: the main window's two splitters are library splitters
 D8144	1326	G012: the decks page control from a v3 capture with a deck open
 D8145	852	G012: a tab with a picture and a caption takes 3 px of padding, not 8
 D8146	1283	G012: the main window's deck mode (Mode: Deck from Pool)
-D8147	1100	G012: the Options combos open, and Internet Authentication has its Basic panel
+D8147	1101	G012: the Options combos open, and Internet Authentication has its Basic panel
+D8148	857	G012: the Grids page's Row Color and Font Size combos open

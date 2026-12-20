@@ -42,7 +42,7 @@ use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -57,6 +57,8 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     screens.opt_prices = [5]u8{ 1u8, 1u8, 1u8, 1u8, 1u8 }
     screens.opt_grid = [6]u8{ 1u8, 1u8, 1u8, 1u8, 0u8, 0u8 }
     screens.opt_art = [2]u8{ 1u8, 1u8 }
+    screens.opt_row_color = 1u8
+    screens.opt_font = 1u8
     screens.opt_morph = [4]u8{ 1u8, 1u8, 1u8, 0u8 }
     screens.opt_speed = [2]i64{ 650i64, 500i64 }
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
@@ -212,6 +214,8 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
         if id == 1usize { st(grid).opt_auth = pick }
         if id == 2usize { st(grid).opt_cond = pick }
         if id == 3usize { st(grid).opt_morph[3usize] = pick }
+        if id == 4usize { st(grid).opt_row_color = pick }
+        if id == 5usize { st(grid).opt_font = pick }
         st(grid).opt_drop = 0u8
     }
     if kind == 41u8 { st(grid).missing.row = value }
@@ -924,26 +928,28 @@ fn opt_card_art(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..10usize]), ok)
 }
 
-// A list-style combo box of the Options form: the value shown, the box not yet opening (no list state is kept for it).
-fn opt_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, key: u64, value: str, choices: []const str, edge_y: f32) -> (widget.Node, err) {
+// A list-style combo box of the Options form: the value shown, its list opening on a tap (kind 46) and picking an item (kind 47, id * 16 + item).
+fn opt_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, id: u8, key: u64, selected: usize, choices: []const str, edge_y: f32) -> (widget.Node, err) {
     let (buffer, buffer_error) = mem.alloc[u8](a, 64usize)
     if buffer_error != ok { ret (zero, control.TooLarge) }
-    let n = control.copy_text(buffer, value)
-    let (picks, picks_error) = mem.alloc[widget.Submit](a, choices.len)
-    if picks_error != ok { ret (zero, control.TooLarge) }
+    let n = control.copy_text(buffer, choices[selected])
+    let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 1usize + choices.len)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (acts, acts_error) = mem.alloc[widget.Submit](a, 1usize + choices.len)
+    if acts_error != ok { ret (zero, control.TooLarge) }
+    taps[0usize] = dg.DesignTap { grid: grid, kind: 46u8, value: usize(id) }
+    acts[0usize] = widget.Submit { ctx: mem.cast[*void](&taps[0usize]), invoke: dg.on_design_press }
     var i = 0usize
     while i < choices.len {
-        picks[i] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
+        taps[1usize + i] = dg.DesignTap { grid: grid, kind: 47u8, value: usize(id) * 16usize + i }
+        acts[1usize + i] = widget.Submit { ctx: mem.cast[*void](&taps[1usize + i]), invoke: dg.on_design_press }
         i += 1usize
     }
-    let (toggle, toggle_error) = mem.alloc[widget.Submit](a, 1usize)
-    if toggle_error != ok { ret (zero, control.TooLarge) }
-    toggle[0usize] = widget.Submit { ctx: zero, invoke: on_opt_nothing }
     var options = control.field_options()
     options.width = 389.0
     options.edge_y = edge_y
     options.edge_x = 321.0
-    let (combo, combo_error) = control.combo_box(a, key, wt, "Combo", buffer, n, widget.Change[str] { ctx: zero, invoke: on_opt_nothing_str }, choices, 0usize, false, picks, widget.Change[usize] { ctx: zero, invoke: on_opt_nothing_at }, &toggle[0usize], options)
+    let (combo, combo_error) = control.combo_box(a, key, wt, "Combo", buffer, n, widget.Change[str] { ctx: zero, invoke: on_opt_nothing_str }, choices, selected, st(grid).opt_drop == id, acts[1usize..1usize + choices.len], widget.Change[usize] { ctx: zero, invoke: on_opt_nothing_at }, &acts[0usize], options)
     ret (combo, combo_error)
 }
 
@@ -963,7 +969,7 @@ fn opt_grids(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (color_label, color_label_error) = control.windows_label_faced(a, &wt, "Row &Color: ", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
     if color_label_error != ok { ret (zero, color_label_error) }
     parts[0usize] = dg.st_place(a, 19.0, 11.0, color_label)
-    let (color, color_error) = opt_combo(a, grid, &wt, grid.key + dg.MENU_KEY + 852570u64, colors[usize(st(grid).opt_grid[0usize])], colors[0usize..3usize], 71.0)
+    let (color, color_error) = opt_combo(a, grid, &wt, 4u8, grid.key + dg.MENU_KEY + 852700u64, usize(st(grid).opt_row_color), colors[0usize..3usize], 71.0)
     if color_error != ok { ret (zero, color_error) }
     parts[1usize] = dg.st_place(a, 117.0, 9.0, color)
     let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 6usize)
@@ -985,7 +991,7 @@ fn opt_grids(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (size_label, size_label_error) = control.windows_label_faced(a, &wt, "&Font Size: ", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
     if size_label_error != ok { ret (zero, size_label_error) }
     parts[4usize] = dg.st_place(a, 19.0, 99.0, size_label)
-    let (size, size_error) = opt_combo(a, grid, &wt, grid.key + dg.MENU_KEY + 852573u64, sizes[usize(st(grid).opt_grid[3usize])], sizes[0usize..4usize], 159.0)
+    let (size, size_error) = opt_combo(a, grid, &wt, 5u8, grid.key + dg.MENU_KEY + 852710u64, usize(st(grid).opt_font), sizes[0usize..4usize], 159.0)
     if size_error != ok { ret (zero, size_error) }
     parts[5usize] = dg.st_place(a, 117.0, 97.0, size)
     let incremental = [2]str{ "Search from start (typing \"War\" would not find \"Fog of War\")", "Search within (typing \"War\" would find \"Fog of War\")" }
