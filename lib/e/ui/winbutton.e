@@ -711,33 +711,19 @@ fn focus_node(a: *mem.Arena, pressed: bool, width: f32, height: f32, dark: bool,
 
 // ---- round 10: the native dark ring ---------------------------------------------------------------------------------------
 // The dark button is the Windows 11 DarkMode ring read from the native captures (docs/ui/looks/ref/windows-native/dark/button-*,
-// tables in e.ui.winnative): the grey line, the bottom shadow row, the corner cells; the face is the control's own.
-fn native_corners(kind: u32) -> [72]u32 {
-    if kind == 1u32 { ret winnative.nring_corners_1() }
-    if kind == 2u32 { ret winnative.nring_corners_2() }
-    if kind == 3u32 { ret winnative.nring_corners_3() }
-    ret winnative.nring_corners_0()
-}
-
+// the grey line, the bottom shadow row and the corners (a quarter circle of radius 4.25 round one of 3.5, as `crisp_tile` draws them); the face is
+// the control's own.
 fn native_line(kind: u32) -> u32 {
-    if kind == 1u32 { ret winnative.nring_line_1() }
-    if kind == 2u32 { ret winnative.nring_line_2() }
-    if kind == 3u32 { ret winnative.nring_line_3() }
-    ret winnative.nring_line_0()
+    if kind == 1u32 { ret 0xFFFFFFu32 }
+    if kind == 2u32 { ret 0x404040u32 }
+    ret 0x9B9B9Bu32
 }
 
 fn native_shadow(kind: u32) -> u32 {
-    if kind == 1u32 { ret winnative.nring_shadow_1() }
-    if kind == 2u32 { ret winnative.nring_shadow_2() }
-    if kind == 3u32 { ret winnative.nring_shadow_3() }
-    ret winnative.nring_shadow_0()
-}
-
-fn native_face(kind: u32) -> u32 {
-    if kind == 1u32 { ret winnative.nring_face_1() }
-    if kind == 2u32 { ret winnative.nring_face_2() }
-    if kind == 3u32 { ret winnative.nring_face_3() }
-    ret winnative.nring_face_0()
+    if kind == 1u32 { ret 0xE5E5E5u32 }
+    if kind == 2u32 { ret 0x404040u32 }
+    if kind == 3u32 { ret 0x9B9B9Bu32 }
+    ret 0x8B8B8Bu32
 }
 
 fn ring_paint_native(d: *const Ring, b: *scene.Builder, area: geometry.Rect) -> err {
@@ -746,32 +732,22 @@ fn ring_paint_native(d: *const Ring, b: *scene.Builder, area: geometry.Rect) -> 
     let x0 = area.x
     let y0 = area.y
     let line = native_line(d.kind)
-    let baked = native_face(d.kind)
     try ring_rect(b, x0 + 1.0, y0 + 1.0, w - 2.0, h - 2.0, d.face)
     try ring_rect(b, x0 + 6.0, y0, w - 12.0, 1.0, line)
     try ring_rect(b, x0 + 6.0, y0 + h - 1.0, w - 12.0, 1.0, native_shadow(d.kind))
     try ring_rect(b, x0, y0 + 6.0, 1.0, h - 12.0, line)
     try ring_rect(b, x0 + w - 1.0, y0 + 6.0, 1.0, h - 12.0, line)
-    let cells = native_corners(d.kind)
+    let tile = crisp_tile(line, native_shadow(d.kind), d.face, 4.25, 3.5)
     var c = 0usize
     while c < 4usize {
-        let right = c == 1usize || c == 3usize
-        let low = c >= 2usize
         var ox: f32 = 0.0
         var oy: f32 = 0.0
-        if right { ox = w - 6.0 }
-        if low { oy = h - 6.0 }
+        if c == 1usize || c == 3usize { ox = w - 6.0 }
+        if c >= 2usize { oy = h - 6.0 }
         var k = 0usize
         while k < 36usize {
-            var at = k
-            if low { at = 36usize + k }
-            var v = cells[at]
-            let i = k % 6usize
-            let j = k / 6usize
-            var px = f32(i)
-            if right { px = f32(5usize - i) }
-            if v == baked { v = d.face }
-            if v != 0xFF202020u32 { try ring_rect(b, x0 + ox + px, y0 + oy + f32(j), 1.0, 1.0, v) }
+            let value = tile[c * 36usize + k]
+            if value != 0u32 { try ring_rect(b, x0 + ox + f32(k % 6usize), y0 + oy + f32(k / 6usize), 1.0, 1.0, value) }
             k += 1usize
         }
         c += 1usize
@@ -863,21 +839,21 @@ fn channel_mix(a: u32, b: u32, share: f32) -> u32 {
 }
 
 // The four 6 x 6 corners of a ring, painted from a radius 4 quarter circle: the line colour on the outer ring, the face inside.
-fn crisp_tile(kind: u32, face: u32) -> [144]u32 {
+fn crisp_tile(line: u32, bottom: u32, face: u32, outer_r: f32, inner_r: f32) -> [144]u32 {
     var out: [144]u32 = zero
     var c = 0usize
     while c < 4usize {
-        var ink = crisp_line(kind)
-        if c >= 2usize { ink = crisp_bottom(kind) }
+        var ink = line
+        if c >= 2usize { ink = bottom }
         var k = 0usize
         while k < 36usize {
             var px = k % 6usize
             var py = k / 6usize
             if c == 1usize || c == 3usize { px = 5usize - px }
             if c >= 2usize { py = 5usize - py }
-            let outer = corner_cover(px, py, 0.0, 4.0)
+            let outer = corner_cover(px, py, 0.0, outer_r)
             if outer > 0.0 {
-                let inner = corner_cover(px, py, 1.0, 3.0)
+                let inner = corner_cover(px, py, 1.0, inner_r)
                 let share = inner / outer
                 let r = channel_mix((ink >> 16u32) & 255u32, (face >> 16u32) & 255u32, share)
                 let g = channel_mix((ink >> 8u32) & 255u32, (face >> 8u32) & 255u32, share)
@@ -912,7 +888,7 @@ fn ring_paint_crisp(d: *const Ring, b: *scene.Builder, area: geometry.Rect) -> e
     try ring_rect(b, x0 + 6.0, y0 + h - 1.0, w - 12.0, 1.0, bottom)
     try ring_rect(b, x0, y0 + 6.0, 1.0, h - 12.0, line)
     try ring_rect(b, x0 + w - 1.0, y0 + 6.0, 1.0, h - 12.0, line)
-    let tile = crisp_tile(d.kind, d.face)
+    let tile = crisp_tile(line, bottom, d.face, 4.0, 3.0)
     var c = 0usize
     while c < 4usize {
         var ox: f32 = 0.0

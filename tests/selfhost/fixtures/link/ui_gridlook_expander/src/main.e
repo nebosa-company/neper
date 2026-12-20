@@ -265,7 +265,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(pn_shot.pixels[((3usize + 9usize) * pn_w + 2usize + 8usize) * 4usize] > 240u8, 103)
     // the Windows light button ring's corners: the outer pixel clear, a radius 4 curve (the top row's third pixel mostly covered, the first
     // barely), the ring line on the straight run and the face inside
-    let ring = winbutton.crisp_tile(0u32, 0xFDFDFDu32)
+    let ring = winbutton.crisp_tile(winbutton.crisp_line(0u32), winbutton.crisp_bottom(0u32), 0xFDFDFDu32, 4.0, 3.0)
     check((ring[0usize] >> 24u32) == 0u32, 113)
     check((ring[1usize] >> 24u32) < 0x60u32, 114)
     check((ring[3usize] >> 24u32) > 0xE0u32, 115)
@@ -395,6 +395,36 @@ fn main(a: *mem.Arena, args: []str) -> err {
             nm_probe += 1usize
         }
         nm_case += 1usize
+    }
+    // the native dark button ring, 108 x 30 on white: the grey rail on the top row and at the left, the shadow row at the bottom, the face inside, the
+    // corner a quarter circle (the outside stays white, the first pixel of the top row is mostly white, the third a grey half way).
+    var rg_back = control.sized_style(110.0, 32.0)
+    rg_back.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (rg_parts, rg_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(rg_parts_error == ok, 170)
+    rg_parts[0usize] = widget.box(0u64, rg_back, zero)
+    let (rg_node, rg_error) = winbutton.ring_node(a, 0u32, 0x333333u32, 108.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0u32, true, false)
+    check(rg_error == ok, 171)
+    rg_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, rg_node))
+    let rg_root = widget.stack(0u64, control.sized_style(110.0, 32.0), rg_parts[0usize..2usize])
+    let (rg_made, rg_made_error) = testing.harness(a, &runtime, 112u32, 34u32, 1.0)
+    check(rg_made_error == ok, 177)
+    var rg_harness = rg_made
+    let rg_at = time.Instant { nanos: 48000000000i64 }
+    check(testing.begin(&rg_harness, rg_at) == ok, 172)
+    check(testing.pump(&rg_harness, rg_root, rg_at) == ok, 173)
+    let (rg_shot, rg_shot_error) = testing.snapshot(&rg_harness, a)
+    check(rg_shot_error == ok, 174)
+    let rg_w = usize(rg_shot.width)
+    let rg_x = [7]usize{ 1usize + 54usize, 1usize + 54usize, 1usize + 54usize, 1usize + 0usize, 1usize + 0usize, 1usize + 2usize, 1usize + 3usize }
+    let rg_y = [7]usize{ 1usize + 0usize, 1usize + 29usize, 1usize + 15usize, 1usize + 15usize, 1usize + 0usize, 1usize + 0usize, 1usize + 0usize }
+    let rg_low = [7]u8{ 151u8, 135u8, 47u8, 151u8, 250u8, 180u8, 150u8 }
+    let rg_high = [7]u8{ 159u8, 143u8, 55u8, 159u8, 255u8, 205u8, 175u8 }
+    var rg_i = 0usize
+    while rg_i < 7usize {
+        let rg_value = rg_shot.pixels[(rg_y[rg_i] * rg_w + rg_x[rg_i]) * 4usize]
+        check(rg_value >= rg_low[rg_i] && rg_value <= rg_high[rg_i], 180 + i32(rg_i))
+        rg_i += 1usize
     }
     ret ok
 }

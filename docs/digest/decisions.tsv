@@ -5102,4 +5102,5 @@ D8194	2063	G012: the dialogs' resampled button ring is the crisp ring a third of
 D8195	1793	G012: a title bar's icon is the application's own, read from the executable's resources
 D8196	1958	G012: the Windows light check box is drawn from its geometry, the baked light tiles of winmark are no longer used
 D8197	1071	G012: e.ui.winmark is deleted, nothing reached its baked check box tiles
-D8198	1556	G012: the native Windows 11 check box and radio marks are drawn from geometry, nmark's 15 baked tiles per theme are gone
+D8198	1557	G012: the native Windows 11 check box and radio marks are drawn from geometry, nmark's 15 baked tiles per theme are gone
+D8199	1142	G012: the native dark button ring's corners are a quarter circle, winnative's four corner tables are gone

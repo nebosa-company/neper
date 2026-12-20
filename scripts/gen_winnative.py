@@ -29,29 +29,6 @@ def fn_table(name, ty, values):
 sections = []
 
 
-# ---- button ring: kinds 0 rest, 1 default, 2 disabled, 3 pressed (dark) ----
-def ring_section():
-    kinds = [('button-rest', 0), ('button-default', 1), ('button-disabled', 2), ('button-pressed', 3)]
-    lines = ['// The dark button ring (native DarkMode button, 108 x 30 visible box): per kind the top-left 6 x 6 corner then the bottom-left one,',
-             '// the right corners mirror them. Colours: ring line, bottom shadow row, face.']
-    for nm, k in kinds:
-        t, _ = trim(load('dark', nm))
-        w, h = t.size
-        tl = [t.getpixel((i, j)) for j in range(6) for i in range(6)]
-        bl = [t.getpixel((i, h - 6 + j)) for j in range(6) for i in range(6)]
-        line = t.getpixel((w // 2, 0))
-        shadow = t.getpixel((w // 2, h - 1))
-        face = t.getpixel((w // 2, 3))
-        lines.append(fn_table('nring_corners_%d' % k, '[72]u32', [u(p) for p in tl + bl]))
-        lines.append('fn nring_line_%d() -> u32 { ret %s }' % (k, u(line)))
-        lines.append('fn nring_shadow_%d() -> u32 { ret %s }' % (k, u(shadow)))
-        lines.append('fn nring_face_%d() -> u32 { ret %s }' % (k, u(face)))
-    return '\n'.join(lines)
-
-
-sections.append(ring_section())
-
-
 # ---- the spin edit (native edit + up-down, 24 rows): left 3 columns, one middle column, right 18 columns per row ----
 SPIN_STATES = ['rest', 'focus', 'hover-up', 'hover-down', 'pressed-up', 'pressed-down', 'disabled']
 
