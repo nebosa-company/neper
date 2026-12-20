@@ -229,8 +229,8 @@ fn form(i: usize) -> Form {
         f.width = 544.0
         f.height = 347.0
         f.tkind = 3u32
-        f.items = [24]Item{ itemb(0u32, 308.0, 315.0, 75.0, 25.0, "OK", false, 0x000000u32), itemb(0u32, 389.0, 315.0, 75.0, 25.0, "Cancel", false, 0x000000u32), itemb(0u32, 470.0, 315.0, 75.0, 25.0, "&Apply", false, 0x000000u32), itemb(0u32, 96.0, 315.0, 75.0, 25.0, "&Save As...", false, 0x000000u32), itemb(0u32, 15.0, 315.0, 75.0, 25.0, "&Open...", false, 0x000000u32), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
-        f.count = 5usize
+        f.items = [24]Item{ none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
+        f.count = 0usize
     }
     if i == 11usize {
         f.title = "Conditional Formatting Rules Manager"
@@ -272,7 +272,6 @@ fn form(i: usize) -> Form {
 // round 88: the bodies baked from the 1:1 captures (e.ui.looks_x88, scripts/x88_specs.py); the skin goes first so that the live buttons lie over it.
 // `x88_body` is the skin id plus one of form `i`, 0 for none.
 fn x88_body(i: usize) -> usize {
-    if i == 10usize { ret 2usize }
     if i == 11usize { ret 3usize }
     if i == 13usize { ret 4usize }
     if i == 12usize { ret 5usize }
@@ -628,6 +627,10 @@ fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []loo
             win_error = chooser_win_error
             shown_w = 164.0
             shown_h = 293.0
+        } else if first + i == 10usize {
+            let (filter_win, filter_win_error) = dlg.advanced_filter(a, t, app)
+            win = filter_win
+            win_error = filter_win_error
         } else {
             let (made_win, made_win_error) = window(a, t, first + i, &actions[0usize], app)
             win = made_win

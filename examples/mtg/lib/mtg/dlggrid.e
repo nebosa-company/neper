@@ -16,6 +16,7 @@ use e.ui.style
 use e.ui.widget
 use e.ui.gridpics
 use e.ui.wintile
+use mtg.delphiimg
 
 const SORT_ROWS: usize = 20usize
 const MISSING_ROWS: usize = 13usize
@@ -303,18 +304,33 @@ fn setup(app: *App) -> err {
     ret ok
 }
 
+// A live window panel as the capture shows it: the window's 8 px invisible border is not part of the capture, so show the `w` x `h` inside it.
+fn cropped(a: *mem.Arena, panel: widget.Node, w: f32, h: f32) -> (widget.Node, err) {
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (zero, held_error) }
+    held[0usize] = widget.positioned(0u64, 0.0 - 8.0, 0.0, style.defaults(), one(a, panel))
+    var box = control.sized_style(w, h)
+    box.overflow = .Clip
+    ret (widget.stack(0u64, box, held[0usize..1usize]), ok)
+}
+
 // The Customization tool window, drawn by the grid's own chooser.
 fn customization(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
     app.cust_grid.theme = t
     let (panel, panel_error) = dg.chooser_panel_v3(a, &app.cust_grid)
     if panel_error != ok { ret (zero, panel_error) }
-    // the window's 8 px invisible border is not part of the capture: show the 164 x 293 inside it
-    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
-    if held_error != ok { ret (zero, held_error) }
-    held[0usize] = widget.positioned(0u64, 0.0 - 8.0, 0.0, style.defaults(), one(a, panel))
-    var box = control.sized_style(164.0, 293.0)
-    box.overflow = .Clip
-    ret (widget.stack(0u64, box, held[0usize..1usize]), ok)
+    let (shown, shown_error) = cropped(a, panel, 164.0, 293.0)
+    ret (shown, shown_error)
+}
+
+// The Advanced Filter window with no condition, drawn by the grid's own panel.
+fn advanced_filter(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
+    app.sort_grid.theme = t
+    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
+    let (panel, panel_error) = dg.criteria_panel(a, &app.sort_grid)
+    if panel_error != ok { ret (zero, panel_error) }
+    let (shown, shown_error) = cropped(a, panel, 544.0, 347.0)
+    ret (shown, shown_error)
 }
 
 fn one(a: *mem.Arena, node: widget.Node) -> []const widget.Node {

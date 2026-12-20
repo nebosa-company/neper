@@ -14,7 +14,7 @@ def buttons(rects, color=(240, 240, 240)):
     return [(x + 8 - 2, y - 2, x + 8 + w + 2, y + h + 2, color) for (x, y, w, h) in rects]
 
 
-SPECS['adv'] = dict(cap='dialog-advanced-filter-rest', w=544, h=347,
+SPECS['adv'] = dict(cap='dialog-advanced-filter-rest', w=544, h=347, live=True,
                     erase=buttons([(308, 315, 75, 25), (389, 315, 75, 25), (470, 315, 75, 25), (96, 315, 75, 25), (15, 315, 75, 25)]),
                     texts=[('Filter', (16, 36, 45, 48), dict(face=7)), ('And', (57, 36, 77, 49), dict(face=7, underline=True, ink=(255, 0, 51))),
                            ('<root>', (84, 35, 122, 49), dict(face=7)), ('press the button to add a new condition', (15, 56, 213, 70), dict(face=7))])
