@@ -27,6 +27,7 @@ var flags: Flags = zero
 fn checked_two() -> bool { ret flags.checked }
 
 fn noop_key(ctx: *void, value: widget.Key) -> err { ret ok }
+fn noop_press(ctx: *void) -> err { ret ok }
 fn noop_sort(ctx: *void, value: usize) -> err { ret ok }
 fn noop_reorder(ctx: *void, value: collection.Reorder) -> err { ret ok }
 fn noop_resize(ctx: *void, value: collection.ColumnResize) -> err { ret ok }
@@ -176,35 +177,24 @@ fn has_children(ctx: *void, node: widget.Key) -> bool {
 fn build_row(ctx: *void, a: *mem.Arena, node: widget.Key, out: *widget.Node) -> err {
     // v3's check box, cut from the live capture (the Windows look; the others keep the drawn box); node 2 is checked in the check sheet
     let t = mem.cast[*const control.Theme](ctx)
-    var pic = gl.gx_tree_check()
-    var pic_on = gl.gx_tree_check_on()
-    // round 45: the Windows light look's boxes are the capture's RGBA bitmaps (soft corners over any row colour)
-    if t.tokens.profile == .Windows && !style.windows_dark_on() {
-        pic = gl.gx_tree_check_a()
-        pic_on = gl.gx_tree_check_on_a()
-    }
-    if node == 2u64 && checked_two() { pic = pic_on }
-    let (box, box_error) = gl.pixels(a, pic, gl.gx_tree_check_w(), gl.gx_tree_check_h())
+    let (press, press_error) = mem.alloc[widget.Submit](a, 1usize)
+    if press_error != ok { ret press_error }
+    press[0usize] = widget.Submit { ctx: ctx, invoke: noop_press }
+    var on = false
+    if node == 2u64 && checked_two() { on = true }
+    let (box, box_error) = control.windows_checkbox_sized(a, 0u64, t, "", on, false, &press[0usize], true, 17.0, true)
     if box_error != ok { ret box_error }
     var shown = box
-    // Neper dark: the capture's check box is light-only pixels; draw a box in the theme's colours instead
-    if t.tokens.palette == .Dark && t.tokens.profile == .Neper {
-        var face = control.sized_style(13.0, 13.0)
-        face.background = paint.Brush { Solid: style.color(t.tokens, .Surface) }
-        face.border = style.Border { width: 1.0, color: style.color(t.tokens, .Border) }
-        face.radius = 2.0
-        shown = widget.box(0u64, face, zero)
-    }
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret held_error }
     held[0usize] = shown
-    let boxed = widget.padded(0u64, 1.0, 1.0, 0.0, 0.0, control.sized_style(17.0, 17.0), held[0usize..1usize])
+    let boxed = widget.padded(0u64, 1.0, 0.0, 0.0, 0.0, control.sized_style(17.0, 17.0), held[0usize..1usize])
     if node < 200u64 {
         *out = boxed
         ret ok
     }
     // an edition: the checked box, then its abbreviation
-    let (checked, checked_error) = gl.pixels(a, pic_on, gl.gx_tree_check_on_w(), gl.gx_tree_check_h())
+    let (checked, checked_error) = control.windows_checkbox_sized(a, 0u64, t, "", true, false, &press[0usize], true, 17.0, true)
     if checked_error != ok { ret checked_error }
     let (cell_t, cell_t_error) = cell_face(a, t)
     if cell_t_error != ok { ret cell_t_error }
