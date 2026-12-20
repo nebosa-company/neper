@@ -1,6 +1,6 @@
 // The grid's expander box is drawn by the library from its border, corner, gradient and ink (gridlook.expander_box), and the box is pixel for
-// pixel the 9 x 9 tile the 1:1 capture gave (gx_expander_c closed, gx_expander_m open). The sort arrow is DevExpress's DrawSortingArrow, its vertex
-// list drawn with GDI's line rule (gridlook.sort_arrow), and it is pixel for pixel the capture's 7 x 8 triangle (gx_chip_tri_c).
+// pixel the 9 x 9 tile the 1:1 capture gave (the captured closed and open boxes). The sort arrow is DevExpress's DrawSortingArrow, its vertex
+// list drawn with GDI's line rule (gridlook.sort_arrow), and it is pixel for pixel the capture's 7 x 8 triangle (the captured triangle).
 use e.fs
 use e.gfx.scene
 use e.gfx.paint
@@ -21,6 +21,11 @@ fn one(a: *mem.Arena, node: widget.Node) -> []widget.Node {
     nodes[0usize] = node
     ret nodes[0usize..1usize]
 }
+
+fn captured_triangle() -> str { ret "FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA0A0A0FFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFA0A0A0FFFFFFA0A0A0FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0" }
+
+fn captured_expander_closed() -> str { ret "BABBBC919191919191919191919191919191919191919191BABBBC919191FCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFC919191919191FCFCFCFCFCFCFCFCFC294272FCFCFCFCFCFCFCFCFC919191919191FAFBFBFAFBFBFAFBFB294272FAFBFBFAFBFBFAFBFB919191919191FAFBFB4B63A74B63A74B63A74B63A74B63A7FAFBFB919191919191EDEDECEDEDECEDEDEC294272EDEDECEDEDECEDEDEC919191919191E3E3E3E3E3E3E3E3E3294272E3E3E3E3E3E3E3E3E3919191919191E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3919191BABBBC919191919191919191919191919191919191919191BABBBC" }
+fn captured_expander_open() -> str { ret "BABBBC919191919191919191919191919191919191919191BABBBC919191FAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFB919191919191FAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFB919191919191FAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFB919191919191EDEDEC4B63A74B63A74B63A74B63A74B63A7EDEDEC919191919191EDEDECEDEDECEDEDECEDEDECEDEDECEDEDECEDEDEC919191919191E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3919191919191E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3919191BABBBC919191919191919191919191919191919191919191BABBBC" }
 
 fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
@@ -48,8 +53,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
             let open = side == 1usize
             var root: widget.Node = zero
             if which == 0usize {
-                var tile = gl.gx_expander_c()
-                if open { tile = gl.gx_expander_m() }
+                var tile = captured_expander_closed()
+                if open { tile = captured_expander_open() }
                 let (node, node_error) = gl.pixels(a, tile, 9.0, 9.0)
                 check(node_error == ok, 6)
                 root = node
@@ -88,7 +93,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(parts_error == ok, 30)
         parts[0usize] = widget.box(0u64, back, zero)
         if variant == 0usize {
-            let (node, node_error) = gl.pixels(a, gl.gx_chip_tri_c(), 7.0, 8.0)
+            let (node, node_error) = gl.pixels(a, captured_triangle(), 7.0, 8.0)
             check(node_error == ok, 31)
             parts[1usize] = widget.positioned(0u64, 2.0, 3.0, style.defaults(), one(a, node))
         } else {
@@ -238,5 +243,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
         sa_dir += 1usize
     }
     check(up_ok, 95)
+    // the pencil of a row being edited: DevExpress's CX_EDITBITMAP, dark along its diagonal from the top right, clear at the other two corners
+    var back_pn = control.sized_style(16.0, 16.0)
+    back_pn.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+    let (pn_parts, pn_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(pn_parts_error == ok, 96)
+    pn_parts[0usize] = widget.box(0u64, back_pn, zero)
+    let (pn_node, pn_error) = gl.pencil(a, gl.rgb(0x000000u32))
+    check(pn_error == ok, 97)
+    pn_parts[1usize] = widget.positioned(0u64, 2.0, 3.0, style.defaults(), one(a, pn_node))
+    let pn_root = widget.stack(0u64, control.sized_style(16.0, 16.0), pn_parts[0usize..2usize])
+    let pn_at = time.Instant { nanos: 40000000000i64 }
+    check(testing.begin(&harness, pn_at) == ok, 98)
+    check(testing.pump(&harness, pn_root, pn_at) == ok, 99)
+    let (pn_shot, pn_shot_error) = testing.snapshot(&harness, a)
+    check(pn_shot_error == ok, 100)
+    let pn_w = usize(pn_shot.width)
+    check(pn_shot.pixels[((3usize + 2usize) * pn_w + 2usize + 7usize) * 4usize] < 40u8, 101)
+    check(pn_shot.pixels[((3usize + 0usize) * pn_w + 2usize + 0usize) * 4usize] > 240u8, 102)
+    check(pn_shot.pixels[((3usize + 9usize) * pn_w + 2usize + 8usize) * 4usize] > 240u8, 103)
     ret ok
 }

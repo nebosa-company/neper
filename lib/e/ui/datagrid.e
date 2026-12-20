@@ -9986,7 +9986,7 @@ fn source_cell_body(ctx: *void, a: *mem.Arena, index: usize, column: usize, out:
         var others = grid.multi && is_marked(grid, row) && !current
         if !current && !others { ret text_node(a, grid, "", true, .Text, out) }
         if indicator_glyph(grid, row) == 2u8 {
-            let (pencil, pencil_error) = gl.pixels(a, gl.gx_row_pencil(), gl.gx_row_pencil_w(), gl.gx_row_pencil_h())
+            let (pencil, pencil_error) = gl.pencil(a, gl.rgb(0x000000u32))
             if pencil_error != ok { ret pencil_error }
             *out = widget.padded(0u64, 3.0, 4.0, 0.0, 0.0, style.defaults(), one(a, pencil))
             ret ok
@@ -12241,22 +12241,14 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             var chip_state: style.ControlState = zero
             if mem.address_of(grid.theme.runtime) != 0usize { chip_state = control.control_state(grid.theme, grid.key + GROUP_BOX_KEY + 16u64 + u64(i), true, false) }
             var chip_fill = skin(grid, 0xFFFFFFu32)
-            var ring = gl.gx_chip_ring_rest()
-            var chip_tri = gl.gx_chip_tri_rest()
             var ring_cols = 2usize
             var lead: f32 = 6.0
             var gap_before: f32 = 13.0
             var trail: f32 = 5.0
             if chip_state.hovered { chip_fill = gl.rgb(0xD9EBF9u32) }
             if chip_state.pressed { chip_fill = gl.rgb(0xBCDCF4u32) }
-            var chip_filter = gl.gx_chip_filter_hover()
             if chip_state.hovered || chip_state.pressed {
-                ring = gl.gx_chip_ring_hover()
-                chip_tri = gl.gx_chip_tri_hover()
                 if chip_state.pressed {
-                    ring = gl.gx_chip_ring_pressed()
-                    chip_tri = gl.gx_chip_tri_pressed()
-                    chip_filter = gl.gx_chip_filter_pressed()
                 }
                 ring_cols = 1usize
                 lead = 2.0
@@ -12267,9 +12259,9 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             if title_w == 0.0 { title_w = 33.0 }
             var wrap_w = lead + 1.0 + title_w + gap_before + 8.0 + trail + f32(ring_cols)
             if chip_state.hovered || chip_state.pressed { wrap_w = wrap_w + 14.0 }
-            let (ring_node, ring_error) = gl.chip_ring(a, chip_fill, ring, ring_cols, wrap_w, 20.0)
+            let (ring_node, ring_error) = gl.chip_ring(a, chip_fill, grid.look.group_row, ring_cols, wrap_w, 20.0)
             if ring_error != ok { ret (zero, ring_error) }
-            let (tri_node, tri_error) = gl.pixels(a, chip_tri, 8.0, 9.0)
+            let (tri_arrow, tri_error) = gl.sort_arrow(a, true, gl.rgb(0xA0A0A0u32))
             if tri_error != ok { ret (zero, tri_error) }
             var parts_n = 3usize
             if chip_state.hovered || chip_state.pressed { parts_n = 5usize }
@@ -12279,11 +12271,11 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             // round 18: the live chip's word sits 4 px above where the cross-centred title put it (bottom padding lifts it)
             if grid.theme.tokens.palette != .Dark { parts[0usize] = widget.padded(0u64, 0.0, 0.0, 0.0, 6.0, style.defaults(), one(a, bare_title)) }
             parts[1usize] = widget.box(0u64, control.sized_style(gap_before, 1.0), zero)
-            parts[2usize] = tri_node
+            parts[2usize] = widget.padded(0u64, 0.0, 0.0, 1.0, 1.0, style.defaults(), one(a, tri_arrow))
             if parts_n == 5usize {
-                let (filter_node, filter_error) = gl.pixels(a, chip_filter, 12.0, 11.0)
+                let (filter_node, filter_error) = gl.filter_button(a, 11.0, 11.0, chip_fill, gl.rgb(0x808080u32), 7.0, 1.0, 1.0)
                 if filter_error != ok { ret (zero, filter_error) }
-                parts[3usize] = widget.box(0u64, control.sized_style(2.0, 1.0), zero)
+                parts[3usize] = widget.box(0u64, control.sized_style(3.0, 1.0), zero)
                 parts[4usize] = filter_node
             }
             let row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Center, gap: 0.0 }, style.defaults(), parts[0usize..parts_n])
@@ -12317,17 +12309,11 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
                 // the hollow sort triangle and the filter button on the right
                 var hot_box = control.sized_style(66.0, 19.0)
                 hot_box.background = paint.Brush { Solid: chip_fill }
-                var hot_tri = looks_x87.chip_tri_hot()
-                var hot_filter = looks_x87.chip_filter_hot()
-                if chip_state.pressed {
-                    hot_tri = looks_x87.chip_tri_pressed()
-                    hot_filter = looks_x87.chip_filter_pressed()
-                }
-                var hot_tri_w: f32 = 7.0
-                if chip_state.pressed { hot_tri_w = 8.0 }
-                let (hot_tri_node, hot_tri_error) = gl.pixels(a, hot_tri, hot_tri_w, 8.0)
+                var hot_shade: f32 = 0.262
+                if chip_state.pressed { hot_shade = 0.23 }
+                let (hot_tri_node, hot_tri_error) = gl.sort_arrow(a, true, gl.rgb(0xA0A0A0u32))
                 if hot_tri_error != ok { ret (zero, hot_tri_error) }
-                let (hot_filter_node, hot_filter_error) = gl.pixels(a, hot_filter, 10.0, 10.0)
+                let (hot_filter_node, hot_filter_error) = gl.flat_filter_button(a, 10.0, 10.0, chip_fill, hot_shade, gl.rgb(0xA0A0A0u32), 7.0, 1.0, 1.0)
                 if hot_filter_error != ok { ret (zero, hot_filter_error) }
                 let (hot_parts, hot_parts_error) = mem.alloc[widget.Node](a, 4usize)
                 if hot_parts_error != ok { ret (zero, control.TooLarge) }

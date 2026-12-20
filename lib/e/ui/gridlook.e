@@ -1334,12 +1334,36 @@ fn row_arrow(a: *mem.Arena, ink: paint.Color) -> (widget.Node, err) {
 // kind 0: CX_FILTERBITMAP, the funnel (matrix 0.89 0 0 1 0 1), 6 points in a 9 x 9 box.
 // kind 1: CX_MULTIARROWBITMAP, the arrow with a tail (matrix 0.958 0 0 0.958 -0.958 0.03, its rounded cap a square corner), 8 points, shifted by
 // (1, 1) inside a 10 x 10 box.
+// kind 2: CX_EDITBITMAP, the pencil of a row being edited (matrix 0.958 0 0 0.958 -0.958 0.03, its two rounded ends flattened to three segments each),
+// two contours (the body, then the hollow in it) of 12 and 4 points, shifted by (0.75, 0.5) inside a 10 x 10 box.
 fn poly_count(kind: usize) -> usize {
     if kind == 0usize { ret 6usize }
+    if kind == 2usize { ret 16usize }
     ret 8usize
 }
 
+// The point before `i` on its own contour.
+fn poly_prev(kind: usize, i: usize) -> usize {
+    if kind == 2usize {
+        if i == 0usize { ret 11usize }
+        if i == 12usize { ret 15usize }
+        ret i - 1usize
+    }
+    if i == 0usize { ret poly_count(kind) - 1usize }
+    ret i - 1usize
+}
+
+fn pencil_raw(i: usize) -> (f32, f32) {
+    var xs = [16]f32{ 8.9, 8.405, 7.9, 7.339, 6.9, 2.0, 1.0, 4.0, 8.9, 9.2375, 9.2, 9.2375, 7.0, 3.0, 3.0, 7.0 }
+    var ys = [16]f32{ 1.0, 0.6625, 0.55, 0.6625, 1.0, 6.0, 9.0, 8.0, 3.0, 2.5187, 2.0, 1.4813, 3.0, 7.0, 6.0, 2.0 }
+    ret (xs[i] * 0.958 - 0.958 + 0.75, ys[i] * 0.958 + 0.03 + 0.5)
+}
+
 fn poly_point(kind: usize, i: usize) -> (f32, f32) {
+    if kind == 2usize {
+        let (pencil_x, pencil_y) = pencil_raw(i)
+        ret (pencil_x, pencil_y)
+    }
     if kind == 0usize {
         if i == 0usize { ret (0.0, 1.0) }
         if i == 1usize { ret (3.56, 5.0) }
@@ -1365,14 +1389,12 @@ fn poly_inside(kind: usize, fx: f32, fy: f32) -> bool {
     let n = poly_count(kind)
     var inside = false
     var i = 0usize
-    var j = n - 1usize
     while i < n {
         let (xi, yi) = poly_point(kind, i)
-        let (xj, yj) = poly_point(kind, j)
+        let (xj, yj) = poly_point(kind, poly_prev(kind, i))
         if (yi > fy) != (yj > fy) {
             if fx < (xj - xi) * (fy - yi) / (yj - yi) + xi { inside = !inside }
         }
-        j = i
         i += 1usize
     }
     ret inside
@@ -1417,6 +1439,76 @@ fn funnel(a: *mem.Arena, w: f32, ink: paint.Color) -> (widget.Node, err) {
     size.height = style.Length { Px: 9.0 }
     size.min_width = style.Length { Px: w }
     size.min_height = style.Length { Px: 9.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
+}
+
+fn kid(a: *mem.Arena, node: widget.Node) -> []widget.Node {
+    let (nodes, nodes_error) = mem.alloc[widget.Node](a, 1usize)
+    if nodes_error != ok { ret zero }
+    nodes[0usize] = node
+    ret nodes[0usize..1usize]
+}
+
+fn flat_box(a: *mem.Arena, w: f32, h: f32, color: paint.Color) -> widget.Node {
+    var s = style.defaults()
+    s.width = style.Length { Px: w }
+    s.height = style.Length { Px: h }
+    s.background = paint.Brush { Solid: color }
+    ret widget.box(0u64, s, zero)
+}
+
+// The filter button of a hot header or a chip, `w` x `h`: a themed header button (a frame a shade darker than its `fill`, a lighter ring inside it, the
+// fill) one pixel short of the box on its right and bottom, where a lighter shadow of it shows, and the funnel `fw` wide at (`fx`, `fy`) in `ink`.
+fn filter_button(a: *mem.Arena, w: f32, h: f32, fill: paint.Color, ink: paint.Color, fw: f32, fx: f32, fy: f32) -> (widget.Node, err) {
+    let frame = style.mix(fill, rgb(0x000000u32), 0.17)
+    let ring = style.mix(frame, fill, 0.4)
+    let shadow = style.mix(frame, fill, 0.7)
+    let (funnel_node, funnel_error) = funnel(a, fw, ink)
+    if funnel_error != ok { ret (zero, funnel_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 5usize)
+    if parts_error != ok { ret (zero, parts_error) }
+    parts[0usize] = flat_box(a, w, h, shadow)
+    parts[1usize] = flat_box(a, w - 1.0, h - 1.0, frame)
+    parts[2usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), kid(a, flat_box(a, w - 3.0, h - 3.0, ring)))
+    parts[3usize] = widget.positioned(0u64, 2.0, 2.0, style.defaults(), kid(a, flat_box(a, w - 5.0, h - 5.0, fill)))
+    parts[4usize] = widget.positioned(0u64, fx, fy, style.defaults(), kid(a, funnel_node))
+    var size = style.defaults()
+    size.width = style.Length { Px: w }
+    size.height = style.Length { Px: h }
+    size.min_width = style.Length { Px: w }
+    size.min_height = style.Length { Px: h }
+    ret (widget.stack(0u64, size, parts[0usize..5usize]), ok)
+}
+
+// The same button on the 1:1 look's chip: a flat frame `shade` darker than its `fill`, no ring and no shadow, `w` x `h`.
+fn flat_filter_button(a: *mem.Arena, w: f32, h: f32, fill: paint.Color, shade: f32, ink: paint.Color, fw: f32, fx: f32, fy: f32) -> (widget.Node, err) {
+    let frame = style.mix(fill, rgb(0x000000u32), shade)
+    let (funnel_node, funnel_error) = funnel(a, fw, ink)
+    if funnel_error != ok { ret (zero, funnel_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, parts_error) }
+    parts[0usize] = flat_box(a, w, h, frame)
+    parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), kid(a, flat_box(a, w - 2.0, h - 2.0, fill)))
+    parts[2usize] = widget.positioned(0u64, fx, fy, style.defaults(), kid(a, funnel_node))
+    var size = style.defaults()
+    size.width = style.Length { Px: w }
+    size.height = style.Length { Px: h }
+    size.min_width = style.Length { Px: w }
+    size.min_height = style.Length { Px: h }
+    ret (widget.stack(0u64, size, parts[0usize..3usize]), ok)
+}
+
+// The pencil of a row being edited in `ink`, 10 x 10.
+fn pencil(a: *mem.Arena, ink: paint.Color) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    marks[0usize] = Mark { arena: a, color: ink, inner: rgb(0u32), shape: Shape.Poly, pix: "", cols: 10usize, skip: 2usize }
+    var size = style.defaults()
+    size.width = style.Length { Px: 10.0 }
+    size.height = style.Length { Px: 10.0 }
+    size.min_width = style.Length { Px: 10.0 }
+    size.min_height = style.Length { Px: 10.0 }
     var none: []const widget.Node = zero
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
@@ -1480,9 +1572,7 @@ fn pixels_skip(a: *mem.Arena, pix: str, w: f32, h: f32, skip: usize) -> (widget.
 // ---- looks4-e: pixel glyphs cut from the live 100 % main window capture (data_grid_main.png), colours as seen on the
 // header (white) or group row (#F0F0F0) they stand on ----
 // round 44: the group box chip's hollow sort triangle in the 1:1 capture, 7 x 8
-fn gx_chip_tri_c() -> str { ret "FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA0A0A0FFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFA0A0A0FFFFFFA0A0A0FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFFFFFFFA0A0A0FFFFFFFFFFFFFFFFFFA0A0A0FFFFFFA0A0A0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0" }
 // round 44: the 1:1 capture's collapsed group expander, 9 x 9 (a #919191 frame with softened corners, a light gradient, a navy plus)
-fn gx_expander_c() -> str { ret "BABBBC919191919191919191919191919191919191919191BABBBC919191FCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFCFC919191919191FCFCFCFCFCFCFCFCFC294272FCFCFCFCFCFCFCFCFC919191919191FAFBFBFAFBFBFAFBFB294272FAFBFBFAFBFBFAFBFB919191919191FAFBFB4B63A74B63A74B63A74B63A74B63A7FAFBFB919191919191EDEDECEDEDECEDEDEC294272EDEDECEDEDECEDEDEC919191919191E3E3E3E3E3E3E3E3E3294272E3E3E3E3E3E3E3E3E3919191919191E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3919191BABBBC919191919191919191919191919191919191919191BABBBC" }
 // looks5-e: the scroll bar's pressed lower arrow, cut from states/scroll-bar-arrow-pressed-main-vertical (on #F0F0F0)
 // the hot upper and lower arrow of the scroll bar, 11 x 9 on #F0F0F0 (states/hover-scroll-bar-vertical-arrow-up and -down)
 // round 43: cut from the 1:1 capture (scripts/gen_gridglyphs.py)
@@ -1850,8 +1940,7 @@ fn sel_dots_split(a: *mem.Arena, width: f32, height: f32, left: usize, blue_from
 
 // looks4-e: the tree list's plus and minus boxes and check box (unchecked, and checked), cut from the live Filter dialog captures
 // round 45: the 1:1 capture's tree list check boxes as RGBA bitmaps (13 x 14, a clear top row, soft corners; the checked box's mark is white over #005FB8, the empty box a #626262 frame round #F3F3F3), solved from the same box over white and over #EFEFEF rows so they sit on either
-// round 45: the 1:1 capture's expanded tree box, 9 x 9 (the collapsed one is gx_expander_c)
-fn gx_expander_m() -> str { ret "BABBBC919191919191919191919191919191919191919191BABBBC919191FAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFB919191919191FAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFB919191919191FAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFBFAFBFB919191919191EDEDEC4B63A74B63A74B63A74B63A74B63A7EDEDEC919191919191EDEDECEDEDECEDEDECEDEDECEDEDECEDEDECEDEDEC919191919191E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3919191919191E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3919191BABBBC919191919191919191919191919191919191919191BABBBC" }
+// round 45: the 1:1 capture's expanded tree box, 9 x 9 (the collapsed one is the closed box)
 
 // round 45: the Windows light tree list's dotted lines (v3 TcxTreeList), a #DCDCDC dot on every other pixel, drawn behind the boxes from the
 // twisty's left edge. A dot stands where x + y + the row's index is even (x from the twisty's edge, y from the row's top): the capture's dots
@@ -1928,9 +2017,6 @@ fn tree_lines(a: *mem.Arena, depth: usize, flags: usize, w: f32, h: f32) -> (wid
 
 
 // looks4-e: the filter button a hot header shows, 11 x 11 on the pressed header's #BCDCF4 (states/grid-header-pressed-main)
-fn gx_header_filter() -> str { ret "ABC5D9A2B9CBA1B8C9A1B8C9A1B8C9A1B8C9A1B8C9A1B8C9A1B8C9A5BDCFB7D5EB9DB2C2A6BED0ACC5D9ACC5D9ACC5D9ACC5D9ACC5D9ACC5D9ACC5D99AADBDB2CFE49BAFBFAFCADF9BAFBF9EB3C3A1B8C9A1B8C9A1B8C996A9B7B2CFE49CB0BFB1CDE39BAFBFB0CCE19AAFBD94A5B2A6BED0ABC4D896A8B695A8B6B3D0E69CB0BFB1CDE39BAFBFB2CEE3B4D1E7A6BED0A2B9CA9EB4C4A2B9CAB1CDE2BADAF19CB0BFB1CDE39BAFBFB2CEE3BCDCF4B7D5EB9AAEBC8F9FACAEC9DDBBDBF2BCDCF49CB0BFB1CDE39BAFBFB2CEE3BCDCF4BCDCF499ADBC92A4B1B2CFE4BCDCF4BCDCF49CB0BFB1CDE39BAFBFB2CEE3BCDCF4BCDCF497AAB895A8B6B3D0E6BCDCF4BCDCF49CB0BFB1CDE39BAFBFB2CEE3BCDCF4BCDCF4ADC8DCADC8DDB9D8EFBCDCF4BCDCF49CB0BFB1CDE39FB4C49FB4C4A2B8C9A2B8C9A2B8C9A2B8C9A2B8C9A2B8C9A2B8C999ACBBB3CFE5B1CEE3ACC6DAABC5D9ABC5D9ABC5D9ABC5D9ABC5D9ABC5D9ABC5D9AEC9DDB9D8EF" }
-fn gx_header_filter_w() -> f32 { ret 11.0 }
-fn gx_header_filter_h() -> f32 { ret 11.0 }
 
 // looks4-e: the ellipsis button of an open text editor, cut from states/vertical-grid-editor-open-deck-properties-description (16 x 15)
 
@@ -2034,26 +2120,16 @@ fn group_rect(a: *mem.Arena, flags: usize, cols: usize, width: f32, height: f32)
 // ---- round 12: the group box chip (ref/windows states hover-grid-grouped-rest, hover-grid-groupbox-chip, hover-grid-group-chip-pressed) ----
 // A white chip with a one pixel soft ring (rest), or the hot / pressed chip with its filter button. The ring pixels (11: TL T TRa TRb L Ra Rb BL B BRa BRb)
 // and the 8 x 9 sort triangles and 12 x 11 filter buttons of each state are cut from the live captures.
-fn gx_chip_ring_rest() -> str { ret "F8F8F8F9F9F9ECECECEFEFEFFDFDFDE9E9E9EEEEEEF5F5F5F6F6F6EDEDEDEFEFEF" }
-fn gx_chip_ring_hover() -> str { ret "E4EDF5E2EDF6EEEFF1F0F0F0DCECF8ECEFF2F0F0F0E8EEF3E7EEF4EEF0F1F0F0F0" }
-fn gx_chip_ring_pressed() -> str { ret "D4E5F2D0E4F2EBEEF0F0F0F0C3DFF3E7EDF1F0F0F0DEE9F1DBE8F2EDEFF0F0F0F0" }
-fn gx_chip_tri_rest() -> str { ret "FFFFFFFFFFFFFFFFFFCECECEF6F6F6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFAFAFAFF0F0F0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCECECED7D7D7C8C8C8F6F6F6FFFFFFFFFFFFFFFFFFFFFFFFAFAFAFF0F0F0AFAFAFF0F0F0FFFFFFFFFFFFFFFFFFCECECED7D7D7F9F9F9E0E0E0C8C8C8F5F5F5FFFFFFFFFFFFAFAFAFF0F0F0FFFFFFFFFFFFAFAFAFEFEFEFFFFFFFCECECED7D7D7F9F9F9FFFFFFFFFFFFE0E0E0C9C9C9F5F5F5AFAFAFBFBFBFC5C5C5C5C5C5C5C5C5C5C5C5A6A6A6EFEFEFE0E0E0DADADADADADADADADADADADADADADADADADAF9F9F9" }
-fn gx_chip_tri_hover() -> str { ret "D9EBF9D9EBF9D9EBF9BBC4CBD4E4F0D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9A9ACAED0DFEBD9EBF9D9EBF9D9EBF9D9EBF9D9EBF9BBC4CBC1CBD3B8C0C6D4E4F0D9EBF9D9EBF9D9EBF9D9EBF9A9ABAED0DFEBA9ACAED0DFEBD9EBF9D9EBF9D9EBF9BCC4CBC1CBD3D6E6F4C6D2DCB8C0C6D4E4F1D9EBF9D9EBF9A9ABAED0E0EBD9EBF9D9EBF9A9ACAED0DFEBD9EBF9BCC4CBC1CBD3D6E7F4D9EBF9D9EBF9C6D2DCB8C0C6D4E4F1A9ABAEB3B9BDB6BDC3B6BDC3B6BDC3B6BDC3A3A5A5D0DFEBC6D2DCC3CED6C3CED6C3CED6C3CED6C3CED6C3CED6D6E6F4" }
-fn gx_chip_tri_pressed() -> str { ret "BCDCF4BCDCF4BCDCF4AEBDC9B9D6ECBCDCF4BCDCF4BCDCF4BCDCF4BCDCF4BCDCF4A4A9ADB8D3E7BCDCF4BCDCF4BCDCF4BCDCF4BCDCF4ADBDC8B0C3D1ACB9C3B9D6ECBCDCF4BCDCF4BCDCF4BCDCF4A4A9ADB8D3E7A4A9ADB8D3E7BCDCF4BCDCF4BCDCF4AEBDC9B0C3D0BAD8EFB3C8D8ACB9C4B9D6ECBCDCF4BCDCF4A4A9ADB8D3E7BCDCF4BCDCF4A4A9ADB8D3E7BCDCF4AEBDC9B0C3D0BAD8EFBCDCF4BCDCF4B3C8D8ACB9C4B9D6ECA4A9ADA9B4BCABB7C1ABB7C1ABB7C1ABB7C1A2A4A5B8D3E7B3C8D8B1C5D3B1C5D3B1C5D3B1C5D3B1C5D3B1C5D3BAD8EF" }
-fn gx_chip_filter_hover() -> str { ret "D9EBF9C1CFDAB7C4CEB6C3CDB6C3CDB6C3CDB6C3CDB6C3CDB6C3CDB6C3CDBCCAD4D4E6F3D9EBF9ACB7C0BECCD7C3D1DDC3D1DDC3D1DDC3D1DDC3D1DDC3D1DDC3D1DDA9B4BDD0E1EED9EBF9A9B4BDCCDCE8AAB5BDB3BFC9B6C3CDB6C3CDB6C3CDA6B1B8D0E1EEA9B4BDD0E0EDD9EBF9A9B4BDCEDEEAA8B3BBA4AEB5BECCD7C2D0DCA3ADB5A6B1B9D1E2EFA9B4BDD0E0EDD9EBF9A9B4BDD0E0EDCDDDEABAC7D2B7C4CEB1BDC6B7C4CFCCDCE9D7E9F7A9B4BDD0E0EDD9EBF9A9B4BDD0E0EDD9EBF9D1E2EFA8B2BB9EA7AECBDAE7D8EAF8D9EBF9A9B4BDD0E0EDD9EBF9A9B4BDD0E0EDD9EBF9D9EBF9A6B0B9A3ACB5D0E1EED9EBF9D9EBF9A9B4BDD0E0EDD9EBF9A9B4BDD0E0EDD9EBF9D9EBF9A3ACB4A7B2BAD1E2EFD9EBF9D9EBF9A9B4BDD0E0EDD9EBF9A9B4BDD0E0EDD9EBF9D9EBF9C3D2DDC6D5E1D6E8F5D9EBF9D9EBF9A9B4BDD0E0EDD9EBF9AEBAC3B4C0CAB6C3CDB6C3CDB6C3CDB6C3CDB6C3CDB6C3CDB6C3CDA9B4BDD1E2EFD9EBF9CAD9E5C3D2DEC3D1DDC3D1DDC3D1DDC3D1DDC3D1DDC3D1DDC3D1DDC6D6E1D6E8F5" }
 // round 46: the same button cut from the 1:1 capture (data_grid_bottom, the Used header under the pointer)
-fn gx_chip_filter_hover_c() -> str { ret "D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9AAB5BDA0A9B1A0A9B1A0A9B1A0A9B1A0A9B1A0A9B1A0A9B1A0A9B1ABB7BFD9EBF9D9EBF9A0A9B1D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9A0A9B1D2E2EF7F8387A0A9B1A0A9B1A0A9B1A0A9B1818689D9EBF9A0A9B1D9EBF9D9EBF9A0A9B1D9EBF9B4C0CAA8B2BAD9EBF9D7E8F69CA5ACC1D0DBD9EBF9A0A9B1D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9C1CFDAA2ABB398A0A6CBDBE8D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9D9EBF99FA9B0A1AAB2D9EBF9D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9D9EBF99BA3AAA6B0B9D9EBF9D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9D9EBF9979FA5ADB8C1D9EBF9D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9D9EBF9A0A9B1D9EBF9D9EBF9AAB5BDA0A9B1A0A9B1A0A9B1A0A9B1A0A9B1A0A9B1A0A9B1A0A9B1ABB7BFD9EBF9" }
-fn gx_chip_filter_pressed() -> str { ret "BCDCF4A9C3D6A2B9CAA2B8C9A2B8C9A2B8C9A2B8C9A2B8C9A2B8C9A2B8C9A6BED0B8D7EEBCDCF49AAEBDA8C0D3ABC5D9ABC5D9ABC5D9ABC5D9ABC5D9ABC5D9ABC5D998ABBAB5D3E9BCDCF498AAB9B2CEE498ABBA9FB4C5A2B8C9A2B8C9A2B8C995A8B6B5D3E998ABB9B5D2E9BCDCF498AAB9B3D0E697AAB894A5B3A8C0D3AAC4D794A5B396A9B6B6D4EA98ABB9B5D2E9BCDCF498AAB9B5D3E9B3D0E5A5BCCEA2B9CA9EB3C3A3BACBB2CFE4BBDAF298ABB9B5D2E9BCDCF498AAB9B5D3E9BCDCF4B6D4EA97AAB78F9FABB1CDE2BBDBF3BCDCF498ABB9B5D2E9BCDCF498AAB9B5D3E9BCDCF4BCDCF496A8B693A4B2B5D3E9BCDCF4BCDCF498ABB9B5D2E9BCDCF498AAB9B5D3E9BCDCF4BCDCF493A4B296A9B7B6D4EBBCDCF4BCDCF498ABB9B5D2E9BCDCF498AAB9B5D3E9BCDCF4BCDCF4ACC6D9AEC9DDBAD9F1BCDCF4BCDCF498ABB9B5D2E9BCDCF49BB0BFA0B5C6A2B8C9A2B8C9A2B8C9A2B8C9A2B8C9A2B8C9A2B8C998ABBAB6D4EABCDCF4B0CCE1ACC6D9ABC5D9ABC5D9ABC5D9ABC5D9ABC5D9ABC5D9ABC5D9AEC9DDBAD9F0" }
 
-fn chip_px(pix: str, i: usize) -> paint.Color {
-    let at = i * 6usize
-    let ri = u32(pix_digit(pix[at]) * 16.0 + pix_digit(pix[at + 1usize]))
-    let gi = u32(pix_digit(pix[at + 2usize]) * 16.0 + pix_digit(pix[at + 3usize]))
-    let bi = u32(pix_digit(pix[at + 4usize]) * 16.0 + pix_digit(pix[at + 5usize]))
-    ret rgb(ri * 65536u32 + gi * 256u32 + bi)
+// One ring pixel of the group box chip: the theme's soft ring runs from the chip's `fill` (the left side, the top and bottom edges near it) out to the
+// colour of the box behind it (the right side), by the share this table gives each of its eleven pixels.
+fn ring_tone(fill: paint.Color, behind: paint.Color, i: usize) -> paint.Color {
+    var share = [11]f32{ 0.47, 0.41, 0.9, 1.0, 0.13, 0.83, 1.0, 0.65, 0.6, 0.92, 1.0 }
+    ret style.mix(fill, behind, share[i])
 }
 
-// The chip's fill (`color`) and ring, over the node's area: `cols` right ring columns (2 at rest, 1 hot), the ring table in `pix`.
+// The chip's fill (`color`) and ring, over the node's area: `cols` right ring columns (2 at rest, 1 hot), the box behind it `inner`.
 fn chip_ring_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
     let x0 = f32(i64(area.x + 0.5))
     let y0 = f32(i64(area.y + 0.5))
@@ -2064,32 +2140,32 @@ fn chip_ring_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
     try winpx.fill(b, x0 + 1.0, y0 + 1.0, right - x0 - 1.0, h - 2.0, m.color)
     var x = x0 + 1.0
     while x < right {
-        try winpx.fill(b, x, y0, 1.0, 1.0, chip_px(m.pix, 1usize))
-        try winpx.fill(b, x, y0 + h - 1.0, 1.0, 1.0, chip_px(m.pix, 8usize))
+        try winpx.fill(b, x, y0, 1.0, 1.0, ring_tone(m.color, m.inner, 1usize))
+        try winpx.fill(b, x, y0 + h - 1.0, 1.0, 1.0, ring_tone(m.color, m.inner, 8usize))
         x += 1.0
     }
     var y = y0 + 1.0
     while y < y0 + h - 1.0 {
-        try winpx.fill(b, x0, y, 1.0, 1.0, chip_px(m.pix, 4usize))
-        try winpx.fill(b, right, y, 1.0, 1.0, chip_px(m.pix, 5usize))
-        if m.cols == 2usize { try winpx.fill(b, right + 1.0, y, 1.0, 1.0, chip_px(m.pix, 6usize)) }
+        try winpx.fill(b, x0, y, 1.0, 1.0, ring_tone(m.color, m.inner, 4usize))
+        try winpx.fill(b, right, y, 1.0, 1.0, ring_tone(m.color, m.inner, 5usize))
+        if m.cols == 2usize { try winpx.fill(b, right + 1.0, y, 1.0, 1.0, ring_tone(m.color, m.inner, 6usize)) }
         y += 1.0
     }
-    try winpx.fill(b, x0, y0, 1.0, 1.0, chip_px(m.pix, 0usize))
-    try winpx.fill(b, right, y0, 1.0, 1.0, chip_px(m.pix, 2usize))
-    try winpx.fill(b, x0, y0 + h - 1.0, 1.0, 1.0, chip_px(m.pix, 7usize))
-    try winpx.fill(b, right, y0 + h - 1.0, 1.0, 1.0, chip_px(m.pix, 9usize))
+    try winpx.fill(b, x0, y0, 1.0, 1.0, ring_tone(m.color, m.inner, 0usize))
+    try winpx.fill(b, right, y0, 1.0, 1.0, ring_tone(m.color, m.inner, 2usize))
+    try winpx.fill(b, x0, y0 + h - 1.0, 1.0, 1.0, ring_tone(m.color, m.inner, 7usize))
+    try winpx.fill(b, right, y0 + h - 1.0, 1.0, 1.0, ring_tone(m.color, m.inner, 9usize))
     if m.cols == 2usize {
-        try winpx.fill(b, right + 1.0, y0, 1.0, 1.0, chip_px(m.pix, 3usize))
-        try winpx.fill(b, right + 1.0, y0 + h - 1.0, 1.0, 1.0, chip_px(m.pix, 10usize))
+        try winpx.fill(b, right + 1.0, y0, 1.0, 1.0, ring_tone(m.color, m.inner, 3usize))
+        try winpx.fill(b, right + 1.0, y0 + h - 1.0, 1.0, 1.0, ring_tone(m.color, m.inner, 10usize))
     }
     ret ok
 }
 
-fn chip_ring(a: *mem.Arena, fill: paint.Color, ring: str, right_cols: usize, width: f32, height: f32) -> (widget.Node, err) {
+fn chip_ring(a: *mem.Arena, fill: paint.Color, behind: paint.Color, right_cols: usize, width: f32, height: f32) -> (widget.Node, err) {
     let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
     if marks_error != ok { ret (zero, marks_error) }
-    marks[0usize] = Mark { arena: a, color: fill, inner: fill, shape: Shape.ChipRing, pix: ring, cols: right_cols, skip: 0usize }
+    marks[0usize] = Mark { arena: a, color: fill, inner: behind, shape: Shape.ChipRing, pix: "", cols: right_cols, skip: 0usize }
     var size = style.defaults()
     size.width = style.Length { Px: width }
     size.height = style.Length { Px: height }
@@ -2098,12 +2174,6 @@ fn chip_ring(a: *mem.Arena, fill: paint.Color, ring: str, right_cols: usize, wid
     var none: []const widget.Node = zero
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
-
-// round 12: the picture column's header when it is marked (the live capture's data_grid_group, x 49 to 67, y 69 to 89): an orange bar
-// and the outlined down triangle, 19 x 21
-fn gx_picture_header() -> str { ret "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEDC7FFFCF5FFFFFFFFFFFFFFFFFFCFCFCFC7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7F6F6F6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0A0FFFAEFFFFFFFFFFFFFFFFFFFAEAEAED0D0D0D8D8D8D8D8D8D8D8D8D8D8D8A9A9A9F1F1F1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0A0FFFAEFFFFFFFFFFFFFFFFFFFDEDEDEC9C9C9F6F6F6FFFFFFFFFFFFCFCFCFD6D6D6F9F9F9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0A0FFFAEFFFFFFFFFFFFFFFFFFFFFFFFFAEAEAEF1F1F1FFFFFFFFFFFFAEAEAEF1F1F1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0A0FFFAEFFFFFFFFFFFFFFFFFFFFFFFFFDEDEDEC9C9C9F6F6F6CFCFCFD6D6D6F9F9F9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0A0FFFAEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFAEAEAEF1F1F1AEAEAEF1F1F1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0A0FFFAEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDEDEDEC9C9C9D6D6D6F9F9F9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0A0FFFAEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFAEAEAEF1F1F1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF2D8FFFDF8FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDEDEDEF9F9F9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" }
-fn gx_picture_header_w() -> f32 { ret 19.0 }
-fn gx_picture_header_h() -> f32 { ret 21.0 }
 
 // round 12: a one pixel row of `base` as wide as the grid with a hot header's tint over its column: `blend` the pixel before it (x - 1),
 // `main` the column's w - 1 pixels from x, `tint` the pixel after
@@ -2187,6 +2257,3 @@ fn gx_nav_bot_c(slot: usize, enabled: bool) -> str {
 }
 
 // the editing pencil of v3's row indicator, cut from a 150% recording (docs/grid-parity/E2-deck-qty-edit-v3.png) and reduced to 1:1; RGBA, ink alpha
-fn gx_row_pencil() -> str { ret "0000000000000000000000000000000000000000000000040000001E000000310000000D0000000000000000000000000000000000000003000000360000009B000000B600000060000000000000000000000000000000030000003200000086000000BF000000F10000008900000000000000000000000300000030000000760000008A000000C3000000B90000003E00000000000000020000002F0000007500000082000000B1000000AF0000004600000008000000010000002D0000007400000082000000B1000000B1000000480000000800000000000000110000006E000000C3000000B2000000B30000004B0000000900000000000000000000002E000000AA000000EA000000AB0000004C000000090000000000000000000000000000002E0000007C0000006A000000380000000A000000000000000000000000000000000000000F0000001F0000000A000000000000000000000000000000000000000000000000" }
-fn gx_row_pencil_w() -> f32 { ret 9.0 }
-fn gx_row_pencil_h() -> f32 { ret 10.0 }

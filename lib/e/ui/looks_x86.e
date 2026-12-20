@@ -7,7 +7,7 @@ use e.ui.layout as ui_layout
 use e.ui.style
 use e.ui.widget
 use e.ui.wintile
-use e.ui.winedpic
+use e.ui.gridlook as gl
 use e.ui.winedit
 
 // v3's open in-cell editor of the current row, light 1:1 capture (data_grid_bottom): the spin editor's step buttons one pixel inside the
@@ -54,18 +54,43 @@ fn dots(a: *mem.Arena, value: widget.Node, width: f32, pad: f32) -> (widget.Node
     ret (node, node_error)
 }
 
-// The hot Favorite header of the 1:1 capture (data_grid_hover3): star and filter button on the hot fill #D9EBF9, 23 x 22.
-fn fav_hot(a: *mem.Arena) -> (widget.Node, err) {
-    var px = winedpic.fav_hot()
-    let (tile, tile_error) = wintile.tile_node(a, winedpic.fav_hot_w(), winedpic.fav_hot_h(), px[0usize..winedpic.fav_hot_w() * winedpic.fav_hot_h()])
-    ret (tile, tile_error)
+// The hot Favorite header of the 1:1 capture (data_grid_hover3): the application's star and, 10 px to its right, the filter button on the hot fill #D9EBF9,
+// 23 x 22.
+fn fav_hot(a: *mem.Arena, star: []const u32) -> (widget.Node, err) {
+    var side = 0usize
+    while side * side < star.len { side += 1usize }
+    let (star_node, star_error) = wintile.tile_node(a, side, side, star)
+    if star_error != ok { ret (zero, star_error) }
+    let (button, button_error) = gl.flat_filter_button(a, 10.0, 10.0, style.hex_raw(0xD9EBF9u32), 0.184, style.hex_raw(0xA0A0A0u32), 7.0, 1.0, 1.0)
+    if button_error != ok { ret (zero, button_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, TooLarge) }
+    parts[0usize] = widget.positioned(0u64, 0.0 - 1.0, 3.0, style.defaults(), one_of(a, star_node))
+    parts[1usize] = widget.positioned(0u64, 10.0, 3.0, style.defaults(), one_of(a, button))
+    var size = style.defaults()
+    size.width = style.Length { Px: 23.0 }
+    size.height = style.Length { Px: 22.0 }
+    size.min_width = style.Length { Px: 23.0 }
+    size.min_height = style.Length { Px: 22.0 }
+    ret (widget.stack(0u64, size, parts[0usize..2usize]), ok)
 }
 
-// The marked picture column's header of the 1:1 capture (data_grid_bottom): the colour marker and the hollow triangle in #A0A0A0, 19 x 19.
-fn pic_head(a: *mem.Arena) -> (widget.Node, err) {
-    var px = winedpic.pic_head()
-    let (tile, tile_error) = wintile.tile_node(a, winedpic.pic_head_w(), winedpic.pic_head_h(), px[0usize..winedpic.pic_head_w() * winedpic.pic_head_h()])
-    ret (tile, tile_error)
+// The marked picture column's header of the 1:1 capture (data_grid_bottom): the colour marker, a one pixel #FFDB90 bar, and the hollow triangle in #A0A0A0 on
+// white, `h` high (19, or 21 in the older cut, which sits one pixel lower: `drop`).
+fn pic_head(a: *mem.Arena, h: f32, drop: f32) -> (widget.Node, err) {
+    let (arrow, arrow_error) = gl.sort_arrow(a, false, style.hex_raw(0xA0A0A0u32))
+    if arrow_error != ok { ret (zero, arrow_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
+    if parts_error != ok { ret (zero, TooLarge) }
+    parts[0usize] = gl.flat_box(a, 19.0, h, style.hex_raw(0xFFFFFFu32))
+    parts[1usize] = widget.positioned(0u64, 1.0, 6.0 + drop, style.defaults(), one_of(a, gl.flat_box(a, 1.0, 8.0, style.hex_raw(0xFFDB90u32))))
+    parts[2usize] = widget.positioned(0u64, 6.0, 5.0 + drop, style.defaults(), one_of(a, arrow))
+    var size = style.defaults()
+    size.width = style.Length { Px: 19.0 }
+    size.height = style.Length { Px: h }
+    size.min_width = style.Length { Px: 19.0 }
+    size.min_height = style.Length { Px: h }
+    ret (widget.stack(0u64, size, parts[0usize..3usize]), ok)
 }
 
 // The row indicator's header glyph of the 1:1 capture (7 x 9): three bars with a dot before the first, third and fifth line (rows 0, 4, 8: dot

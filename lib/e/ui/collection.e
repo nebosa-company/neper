@@ -2063,7 +2063,7 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
             body[0usize] = widget.padded(0u64, 0.0, 3.0, 0.0, 0.0, style.defaults(), one_node(a, star))
             if crisp_head && state.hovered && !state.pressed && t.tokens.profile == .Windows && !style.windows_dark_on() {
                 // round 86: the hot Favorite header of the 1:1 capture (star and filter button on the hot fill), as it is
-                let (hot_fav, hot_fav_error) = looks_x86.fav_hot(a)
+                let (hot_fav, hot_fav_error) = looks_x86.fav_hot(a, look.star)
                 if hot_fav_error != ok { ret (zero, hot_fav_error) }
                 body[0usize] = hot_fav
                 fav_hot = true
@@ -2120,7 +2120,7 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
                     tri_error = sort_mark_error
                 } else {
                     // a hot header that is not the sort shows its filter button (captured pressed)
-                    let (filter_node, filter_error) = gl.pixels(a, gl.gx_header_filter(), gl.gx_header_filter_w(), gl.gx_header_filter_h())
+                    let (filter_node, filter_error) = gl.filter_button(a, 11.0, 11.0, gl.rgb(0xBCDCF4u32), gl.rgb(0x808080u32), 7.0, 1.0, 1.0)
                     tri = filter_node
                     tri_error = filter_error
                 }
@@ -2130,11 +2130,11 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
         }
         // round 12: the marked picture column's header is the capture's own bitmap
         if sorted && look.on && look.soft_lines && t.tokens.profile == .Windows && !look.dialog_lines && mem.address_of(look.kind_ctx) != 0usize && look.glyph(look.kind_ctx, i) == 2u8 {
-            let (picture_node, picture_error) = gl.pixels(a, gl.gx_picture_header(), gl.gx_picture_header_w(), gl.gx_picture_header_h())
+            let (picture_node, picture_error) = looks_x86.pic_head(a, 21.0, 1.0)
             if picture_error != ok { ret (zero, picture_error) }
             body[0usize] = picture_node
             if crisp_head {
-                let (head_node, head_error) = looks_x86.pic_head(a)
+                let (head_node, head_error) = looks_x86.pic_head(a, 19.0, 0.0)
                 if head_error != ok { ret (zero, head_error) }
                 body[0usize] = head_node
             }
@@ -2219,33 +2219,9 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
             var tri_at: f32 = columns[i].width - 15.0
             if filter_shown && sorted { tri_at = columns[i].width - 25.0 }
             if sorted {
-                var tri_pix = gl.gx_chip_tri_rest()
-                if state.pressed { tri_pix = gl.gx_chip_tri_pressed() } else if state.hovered { tri_pix = gl.gx_chip_tri_hover() }
-                var tri_w: f32 = 8.0
-                var tri_h: f32 = 9.0
                 var tri_top: f32 = 4.0
-                if crisp_head {
-                    // round 87: the 1:1 capture's sort triangle, 7 x 8 in #A0A0A0 at rest (the older cut is 8 x 9 and faint), 8 x 8 on the hot and
-                    // pressed fills
-                    tri_pix = gl.gx_chip_tri_c()
-                    tri_w = 7.0
-                    tri_h = 8.0
-                    tri_top = 5.0
-                    if state.pressed {
-                        tri_pix = looks_x87.chip_tri_pressed()
-                        tri_w = 8.0
-                    } else if state.hovered {
-                        tri_pix = looks_x87.chip_tri_hot()
-                    }
-                }
-                let (pix_node, pix_error) = gl.pixels(a, tri_pix, tri_w, tri_h)
-                let (arrow_node, arrow_error) = gl.sort_arrow(a, !column_descending, gl.rgb(0xA0A0A0u32))
-                var tri_node = pix_node
-                var tri_error = pix_error
-                if !state.pressed && !state.hovered {
-                    tri_node = arrow_node
-                    tri_error = arrow_error
-                }
+                if crisp_head { tri_top = 5.0 }
+                let (tri_node, tri_error) = gl.sort_arrow(a, !column_descending, gl.rgb(0xA0A0A0u32))
                 if tri_error != ok { ret (zero, tri_error) }
                 var tri_dx: f32 = 0.0
                 if crisp_head && filter_shown { tri_dx = 0.0 - 2.0 }
@@ -2253,25 +2229,37 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
                 layer_n += 1usize
             }
             if filter_shown {
-                var filter_pix = gl.gx_chip_filter_hover()
-                if look.hot_crisp && !state.pressed { filter_pix = gl.gx_chip_filter_hover_c() }
-                if state.pressed { filter_pix = gl.gx_chip_filter_pressed() }
-                var filter_w: f32 = 12.0
-                var filter_h: f32 = 11.0
+                var filter_fill = gl.rgb(0xD9EBF9u32)
+                var filter_shade: f32 = 0.262
+                if state.pressed {
+                    filter_fill = gl.rgb(0xBCDCF4u32)
+                    filter_shade = 0.23
+                }
                 var filter_top: f32 = 0.0
-                var filter_left: f32 = 0.0
+                var filter_left: f32 = 1.0
                 if look.dialog_lines && state.pressed { filter_top = 0.0 - 1.0 }
+                var filter_flat = look.hot_crisp && !state.pressed
+                var filter_node: widget.Node = zero
+                var filter_error: err = ok
                 if crisp_head && !look.hot_crisp {
-                    // round 87: the 1:1 capture's filter button, 10 x 10, hot or pressed (the older cuts are soft)
-                    filter_pix = looks_x87.chip_filter_hot()
-                    if state.pressed { filter_pix = looks_x87.chip_filter_pressed() }
-                    filter_w = 10.0
-                    filter_h = 10.0
+                    // round 87: the 1:1 capture's filter button, 10 x 10, hot or pressed
+                    filter_flat = true
                     filter_top = 1.0
                     filter_left = 0.0 - 1.0
                     if !sorted { filter_left = 1.0 }
+                } else if filter_flat {
+                    filter_top = filter_top + 1.0
+                    filter_left = 2.0
                 }
-                let (filter_node, filter_error) = gl.pixels(a, filter_pix, filter_w, filter_h)
+                if filter_flat {
+                    let (flat_node, flat_error) = gl.flat_filter_button(a, 10.0, 10.0, filter_fill, filter_shade, gl.rgb(0xA0A0A0u32), 7.0, 1.0, 1.0)
+                    filter_node = flat_node
+                    filter_error = flat_error
+                } else {
+                    let (themed_node, themed_error) = gl.filter_button(a, 11.0, 11.0, filter_fill, gl.rgb(0x808080u32), 7.0, 1.0, 1.0)
+                    filter_node = themed_node
+                    filter_error = themed_error
+                }
                 if filter_error != ok { ret (zero, filter_error) }
                 layers[layer_n] = widget.positioned(0u64, columns[i].width - 15.0 - pad + filter_left, filter_top, style.defaults(), one_node(a, filter_node))
                 layer_n += 1usize
