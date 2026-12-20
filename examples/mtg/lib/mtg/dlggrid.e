@@ -331,7 +331,6 @@ fn customization(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.N
 // The Advanced Filter window with no condition, drawn by the grid's own panel.
 fn advanced_filter(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
     app.sort_grid.theme = t
-    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     let (panel, panel_error) = dg.criteria_panel(a, &app.sort_grid)
     if panel_error != ok { ret (zero, panel_error) }
     let (shown, shown_error) = cropped(a, panel, 544.0, 347.0, 0.0, 0.0)
@@ -341,7 +340,6 @@ fn advanced_filter(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget
 // The Conditional Formatting Rules Manager with no rule, drawn by the grid's own dialog.
 fn rules_manager(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
     app.sort_grid.theme = t
-    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     let (panel, panel_error) = dg.rules_dialog_panel(a, &app.sort_grid)
     if panel_error != ok { ret (zero, panel_error) }
     let (shown, shown_error) = cropped(a, panel, 684.0, 413.0, 0.0, 0.0)
@@ -352,7 +350,6 @@ fn rules_manager(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.N
 fn deck_properties(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
     app.sort_grid.theme = t
     app.sort_grid.title_v3 = true
-    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     let (decks, decks_error) = mem.alloc[deckprops.DeckProps](a, 1usize)
     if decks_error != ok { ret (zero, decks_error) }
     decks[0usize] = deckprops.sample()
@@ -367,7 +364,6 @@ fn deck_properties(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget
 fn filter_card_pool(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
     app.sort_grid.theme = t
     app.sort_grid.title_v3 = true
-    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     let (states, states_error) = mem.alloc[filter.Filter](a, 1usize)
     if states_error != ok { ret (zero, states_error) }
     states[0usize] = filter.Filter { mode: 0u8, page: zero }
@@ -382,7 +378,6 @@ fn filter_card_pool(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widge
 fn about_window(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
     app.sort_grid.theme = t
     app.sort_grid.title_v3 = true
-    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     let (abouts, abouts_error) = mem.alloc[about.About](a, 1usize)
     if abouts_error != ok { ret (zero, abouts_error) }
     abouts[0usize] = about.About { tab: 0u8, version: "version 3.235.0", logo: looks_c.app_picture_id(), page: zero }
@@ -397,7 +392,6 @@ fn about_window(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.No
 fn statistics_window(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
     app.sort_grid.theme = t
     app.sort_grid.title_v3 = true
-    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     var fresh: screens.Screens = zero
     let (held, held_error) = mem.alloc[screens.Screens](a, 1usize)
     if held_error != ok { ret (zero, held_error) }

@@ -2864,7 +2864,7 @@ if ($LASTEXITCODE -ne 0 -or $uiNavUndoWritten -ne 'executable written') { throw 
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_navundo check failed: exit $LASTEXITCODE" }
 # v3's Messages, Options and Statistics windows stand whole in the 1300 x 900 window; close and page buttons act.
 $uiWinPath = Join-Path $testBuild 'ui-datagrid-windows-selfhost.exe'
-$uiWinWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_windows\src\main.e') $repo 'x64' 'windows' $uiWinPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiWinWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_windows\src\main.e') $repo 'x64' 'windows' $uiWinPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiWinWritten -ne 'executable written') { throw 'ui_datagrid_windows emission failed' }
 & $uiWinPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_windows check failed: exit $LASTEXITCODE" }
@@ -2906,7 +2906,7 @@ Pop-Location
 if ($uiHooksExit -ne 0) { throw "a ui_datagrid_hooks check failed: exit $uiHooksExit" }
 # the Deck Legality window (examples/mtg): the verdict page drawn by e.ui.html_view, the chrome against the v3 capture, Close.
 $uiLegPath = Join-Path $testBuild 'ui-mtg-legality-selfhost.exe'
-$uiLegWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_legality\src\main.e') $repo 'x64' 'windows' $uiLegPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiLegWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_legality\src\main.e') $repo 'x64' 'windows' $uiLegPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiLegWritten -ne 'executable written') { throw 'ui_mtg_legality emission failed' }
 Push-Location $repo
 & $uiLegPath
@@ -2915,7 +2915,7 @@ Pop-Location
 if ($uiLegExit -ne 0) { throw "a ui_mtg_legality check failed: exit $uiLegExit" }
 # the Filter Card Pool window (examples/mtg): the block list, the radios, the page drawn by e.ui.html_view, the chrome against the v3 capture, Formats and OK.
 $uiFilPath = Join-Path $testBuild 'ui-mtg-filter-selfhost.exe'
-$uiFilWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_filter\src\main.e') $repo 'x64' 'windows' $uiFilPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiFilWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_filter\src\main.e') $repo 'x64' 'windows' $uiFilPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiFilWritten -ne 'executable written') { throw 'ui_mtg_filter emission failed' }
 Push-Location $repo
 & $uiFilPath
@@ -2924,7 +2924,7 @@ Pop-Location
 if ($uiFilExit -ne 0) { throw "a ui_mtg_filter check failed: exit $uiFilExit" }
 # the About window (examples/mtg): two tabs, the artwork from the application's texture, OK, the chrome against the v3 capture.
 $uiAboutPath = Join-Path $testBuild 'ui-mtg-about-selfhost.exe'
-$uiAboutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_about\src\main.e') $repo 'x64' 'windows' $uiAboutPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiAboutWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_about\src\main.e') $repo 'x64' 'windows' $uiAboutPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiAboutWritten -ne 'executable written') { throw 'ui_mtg_about emission failed' }
 Push-Location $repo
 & $uiAboutPath
@@ -2933,7 +2933,7 @@ Pop-Location
 if ($uiAboutExit -ne 0) { throw "a ui_mtg_about check failed: exit $uiAboutExit" }
 # the popup menu pictures (examples/mtg): v3's own ilDecker images, a disabled item's faded, no tile cut from a capture.
 $uiMpPath = Join-Path $testBuild 'ui-mtg-menupics-selfhost.exe'
-$uiMpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_menupics\src\main.e') $repo 'x64' 'windows' $uiMpPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiMpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_menupics\src\main.e') $repo 'x64' 'windows' $uiMpPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiMpWritten -ne 'executable written') { throw 'ui_mtg_menupics emission failed' }
 Push-Location $repo
 & $uiMpPath
@@ -2942,7 +2942,7 @@ Pop-Location
 if ($uiMpExit -ne 0) { throw "a ui_mtg_menupics check failed: exit $uiMpExit" }
 # the Deck Properties window (examples/mtg): the library's property grid with v3's rows, the chrome against the v3 capture, a category shut, OK.
 $uiDpPath = Join-Path $testBuild 'ui-mtg-deckprops-selfhost.exe'
-$uiDpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_deckprops\src\main.e') $repo 'x64' 'windows' $uiDpPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiDpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_deckprops\src\main.e') $repo 'x64' 'windows' $uiDpPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiDpWritten -ne 'executable written') { throw 'ui_mtg_deckprops emission failed' }
 Push-Location $repo
 & $uiDpPath
@@ -2951,7 +2951,7 @@ Pop-Location
 if ($uiDpExit -ne 0) { throw "a ui_mtg_deckprops check failed: exit $uiDpExit" }
 # the Game Rules window (examples/mtg): FastReport's preview form over a report page, the chrome against the v3 capture, Close.
 $uiRvPath = Join-Path $testBuild 'ui-mtg-reportview-selfhost.exe'
-$uiRvWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_reportview\src\main.e') $repo 'x64' 'windows' $uiRvPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiRvWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_reportview\src\main.e') $repo 'x64' 'windows' $uiRvPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiRvWritten -ne 'executable written') { throw 'ui_mtg_reportview emission failed' }
 Push-Location $repo
 & $uiRvPath
@@ -2960,7 +2960,7 @@ Pop-Location
 if ($uiRvExit -ne 0) { throw "a ui_mtg_reportview check failed: exit $uiRvExit" }
 # the Missing Set Cards window (examples/mtg): the edition list, Show Cards radios and OK against the v3 capture, a radio tap, OK.
 $uiMsPath = Join-Path $testBuild 'ui-mtg-missingsets-selfhost.exe'
-$uiMsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_missingsets\src\main.e') $repo 'x64' 'windows' $uiMsPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiMsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_missingsets\src\main.e') $repo 'x64' 'windows' $uiMsPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiMsWritten -ne 'executable written') { throw 'ui_mtg_missingsets emission failed' }
 Push-Location $repo
 & $uiMsPath
@@ -2969,7 +2969,7 @@ Pop-Location
 if ($uiMsExit -ne 0) { throw "a ui_mtg_missingsets check failed: exit $uiMsExit" }
 # the Price window (examples/mtg): the form from its dfm, a Correction radio tap, OK.
 $uiPrPath = Join-Path $testBuild 'ui-mtg-price-selfhost.exe'
-$uiPrWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_price\src\main.e') $repo 'x64' 'windows' $uiPrPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiPrWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_price\src\main.e') $repo 'x64' 'windows' $uiPrPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiPrWritten -ne 'executable written') { throw 'ui_mtg_price emission failed' }
 Push-Location $repo
 & $uiPrPath
@@ -2978,7 +2978,7 @@ Pop-Location
 if ($uiPrExit -ne 0) { throw "a ui_mtg_price check failed: exit $uiPrExit" }
 # the Search for Card window (examples/mtg): the combo, Search in radios and buttons against the v3 capture, a radio tap, OK.
 $uiScPath = Join-Path $testBuild 'ui-mtg-searchcard-selfhost.exe'
-$uiScWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_searchcard\src\main.e') $repo 'x64' 'windows' $uiScPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiScWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_searchcard\src\main.e') $repo 'x64' 'windows' $uiScPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiScWritten -ne 'executable written') { throw 'ui_mtg_searchcard emission failed' }
 Push-Location $repo
 & $uiScPath
@@ -2987,7 +2987,7 @@ Pop-Location
 if ($uiScExit -ne 0) { throw "a ui_mtg_searchcard check failed: exit $uiScExit" }
 # the Card Art preview (examples/mtg): the full-screen canvas with the card's picture and texts against the v3 capture (the picture is read from the user's Card Art folder when it exists).
 $uiCpPath = Join-Path $testBuild 'ui-mtg-cardartpreview-selfhost.exe'
-$uiCpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_cardartpreview\src\main.e') $repo 'x64' 'windows' $uiCpPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiCpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_cardartpreview\src\main.e') $repo 'x64' 'windows' $uiCpPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiCpWritten -ne 'executable written') { throw 'ui_mtg_cardartpreview emission failed' }
 Push-Location $repo
 & $uiCpPath
@@ -2996,7 +2996,7 @@ Pop-Location
 if ($uiCpExit -ne 0) { throw "a ui_mtg_cardartpreview check failed: exit $uiCpExit" }
 # the main window (examples/mtg), built region by region: the whole window against the v3 capture, the ceiling falling as regions land.
 $uiMwPath = Join-Path $testBuild 'ui-mtg-mainwindow-selfhost.exe'
-$uiMwWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_mainwindow\src\main.e') $repo 'x64' 'windows' $uiMwPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiMwWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_mainwindow\src\main.e') $repo 'x64' 'windows' $uiMwPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiMwWritten -ne 'executable written') { throw 'ui_mtg_mainwindow emission failed' }
 Push-Location $repo
 & $uiMwPath
@@ -3005,7 +3005,7 @@ Pop-Location
 if ($uiMwExit -ne 0) { throw "a ui_mtg_mainwindow check failed: exit $uiMwExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
-$uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiOptWritten -ne 'executable written') { throw 'ui_mtg_options emission failed' }
 Push-Location $repo
 & $uiOptPath
@@ -3014,7 +3014,7 @@ Pop-Location
 if ($uiOptExit -ne 0) { throw "a ui_mtg_options check failed: exit $uiOptExit" }
 # the structural-pixel gap to the v3 Options and Statistics captures does not widen (D7974).
 $uiPixPath = Join-Path $testBuild 'ui-datagrid-pixels-selfhost.exe'
-$uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiPixWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_pixels\src\main.e') $repo 'x64' 'windows' $uiPixPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiPixWritten -ne 'executable written') { throw 'ui_datagrid_pixels emission failed' }
 Push-Location $repo
 & $uiPixPath
@@ -3023,7 +3023,7 @@ Pop-Location
 if ($uiPixExit -ne 0) { throw "a ui_datagrid_pixels check failed: exit $uiPixExit" }
 # a deck table counts into the Statistics chart and Editions numbers (colours, rarity, type, curve, editions, total).
 $uiDeckPath = Join-Path $testBuild 'ui-datagrid-deckcount-selfhost.exe'
-$uiDeckWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_deckcount\src\main.e') $repo 'x64' 'windows' $uiDeckPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiDeckWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_deckcount\src\main.e') $repo 'x64' 'windows' $uiDeckPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiDeckWritten -ne 'executable written') { throw 'ui_datagrid_deckcount emission failed' }
 & $uiDeckPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_datagrid_deckcount check failed: exit $LASTEXITCODE" }
@@ -3041,7 +3041,7 @@ if ($LASTEXITCODE -ne 0 -or $uiCupHeadWritten -ne 'executable written') { throw 
 if ($LASTEXITCODE -ne 0) { throw "a ui_gridcupertino_head check failed: exit $LASTEXITCODE" }
 # the Missing Set Cards edition inks read at 4.5:1 on the Windows Dark list face.
 $uiDlgDarkPath = Join-Path $testBuild 'ui-dlggrid-dark-selfhost.exe'
-$uiDlgDarkWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_dlggrid_dark\src\main.e') $repo 'x64' 'windows' $uiDlgDarkPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+$uiDlgDarkWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_dlggrid_dark\src\main.e') $repo 'x64' 'windows' $uiDlgDarkPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
 if ($LASTEXITCODE -ne 0 -or $uiDlgDarkWritten -ne 'executable written') { throw 'ui_dlggrid_dark emission failed' }
 & $uiDlgDarkPath
 if ($LASTEXITCODE -ne 0) { throw "a ui_dlggrid_dark check failed: exit $LASTEXITCODE" }
@@ -3102,7 +3102,7 @@ if ($LASTEXITCODE -ne 0) { throw "a ui_gridrules check failed: exit $LASTEXITCOD
 # `e.ui.gridrules` expression rules and `mtg.gridcards` card cells (legality letters, foil mark).
 foreach ($name in 'ui_gridrules_expr', 'ui_gridcards', 'ui_toolbarcustom', 'ui_toolbarcustom_drag', 'ui_toolbarcustom_edge') {
     $cardsPath = Join-Path $testBuild "$name-selfhost.exe"
-    $cardsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot "fixtures\link\$name\src\main.e") $repo 'x64' 'windows' $cardsPath --arena 768m --project (Join-Path $repo 'examples\mtg')
+    $cardsWritten = & $compiler emit-executable (Join-Path $PSScriptRoot "fixtures\link\$name\src\main.e") $repo 'x64' 'windows' $cardsPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
     if ($LASTEXITCODE -ne 0 -or $cardsWritten -ne 'executable written') { throw "$name emission failed" }
     Push-Location $repo
     & $cardsPath

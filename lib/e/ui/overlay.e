@@ -8782,7 +8782,9 @@ fn windows_dialog_card(a: *mem.Arena, key: widget.Key, t: *const control.Theme, 
     bar_parts[1usize] = widget.positioned(0u64, close_x, 0.0, style.defaults(), x_held[0usize..1usize])
     let (icon_held, icon_held_error) = mem.alloc[widget.Node](a, 1usize)
     if icon_held_error != ok { ret (zero, TooLarge) }
-    icon_held[0usize] = winchrome.icon_node()
+    let (own_icon, has_own_icon, own_icon_error) = winchrome.icon_node(a)
+    if own_icon_error != ok { ret (zero, own_icon_error) }
+    icon_held[0usize] = own_icon
     bar_parts[2usize] = widget.positioned(0u64, 10.0, 7.0, style.defaults(), icon_held[0usize..1usize])
     var bar_count = 3usize
     if message_box { bar_count = 2usize }

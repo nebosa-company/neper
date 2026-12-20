@@ -5098,4 +5098,5 @@ D8190	1209	G012: the scroll bar's hot and held arrows are DevExpress's computed 
 D8191	2489	G012: the header filter button, the chip's triangle, ring and filter button, the hot Favorite header, the picture header and the editing pencil are library parts; the capture tiles are gone
 D8192	2034	G012: the Windows light radio mark is drawn from its geometry, the 4 baked 13 x 13 tiles of winradio.e are gone
 D8193	1819	G012: the Windows light button ring's four corners are painted from a radius 4 quarter circle, the baked tables of winring.e are gone
-D8194	2062	G012: the dialogs' resampled button ring is the crisp ring a third of a pixel lower, its eight baked tables are gone
+D8194	2063	G012: the dialogs' resampled button ring is the crisp ring a third of a pixel lower, its eight baked tables are gone
+D8195	1792	G012: a title bar's icon is the application's own, read from the executable's resources

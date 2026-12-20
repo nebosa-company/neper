@@ -90,7 +90,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(frame_error == ok, 28)
     var frame = mem.arena_from(frame_bytes)
 
-    check(grid.document_title.len == 0usize && grid.title_icon_size == 0usize && grid.app_open == 0u8, 29)
+    check(grid.document_title.len == 0usize && grid.app_open == 0u8, 29)
     var now = 1000000000i64
     mem.reset(&frame, 0usize)
     let (root0, build0) = dg.build(&frame, &grid, &theme, 1300.0)

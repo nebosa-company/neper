@@ -9285,7 +9285,11 @@ fn title_bar(a: *mem.Arena, key: widget.Key, t: *const control.Theme, title: str
         let (icon, icon_error) = control.stroked_glyph(a, ink, options.glyph, 16.0, 1.5)
         if icon_error != ok { ret (zero, icon_error) }
         var mark = icon
-        if windows { mark = winchrome.icon_node() }
+        if windows {
+            let (own, has_own, own_error) = winchrome.icon_node(a)
+            if own_error != ok { ret (zero, own_error) }
+            if has_own { mark = own }
+        }
         parts[n] = widget.positioned(key + 5u64, caption.icon.x, caption.icon.y, style.defaults(), mem_one(a, mark))
         n += 1usize
     }

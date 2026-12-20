@@ -67,8 +67,14 @@ fn painted_scaled(a: *mem.Arena, n: widget.Node, w: f32, h: f32, scale: f32) -> 
 
 fn main(a: *mem.Arena, args: []str) -> err {
     // winchrome: the window icon, the close tool and a glyph
-    let (n1, e1) = painted(a, winchrome.icon_node(), 16.0, 16.0)
-    if e1 != ok || n1 == 0usize { os.exit(1) }
+    let (icon_tile, has_icon, icon_error) = winchrome.icon_node(a)
+    if icon_error != ok { os.exit(1) }
+    // built with the application's resources (examples/mtg/resources.txt) on Windows: the executable's icon is there
+    if os.NATIVE_SEPARATOR == 92u8 && !has_icon { os.exit(40) }
+    if has_icon {
+        let (n1, e1) = painted(a, icon_tile, 16.0, 16.0)
+        if e1 != ok || n1 == 0usize { os.exit(1) }
+    }
     let (n2, e2) = painted(a, winchrome.tool_close_node(), 23.0, 23.0)
     if e2 != ok || n2 == 0usize { os.exit(2) }
     let (g, ge) = winchrome.glyph_node(a, 0u32, 0xFF000000u32, 1.0, 11.0)

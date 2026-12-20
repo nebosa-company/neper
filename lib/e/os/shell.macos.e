@@ -3312,3 +3312,8 @@ fn desktop_exec(a: *mem.Arena, exe: str) -> (str, err) {
     out[at] = 34u8
     ret (out[0usize..at + 1usize], ok)
 }
+
+// The application's own icon: this host carries none in the executable, so an icon of no width (the window draws no title-bar icon).
+fn app_icon(a: *mem.Arena, size: u32) -> (Icon, err) {
+    ret (Icon { width: 0u32, height: 0u32, pixels: zero }, ok)
+}

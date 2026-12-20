@@ -59,6 +59,7 @@
 // ponytail: one level of header and the filter row sits above it (the table owns the header).
 
 use e.mem
+use e.os.shell as os_shell
 use e.math
 use e.str
 use e.time
@@ -175,8 +176,6 @@ band_tabs: bool,
 filter_off: bool,
 pv_design: bool,
 dz_tab: u8,
-title_icon: [324]u32,
-title_icon_size: usize,
 star: [324]u32,
 star_size: usize,
 document_title: str,
@@ -14870,19 +14869,15 @@ fn grid_picture(a: *mem.Arena, x: f32, y: f32, id: usize) -> (widget.Node, err) 
     ret (st_place(a, x, y, tile), ok)
 }
 
-// The application's icon in the title bars of the grid's windows (set_title_icon; none draws nothing): a 16 px picture at (x, y).
+// The application's own icon, the one its executable's resources carry, in the title bars of the grid's windows: 16 px at (x, y); an
+// executable with none draws nothing.
 fn title_icon_node(a: *mem.Arena, grid: *Grid, x: f32, y: f32) -> (widget.Node, err) {
-    if grid.title_icon_size == 0usize { ret (st_place(a, x, y, widget.box(0u64, style.defaults(), zero)), ok) }
-    var px = grid.title_icon
-    let (tile, tile_error) = wintile.tile_node(a, grid.title_icon_size, grid.title_icon_size, px[0usize..grid.title_icon_size * grid.title_icon_size])
+    let (icon, icon_error) = os_shell.app_icon(a, 16u32)
+    if icon_error != ok { ret (zero, icon_error) }
+    if icon.width != 16u32 || icon.height != 16u32 || icon.pixels.len < 256usize { ret (st_place(a, x, y, widget.box(0u64, style.defaults(), zero)), ok) }
+    let (tile, tile_error) = wintile.tile_node(a, 16usize, 16usize, icon.pixels[0usize..256usize])
     if tile_error != ok { ret (zero, tile_error) }
     ret (st_place(a, x, y, tile), ok)
-}
-
-// The application hands the grid its icon (size x size, 0xAARRGGBB, at most 18 x 18).
-fn set_title_icon(grid: *Grid, pixels: [324]u32, size: usize) {
-    grid.title_icon = pixels
-    grid.title_icon_size = size
 }
 
 // The application hands the grid the picture a star column's header shows (size x size, 0xAARRGGBB, at most 18 x 18); none shows no star.

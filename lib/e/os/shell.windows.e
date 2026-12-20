@@ -288,6 +288,72 @@ fn ensure_window() -> err {
     ret ok
 }
 
+@import("user32.dll", "LoadImageW")
+extern fn raw_load_image(module: usize, name: usize, kind: u32, width: i32, height: i32, flags: u32) -> usize
+
+@import("user32.dll", "GetIconInfo")
+extern fn raw_get_icon_info(icon: usize, info: *IconInfo) -> i32
+
+@import("gdi32.dll", "GetDIBits")
+extern fn raw_get_dibits(device: usize, bitmap: usize, start: u32, lines: u32, bits: *u32, info: *const DibHeader, usage: u32) -> i32
+
+// The application's own icon, the one its `.rsrc` carries (the `icon` of `--resources`, group id 1), at `size` x `size`: 0xAARRGGBB rows,
+// top first. An executable without one answers an icon of no width. A colour bitmap with no alpha takes it from the icon's AND mask.
+fn app_icon(a: *mem.Arena, size: u32) -> (Icon, err) {
+    let none = Icon { width: 0u32, height: 0u32, pixels: zero }
+    if size == 0u32 || size > MAX_ICON_SIDE { ret (none, Invalid) }
+    let handle = raw_load_image(raw_module_handle(0usize), 1usize, 1u32, i32(size), i32(size), 0u32)
+    if handle == 0usize { ret (none, ok) }
+    var info: IconInfo = zero
+    if raw_get_icon_info(handle, &info) == 0i32 {
+        let dropped = raw_destroy_icon(handle)
+        ret (none, ok)
+    }
+    let count = usize(size) * usize(size)
+    let (colour, colour_error) = mem.alloc[u32](a, count)
+    let (mask, mask_error) = mem.alloc[u32](a, count)
+    if colour_error != ok || mask_error != ok {
+        let d1 = raw_delete_object(info.colour)
+        let d2 = raw_delete_object(info.mask)
+        let d3 = raw_destroy_icon(handle)
+        ret (none, Failed)
+    }
+    var header: DibHeader = zero
+    header.size = 40u32
+    header.width = i32(size)
+    header.height = 0i32 - i32(size)
+    header.planes = 1u16
+    header.bit_count = 32u16
+    let device = raw_get_dc(0usize)
+    let got_colour = raw_get_dibits(device, info.colour, 0u32, size, &colour[0usize], &header, 0u32)
+    let got_mask = raw_get_dibits(device, info.mask, 0u32, size, &mask[0usize], &header, 0u32)
+    let released = raw_release_dc(0usize, device)
+    let d4 = raw_delete_object(info.colour)
+    let d5 = raw_delete_object(info.mask)
+    let d6 = raw_destroy_icon(handle)
+    if got_colour == 0i32 { ret (none, ok) }
+    var alpha = false
+    var at = 0usize
+    while at < count {
+        if (colour[at] >> 24u32) != 0u32 { alpha = true }
+        at += 1usize
+    }
+    at = 0usize
+    while at < count {
+        if !alpha {
+            var clear = false
+            if got_mask != 0i32 && (mask[at] & 0xFFFFFFu32) != 0u32 { clear = true }
+            if clear {
+                colour[at] = 0u32
+            } else {
+                colour[at] = 0xFF000000u32 | (colour[at] & 0xFFFFFFu32)
+            }
+        }
+        at += 1usize
+    }
+    ret (Icon { width: size, height: size, pixels: colour[0usize..count] }, ok)
+}
+
 // An HICON from the caller's pixels: a 32-bit colour bitmap of the rows as given
 // and an all-zero mask, which is how an icon carries its alpha.
 fn icon_handle(a: *mem.Arena, icon: Icon) -> (usize, err) {
