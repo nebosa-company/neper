@@ -202,6 +202,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the Correction group's radios and the Add Fixed spin edit are in the tree
     check(testing.by_key(&harness, grid.key + dg.MENU_KEY + 853700u64 + 3u64).count == 1usize, 101)
     check(testing.by_text(&harness, "Subtract Percentage").count >= 1usize, 102)
+    // the amounts show hundredths as v3's #0.00 does
+    var text: [24]u8 = zero
+    var len = control.write_fixed(text[0..], 100i64, 2usize)
+    check(len == 4usize && text[0usize] == 49u8 && text[1usize] == 46u8 && text[2usize] == 48u8 && text[3usize] == 48u8, 108)
+    len = control.write_fixed(text[0..], 12345i64, 2usize)
+    check(len == 6usize && text[0usize] == 49u8 && text[3usize] == 46u8 && text[4usize] == 52u8 && text[5usize] == 53u8, 109)
+    len = control.write_fixed(text[0..], 5i64, 2usize)
+    check(len == 4usize && text[0usize] == 48u8 && text[1usize] == 46u8 && text[2usize] == 48u8 && text[3usize] == 53u8, 110)
+    len = control.write_fixed(text[0..], 7i64, 0usize)
+    check(len == 1usize && text[0usize] == 55u8, 111)
     // a radio picks its rule
     check(pr.rule == 0usize, 105)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 853700u64 + 3u64), 106)

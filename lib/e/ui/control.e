@@ -8107,17 +8107,17 @@ fn win_one(a: *mem.Arena, node: widget.Node) -> []widget.Node {
 // box does; the fast buttons step by ten. e.ui.winedit's chrome draws the buttons (an arrow that cannot step is greyed:
 // a guess); `window_y` is the control's y in the v3 window (negative: where it is laid out).
 fn windows_spin_with(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, buffer: []u8, value: i64, low: i64, high: i64, step: i64, change: widget.Change[i64], typed: widget.Change[str], width: f32, fast: bool, window_y: f32) -> (widget.Node, err) {
-    let (made, made_error) = windows_spin_full(a, key, t, label, buffer, value, low, high, step, change, typed, width, fast, window_y, true, false)
+    let (made, made_error) = windows_spin_full(a, key, t, label, buffer, value, low, high, step, change, typed, width, fast, window_y, true, false, 0usize)
     ret (made, made_error)
 }
 
 // round 10: the Windows spin edit with the field's disabled and invalid states.
-fn windows_spin_full(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, buffer: []u8, value: i64, low: i64, high: i64, step: i64, change: widget.Change[i64], typed: widget.Change[str], width: f32, fast: bool, window_y: f32, enabled: bool, invalid: bool) -> (widget.Node, err) {
+fn windows_spin_full(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, buffer: []u8, value: i64, low: i64, high: i64, step: i64, change: widget.Change[i64], typed: widget.Change[str], width: f32, fast: bool, window_y: f32, enabled: bool, invalid: bool, places: usize) -> (widget.Node, err) {
     let (buttons, shortcuts, pair_error) = step_pair(a, t, key + 1u64, key + 2u64, value, low, high, step, change)
     if pair_error != ok { ret (zero, pair_error) }
     let (big_buttons, big_shortcuts, big_error) = step_pair(a, t, key + 4u64, key + 5u64, value, low, high, step * 10i64, change)
     if big_error != ok { ret (zero, big_error) }
-    let len = write_i64(buffer, value)
+    let len = write_fixed(buffer, value, places)
     var options = field_options()
     options.width = width
     options.enabled = enabled
@@ -8189,7 +8189,7 @@ fn windows_spin(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, buf
 }
 
 fn windows_spin_enabled(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, buffer: []u8, value: i64, low: i64, high: i64, step: i64, change: widget.Change[i64], typed: widget.Change[str], width: f32, enabled: bool, invalid: bool) -> (widget.Node, err) {
-    let (made, made_error) = windows_spin_full(a, key, t, label, buffer, value, low, high, step, change, typed, width, false, -1.0, enabled, invalid)
+    let (made, made_error) = windows_spin_full(a, key, t, label, buffer, value, low, high, step, change, typed, width, false, -1.0, enabled, invalid, 0usize)
     ret (made, made_error)
 }
 
@@ -12533,6 +12533,59 @@ fn write_i64(out: []u8, value: i64) -> usize {
         at += 1usize
     }
     ret at
+}
+
+// `value` as a decimal with `places` digits after the point (a value of 125 with 2 places is "1.25"); 0 places is write_i64.
+fn write_fixed(out: []u8, value: i64, places: usize) -> usize {
+    if places == 0usize { ret write_i64(out, value) }
+    var scale = 1i64
+    var p = 0usize
+    while p < places {
+        scale = scale * 10i64
+        p += 1usize
+    }
+    var magnitude = value
+    var sign = 0usize
+    if value < 0i64 {
+        magnitude = 0i64 - value
+        sign = 1usize
+    }
+    var tmp: [24]u8 = zero
+    let whole_len = write_i64(tmp[0usize..24usize], magnitude / scale)
+    if sign + whole_len + 1usize + places > out.len { ret 0usize }
+    var at = 0usize
+    if sign == 1usize {
+        out[0usize] = 45u8
+        at = 1usize
+    }
+    var k = 0usize
+    while k < whole_len {
+        out[at] = tmp[k]
+        at += 1usize
+        k += 1usize
+    }
+    out[at] = 46u8
+    at += 1usize
+    let rest = magnitude % scale
+    var d = places
+    while d > 0usize {
+        d -= 1usize
+        var div = 1i64
+        var q = 0usize
+        while q < d {
+            div = div * 10i64
+            q += 1usize
+        }
+        out[at] = u8(48i64 + (rest / div) % 10i64)
+        at += 1usize
+    }
+    ret at
+}
+
+// A spin edit whose integer value is a fixed-point number of `places` decimals (the same step, limits and buttons).
+fn windows_spin_places(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, buffer: []u8, value: i64, low: i64, high: i64, step: i64, change: widget.Change[i64], typed: widget.Change[str], width: f32, fast: bool, window_y: f32, places: usize) -> (widget.Node, err) {
+    let (made, made_error) = windows_spin_full(a, key, t, label, buffer, value, low, high, step, change, typed, width, fast, window_y, true, false, places)
+    ret (made, made_error)
 }
 
 // A step of an integer value: what it is, its limits, the amount, whom to tell.

@@ -149,7 +149,7 @@ fn correction(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, price: *P
         amounts[s] = Amount { price: price, at: s }
         let (buffer, buffer_error) = mem.alloc[u8](a, 16usize)
         if buffer_error != ok { ret (zero, control.TooLarge) }
-        let (spin, spin_error) = control.windows_spin_with(a, grid.key + dg.MENU_KEY + 853720u64 + u64(s), wt, "Amount", buffer, price.amount[s], 0i64, 9999900i64, 25i64, widget.Change[i64] { ctx: mem.cast[*void](&amounts[s]), invoke: on_amount }, widget.Change[str] { ctx: zero, invoke: on_text }, 147.0, true, 440.0 + spin_ys[s])
+        let (spin, spin_error) = control.windows_spin_places(a, grid.key + dg.MENU_KEY + 853720u64 + u64(s), wt, "Amount", buffer, price.amount[s], 0i64, 9999900i64, 25i64, widget.Change[i64] { ctx: mem.cast[*void](&amounts[s]), invoke: on_amount }, widget.Change[str] { ctx: zero, invoke: on_text }, 147.0, true, 440.0 + spin_ys[s], 2usize)
         if spin_error != ok { ret (zero, spin_error) }
         parts[n] = placed(a, 231.0, spin_ys[s], spin)
         n += 1usize
