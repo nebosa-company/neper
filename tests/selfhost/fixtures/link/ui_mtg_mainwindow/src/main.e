@@ -209,7 +209,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(scene.register_font(&renderer, fonts[2usize]) == ok, 25)
         theme_fonts = fonts[0usize..3usize]
     }
-    let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 4096usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 16384usize })
+    let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 4096usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 65536usize })
     check(runtime_error == ok, 26)
     var runtime = made_runtime
     let theme = control.Theme { tokens: &tokens, fonts: theme_fonts, language: "", runtime: &runtime }
