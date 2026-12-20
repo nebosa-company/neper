@@ -66,6 +66,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
     dg.set_title_icon(grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
     dg.set_navigator_pictures(grid, maingrids.navigator_pictures(), delphiimg.img_w(127usize))
+    maingrids.set_star(grid)
 }
 
 // The header row: column titles, the sort glyph at the right of column `sort_col`.

@@ -22,6 +22,7 @@ use e.ui.datagrid as dg
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
+use mtg.maingrids
 
 const ROWS: usize = 40usize
 const C_NAME: usize = 0usize
@@ -404,6 +405,7 @@ fn setup_main(m: *Main) -> err {
     let (g1, g1_error) = dg.create(a, &m.pool, &m.pool_group, ps, dg.no_events(), 100u64)
     if g1_error != ok { ret g1_error }
     m.pool_grid = g1
+    maingrids.set_star(&m.pool_grid)
     dg.set_look(&m.pool_grid, gl.v3())
     dg.show_filter_row(&m.pool_grid, true)
     dg.show_group_box(&m.pool_grid, true)
@@ -422,6 +424,7 @@ fn setup_main(m: *Main) -> err {
     let (g2, g2_error) = dg.create(a, &m.coll, &m.coll_group, cs, events, 20000u64)
     if g2_error != ok { ret g2_error }
     m.coll_grid = g2
+    maingrids.set_star(&m.coll_grid)
     var look = gl.v3()
     look.footer_band = gl.rgb(0xC0DCC0u32)
     dg.set_look(&m.coll_grid, look)
@@ -580,6 +583,7 @@ fn setup_states(s: *States) -> err {
     let (g1, g1_error) = dg.create(a, &s.tbl, &s.group, specs[0usize..9usize], dg.no_events(), 300u64)
     if g1_error != ok { ret g1_error }
     s.grid = g1
+    maingrids.set_star(&s.grid)
     var look = gl.v3()
     look.header_height = 23.0
     dg.set_look(&s.grid, look)

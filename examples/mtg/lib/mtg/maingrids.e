@@ -17,6 +17,11 @@ use mtg.setsymbols
 use mtg.delphiimg
 use e.ui.wintile
 
+// The favourite star a star column's header shows: v3's ilDecker image.
+fn set_star(grid: *dg.Grid) {
+    dg.set_star(grid, delphiimg.img(delphiimg.fav_star()), delphiimg.img_w(delphiimg.fav_star()))
+}
+
 // The grid navigator's arrows (ilDecker 52, 50, 51, 47, 49, 48 enabled, then greyed, then the funnel: delphiimg ids 127 to 139), 324 words each.
 fn navigator_pictures() -> [4212]u32 {
     var out: [4212]u32 = zero

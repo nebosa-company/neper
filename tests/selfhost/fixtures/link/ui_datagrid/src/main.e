@@ -1215,6 +1215,32 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the four navigator buttons exist under their keys
     if testing.by_key(&harness, dg.navigator_key(&grid12) + 1u64).count == 0usize { os.exit(383) }
     if testing.by_key(&harness, dg.navigator_key(&grid12) + 4u64).count == 0usize { os.exit(384) }
+    // the star in a Star column's header is the application's picture: none is drawn until set_star hands one over
+    let (shot_none, shot_none_error) = testing.snapshot(&harness, a)
+    if shot_none_error != ok { os.exit(385) }
+    var star_pic: [324]u32 = zero
+    var sp = 0usize
+    while sp < 256usize {
+        star_pic[sp] = 0xFFFF00FFu32
+        sp += 1usize
+    }
+    dg.set_star(&grid12, star_pic, 16usize)
+    mem.reset(&f, 0usize)
+    let (root30b, build30b_error) = dg.build(&f, &grid12, &theme, 400.0)
+    if build30b_error != ok { os.exit(386) }
+    if settle(&harness, root30b, 90500000000i64) != ok { os.exit(387) }
+    let (shot_star, shot_star_error) = testing.snapshot(&harness, a)
+    if shot_star_error != ok { os.exit(377) }
+    var magenta_none = 0usize
+    var magenta_star = 0usize
+    var mp = 0usize
+    while mp + 3usize < shot_star.pixels.len {
+        if shot_star.pixels[mp] > 200u8 && shot_star.pixels[mp + 1usize] < 80u8 && shot_star.pixels[mp + 2usize] > 200u8 { magenta_star += 1usize }
+        if mp + 3usize < shot_none.pixels.len && shot_none.pixels[mp] > 200u8 && shot_none.pixels[mp + 1usize] < 80u8 && shot_none.pixels[mp + 2usize] > 200u8 { magenta_none += 1usize }
+        mp += 4usize
+    }
+    if magenta_none != 0usize { os.exit(389) }
+    if magenta_star < 200usize { os.exit(378) }
     // 17. the group box and the drawn expanders of the measured look, with the grid grouped
     let (made14, grid14_error) = dg.create(a, &app.tbl, &app.grouping, look_specs[0..], events, 10200u64)
     if grid14_error != ok { os.exit(395) }

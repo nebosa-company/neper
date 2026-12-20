@@ -396,6 +396,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     let (g1, g1_error) = dg.create(a, &m.pool, &m.pool_group, ps, dg.no_events(), 100u64)
     if g1_error != ok { ret g1_error }
     m.pool_grid = g1
+    maingrids.set_star(&m.pool_grid)
     var pool_look = gl.v3()
     // looks9-w1 (Windows only, in the grid): the live footer cells' edge pixels and the frame ring's colours along the left side
     pool_look.footer_edges = true
@@ -453,6 +454,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     let (g2, g2_error) = dg.create(a, &m.coll, &m.coll_group, cs, events, 20000u64)
     if g2_error != ok { ret g2_error }
     m.coll_grid = g2
+    maingrids.set_star(&m.coll_grid)
     var look = gl.v3()
     look.footer_band = gl.rgb(0xC0DCC0u32)
     // the collection grid's frame (live capture): lighter top, darker left, white rows inside

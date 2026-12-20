@@ -170,6 +170,7 @@ fn setup(m: *Bottom) -> err {
     let (g2, g2_error) = dg.create(a, &m.coll, &m.groups[k], cs, events, u64(20000 + k * 1000000))
     if g2_error != ok { ret g2_error }
     m.grids[k] = g2
+    maingrids.set_star(&m.grids[k])
     var look = gl.v3()
     look.footer_band = gl.rgb(0xC0DCC0u32)
     look.footer_edges = true

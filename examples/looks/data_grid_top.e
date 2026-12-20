@@ -18,6 +18,7 @@ use e.ui.layout as ui_layout
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
+use mtg.maingrids
 
 const ROWS: usize = 120283usize
 const CELLS: usize = 32usize
@@ -270,6 +271,7 @@ fn setup(app: *App) -> err {
         let (made, made_error) = dg.create(a, &app.tbl, &app.groups[k], specs, events, u64(1000000 + k * 1000000))
         if made_error != ok { ret made_error }
         app.grids[k] = made
+        maingrids.set_star(&app.grids[k])
         var look = gl.v3()
         look.header_height = 22.0
         // the live capture's frame: white header, so a lighter inner top line
