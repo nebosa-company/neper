@@ -2536,6 +2536,11 @@ ui_noapp_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/
 [ "$ui_noapp_written" = 'executable written' ]
 chmod +x "$test_build/ui-datagrid-noapp-selfhost"
 (cd "$repo" && "$test_build/ui-datagrid-noapp-selfhost")
+# the tree box the library draws is pixel for pixel the capture's tile, closed and open.
+ui_exp_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_gridlook_expander/src/main.e" "$repo" x64 linux "$test_build/ui-gridlook-expander-selfhost" --arena 256m)
+[ "$ui_exp_written" = 'executable written' ]
+chmod +x "$test_build/ui-gridlook-expander-selfhost"
+(cd "$repo" && "$test_build/ui-gridlook-expander-selfhost")
 # what the application hands the library reaches its output: document_title, tab inks, BarCommand.art (G014).
 ui_hooks_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_datagrid_hooks/src/main.e" "$repo" x64 linux "$test_build/ui-datagrid-hooks-selfhost" --arena 768m)
 [ "$ui_hooks_written" = 'executable written' ]

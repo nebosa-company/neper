@@ -6262,15 +6262,19 @@ fn tree_rows(a: *mem.Arena, key: widget.Key, t: *const control.Theme, source: Tr
             // looks4-e: v3's own plus and minus boxes, cut from the live capture
             var box_pic = gl.gx_tree_plus()
             if open { box_pic = gl.gx_tree_minus() }
-            var box_w = gl.gx_tree_plus_w()
+            let box_w = gl.gx_tree_plus_w()
             var box_h = gl.gx_tree_plus_h()
-            // round 45: the light look's boxes are the 1:1 capture's 9 x 9 ones
-            if !style.windows_dark_on() {
-                box_pic = gl.gx_expander_c()
-                if open { box_pic = gl.gx_expander_m() }
-                box_h = 9.0
+            // the light look's boxes are the Windows visual style's 9 x 9 ones, which the library draws
+            let light_box = !style.windows_dark_on()
+            if light_box { box_h = 9.0 }
+            let (tile, tile_error) = gl.pixels(a, box_pic, box_w, box_h)
+            let (drawn, drawn_error) = gl.expander_box(a, open)
+            var box = tile
+            var box_error = tile_error
+            if light_box {
+                box = drawn
+                box_error = drawn_error
             }
-            let (box, box_error) = gl.pixels(a, box_pic, box_w, box_h)
             let _ = box_shape
             if box_error != ok { ret (none, box_error) }
             let (box_held, box_held_error) = mem.alloc[widget.Node](a, 1usize)

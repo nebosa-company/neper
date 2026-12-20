@@ -2886,6 +2886,15 @@ Push-Location $repo
 $uiNoAppExit = $LASTEXITCODE
 Pop-Location
 if ($uiNoAppExit -ne 0) { throw "a ui_datagrid_noapp check failed: exit $uiNoAppExit" }
+# the tree box the library draws is pixel for pixel the capture's tile, closed and open.
+$uiExpPath = Join-Path $testBuild 'ui-gridlook-expander-selfhost.exe'
+$uiExpWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_gridlook_expander\src\main.e') $repo 'x64' 'windows' $uiExpPath --arena 256m
+if ($LASTEXITCODE -ne 0 -or $uiExpWritten -ne 'executable written') { throw 'ui_gridlook_expander emission failed' }
+Push-Location $repo
+& $uiExpPath
+$uiExpExit = $LASTEXITCODE
+Pop-Location
+if ($uiExpExit -ne 0) { throw "a ui_gridlook_expander check failed: exit $uiExpExit" }
 # what the application hands the library reaches its output: document_title, tab inks, BarCommand.art (G014).
 $uiHooksPath = Join-Path $testBuild 'ui-datagrid-hooks-selfhost.exe'
 $uiHooksWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_datagrid_hooks\src\main.e') $repo 'x64' 'windows' $uiHooksPath --arena 768m

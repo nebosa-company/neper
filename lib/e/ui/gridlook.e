@@ -323,7 +323,7 @@ fn theme() -> Look {
 
 // ---- small marks the grid draws itself (the favourite star, the navigator's arrows) --------
 
-type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw }
+type Shape = enum u8 { StarOutline, StarFilled, Left, Right, FirstBar, LastBar, UpOutline, PlusBox, MinusBox, DoubleLeft, DoubleRight, ArrowDown, ArrowUp, Check, ListGlyph, Minus, ArrowLong, DotLine, DotEdges, TreePlus, TreeMinus, TreeBox, Pixels, DotsSoft, DotsSoftLeft, SelDots, GroupRect, ChipRing, TreeFocus, FocusInvert, PixelsA, TreeLines, PixelsRaw, Expander }
 
 type Mark = struct { arena: *mem.Arena, color: paint.Color, inner: paint.Color, shape: Shape, pix: str, cols: usize, skip: usize }
 
@@ -389,6 +389,7 @@ fn mark_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     if area.height < side { side = area.height }
     if m.shape == Shape.TreePlus || m.shape == Shape.TreeMinus || m.shape == Shape.TreeBox { ret tree_mark_paint(m, b, area) }
     if m.shape == Shape.Pixels || m.shape == Shape.PixelsA || m.shape == Shape.PixelsRaw { ret pixels_paint(m, b, area) }
+    if m.shape == Shape.Expander { ret expander_paint(m, b, area) }
     if m.shape == Shape.TreeLines { ret tree_lines_paint(m, b, area) }
     if m.shape == Shape.DotsSoft || m.shape == Shape.DotsSoftLeft { ret dots_soft_paint(m, b, area) }
     if m.shape == Shape.SelDots { ret sel_dots_paint(m, b, area) }
@@ -1077,6 +1078,75 @@ fn pixels_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
         n += run
     }
     ret ok
+}
+
+// The Windows visual style's tree box, 9 x 9: a #919191 border with #BABBBC corners, a seven row fill that goes from near white to #E3E3E3 in
+// steps (the open box's gradient is one row ahead of the closed one's), a #4B63A7 bar across the middle row, and for the closed box the
+// #294272 upright through it.
+fn expander_fill(open: bool, row: usize) -> u32 {
+    if open {
+        if row <= 3usize { ret 0xFAFBFBu32 }
+        if row <= 5usize { ret 0xEDEDECu32 }
+        ret 0xE3E3E3u32
+    }
+    if row <= 2usize { ret 0xFCFCFCu32 }
+    if row <= 4usize { ret 0xFAFBFBu32 }
+    if row == 5usize { ret 0xEDEDECu32 }
+    ret 0xE3E3E3u32
+}
+
+// a tile's pixel under the dark looks: the same mapping `pixels_paint` gives a bitmap's pixels
+fn tile_ink(v: u32) -> paint.Color {
+    let r = (v >> 16u32) & 255u32
+    let g = (v >> 8u32) & 255u32
+    let bl = v & 255u32
+    if style.neperdark_active() && (r + g + bl) / 3u32 < 110u32 { ret style.hex_raw((225u32 - r / 2u32) * 65536u32 + (226u32 - g / 2u32) * 256u32 + (233u32 - bl / 2u32)) }
+    ret rgb(v)
+}
+
+fn expander_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
+    let x = f32(i64(area.x + 0.5))
+    let y = f32(i64(area.y + 0.5))
+    let open = m.skip == 1usize
+    let edge = tile_ink(0x919191u32)
+    let corner = tile_ink(0xBABBBCu32)
+    var row = 0usize
+    while row < 9usize {
+        let top = row == 0usize || row == 8usize
+        if top {
+            try winpx.fill(b, x, y + f32(row), 1.0, 1.0, corner)
+            try winpx.fill(b, x + 1.0, y + f32(row), 7.0, 1.0, edge)
+            try winpx.fill(b, x + 8.0, y + f32(row), 1.0, 1.0, corner)
+        } else {
+            try winpx.fill(b, x, y + f32(row), 1.0, 1.0, edge)
+            try winpx.fill(b, x + 1.0, y + f32(row), 7.0, 1.0, tile_ink(expander_fill(open, row)))
+            try winpx.fill(b, x + 8.0, y + f32(row), 1.0, 1.0, edge)
+        }
+        row += 1usize
+    }
+    try winpx.fill(b, x + 2.0, y + 4.0, 5.0, 1.0, tile_ink(0x4B63A7u32))
+    if !open {
+        let upright = tile_ink(0x294272u32)
+        try winpx.fill(b, x + 4.0, y + 2.0, 1.0, 2.0, upright)
+        try winpx.fill(b, x + 4.0, y + 5.0, 1.0, 2.0, upright)
+    }
+    ret ok
+}
+
+// The tree box (closed, or open) the library draws, 9 x 9.
+fn expander_box(a: *mem.Arena, open: bool) -> (widget.Node, err) {
+    let (marks, marks_error) = mem.alloc[Mark](a, 1usize)
+    if marks_error != ok { ret (zero, marks_error) }
+    var flag = 0usize
+    if open { flag = 1usize }
+    marks[0usize] = Mark { arena: a, color: rgb(0u32), inner: rgb(0u32), shape: Shape.Expander, pix: "", cols: 9usize, skip: flag }
+    var size = style.defaults()
+    size.width = style.Length { Px: 9.0 }
+    size.height = style.Length { Px: 9.0 }
+    size.min_width = style.Length { Px: 9.0 }
+    size.min_height = style.Length { Px: 9.0 }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&marks[0usize]), measure: mark_measure, paint: mark_paint, state: widget.bytes_of[Mark](&marks[0usize]) } }, style: size, children: none }, ok)
 }
 
 // A `w` x `h` pixel glyph from `pix` (see the gx_ functions).

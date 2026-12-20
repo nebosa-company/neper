@@ -9630,7 +9630,7 @@ fn group_cell_plain(a: *mem.Arena, grid: *Grid, group: usize, spec: usize, out: 
             box = widget.padded(0u64, box_left, 5.0, 0.0, 0.0, style.defaults(), one(a, picture))
             if grid.has_cell_theme && grid.look.crisp && !style.windows_dark_on() {
                 // round 44: the 1:1 capture's 9 x 9 tile, one pixel higher
-                let (crisp_picture, crisp_picture_error) = gl.pixels(a, gl.gx_expander_c(), 9.0, 9.0)
+                let (crisp_picture, crisp_picture_error) = gl.expander_box(a, false)
                 box_error = crisp_picture_error
                 box = widget.padded(0u64, box_left, 4.0, 0.0, 0.0, style.defaults(), one(a, crisp_picture))
             }
