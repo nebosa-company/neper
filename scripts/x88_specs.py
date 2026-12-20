@@ -30,7 +30,7 @@ SPECS['cond'] = dict(cap='dialog-conditional-formatting-rest', w=684, h=413, liv
 _tabs = [('&Colors', (37, 38, 70, 51)), ('&Rarity', (97, 36, 130, 52)), ('Card &Type', (156, 36, 210, 52)), ('&Editions', (236, 36, 277, 52)),
          ('&Mana Analyser', (303, 36, 378, 52)), ('Mana Product', (404, 36, 474, 52)), ('Power Analyser', (500, 36, 579, 52)), ('&Probability', (605, 36, 660, 52)),
          ('Mana &Slots', (685, 36, 741, 52)), ('Start &Hand', (766, 36, 823, 52)), ('Advanced', (849, 36, 901, 52))]
-SPECS['stats'] = dict(cap='dialog-statistics-rest', w=941, h=501, erase=buttons([(865, 471, 75, 23)]),
+SPECS['stats'] = dict(cap='dialog-statistics-rest', w=941, h=501, live=True, erase=buttons([(865, 471, 75, 23)]),
                       pics=[(271, 112, 555, 396)],
                       texts=[(t, b, dict(face=8)) for (t, b) in _tabs] + [
                           ('Card breakdown by card colors.', (398, 68, 556, 84), dict(face=8)),

@@ -19,6 +19,7 @@ use e.ui.wintile
 use e.ui.looks_c
 use mtg.about
 use mtg.deckprops
+use mtg.screens
 use mtg.filter
 use mtg.delphiimg
 
@@ -389,6 +390,38 @@ fn about_window(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.No
     app.sort_grid.title_v3 = false
     if panel_error != ok { ret (zero, panel_error) }
     let (shown, shown_error) = cropped(a, panel, 436.0, 365.0, 0.0, 0.0)
+    ret (shown, shown_error)
+}
+
+// The Statistics window on its first tab with the sample deck, drawn by the application's own panel.
+fn statistics_window(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
+    app.sort_grid.theme = t
+    app.sort_grid.title_v3 = true
+    dg.set_title_icon(&app.sort_grid, delphiimg.img(47usize), delphiimg.img_w(47usize))
+    var fresh: screens.Screens = zero
+    let (held, held_error) = mem.alloc[screens.Screens](a, 1usize)
+    if held_error != ok { ret (zero, held_error) }
+    held[0usize] = fresh
+    screens.install(&app.sort_grid, &held[0usize])
+    // the deck of the capture: twelve cards, eight of them colourless
+    var stats: screens.DeckStats = zero
+    stats.total = 12u32
+    stats.pies[0usize].n = 5usize
+    stats.pies[0usize].names[0usize] = "Green"
+    stats.pies[0usize].names[1usize] = "Multicolor"
+    stats.pies[0usize].names[2usize] = "Colorless"
+    stats.pies[0usize].names[3usize] = "Red"
+    stats.pies[0usize].names[4usize] = "White"
+    stats.pies[0usize].counts[0usize] = 1.0
+    stats.pies[0usize].counts[1usize] = 1.0
+    stats.pies[0usize].counts[2usize] = 8.0
+    stats.pies[0usize].counts[3usize] = 1.0
+    stats.pies[0usize].counts[4usize] = 1.0
+    screens.set_deck_stats(&app.sort_grid, stats)
+    let (panel, panel_error) = screens.statistics_panel(a, &app.sort_grid)
+    app.sort_grid.title_v3 = false
+    if panel_error != ok { ret (zero, panel_error) }
+    let (shown, shown_error) = cropped(a, panel, 941.0, 501.0, 1.0, 0.0 - 8.0)
     ret (shown, shown_error)
 }
 

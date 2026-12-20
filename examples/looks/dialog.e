@@ -262,8 +262,8 @@ fn form(i: usize) -> Form {
         f.width = 941.0
         f.height = 501.0
         f.tkind = 0u32
-        f.items = [24]Item{ itemb(0u32, 865.0, 471.0, 75.0, 23.0, "Close", true, 0x000000u32), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
-        f.count = 1usize
+        f.items = [24]Item{ none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
+        f.count = 0usize
     }
     ret with_x88(f, i)
 }
@@ -271,7 +271,6 @@ fn form(i: usize) -> Form {
 // round 88: the bodies baked from the 1:1 captures (e.ui.looks_x88, scripts/x88_specs.py); the skin goes first so that the live buttons lie over it.
 // `x88_body` is the skin id plus one of form `i`, 0 for none.
 fn x88_body(i: usize) -> usize {
-    if i == 13usize { ret 4usize }
     if i == 12usize { ret 5usize }
     ret 0usize
 }
@@ -638,6 +637,10 @@ fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []loo
             let (about_win, about_win_error) = dlg.about_window(a, t, app)
             win = about_win
             win_error = about_win_error
+        } else if first + i == 13usize {
+            let (stats_win, stats_win_error) = dlg.statistics_window(a, t, app)
+            win = stats_win
+            win_error = stats_win_error
         } else if first + i == 11usize {
             let (rules_win, rules_win_error) = dlg.rules_manager(a, t, app)
             win = rules_win
