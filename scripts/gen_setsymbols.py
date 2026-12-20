@@ -9,7 +9,7 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else "D:/repos/mtg.studio.src/version-3"
 DFM = ROOT + "/src/mtgstudio/ui/vcl/main.vcl.data.dfm"
 OUT = "examples/mtg/lib/mtg/setsymbols.e"
 # the codes the sample data draws: Mystery Booster Commander (the open deck's shield)
-CODES = ["mbc"]
+CODES = ["mbc", "mar", "tmt"]
 
 
 def item(code):

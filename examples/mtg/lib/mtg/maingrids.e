@@ -144,12 +144,19 @@ fn coll_ink(ctx: *void, row: usize) -> (paint.Color, bool) {
 // The icon column: v3's orange card-back disc (the real picture is not in this repo).
 fn coll_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spec: usize, out: *widget.Node) -> err {
     if t.tokens.profile == .Windows {
-        // round 85: v3's set symbol, cut from the 1:1 capture (the Mirage symbol; row 0 is the Timeshifted disc)
-        var px = winsetpic.mar()
-        if row == 0usize { px = winsetpic.tmt() }
-        let (tile, tile_error) = wintile.tile_node(a, winsetpic.set_w(), winsetpic.set_h(), px[0usize..winsetpic.set_w() * winsetpic.set_h()])
-        if tile_error != ok { ret tile_error }
-        *out = tile
+        // v3's own set symbols (icSetSymbols): Time Spiral Timeshifted (ed_tmt) on row 0, the pool's other rows are set MAR (ed_mar)
+        var symbol = setsymbols.mar()
+        var ink = gl.rgb(0xE89232u32)
+        if row == 0usize {
+            symbol = setsymbols.tmt()
+            ink = gl.rgb(0x3C2D2Du32)
+        }
+        let (mark, mark_error) = gl.svg_mark(a, symbol, ink, 16.0, 16.0)
+        if mark_error != ok { ret mark_error }
+        let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+        if held_error != ok { ret held_error }
+        held[0usize] = dg.st_place(a, 2.0, 0.0, mark)
+        *out = widget.stack(0u64, control.sized_style(20.0, 17.0), held[0usize..1usize])
         ret ok
     }
     var disc = style.defaults()

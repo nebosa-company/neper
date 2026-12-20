@@ -67,6 +67,38 @@ fn say(label: str, n: usize) {
 }
 
 // the structural pixels of the capture below its title bar (x0, y0) against the window's client at (ax, ay)
+fn is_vector(n: widget.Node, depth: usize) -> bool {
+    switch n.kind {
+    case .Custom:
+        ret true
+    default:
+        var i = 0usize
+        while i < n.children.len && depth < 4usize {
+            if is_vector(n.children[i], depth + 1usize) { ret true }
+            i += 1usize
+        }
+        ret false
+    }
+}
+
+// the pool's icon column draws v3's own set symbols (icSetSymbols SVG through the library's vector mark), not a baked bitmap: the cell is a stack holding a custom node
+fn symbol_is_svg(a: *mem.Arena, theme: *const control.Theme) -> bool {
+    var cell: widget.Node = zero
+    var cell_error: err = ok
+    let windows = style.windows(.Light)
+    let windows_theme = control.Theme { tokens: &windows, fonts: theme.fonts, language: "", runtime: theme.runtime }
+    cell_error = maingrids.coll_cell(mem.cast[*void](&cell), a, &windows_theme, 1usize, 0usize, &cell)
+    if cell_error != ok { ret false }
+    // a baked bitmap is the cell's own custom node; the vector mark sits inside the cell's stack
+    var nested = false
+    var i = 0usize
+    while i < cell.children.len {
+        if is_vector(cell.children[i], 0usize) { nested = true }
+        i += 1usize
+    }
+    ret nested
+}
+
 fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, ax: usize, ay: usize, name: str, ceiling: usize) -> bool {
     let (shot, shot_error) = testing.snapshot(h, a)
     if shot_error != ok { ret false }
@@ -210,15 +242,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(scene.register_font(&renderer, fonts[2usize]) == ok, 25)
         theme_fonts = fonts[0usize..3usize]
     }
-    let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 4096usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 65536usize })
+    let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 4096usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 131072usize })
     check(runtime_error == ok, 26)
     var runtime = made_runtime
     let theme = control.Theme { tokens: &tokens, fonts: theme_fonts, language: "", runtime: &runtime }
+    check(symbol_is_svg(a, &theme), 100)
     let (made_harness, harness_error) = testing.harness(a, &runtime, 1300u32, 900u32, 1.0)
     check(harness_error == ok, 27)
     var harness = made_harness
     if os.NATIVE_SEPARATOR == 92u8 { scene.set_text_aa(.ClearType) }
-    let (frame_bytes, frame_error) = mem.alloc[u8](a, 4194304usize)
+    let (frame_bytes, frame_error) = mem.alloc[u8](a, 33554432usize)
     check(frame_error == ok, 28)
     var frame = mem.arena_from(frame_bytes)
     var now = 1000000000i64

@@ -5055,4 +5055,5 @@ D8147	1101	G012: the Options combos open, and Internet Authentication has its Ba
 D8148	858	G012: the Grids page's Row Color and Font Size combos open
 D8149	838	G012: the left panel's two-tab strip is removed from the main window
 D8150	1057	G012: the deck grid's red dot is v3's own picture, not a cut from the capture
-D8151	1136	G012: the deck's Mystery Booster shield is v3's own SVG, drawn by the library, not pixels cut from the capture
+D8151	1137	G012: the deck's Mystery Booster shield is v3's own SVG, drawn by the library, not pixels cut from the capture
+D8152	1407	G012: the main window's pool symbols are v3's own SVGs (ed_mar, ed_tmt), not bitmaps cut from data_grid_bottom.png
