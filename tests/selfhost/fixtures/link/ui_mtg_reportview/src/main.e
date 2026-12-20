@@ -85,7 +85,36 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
     ret off <= ceiling
 }
 
-const REPORTVIEW_CEILING: usize = 63300usize
+const REPORTVIEW_CEILING: usize = 62650usize
+const QUANTITIES_CEILING: usize = 46500usize
+const COMBOS_CEILING: usize = 42300usize
+const EDITIONS_CEILING: usize = 63700usize
+const SCOREPAD_CEILING: usize = 47650usize
+
+fn put(items: []reportview.PageItem, n: usize, it: reportview.PageItem) -> usize {
+    items[n] = it
+    ret n + 1usize
+}
+
+// The report title band every FastReport report of v3 starts with: the title memo and, under it, the framed summary box
+fn title_band(items: []reportview.PageItem, from: usize, title: str) -> usize {
+    var n = from
+    n = put(items, n, pitem(7.559, 3.78, 702.993, 45.354, title, 29.0, 12u32, 0u32, 1u8, true))
+    var box = pitem(7.559, 56.693, 702.993, 45.354, "", 15.0, 11u32, 0u32, 0u8, false)
+    box.frame = 1.5
+    n = put(items, n, box)
+    ret n
+}
+
+fn summary(items: []reportview.PageItem, from: usize, x: f32, w: f32, text: str, bold: bool, ink: u32) -> usize {
+    var face = 11u32
+    if bold { face = 12u32 }
+    ret put(items, from, pitem(x, 64.252, w, 30.236, text, 21.0, face, ink, 0u8, true))
+}
+
+fn pitem(x: f32, y: f32, w: f32, h: f32, text: str, size: f32, face: u32, ink: u32, align: u8, vcenter: bool) -> reportview.PageItem {
+    ret reportview.PageItem { x: x, y: y, w: w, h: h, text: text, size: size, face: face, ink: ink, fill: 0u32, filled: false, align: align, vcenter: vcenter, frame: 0.0, underline: false }
+}
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
@@ -155,7 +184,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(renderer_error == ok, 22)
     var renderer = made_renderer
     let tokens = style.reference(.Light)
-    let (fonts, fonts_error) = mem.alloc[shape.Font](a, 6usize)
+    let (fonts, fonts_error) = mem.alloc[shape.Font](a, 7usize)
     check(fonts_error == ok, 23)
     var face_path: str = "docs/ui/looks/ref/linux/fonts/Cantarell-Regular.ttf"
     if os.NATIVE_SEPARATOR == 92u8 { face_path = "C:/Windows/Fonts/segoeui.ttf" }
@@ -187,7 +216,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(arial_bold_error == ok, 24)
         fonts[5usize] = shape.Font { id: 14u32, data: arial_bold, face_index: 0u32 }
         check(scene.register_font(&renderer, fonts[5usize]) == ok, 25)
-        theme_fonts = fonts[0usize..6usize]
+        let (verdana, verdana_error) = fs.read_file(a, "C:/Windows/Fonts/verdana.ttf", 16777216usize)
+        check(verdana_error == ok, 24)
+        fonts[6usize] = shape.Font { id: 11u32, data: verdana, face_index: 0u32 }
+        check(scene.register_font(&renderer, fonts[6usize]) == ok, 25)
+        theme_fonts = fonts[0usize..7usize]
     }
     let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 32768usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 16384usize })
     check(runtime_error == ok, 26)
@@ -236,6 +269,171 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // Close closes the window
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 853500u64), 103)
     check(grid.app_open == 0u8, 104)
+
+    // Card Quantities (CardQuantities.fr3): a title, a framed summary, a header band and eight rows, the odd lines shaded, a quantity over 4 in red
+    var qv: reportview.ReportView = zero
+    qv.title = "Card Quantities"
+    qv.page = 1usize
+    qv.pages = 1usize
+    var qi: [40]reportview.PageItem = zero
+    var qn = 0usize
+    qi[qn] = pitem(7.559, 3.78, 702.993, 45.354, "Card Quantities", 29.0, 12u32, 0u32, 1u8, true)
+    qn += 1usize
+    qi[qn] = pitem(7.559, 56.693, 702.993, 45.354, "", 15.0, 11u32, 0u32, 0u8, false)
+    qi[qn].frame = 1.5
+    qn += 1usize
+    qi[qn] = pitem(15.118, 64.252, 117.165, 30.236, "Total:", 21.0, 12u32, 0u32, 0u8, true)
+    qn += 1usize
+    qi[qn] = pitem(132.283, 64.252, 109.606, 30.236, "450", 21.0, 11u32, 0x000080u32, 0u8, true)
+    qn += 1usize
+    qi[qn] = pitem(253.229, 64.252, 196.536, 30.236, "In Excess of 4:", 21.0, 12u32, 0u32, 0u8, true)
+    qn += 1usize
+    qi[qn] = pitem(457.512, 64.252, 90.709, 30.236, "421", 21.0, 11u32, 0x000080u32, 0u8, true)
+    qn += 1usize
+    qi[qn] = pitem(37.795, 113.386 + 7.559, 275.906, 18.898, "Card", 13.0, 12u32, 0u32, 0u8, false)
+    qi[qn].underline = true
+    qn += 1usize
+    qi[qn] = pitem(313.701, 113.386 + 7.559, 41.575, 18.898, "Qty", 13.0, 12u32, 0u32, 1u8, false)
+    qi[qn].underline = true
+    qn += 1usize
+    let names = [8]str{ "Beast Within", "Forest", "Heroic Intervention", "Hunter's Insight", "Parallel Lives", "Silkguard", "Tangle", "Terminate" }
+    let counts = [8]str{ "6", "1", "29", "43", "34", "82", "151", "104" }
+    let numbers = [8]str{ "1", "2", "3", "4", "5", "6", "7", "8" }
+    var qrow = 0usize
+    while qrow < 8usize {
+        let top = 113.386 + 34.016 + 22.677 * f32(qrow)
+        if qrow % 2usize == 0usize {
+            qi[qn] = pitem(3.78, top, 351.496, 18.898, "", 13.0, 11u32, 0u32, 0u8, false)
+            qi[qn].fill = 0xEBEBEBu32
+            qi[qn].filled = true
+            qn += 1usize
+        }
+        qi[qn] = pitem(3.78, top, 56.693, 18.898, numbers[qrow], 13.0, 11u32, 0x000080u32, 0u8, false)
+        qn += 1usize
+        qi[qn] = pitem(60.472, top, 253.229, 18.898, names[qrow], 13.0, 11u32, 0x000080u32, 0u8, false)
+        qn += 1usize
+        var ink = 0x000080u32
+        if qrow != 1usize { ink = 0xFF3C3Cu32 }
+        qi[qn] = pitem(313.701, top, 41.575, 18.898, counts[qrow], 13.0, 11u32, ink, 1u8, false)
+        qn += 1usize
+        qrow += 1usize
+    }
+    qv.items = qi[0usize..qn]
+    screens.reportview = &qv
+    mtg.show_report_view(&grid)
+    mem.reset(&frame, 0usize)
+    let (qroot, qbuild_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(qbuild_error == ok && settle(&harness, qroot, now) == ok, 108)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/reports-card-quantities@1x.png", 8usize, 31usize, 32usize, 53usize, "quantities off ", QUANTITIES_CEILING), 109) }
+
+    // Combos from Collection: the title and the summary, no rows
+    var cv: reportview.ReportView = zero
+    cv.title = "Combos from Collection"
+    cv.page = 1usize
+    cv.pages = 1usize
+    var ci: [8]reportview.PageItem = zero
+    var cn = title_band(ci[0usize..8usize], 0usize, "Combos from Collection")
+    cn = summary(ci[0usize..8usize], cn, 15.118, 117.165, "Combos:", true, 0u32)
+    cn = summary(ci[0usize..8usize], cn, 132.283, 245.669, "0", false, 0x000080u32)
+    cv.items = ci[0usize..cn]
+    screens.reportview = &cv
+    mem.reset(&frame, 0usize)
+    let (croot, cbuild_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(cbuild_error == ok && settle(&harness, croot, now) == ok, 110)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/reports-combos-from-collection@1x.png", 8usize, 31usize, 32usize, 53usize, "combos off ", COMBOS_CEILING), 111) }
+
+    // Edition Availability: the summary, the header band and the first 21 rows (shaded odd lines, a zero percentage in red)
+    var ev: reportview.ReportView = zero
+    ev.title = "Edition Availability"
+    ev.page = 1usize
+    ev.pages = 11usize
+    var ei: [160]reportview.PageItem = zero
+    var en = title_band(ei[0usize..160usize], 0usize, "Edition Availability")
+    en = summary(ei[0usize..160usize], en, 15.118, 117.165, "Editions:", true, 0u32)
+    en = summary(ei[0usize..160usize], en, 132.283, 109.606, "472", false, 0x000080u32)
+    en = summary(ei[0usize..160usize], en, 253.229, 128.504, "Available:", true, 0u32)
+    en = summary(ei[0usize..160usize], en, 385.512, 117.165, "8", false, 0x000080u32)
+    en = summary(ei[0usize..160usize], en, 510.237, 75.591, "Total:", true, 0u32)
+    en = summary(ei[0usize..160usize], en, 593.386, 117.165, "120283", false, 0x000080u32)
+    var heads = [4]reportview.PageItem{ pitem(37.795, 121.0, 257.008, 18.898, "Edition", 13.0, 12u32, 0u32, 0u8, false), pitem(423.307, 121.0, 75.591, 18.898, "Available", 13.0, 12u32, 0u32, 1u8, false), pitem(506.457, 121.0, 75.591, 18.898, "Total", 13.0, 12u32, 0u32, 1u8, false), pitem(589.607, 121.0, 120.945, 18.898, "Available (%)", 13.0, 12u32, 0u32, 1u8, false) }
+    var hk = 0usize
+    while hk < 4usize {
+        heads[hk].underline = true
+        en = put(ei[0usize..160usize], en, heads[hk])
+        hk += 1usize
+    }
+    let editions = [21]str{ "Mystery Booster Commander Edition", "Reality Fracture", "Reality Fracture Commander", "The Zeta Set", "The Hobbit", "The Hobbit Eternal", "Marvel Super Heroes", "Marvel Super Heroes Commander", "Secrets of Strixhaven", "Secrets of Strixhaven Commander", "Secrets of Strixhaven Mystical", "Teenage Mutant Ninja Turtles", "Teenage Mutant Ninja Turtles Eternal", "Year of the Horse", "Lorwyn Eclipsed", "Lorwyn Eclipsed Commander", "Avatar: The Last Airbender", "Avatar: The Last Airbender Eternal", "Marvel Universe", "Marvel's Spider-Man", "Marvel's Spider-Man Eternal" }
+    let avail = [21]str{ "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "1", "0", "0", "0", "0", "0", "0", "7", "0", "0" }
+    let totals = [21]str{ "80", "570", "120", "363", "336", "158", "546", "959", "546", "456", "195", "350", "167", "4", "538", "189", "608", "329", "97", "436", "26" }
+    let numbers21 = [21]str{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21" }
+    var erow = 0usize
+    while erow < 21usize {
+        let top = 113.386 + 34.016 + 22.677 * f32(erow)
+        if erow % 2usize == 0usize {
+            var shade = pitem(3.78, top, 706.772, 18.898, "", 13.0, 11u32, 0u32, 0u8, false)
+            shade.fill = 0xEBEBEBu32
+            shade.filled = true
+            en = put(ei[0usize..160usize], en, shade)
+        }
+        en = put(ei[0usize..160usize], en, pitem(3.78, top, 30.236, 18.898, numbers21[erow], 13.0, 11u32, 0x000080u32, 0u8, false))
+        en = put(ei[0usize..160usize], en, pitem(37.795, top, 257.008, 18.898, editions[erow], 13.0, 11u32, 0x000080u32, 0u8, false))
+        en = put(ei[0usize..160usize], en, pitem(423.307, top, 75.591, 18.898, avail[erow], 13.0, 11u32, 0x000080u32, 1u8, false))
+        en = put(ei[0usize..160usize], en, pitem(506.457, top, 75.591, 18.898, totals[erow], 13.0, 11u32, 0x000080u32, 1u8, false))
+        var pct = "0%"
+        var pct_ink = 0xFF0000u32
+        if erow == 18usize {
+            pct = "7%"
+            pct_ink = 0x000080u32
+        }
+        en = put(ei[0usize..160usize], en, pitem(589.607, top, 120.945, 18.898, pct, 13.0, 11u32, pct_ink, 1u8, false))
+        erow += 1usize
+    }
+    ev.items = ei[0usize..en]
+    screens.reportview = &ev
+    mem.reset(&frame, 0usize)
+    let (eroot, ebuild_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(ebuild_error == ok && settle(&harness, eroot, now) == ok, 112)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/reports-edition-availability@1x.png", 8usize, 31usize, 32usize, 53usize, "editions off ", EDITIONS_CEILING), 113) }
+
+    // Scorepad: no page frame; the opponent, deck and round boxes with their small grey labels, the three game columns under grey headers
+    var sv: reportview.ReportView = zero
+    sv.title = "Scorepad"
+    sv.page = 1usize
+    sv.pages = 1usize
+    sv.unframed = true
+    var si: [20]reportview.PageItem = zero
+    var sn = 0usize
+    var boxes = [3]reportview.PageItem{ pitem(0.0, 0.0, 520.0, 34.0, "", 11.0, 11u32, 0u32, 0u8, false), pitem(0.0, 38.0, 520.0, 34.0, "", 11.0, 11u32, 0u32, 0u8, false), pitem(524.0, 0.0, 194.111, 72.0, "", 11.0, 11u32, 0u32, 0u8, false) }
+    var bk = 0usize
+    while bk < 3usize {
+        boxes[bk].frame = 1.0
+        sn = put(si[0usize..20usize], sn, boxes[bk])
+        bk += 1usize
+    }
+    sn = put(si[0usize..20usize], sn, pitem(4.0, 2.0, 200.0, 14.0, "OPPONENT", 9.0, 12u32, 0x808080u32, 0u8, false))
+    sn = put(si[0usize..20usize], sn, pitem(4.0, 40.0, 200.0, 14.0, "DECK", 9.0, 12u32, 0x808080u32, 0u8, false))
+    sn = put(si[0usize..20usize], sn, pitem(528.0, 2.0, 100.0, 14.0, "ROUND", 9.0, 12u32, 0x808080u32, 0u8, false))
+    sn = put(si[0usize..20usize], sn, pitem(0.0, 55.0, 520.0, 17.0, "New Deck", 13.0, 12u32, 0u32, 0u8, false))
+    let game_names = [3]str{ "GAME 1", "GAME 2", "GAME 3" }
+    var gk = 0usize
+    while gk < 3usize {
+        let gx = 239.370 * f32(gk)
+        var head = pitem(gx, 82.0, 239.370, 28.0, game_names[gk], 16.0, 12u32, 0u32, 1u8, true)
+        head.frame = 1.0
+        head.fill = 0xD8D8D8u32
+        head.filled = true
+        sn = put(si[0usize..20usize], sn, head)
+        var body = pitem(gx, 110.0, 239.370, 830.0, "", 11.0, 11u32, 0u32, 0u8, false)
+        body.frame = 1.0
+        sn = put(si[0usize..20usize], sn, body)
+        gk += 1usize
+    }
+    sv.items = si[0usize..sn]
+    screens.reportview = &sv
+    mem.reset(&frame, 0usize)
+    let (sroot, sbuild_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(sbuild_error == ok && settle(&harness, sroot, now) == ok, 114)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/reports-scorepad@1x.png", 8usize, 31usize, 32usize, 53usize, "scorepad off ", SCOREPAD_CEILING), 115) }
     os.exit(0)
     ret ok
 }

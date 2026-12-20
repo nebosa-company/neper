@@ -16,7 +16,12 @@ use mtg.delphiimg
 // One line of the report page: a bold navy `number` in the first column and `text` in the second; `head` marks a section's title row.
 type PageLine = struct { number: str, text: str, head: bool }
 
-type ReportView = struct { title: str, heading: str, page: usize, pages: usize, lines: []const PageLine }
+// One memo of a report page, as a FastReport band lays it out: a box in the page content's coordinates (px at 96 dpi), its text in the face `face` (a font id
+// of the theme: 11 Verdana, 12 Verdana Bold, 13 Arial, 14 Arial Bold) at `size`, `ink` and an optional `fill` (0xRRGGBB), `align` 0 left, 1 centre, 2 right,
+// `vcenter` for vaCenter, `frame` the width of a black frame round the box (0 none) and `underline` for the underlined style.
+type PageItem = struct { x: f32, y: f32, w: f32, h: f32, text: str, size: f32, face: u32, ink: u32, fill: u32, filled: bool, align: u8, vcenter: bool, frame: f32, underline: bool }
+
+type ReportView = struct { title: str, heading: str, page: usize, pages: usize, lines: []const PageLine, items: []const PageItem, unframed: bool }
 
 fn width() -> f32 { ret 1280.0 }
 fn height() -> f32 { ret 729.0 }
@@ -149,6 +154,76 @@ fn page_rows(a: *mem.Arena, wt: *const control.Theme, rv: *ReportView) -> (widge
     ret (widget.stack(0u64, control.sized_style(718.11, y), rows[0usize..n]), ok)
 }
 
+// A memo's nodes: its fill, its frame and its text (a memo's text starts 2 px inside it, GapX).
+fn item_nodes(a: *mem.Arena, wt: *const control.Theme, it: PageItem, out: []widget.Node, from: usize) -> (usize, err) {
+    var n = from
+    if it.filled {
+        out[n] = rect(it.x, it.y, it.w, it.h, it.fill)
+        n += 1usize
+    }
+    if it.frame > 0.0 {
+        out[n] = rect(it.x, it.y, it.w, it.frame, 0u32)
+        out[n + 1usize] = rect(it.x, it.y + it.h - it.frame, it.w, it.frame, 0u32)
+        out[n + 2usize] = rect(it.x, it.y, it.frame, it.h, 0u32)
+        out[n + 3usize] = rect(it.x + it.w - it.frame, it.y, it.frame, it.h, 0u32)
+        n += 4usize
+    }
+    if it.text.len > 0usize {
+        var weight = 400u32
+        if it.face == 12u32 || it.face == 14u32 { weight = 700u32 }
+        let (label, label_error) = control.windows_label_faced(a, wt, it.text, it.size, weight, style.hex(it.ink), it.underline, 0.0, it.face, 0.0, 0.0, false)
+        if label_error != ok { ret (n, label_error) }
+        var opts = control.text_options()
+        opts.size = it.size
+        opts.face = it.face
+        opts.weight = weight
+        let (run, _, _, run_error) = control.run_metrics_faced(a, wt, opts, it.text)
+        if run_error != ok { ret (n, run_error) }
+        var x = it.x
+        if it.align == 1u8 { x = it.x + (it.w - run) * 0.5 }
+        if it.align == 2u8 { x = it.x + it.w - run }
+        var y = it.y
+        if it.vcenter { y = it.y + (it.h - it.size * 1.15) * 0.5 }
+        out[n] = placed(a, x, y, label)
+        n += 1usize
+    }
+    ret (n, ok)
+}
+
+fn digits_of(a: *mem.Arena, v: usize) -> str {
+    let (buf, buf_error) = mem.alloc[u8](a, 24usize)
+    if buf_error != ok { ret "0" }
+    if v == 0usize { ret "0" }
+    var n = 0usize
+    var rest = v
+    while rest > 0usize {
+        buf[23usize - n] = u8(48usize + rest % 10usize)
+        rest = rest / 10usize
+        n += 1usize
+    }
+    ret buf[24usize - n..24usize]
+}
+
+fn joined(a: *mem.Arena, head: str, tail: str) -> str {
+    let (buf, buf_error) = mem.alloc[u8](a, head.len + tail.len)
+    if buf_error != ok { ret head }
+    var i = 0usize
+    while i < head.len {
+        buf[i] = head[i]
+        i += 1usize
+    }
+    var j = 0usize
+    while j < tail.len {
+        buf[head.len + j] = tail[j]
+        j += 1usize
+    }
+    ret buf[0usize..head.len + tail.len]
+}
+
+fn of_caption(a: *mem.Arena, pages: usize) -> str { ret joined(a, "of ", digits_of(a, pages)) }
+
+fn page_caption(a: *mem.Arena, pages: usize) -> str { ret joined(a, "Page 1 ", of_caption(a, pages)) }
+
 fn centred_box(a: *mem.Arena, node: widget.Node, w: f32, h: f32) -> widget.Node {
     ret widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 0.0 }, control.sized_style(w, h), one(a, node))
 }
@@ -176,7 +251,15 @@ fn reportview_panel(a: *mem.Arena, grid: *dg.Grid, rv: *ReportView) -> (widget.N
     parts[n] = rect(0.0, 31.0, width(), 1.0, 0xA7A7A7u32)
     n += 1usize
     var ids = [11]usize{ 85usize, 84usize, 86usize, 92usize, 93usize, 87usize, 94usize, 88usize, 89usize, 90usize, 91usize }
-    var xs = [11]f32{ 6.0, 29.0, 52.0, 83.0, 161.0, 192.0, 215.0, 247.0, 270.0, 377.0, 400.0 }
+    // the page panel ("1" and "of N") is as wide as its text, and the buttons after it follow
+    let of_text = of_caption(a, rv.pages)
+    var of_opts = control.text_options()
+    of_opts.size = 11.0
+    of_opts.face = 8u32
+    let (of_w, _, _, of_w_error) = control.run_metrics_faced(a, &wt, of_opts, of_text)
+    if of_w_error != ok { ret (zero, of_w_error) }
+    let next_x = 337.0 + of_w + 8.0 + 4.0
+    var xs = [11]f32{ 6.0, 29.0, 52.0, 83.0, 161.0, 192.0, 215.0, 247.0, 270.0, next_x, next_x + 23.0 }
     var k = 0usize
     while k < 11usize {
         let (icon, icon_error) = picture(a, ids[k])
@@ -198,7 +281,7 @@ fn reportview_panel(a: *mem.Arena, grid: *dg.Grid, rv: *ReportView) -> (widget.N
     if page_edit_error != ok { ret (zero, page_edit_error) }
     parts[n] = placed(a, 294.0, 8.0, page_edit)
     n += 1usize
-    let (of, of_error) = control.windows_label_faced(a, &wt, "of 167", 11.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
+    let (of, of_error) = control.windows_label_faced(a, &wt, of_text, 11.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
     if of_error != ok { ret (zero, of_error) }
     parts[n] = placed(a, 337.0, 9.0, of)
     n += 1usize
@@ -215,7 +298,7 @@ fn reportview_panel(a: *mem.Arena, grid: *dg.Grid, rv: *ReportView) -> (widget.N
     let none = style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }
     let (close, close_error) = control.windows_button(a, grid.key + dg.MENU_KEY + 853500u64, &wt, "Close", zero, false, true, false, none, &act[0usize], bo)
     if close_error != ok { ret (zero, close_error) }
-    parts[n] = placed(a, 455.0, 6.0, close)
+    parts[n] = placed(a, next_x + 23.0 + 55.0, 6.0, close)
     n += 1usize
     // the workspace, the report's page and its scroll bar
     parts[n] = rect(0.0, 32.0, 1264.0, 678.0, 0x808080u32)
@@ -228,21 +311,41 @@ fn reportview_panel(a: *mem.Arena, grid: *dg.Grid, rv: *ReportView) -> (widget.N
     if rows_error != ok { ret (zero, rows_error) }
     let (head, head_error) = control.windows_label_faced(a, &wt, rv.heading, 29.0, 700u32, style.hex(0u32), false, 0.0, 12u32, 0.0, 0.0, false)
     if head_error != ok { ret (zero, head_error) }
-    parts[n] = rect(268.795, 78.795, 720.11, 1200.0, 0xEDEDEDu32)
-    n += 1usize
-    parts[n] = rect(269.795, 79.795, 718.11, 1200.0, 0xFFFFFFu32)
-    n += 1usize
-    parts[n] = placed(a, 269.795 + 7.559, 79.795 + 3.78, centred_box(a, head, 702.99, 45.354))
-    n += 1usize
-    parts[n] = placed(a, 269.795, 79.795 + 52.913, rows)
-    n += 1usize
-    let (bar, bar_error) = control.windows_scroll_bar(a, grid.key + dg.MENU_KEY + 853501u64, &wt, true, 678.0, 678.0, 195390.0, 0.0)
+    if !rv.unframed {
+        parts[n] = rect(268.795, 78.795, 720.11, 1200.0, 0xCCCCCCu32)
+        n += 1usize
+        parts[n] = rect(269.795, 79.795, 718.11, 1200.0, 0xFFFFFFu32)
+        n += 1usize
+    }
+    if rv.heading.len > 0usize {
+        parts[n] = placed(a, 269.795 + 7.559, 79.795 + 3.78, centred_box(a, head, 702.99, 45.354))
+        n += 1usize
+    }
+    if rv.lines.len > 0usize {
+        parts[n] = placed(a, 269.795, 79.795 + 52.913, rows)
+        n += 1usize
+    }
+    var item_parts = 0usize
+    var m = 0usize
+    let (page_items, page_items_error) = mem.alloc[widget.Node](a, rv.items.len * 6usize + 1usize)
+    if page_items_error != ok { ret (zero, control.TooLarge) }
+    while m < rv.items.len {
+        let (after, item_error) = item_nodes(a, &wt, rv.items[m], page_items, item_parts)
+        if item_error != ok { ret (zero, item_error) }
+        item_parts = after
+        m += 1usize
+    }
+    if item_parts > 0usize {
+        parts[n] = placed(a, 269.795, 79.795, widget.stack(0u64, control.sized_style(718.11, 1100.0), page_items[0usize..item_parts]))
+        n += 1usize
+    }
+    let (bar, bar_error) = control.windows_scroll_bar(a, grid.key + dg.MENU_KEY + 853501u64, &wt, true, 678.0, 678.0, 1123.0 * f32(rv.pages), 0.0)
     if bar_error != ok { ret (zero, bar_error) }
     parts[n] = placed(a, 1264.0, 32.0, bar)
     n += 1usize
     // the status bar: "Page n of N" and two empty panels
     var items: [3]navigation.StatusItem = zero
-    items[0usize].text = "Page 1 of 167"
+    items[0usize].text = page_caption(a, rv.pages)
     items[0usize].panel_width = 199.0
     items[1usize].panel_width = 540.0
     items[2usize].panel_width = 541.0
