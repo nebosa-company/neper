@@ -1,7 +1,7 @@
 """The dialog bodies baked by gen_x88.py: capture, window size, rectangles (capture pixels: x includes the window's 8 px left border)."""
 SPECS = {}
 
-SPECS['custom'] = dict(cap='dialog-customization-rest', w=164, h=293, texts=[
+SPECS['custom'] = dict(cap='dialog-customization-rest', w=164, h=293, live=True, texts=[
     ('Bands', (14, 36, 50, 52)), ('Columns', (56, 36, 104, 52)),
     ('Artist', (16, 60, 100, 75)),
     ('Edition Name', (16, 79, 120, 95)), ('Flavor', (16, 98, 120, 114)), ('Legal', (16, 117, 120, 133)), ('No', (16, 136, 120, 152)),

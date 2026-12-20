@@ -266,22 +266,12 @@ fn form(i: usize) -> Form {
         f.items = [24]Item{ itemb(0u32, 865.0, 471.0, 75.0, 23.0, "Close", true, 0x000000u32), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
         f.count = 1usize
     }
-    if i == 14usize {
-        f.title = "Customization"
-        f.width = 164.0
-        f.height = 293.0
-        f.tkind = 4u32
-        f.bottom = true
-        f.items = [24]Item{ none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none }
-        f.count = 0usize
-    }
     ret with_x88(f, i)
 }
 
 // round 88: the bodies baked from the 1:1 captures (e.ui.looks_x88, scripts/x88_specs.py); the skin goes first so that the live buttons lie over it.
 // `x88_body` is the skin id plus one of form `i`, 0 for none.
 fn x88_body(i: usize) -> usize {
-    if i == 14usize { ret 1usize }
     if i == 10usize { ret 2usize }
     if i == 11usize { ret 3usize }
     if i == 13usize { ret 4usize }
@@ -627,12 +617,27 @@ fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []loo
     var i = 0usize
     while i < count {
         let f = form(first + i)
-        let (win, win_error) = window(a, t, first + i, &actions[0usize], app)
+        // the Customization tool window is the grid's own chooser (mtg.dlggrid.customization), not a form of this sheet
+        var win: widget.Node = zero
+        var win_error: err = ok
+        var shown_w = f.width
+        var shown_h = f.height
+        if first + i == 14usize {
+            let (chooser_win, chooser_win_error) = dlg.customization(a, t, app)
+            win = chooser_win
+            win_error = chooser_win_error
+            shown_w = 164.0
+            shown_h = 293.0
+        } else {
+            let (made_win, made_win_error) = window(a, t, first + i, &actions[0usize], app)
+            win = made_win
+            win_error = made_win_error
+        }
         if win_error != ok { ret (0usize, win_error) }
         var drive: looks.Drive = .None
         // round 86: the Search for Card combo holds the focus in the capture (blue underline)
         if first + i == 0usize && t.tokens.palette != .Dark { drive = .Focus }
-        cells[i] = looks.Cell { caption: f.title, node: whole(a, win, f.width, f.height, cell_w, cell_h), drive: drive }
+        cells[i] = looks.Cell { caption: f.title, node: whole(a, win, shown_w, shown_h, cell_w, cell_h), drive: drive }
         i += 1usize
     }
     ret (count, ok)

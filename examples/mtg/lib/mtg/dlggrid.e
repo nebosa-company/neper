@@ -20,6 +20,18 @@ use e.ui.wintile
 const SORT_ROWS: usize = 20usize
 const MISSING_ROWS: usize = 13usize
 
+// the columns the Customization window lists once they are taken off the grid (v3 shows them as the chooser's items)
+fn cust_name(i: usize) -> str {
+    if i == 0usize { ret "Artist" }
+    if i == 1usize { ret "Edition Name" }
+    if i == 2usize { ret "Flavor" }
+    if i == 3usize { ret "Legal" }
+    if i == 4usize { ret "No" }
+    if i == 5usize { ret "Power" }
+    if i == 6usize { ret "Row" }
+    ret "Toughness"
+}
+
 type App = struct {
     a: *mem.Arena,
     ready: bool,
@@ -33,6 +45,10 @@ type App = struct {
     miss_view: view.View,
     miss_group: grp.Grouping,
     miss_grid: dg.Grid,
+    cust_table: table.Table,
+    cust_view: view.View,
+    cust_group: grp.Grouping,
+    cust_grid: dg.Grid,
     scratch: mem.Arena
 }
 
@@ -170,6 +186,24 @@ fn load(a: *mem.Arena, app: *App) -> err {
         row += 1usize
     }
     table.end_load(&app.miss_table)
+    var spec_cust: [8]table.Spec = zero
+    var c = 0usize
+    while c < 8usize {
+        spec_cust[c] = table.Spec { name: cust_name(c), kind: table.Kind.Dict, heap_bytes: 64usize, dict_cap: 4usize }
+        c += 1usize
+    }
+    let (made_cust, made_cust_error) = table.create(a, spec_cust[0..], 1usize)
+    if made_cust_error != ok { ret made_cust_error }
+    app.cust_table = made_cust
+    table.begin_load(&app.cust_table)
+    let (cust_row, cust_row_error) = table.append_row(&app.cust_table)
+    if cust_row_error != ok { ret cust_row_error }
+    c = 0usize
+    while c < 8usize {
+        try table.set_str(&app.cust_table, c, cust_row, "")
+        c += 1usize
+    }
+    table.end_load(&app.cust_table)
     ret ok
 }
 
@@ -248,7 +282,46 @@ fn setup(app: *App) -> err {
     app.miss_grid.selected_row = 0usize
     app.miss_grid.has_position = true
     app.miss_grid.position = 0usize
+    let (cust_specs, cust_specs_error) = mem.alloc[dg.ColumnSpec](a, 8usize)
+    if cust_specs_error != ok { ret cust_specs_error }
+    var c = 0usize
+    while c < 8usize {
+        cust_specs[c] = dg.ColumnSpec { title: cust_name(c), width: 100.0, column: c, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+        c += 1usize
+    }
+    let (cg, cg_error) = plain_grid(app.windows, dg.no_events(), 19.0, a, &app.cust_table, &app.cust_view, &app.cust_group, &app.scratch, cust_specs[0usize..8usize], 300u64, app.windows && app.light)
+    if cg_error != ok { ret cg_error }
+    app.cust_grid = cg
+    c = 0usize
+    while c < 8usize {
+        dg.set_hidden(&app.cust_grid, c, true)
+        c += 1usize
+    }
+    app.cust_grid.band_tabs = true
+    app.cust_grid.chooser_open = true
+    app.cust_grid.chooser_active = true
     ret ok
+}
+
+// The Customization tool window, drawn by the grid's own chooser.
+fn customization(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widget.Node, err) {
+    app.cust_grid.theme = t
+    let (panel, panel_error) = dg.chooser_panel_v3(a, &app.cust_grid)
+    if panel_error != ok { ret (zero, panel_error) }
+    // the window's 8 px invisible border is not part of the capture: show the 164 x 293 inside it
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (zero, held_error) }
+    held[0usize] = widget.positioned(0u64, 0.0 - 8.0, 0.0, style.defaults(), one(a, panel))
+    var box = control.sized_style(164.0, 293.0)
+    box.overflow = .Clip
+    ret (widget.stack(0u64, box, held[0usize..1usize]), ok)
+}
+
+fn one(a: *mem.Arena, node: widget.Node) -> []const widget.Node {
+    let (nodes, nodes_error) = mem.alloc[widget.Node](a, 1usize)
+    if nodes_error != ok { ret zero }
+    nodes[0usize] = node
+    ret nodes[0usize..1usize]
 }
 
 // A grid at the box it has in the dialog, in the Tahoma theme under the Windows look.
