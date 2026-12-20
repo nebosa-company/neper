@@ -27,9 +27,9 @@ PICKS = [
     ("TabColors", "decker", 224), ("TabEditions", "decker", 223), ("TabAnalyser", "decker", 225), ("TabProduct", "decker", 112),
     ("TabPower", "decker", 111), ("TabProbability", "decker", 226), ("TabSlots", "decker", 24), ("TabHand", "decker", 213), ("TabAdvanced", "decker", 104),
     ("MsgWarning", "decker", 205),
-    # the Options page list (options.vcl.form.dfm indices); "shot" is read off the 100 % Options capture where no ilDecker index matches it (alpha = not white)
-    ("OptInterface", "decker", 198), ("OptDecks", "shot", 1), ("OptShortcuts", "decker", 200), ("OptPasswords", "decker", 201), ("OptInternet", "decker", 102),
-    ("OptRules", "shot", 5), ("OptPrices", "shot", 6), ("OptGrids", "decker", 158), ("OptDefaults", "shot", 8), ("OptCardArt", "decker", 149), ("OptMorph", "shot", 10),
+    # the Options page list (the ilDecker index of each page, options.vcl.form.dfm; Decks, Rules, Prices, Defaults and Morph were found by matching the 100 % Options capture)
+    ("OptInterface", "decker", 198), ("OptDecks", "decker", 199), ("OptShortcuts", "decker", 200), ("OptPasswords", "decker", 201), ("OptInternet", "decker", 102),
+    ("OptRules", "decker", 222), ("OptPrices", "decker", 228), ("OptGrids", "decker", 158), ("OptDefaults", "decker", 115), ("OptCardArt", "decker", 149), ("OptMorph", "decker", 40),
     # the Options shortcut table's row pictures: the ilDecker image of each row's action (the capture shows them resampled by its DPI scale)
     ("OptRow0", "decker", 0), ("OptRow1", "decker", 1), ("OptRow2", "decker", 2), ("OptRow3", "decker", 4), ("OptRow4", "decker", 5), ("OptRow5", "decker", 6), ("OptRow6", "decker", 7),
     ("OptRow7", "decker", 148), ("OptRow8", "decker", 62), ("OptRow9", "decker", 59), ("OptRow10", "decker", 223), ("OptRow14", "decker", 57), ("OptRow16", "decker", 65),
@@ -207,13 +207,6 @@ def main():
     for name, kind, src in PICKS:
         if kind == "symbol":
             im = Image.open("%s/bin/data/png/symbols/%s.png" % (ROOT, src)).convert("RGBA")
-        elif kind == "shot":
-            sh = Image.open("docs/ui/looks/ref/windows/dialogs/options-03-shortcuts@1x.png").convert("RGB").crop((20, 46 + 36 * src, 36, 62 + 36 * src))
-            im = Image.new("RGBA", sh.size)
-            for yy in range(sh.size[1]):
-                for xx in range(sh.size[0]):
-                    p = sh.getpixel((xx, yy))
-                    im.putpixel((xx, yy), p + (255 if min(p) < 249 else 0,))
         elif kind == "dxlist":
             im = dxlist(DX_RULES, src)
         elif kind == "dxlistoff":

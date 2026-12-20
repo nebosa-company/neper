@@ -83,16 +83,16 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
     ret off <= ceiling
 }
 
-const INTERFACE_CEILING: usize = 29000usize
-const DECKS_CEILING: usize = 31700usize
-const PASSWORDS_CEILING: usize = 34400usize
-const INTERNET_CEILING: usize = 28450usize
-const RULES_CEILING: usize = 34000usize
-const PRICES_CEILING: usize = 33900usize
-const GRIDS_CEILING: usize = 33700usize
-const DEFAULTS_CEILING: usize = 30750usize
-const CARD_ART_CEILING: usize = 34750usize
-const MORPH_CEILING: usize = 32100usize
+const INTERFACE_CEILING: usize = 29050usize
+const DECKS_CEILING: usize = 31760usize
+const PASSWORDS_CEILING: usize = 34475usize
+const INTERNET_CEILING: usize = 28515usize
+const RULES_CEILING: usize = 34100usize
+const PRICES_CEILING: usize = 33960usize
+const GRIDS_CEILING: usize = 33800usize
+const DEFAULTS_CEILING: usize = 30825usize
+const CARD_ART_CEILING: usize = 34825usize
+const MORPH_CEILING: usize = 32180usize
 
 fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bool {
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
