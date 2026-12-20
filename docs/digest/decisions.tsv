@@ -5030,4 +5030,5 @@ D8122	1321	G012: the four Reports windows are mtg.reportview pages built from Pa
 D8123	1291	G012: Missing Set Cards is a form of controls; the radio group takes the row pitch of its buttons
 D8124	1246	G012: Search for Card is a form of library controls on the radio group's default pitch
 D8125	1098	G012: the Card Art preview is a black canvas of library parts over the card's own picture
-D8126	1286	G012: the main window is built from the top down; the menu bar comes first
+D8126	1287	G012: the main window is built from the top down; the menu bar comes first
+D8127	1727	G012: the main window's four toolbars are library toolbar buttons over the application's own pictures

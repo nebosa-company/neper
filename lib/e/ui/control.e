@@ -17569,6 +17569,12 @@ fn windows_glyph_toggle_at(a: *mem.Arena, key: widget.Key, t: *const Theme, kind
 
 // The same with v3's own picture `art` (a tile of e.ui.wintoolicon; 1000 = none, the drawn glyph) in the Windows light look.
 fn windows_glyph_toggle_art(a: *mem.Arena, key: widget.Key, t: *const Theme, kind: GlyphKind, label: str, action: *const widget.Submit, enabled: bool, checked: bool, along: f32, art: usize) -> (widget.Node, err) {
+    let (node, node_error) = windows_glyph_toggle_picture(a, key, t, kind, label, action, enabled, checked, along, art, zero, false)
+    ret (node, node_error)
+}
+
+// The same with a picture the application supplies (a 16 x 16 node: its own toolbar image) in place of a tile of e.ui.wintoolicon.
+fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme, kind: GlyphKind, label: str, action: *const widget.Submit, enabled: bool, checked: bool, along: f32, art: usize, picture: widget.Node, have_picture: bool) -> (widget.Node, err) {
     style.windows_dark_enter(t.tokens)
     let state = control_state(t, key, enabled, checked)
     var look = windows_bar_look(state, style.hex(4210752u32))
@@ -17582,7 +17588,9 @@ fn windows_glyph_toggle_art(a: *mem.Arena, key: widget.Key, t: *const Theme, kin
     if !enabled { ink = style.hex(13158600u32) }
     if !enabled && style.windows_dark_on() { ink = style.hex_raw(0x6B6B6Bu32) }
     var mark: widget.Node = zero
-    if art < 1000usize {
+    if have_picture {
+        mark = picture
+    } else if art < 1000usize {
         let atlas = wintoolicon.atlas()
         var tile_px = atlas[art * 272usize..art * 272usize + 272usize]
         if style.windows_dark_on() {

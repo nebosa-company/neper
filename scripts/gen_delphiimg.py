@@ -53,6 +53,14 @@ for _format in ("standard", "modern", "extended", "legacy", "vintage"):
 # Save, Print, Find, page settings, First, Prior, Next, Last, Zoom in, Zoom out, Edit
 for _name, _at in (("Save", 1), ("Print", 2), ("Find", 4), ("Margins", 7), ("First", 8), ("Prior", 9), ("Next", 10), ("Last", 11), ("ZoomIn", 15), ("ZoomOut", 16), ("Edit", 21)):
     PICKS.append(("Frx_" + _name, "frx", _at))
+# the main window's toolbars (bmStandard, bmCards, bmSearch, bmHelp of main.vcl.form.dfm, the ilDecker index of each button's action): the enabled ones as they are, the
+# disabled ones through DevExpress's disabled picture ("off"); the order is the bars', and `Bar<n>` / `Bar<n>Off` is the ilDecker index n
+BAR_ON = (127, 74, 30, 3, 110)
+BAR_OFF = (0, 1, 2, 5, 6, 62, 59, 223, 38, 66, 41, 42, 53, 45, 208, 217, 209, 31, 32, 33)
+for _n in BAR_ON:
+    PICKS.append(("Bar%d" % _n, "decker", _n))
+for _n in BAR_OFF:
+    PICKS.append(("Bar%dOff" % _n, "baroff", _n))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 
@@ -86,6 +94,18 @@ def disabled(im):
         for x in range(im.size[0]):
             r, g, b, a = im.getpixel((x, y))
             v = max(0, min(255, int(round(0.0419 * r + 0.4237 * g + 0.1220 * b + 103))))
+            out.putpixel((x, y), (v, v, v, a))
+    return out
+
+
+def disabled_bar(im):
+    """The dxBar's disabled picture, paler than the dialogs' one: grey 0.0147 r + 0.148 g + 0.0427 b + 186 (the dialogs' formula, then a fit of the main window's
+    greyed Standard bar to the capture: 0.35 x grey + 150), alpha kept."""
+    out = Image.new("RGBA", im.size)
+    for y in range(im.size[1]):
+        for x in range(im.size[0]):
+            r, g, b, a = im.getpixel((x, y))
+            v = max(0, min(255, int(round(0.0147 * r + 0.148 * g + 0.0427 * b + 186))))
             out.putpixel((x, y), (v, v, v, a))
     return out
 
@@ -144,11 +164,15 @@ def bmp32(b):
     w, h = int.from_bytes(b[18:22], "little"), int.from_bytes(b[22:26], "little", signed=True)
     off = int.from_bytes(b[10:14], "little")
     im = Image.new("RGBA", (w, abs(h)))
+    # a bitmap whose alpha bytes are all zero is a colour-keyed one (magenta = transparent), not an empty one
+    keyed = not any(b[off + i * 4 + 3] for i in range(w * abs(h)))
     for y in range(abs(h)):
         row = (abs(h) - 1 - y) if h > 0 else y
         for x in range(w):
             o = off + (row * w + x) * 4
             bl, g, r, a = b[o], b[o + 1], b[o + 2], b[o + 3]
+            if keyed:
+                a = 0 if (r, g, bl) == (255, 0, 255) else 255
             if 0 < a < 255:
                 r, g, bl = min(255, r * 255 // a), min(255, g * 255 // a), min(255, bl * 255 // a)
             im.putpixel((x, y), (r, g, bl, a))
@@ -210,6 +234,8 @@ def main():
             im = exe_icon("%s/%s" % (ROOT, src))
         elif kind == "off":
             im = disabled(bmp32(dk[src]))
+        elif kind == "baroff":
+            im = disabled_bar(bmp32(dk[src]))
         else:
             im = bmp32(dk[src])
         ims.append((name, im))
