@@ -20,8 +20,7 @@ use e.ui.looks
 use e.ui.looks_x85
 use e.ui.widget
 use e.ui.wintile
-use mtg.wintreeicon
-use mtg.wintreeicon1
+use mtg.setsymbols
 
 type Flags = struct { checked: bool, expanded: bool, part: usize }
 var flags: Flags = zero
@@ -52,6 +51,25 @@ fn child_name(index: usize) -> str {
     if index == 14usize { ret "Seventh Edition" }
     if index == 15usize { ret "Sixth Edition" }
     ret "Fifth Edition"
+}
+
+fn edition_symbol(index: usize) -> str {
+    if index == 0usize { ret setsymbols.fdn() }
+    if index == 1usize { ret setsymbols.m21() }
+    if index == 2usize { ret setsymbols.m20() }
+    if index == 3usize { ret setsymbols.m19() }
+    if index == 4usize { ret setsymbols.ori() }
+    if index == 5usize { ret setsymbols.m15() }
+    if index == 6usize { ret setsymbols.m14() }
+    if index == 7usize { ret setsymbols.m13() }
+    if index == 8usize { ret setsymbols.m12() }
+    if index == 9usize { ret setsymbols.m11() }
+    if index == 10usize { ret setsymbols.m10() }
+    if index == 11usize { ret setsymbols.x10e() }
+    if index == 12usize { ret setsymbols.x9ed() }
+    if index == 13usize { ret setsymbols.x8ed() }
+    if index == 14usize { ret setsymbols.x7ed() }
+    ret setsymbols.x6ed()
 }
 
 fn child_abbr(index: usize) -> str {
@@ -241,26 +259,17 @@ fn build_cell(ctx: *void, a: *mem.Arena, node: widget.Key, column: usize, out: *
         *out = widget.padded(0u64, date_pad, 0.0, 0.0, face_up, style.defaults(), one_of(a, date))
         ret ok
     }
-    // v3's edition pictures sit in the ES column of the Windows light list (mtg.wintreeicon)
-    if node >= 200u64 && column == 1usize && t.tokens.profile == .Windows && usize(node - 200u64) < wintreeicon.count() {
+    // v3's edition pictures sit in the ES column of the Windows list
+    if node >= 200u64 && column == 1usize && t.tokens.profile == .Windows && usize(node - 200u64) < 16usize {
         let k = usize(node - 200u64)
-        var tile: widget.Node = zero
-        var tile_error: err = ok
-        if light_windows(t) {
-            // round 45: the light look's pictures are cut from the 1:1 capture
-            let crisp_atlas = wintreeicon1.atlas()
-            let (crisp_tile, crisp_error) = wintile.tile_node(a, wintreeicon1.w(), wintreeicon1.h(), crisp_atlas[k * 352usize..k * 352usize + 352usize])
-            tile = crisp_tile
-            tile_error = crisp_error
-        } else {
-            let atlas = wintreeicon.atlas()
-            let (old_tile, old_error) = wintile.tile_node(a, wintreeicon.w(), wintreeicon.h(), atlas[k * 352usize..k * 352usize + 352usize])
-            tile = old_tile
-            tile_error = old_error
-        }
+        // v3's own expansion symbol (icSetSymbols) in the ink of the highest rarity the set has: orange for the sets with mythics, gold for the older ones
+        var ink = gl.rgb(0xED9030u32)
+        if k >= 11usize { ink = gl.rgb(0xA07D00u32) }
+        if !light_windows(t) { ink = looks_x85.lift_dark(ink) }
+        let (tile, tile_error) = gl.svg_mark(a, edition_symbol(k), ink, 20.0, 16.0)
         if tile_error != ok { ret tile_error }
         var held = style.defaults()
-        held.margin = style.EdgeLengths { left: style.Length { Px: -2.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        held.margin = style.EdgeLengths { left: style.Length { Px: 2.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
         *out = widget.padded(0u64, 0.0, 0.0, 0.0, 0.0, held, one_of(a, tile))
         ret ok
     }
