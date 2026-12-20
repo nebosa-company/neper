@@ -262,6 +262,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mains[0usize] = mseed
     check(maingrids.setup_main(&mains[0usize], os.NATIVE_SEPARATOR == 92u8) == ok, 103)
     mw.grids = &mains[0usize]
+    mw.open = 99usize
     mtg.show_main_window(&grid)
     mem.reset(&frame, 0usize)
     let (root, build_error) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -269,6 +270,31 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(settle(&harness, root, now) == ok, 98)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window@1x.png", 8usize, 31usize, 32usize, 52usize, "main off ", MAIN_CEILING), 99) }
+    // each menu opened under its title against its own capture (Windows only): the popup's top-left in the window and the ceiling per menu
+    let menu_files = [10]str{ "File", "Cards", "Search", "View", "CardArt", "Online", "Reports", "Tools", "Admin", "Help" }
+    let menu_names = [10]str{ "menu0 ", "menu1 ", "menu2 ", "menu3 ", "menu4 ", "menu5 ", "menu6 ", "menu7 ", "menu8 ", "menu9 " }
+    let menu_x = [10]usize{ 43usize, 72usize, 113usize, 162usize, 201usize, 258usize, 304usize, 358usize, 399usize, 445usize }
+    let menu_y = [10]usize{ 78usize, 78usize, 78usize, 78usize, 79usize, 79usize, 78usize, 78usize, 79usize, 78usize }
+    let menu_ceiling = [10]usize{ 7260usize, 4330usize, 6150usize, 6560usize, 1010usize, 350usize, 2520usize, 2560usize, 80usize, 1590usize }
+    var menu_k = 0usize
+    while menu_k < 10usize && os.NATIVE_SEPARATOR == 92u8 {
+        // an open menu is modal: close the last one before the next opens
+        mw.open = 99usize
+        mem.reset(&frame, 0usize)
+        let (shut_root, shut_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(shut_error == ok, 107)
+        check(settle(&harness, shut_root, now) == ok, 108)
+        mw.open = menu_k
+        mem.reset(&frame, 0usize)
+        let (open_root, open_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(open_error == ok, 104)
+        check(settle(&harness, open_root, now) == ok, 105)
+        let pieces = [3]str{ "docs/ui/looks/ref/windows/dialogs/menu-", menu_files[menu_k], "@1x.png" }
+        let (path, path_error) = str.join(a, pieces[0usize..3usize], "")
+        check(path_error == ok, 106)
+        check(measure(&harness, a, path, 0usize, 0usize, menu_x[menu_k], menu_y[menu_k], menu_names[menu_k], menu_ceiling[menu_k]), 110 + i32(menu_k))
+        menu_k += 1usize
+    }
     os.exit(0)
     ret ok
 }

@@ -5036,4 +5036,5 @@ D8128	1172	G012: the main menu's second row is a library bar combo, two bar butt
 D8129	1226	G012: the main window's status bar is the library status bar, panels as the looks sheet fitted them
 D8130	1420	G012: the main window's card panel starts with the card picture and the four counters
 D8131	1294	G012: the main window's Rules page is an html_view page, as the Deck Legality verdict is
-D8132	1503	G012: the main window's two grids are the library data grid, built by mtg.maingrids from the live-fitted look
+D8132	1504	G012: the main window's two grids are the library data grid, built by mtg.maingrids from the live-fitted look
+D8133	1629	G012: the main window's ten menus are the library menu bar's commands, listed by mtg.mainmenu
