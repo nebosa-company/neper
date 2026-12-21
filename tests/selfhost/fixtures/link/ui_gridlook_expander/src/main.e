@@ -570,7 +570,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the light chrome of the spin, button edit and drop-down box, on white at (1, 1): the up arrow's wide row is dark, the down button's lower right
     // corner is rounded (the grey behind it shows), the ellipsis box's top left corner is white, the chevron's centre line is dark.
     var lc_kind = 0usize
-    while lc_kind < 3usize {
+    while lc_kind < 4usize {
         var lc_node: widget.Node = zero
         var lc_error: err = ok
         if lc_kind == 0usize {
@@ -585,6 +585,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         if lc_kind == 2usize {
             let (made_lc, made_lc_error) = winedit.combo_chrome(a, 0u32, 80.0, 21.0)
+            lc_node = made_lc
+            lc_error = made_lc_error
+        }
+        if lc_kind == 3usize {
+            let (made_lc, made_lc_error) = winedit.native_chrome(a, 3u32, 0u32, 0u32, 0u32, 0u32, 100.0, 24.0)
             lc_node = made_lc
             lc_error = made_lc_error
         }
@@ -621,6 +626,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
             let line = lc_shot.pixels[(13usize * lc_w + 72usize) * 4usize]
             let beside = lc_shot.pixels[(12usize * lc_w + 67usize) * 4usize]
             check(line < 130u8 && beside > 200u8, 238)
+        }
+        if lc_kind == 3usize {
+            // the dark ellipsis box at (85, 3): its top left corner is round (the edit's dark face shows), the top line and the face are not
+            let corner = lc_shot.pixels[(3usize * lc_w + 85usize) * 4usize]
+            let line = lc_shot.pixels[(3usize * lc_w + 95usize) * 4usize]
+            let face = lc_shot.pixels[(10usize * lc_w + 95usize) * 4usize]
+            check(corner < 80u8 && line > 140u8 && face < 80u8 && face > 30u8, 239)
         }
         lc_kind += 1usize
     }
