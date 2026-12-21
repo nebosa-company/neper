@@ -5121,4 +5121,5 @@ D8213	1895	G012: the splitter hot zones, the cell editor's drop button and the h
 D8214	992	G012: the dark balloon's icon and the tree list's check box are drawn
 D8215	1454	G012: the grid navigator's buttons are the library's face, the application's arrows and a drawn undo arrow
 D8216	1144	G012: the combo chevron and the vertical grid's double chevron are drawn
-D8217	987	G012: the Sort dialog's order pictures are the application's, `lib/e/ui/gridpics.e` keeps DevExpress's only
+D8217	988	G012: the Sort dialog's order pictures are the application's, `lib/e/ui/gridpics.e` keeps DevExpress's only
+D8218	711	G012: the dark navigator's undo arrow has no light face

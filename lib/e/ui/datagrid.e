@@ -10846,15 +10846,21 @@ fn undo_button(a: *mem.Arena, grid: *Grid, key: widget.Key) -> (widget.Node, err
     } else if undo_state.hovered {
         face_id = 1u32
     }
-    let (face, face_error) = winedit.nav_chrome(a, face_id, 17.0, 22.0)
-    if face_error != ok { ret (zero, face_error) }
-    let (glyph, glyph_error) = winedit.undo_glyph(a)
+    let dark = style.windows_dark_on() || grid.theme.tokens.palette == .Dark
+    let (glyph, glyph_error) = winedit.undo_glyph(a, dark)
     if glyph_error != ok { ret (zero, glyph_error) }
     let (cell, cell_error) = mem.alloc[widget.Node](a, 2usize)
-    if cell_error != ok { ret (zero, cell_error) }
-    cell[0usize] = st_place(a, 1.0, 1.0, face)
-    cell[1usize] = st_place(a, 3.0, 5.0, glyph)
-    ret (widget.stack(0u64, control.sized_style(19.0, 23.0), cell[0usize..2usize]), ok)
+    if cell_error != ok { ret (zero, control.TooLarge) }
+    var kids = 0usize
+    if !dark {
+        let (face, face_error) = winedit.nav_chrome(a, face_id, 17.0, 22.0)
+        if face_error != ok { ret (zero, face_error) }
+        cell[kids] = st_place(a, 1.0, 1.0, face)
+        kids += 1usize
+    }
+    cell[kids] = st_place(a, 3.0, 5.0, glyph)
+    kids += 1usize
+    ret (widget.stack(0u64, control.sized_style(19.0, 23.0), cell[0usize..kids]), ok)
 }
 
 fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, action: *const widget.Submit) -> (widget.Node, err) {

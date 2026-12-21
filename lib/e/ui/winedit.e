@@ -371,8 +371,9 @@ fn nav_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
     ret lc_round(b, x, y, d.width, d.height, sides[id], feet[id], faces[id], 0xF0u32)
 }
 
-// The navigator's undo arrow (the collection grid's, in a 19 wide cell): a #6B6B6B corner, up the left, along under the head and up the right to its tip.
+// The navigator's undo arrow (the collection grid's, in a 19 wide cell; `dark` for the dark looks, light grey on their face): a #6B6B6B corner, up the left, along under the head and up the right to its tip.
 fn undo_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
+    let dark = mem.cast[*LCombo](ctx).style_id == 1u32
     let x = f32(i32(raw.x + 0.5))
     let y = f32(i32(raw.y + 0.5))
     var py = 0usize
@@ -385,7 +386,8 @@ fn undo_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
             if c2 > cover { cover = c2 }
             if c3 > cover { cover = c3 }
             if cover > 0.0 {
-                let v = u32(253.0 - (253.0 - 107.0) * cover + 0.5)
+                var v = u32(253.0 - (253.0 - 107.0) * cover + 0.5)
+                if dark { v = u32(43.0 + (176.0 - 43.0) * cover + 0.5) }
                 try lc_fill(b, x + f32(px), y + f32(py), 1.0, 1.0, v * 65793u32)
             }
             px += 1usize
@@ -395,7 +397,7 @@ fn undo_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
     ret ok
 }
 
-fn undo_glyph(a: *mem.Arena) -> (widget.Node, err) {
+fn undo_glyph(a: *mem.Arena, dark: bool) -> (widget.Node, err) {
     var s = style.defaults()
     s.width = style.Length { Px: 14.0 }
     s.height = style.Length { Px: 12.0 }
@@ -403,6 +405,7 @@ fn undo_glyph(a: *mem.Arena) -> (widget.Node, err) {
     let (made, made_error) = mem.alloc[LCombo](a, 1usize)
     if made_error != ok { ret (zero, made_error) }
     made[0usize] = LCombo { style_id: 0u32, width: 14.0, height: 12.0 }
+    if dark { made[0usize].style_id = 1u32 }
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&made[0usize]), measure: wedit_measure, paint: undo_paint, state: widget.bytes_of[LCombo](&made[0usize]) } }, style: s, children: none }, ok)
 }
 
