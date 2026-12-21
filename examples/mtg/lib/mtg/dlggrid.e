@@ -14,7 +14,6 @@ use e.ui.looks
 use e.ui.looks_x85
 use e.ui.style
 use e.ui.widget
-use e.ui.gridpics
 use e.ui.wintile
 use e.ui.looks_c
 use mtg.about
@@ -146,8 +145,8 @@ fn sort_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
     *out = shown
     if windows && row == 1usize {
         // v3 draws the sort direction picture (ilDecker 162, z-a) in the sorted cell, 3 px in and 1 px down
-        var px = gridpics.img(0usize)
-        let (tile, tile_error) = wintile.tile_node(a, gridpics.img_w(0usize), gridpics.img_h(0usize), px[0usize..256usize])
+        var px = delphiimg.img(6usize)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(6usize), delphiimg.img_h(6usize), px[0usize..256usize])
         if tile_error != ok { ret tile_error }
         let (both, both_error) = mem.alloc[widget.Node](a, 2usize)
         if both_error != ok { ret both_error }

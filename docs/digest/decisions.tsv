@@ -5120,4 +5120,5 @@ D8212	1909	G012: the Card Art list's pictures are v3's own, supplied by the appl
 D8213	1895	G012: the splitter hot zones, the cell editor's drop button and the hot toolbar combo ring are drawn
 D8214	992	G012: the dark balloon's icon and the tree list's check box are drawn
 D8215	1454	G012: the grid navigator's buttons are the library's face, the application's arrows and a drawn undo arrow
-D8216	1143	G012: the combo chevron and the vertical grid's double chevron are drawn
+D8216	1144	G012: the combo chevron and the vertical grid's double chevron are drawn
+D8217	987	G012: the Sort dialog's order pictures are the application's, `lib/e/ui/gridpics.e` keeps DevExpress's only

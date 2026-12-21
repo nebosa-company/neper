@@ -328,6 +328,8 @@ cust_rgb: u32,
     bar_on: bool,
     nav_pic_px: [4212]u32,
     nav_pic_size: usize,
+    sort_pic_px: [648]u32,
+    sort_pic_size: usize,
     nav_icons: [7]scene.TextureId,
     nav_disabled: [6]scene.TextureId,
     has_nav_icons: bool,
@@ -1500,6 +1502,12 @@ fn set_filter_operator_icons(grid: *Grid, icons: [12]scene.TextureId) {
 
 // The navigator's arrows as the application's own pictures (size x size, 0xAARRGGBB, at most 18 x 18): the enabled First, Previous page, Previous, Next,
 // Next page and Last, the disabled ones, then the funnel, 324 words each. The Windows look draws each on the library's navigator button face.
+// The Sort dialog's two order pictures as the application's own (size x size, 0xAARRGGBB, at most 18 x 18): Z to A, then A to Z, 324 words each.
+fn set_sort_pictures(grid: *Grid, pixels: [648]u32, size: usize) {
+    grid.sort_pic_px = pixels
+    grid.sort_pic_size = size
+}
+
 fn set_navigator_pictures(grid: *Grid, pixels: [4212]u32, size: usize) {
     grid.nav_pic_px = pixels
     grid.nav_pic_size = size
@@ -3009,12 +3017,12 @@ fn sort_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             stack[2usize] = rule_a
             stack[3usize] = rule_b
             stack[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 1.0 }, style.defaults(), cells[0usize..2usize])
-            // v3's own pictures (ilDecker 163 and 162, e.ui.gridpics SortAZ and SortZA)
+            // v3's own pictures (ilDecker 162 and 163), supplied by the application
             var picture: widget.Node = zero
             if mark != 0u8 {
                 var kind = 1usize
                 if mark == 2u8 { kind = 0usize }
-                let (pic, pic_error) = grid_picture(a, 157.0, 1.0, kind)
+                let (pic, pic_error) = grid_picture(a, grid, 157.0, 1.0, kind)
                 if pic_error != ok { ret (zero, pic_error) }
                 picture = pic
             }
@@ -3269,26 +3277,26 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     m += 1usize
     // New Rule..., Edit Rule..., Delete Rule, then Up and Down
     let has_selection = count > 0usize && grid.rules_selected < count
-    let (b_new, e_new) = rules_button(a, grid, grid.key + MENU_KEY + 799980u64, "&New Rule...", 123.0, 24.0, &acts[5usize], true, false, 2usize)
+    let (b_new, e_new) = rules_button(a, grid, grid.key + MENU_KEY + 799980u64, "&New Rule...", 123.0, 24.0, &acts[5usize], true, false, 0usize)
     if e_new != ok { ret (zero, e_new) }
-    var edit_picture = 7usize
-    var delete_picture = 8usize
+    var edit_picture = 5usize
+    var delete_picture = 6usize
     if has_selection {
-        edit_picture = 3usize
-        delete_picture = 4usize
+        edit_picture = 1usize
+        delete_picture = 2usize
     }
     let (b_edit, e_edit) = rules_button(a, grid, grid.key + MENU_KEY + 799981u64, "&Edit Rule...", 123.0, 24.0, &acts[6usize], has_selection, false, edit_picture)
     if e_edit != ok { ret (zero, e_edit) }
     let (b_delete, e_delete) = rules_button(a, grid, grid.key + MENU_KEY + 799982u64, "&Delete Rule", 123.0, 24.0, &acts[0usize], has_selection, false, delete_picture)
     if e_delete != ok { ret (zero, e_delete) }
     let can_up = has_selection && grid.rules_selected > 0usize
-    var up_picture = 9usize
-    if can_up { up_picture = 5usize }
+    var up_picture = 7usize
+    if can_up { up_picture = 3usize }
     let (b_up, e_up) = rules_button(a, grid, grid.key + MENU_KEY + 799983u64, "", 28.0, 24.0, &acts[1usize], can_up, false, up_picture)
     if e_up != ok { ret (zero, e_up) }
     let can_down = has_selection && grid.rules_selected + 1usize < count
-    var down_picture = 10usize
-    if can_down { down_picture = 6usize }
+    var down_picture = 8usize
+    if can_down { down_picture = 4usize }
     let (b_down, e_down) = rules_button(a, grid, grid.key + MENU_KEY + 799984u64, "", 28.0, 24.0, &acts[2usize], can_down, false, down_picture)
     if e_down != ok { ret (zero, e_down) }
     win[m] = st_place(a, 19.0, 85.0, b_new)
@@ -14807,10 +14815,12 @@ fn st_rect(a: *mem.Arena, x: f32, y: f32, w: f32, h: f32, fill: u32, line: u32, 
 }
 
 
-// A picture of e.ui.gridpics (the Sort dialog's order pictures) at (x, y).
-fn grid_picture(a: *mem.Arena, x: f32, y: f32, id: usize) -> (widget.Node, err) {
-    var px = gridpics.img(id)
-    let (tile, tile_error) = wintile.tile_node(a, gridpics.img_w(id), gridpics.img_h(id), px[0usize..gridpics.img_w(id) * gridpics.img_h(id)])
+// The application's sort order picture `id` (0 Z to A, 1 A to Z) at (x, y); none when it supplied none.
+fn grid_picture(a: *mem.Arena, grid: *Grid, x: f32, y: f32, id: usize) -> (widget.Node, err) {
+    let n = grid.sort_pic_size
+    if n == 0usize { ret (zero, ok) }
+    var px = grid.sort_pic_px
+    let (tile, tile_error) = wintile.tile_node(a, n, n, px[id * 324usize..id * 324usize + n * n])
     if tile_error != ok { ret (zero, tile_error) }
     ret (st_place(a, x, y, tile), ok)
 }

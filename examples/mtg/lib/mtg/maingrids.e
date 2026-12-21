@@ -419,6 +419,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.show_group_box(&m.pool_grid, true)
     dg.show_navigator(&m.pool_grid, true)
     dg.set_navigator_pictures(&m.pool_grid, navigator_pictures(), delphiimg.img_w(127usize))
+    dg.set_sort_pictures(&m.pool_grid, sort_pictures(), delphiimg.img_w(6usize))
     dg.set_pane_hint(&m.pool_grid, 493.0)
     if windows { dg.set_pane_hint(&m.pool_grid, 494.0) }
     dg.set_count_column(&m.pool_grid, 4usize)
@@ -476,6 +477,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.set_immediate_edit(&m.coll_grid, true)
     dg.show_navigator(&m.coll_grid, true)
     dg.set_navigator_pictures(&m.coll_grid, navigator_pictures(), delphiimg.img_w(127usize))
+    dg.set_sort_pictures(&m.coll_grid, sort_pictures(), delphiimg.img_w(6usize))
     dg.set_pane_hint(&m.coll_grid, 493.0)
     dg.show_sort(&m.coll_grid, 1usize, true)
     // v3 centres Edition, Qty and Used (the Alignment popup centre, aligns[origin] == 2)
@@ -502,6 +504,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.set_grid_lines(&m.deck_grid, dg.GridLines.Both)
     dg.show_navigator(&m.deck_grid, true)
     dg.set_navigator_pictures(&m.deck_grid, navigator_pictures(), delphiimg.img_w(127usize))
+    dg.set_sort_pictures(&m.deck_grid, sort_pictures(), delphiimg.img_w(6usize))
     dg.set_pane_hint(&m.deck_grid, 493.0)
     dg.show_sort(&m.deck_grid, 1usize, true)
     m.deck_grid.aligns[3usize] = 2u8
@@ -521,4 +524,18 @@ fn boxed(a: *mem.Arena, t: *const control.Theme, grid: *dg.Grid, w: f32, h: f32)
     var wrap = looks.size_style(w, h)
     wrap.background = paint.Brush { Solid: style.color(t.tokens, .Background) }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, wrap, held[0usize..1usize]), ok)
+}
+
+// The Sort dialog's order pictures (ilDecker 162 and 163), Z to A then A to Z.
+fn sort_pictures() -> [648]u32 {
+    var out: [648]u32 = zero
+    let za = delphiimg.img(6usize)
+    let az = delphiimg.img(7usize)
+    var j = 0usize
+    while j < 324usize {
+        out[j] = za[j]
+        out[324usize + j] = az[j]
+        j += 1usize
+    }
+    ret out
 }

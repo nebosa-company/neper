@@ -66,6 +66,7 @@ fn install(grid: *dg.Grid, screens: *Screens) {
     screens.opt_speed = [2]i64{ 650i64, 500i64 }
     screens.opt_rules = [18]u8{ 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8, 1u8 }
     dg.set_navigator_pictures(grid, maingrids.navigator_pictures(), delphiimg.img_w(127usize))
+    dg.set_sort_pictures(grid, maingrids.sort_pictures(), delphiimg.img_w(6usize))
     maingrids.set_star(grid)
 }
 

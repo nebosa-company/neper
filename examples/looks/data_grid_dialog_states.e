@@ -19,7 +19,6 @@ use e.ui.looks
 use e.ui.style
 use e.ui.widget
 use mtg.delphiimg
-use e.ui.gridpics
 use e.ui.wintile
 
 const MAX: usize = 5usize
@@ -188,8 +187,8 @@ fn sort_cell(ctx: *void, a: *mem.Arena, t: *const control.Theme, row: usize, spe
     let flowed = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Center, cross: .Start, gap: 0.0 }, cell, held[0usize..1usize])
     if row == 1usize && t.tokens.profile == .Windows && app.light {
         // the sort glyph (z to a) before the Descending caption: v3's own picture (ilDecker 162, the Sort dialog's), 1 px right of the capture's cell
-        var glyph_px = gridpics.img(0usize)
-        let (glyph, glyph_error) = wintile.tile_node(a, gridpics.img_w(0usize), gridpics.img_w(0usize), glyph_px[0usize..gridpics.img_w(0usize) * gridpics.img_w(0usize)])
+        var glyph_px = delphiimg.img(6usize)
+        let (glyph, glyph_error) = wintile.tile_node(a, delphiimg.img_w(6usize), delphiimg.img_w(6usize), glyph_px[0usize..delphiimg.img_w(6usize) * delphiimg.img_w(6usize)])
         if glyph_error != ok { ret glyph_error }
         let (layers, layers_error) = mem.alloc[widget.Node](a, 2usize)
         if layers_error != ok { ret layers_error }
