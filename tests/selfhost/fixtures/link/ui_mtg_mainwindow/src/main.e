@@ -422,13 +422,34 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mw.open = 99usize
         mw.deck = true
         mw.title = "MTG Studio - Card Pool [Assertions] [No Optimization]"
+        // the capture's card is Gargantos, the Endbringer (v3's own Card Art folder), with its details on the Rules page
+        let kept_card = mw.card
+        let kept_rules = mw.rules
+        let gar_path = "D:/repos/mtg.studio.src/version-3/bin/Card Art/MTG Studio/Darkhold Destiny Commander/Gargantos, the Endbringer.full.jpg"
+        let (gar_data, gar_error) = fs.read_file(a, gar_path, 4194304usize)
+        if gar_error == ok {
+            var gar_source = io.SliceReader { data: gar_data, off: 0usize }
+            let (gar_pic, gar_decode_error) = jpeg.decode(a, io.slice_reader(&gar_source), jpeg.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64 })
+            check(gar_decode_error == ok, 134)
+            let (gar_view, gar_view_error) = image.make_const(gar_pic.pixels, gar_pic.width, gar_pic.height, gar_pic.stride, .Rgba8, .Straight)
+            check(gar_view_error == ok, 135)
+            let (gar_texture, gar_texture_error) = scene.upload_image(&renderer, gar_view)
+            check(gar_texture_error == ok, 136)
+            mw.card = gar_texture
+        }
+        let (gar_html, gar_html_error) = str.concat(a, mainwindow.rules_head(), "<p><b class=g>\"Gargantos, the Endbringer\"</b></p><p><b>NAME AS PRINTED:</b><br>Gargantos, the Endbringer</p><p style=\"margin-top:13px\"><b>Color</b> = Multicolor <b>Type</b> = Legendary Creature &mdash; Elder God Horror <b>Cost</b> = <br><b>Edition</b> = Darkhold Destiny Commander (MDC) <b>Rarity</b> = Rare</p></body></html>")
+        check(gar_html_error == ok, 137)
+        check(mainwindow.open_rules_html(&page_arena, &mw, &page_fonts, gar_html, 192.0) == ok, 138)
         mem.reset(&frame, 0usize)
         let (empty_root, empty_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(empty_error == ok, 131)
         check(settle(&harness, empty_root, now) == ok, 132)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 153700usize), 133)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 153100usize), 133)
         mw.deck = false
         mw.grids = &mains[0usize]
+        mw.card = kept_card
+        mw.page_w = 262.0
+        mw.rules = kept_rules
     }
     os.exit(0)
     ret ok

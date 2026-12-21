@@ -21,16 +21,26 @@ use e.ui.html_view as view
 use mtg.reportview
 
 // The main window's state: the title the form shows.
-type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize, deck: bool }
+type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize, deck: bool, page_w: f32 }
 
 fn width() -> f32 { ret 784.0 }
 
 // The Rules page under the counters (v3's TChromium, 277 x 129): the card's name, its details, the rules and the notes, on the
 // face colour #D4D0C8, Verdana 11 / 13 px.
+// the page's opening: the style (face colour #D4D0C8, Verdana) and the body tag
+fn rules_head() -> str { ret "<html><head><style>body{margin:0;padding:0 0 0 4px;font:11.5px/13px Verdana,sans-serif;color:#222;background:#d4d0c8}b{color:#000}b.g{color:#008000;font-size:12.5px}span.r{color:#800000}p{margin:0}</style></head><body>" }
+
 fn open_rules(a: *mem.Arena, mw: *MainWindow, fonts: *fontset.Set) -> err {
-    let html = "<html><head><style>body{margin:0;padding:0 0 0 4px;font:11.5px/13px Verdana,sans-serif;color:#222;background:#d4d0c8}b{color:#000}b.g{color:#008000;font-size:12.5px}span.r{color:#800000}p{margin:0}</style></head><body><p><b class=g>\"Ancestral Recall\"</b></p><p style=\"margin-top:11px\"><b>Color</b> = Blue <b>Type</b> = Instant <b>Cost</b> = <br><b>Edition</b> = Vintage Masters (VMA) <b>Rarity</b> = Bonus</p><p style=\"margin-top:13px\"><b>CARD RULES:</b><br><span class=r>Target player draws</span> three cards.</p><p style=\"margin-top:13px\"><b>CARD NOTES:</b></p></body></html>"
+    let (html, html_error) = str.concat(a, rules_head(), "<p><b class=g>\"Ancestral Recall\"</b></p><p style=\"margin-top:11px\"><b>Color</b> = Blue <b>Type</b> = Instant <b>Cost</b> = <br><b>Edition</b> = Vintage Masters (VMA) <b>Rarity</b> = Bonus</p><p style=\"margin-top:13px\"><b>CARD RULES:</b><br><span class=r>Target player draws</span> three cards.</p><p style=\"margin-top:13px\"><b>CARD NOTES:</b></p></body></html>")
+    if html_error != ok { ret html_error }
+    ret open_rules_html(a, mw, fonts, html, 262.0)
+}
+
+// The same page for another card: the capture of the empty pool shows Gargantos, the Endbringer.
+fn open_rules_html(a: *mem.Arena, mw: *MainWindow, fonts: *fontset.Set, html: str, page_w: f32) -> err {
+    mw.page_w = page_w
     let no_sheets = apptheme.sheets()
-    let (v, open_error) = view.open(a, html, no_sheets, fonts, view.no_images(), 277.0, 129.0)
+    let (v, open_error) = view.open(a, html, no_sheets, fonts, view.no_images(), page_w + 15.0, 129.0)
     if open_error != ok { ret open_error }
     mw.rules = v
     ret ok
@@ -161,7 +171,7 @@ fn card_panel(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *Main
         n += 1usize
     }
     if mem.address_of(mw.rules) != 0usize {
-        var page_box = control.sized_style(262.0, 129.0)
+        var page_box = control.sized_style(mw.page_w, 129.0)
         var bar_box = control.sized_style(15.0, 129.0)
         let (canvas, canvas_error) = mem.alloc[widget.Node](a, 1usize)
         if canvas_error != ok { ret (0usize, control.TooLarge) }
@@ -171,7 +181,7 @@ fn card_panel(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *Main
         let (bar, bar_error) = mem.alloc[widget.Node](a, 1usize)
         if bar_error != ok { ret (0usize, control.TooLarge) }
         bar[0usize] = widget.Node { key: 0u64, kind: widget.Kind { Custom: view.scrollbar(mw.rules) }, style: bar_box, children: zero }
-        out[n] = dg.st_place(a, 263.0, 386.0, widget.region(grid.key + dg.MENU_KEY + 854201u64, view.scrollbar_region(mw.rules), bar_box, bar[0usize..1usize]))
+        out[n] = dg.st_place(a, mw.page_w + 1.0, 386.0, widget.region(grid.key + dg.MENU_KEY + 854201u64, view.scrollbar_region(mw.rules), bar_box, bar[0usize..1usize]))
         n += 1usize
     }
     let xs = [4]f32{ 0.0, 70.0, 140.0, 209.0 }
