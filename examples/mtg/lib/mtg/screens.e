@@ -24,6 +24,7 @@ use e.text.layout as text_layout
 use e.ui.overlay
 use e.ui.undo
 use e.ui.style
+use mtg.apptheme
 use mtg.cardartlist
 use mtg.delphiimg
 use e.ui.winedit
@@ -479,11 +480,11 @@ fn opt_pages(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 
 // The grey section bar of a page: the page's name in bold, "General" at the right.
 fn opt_header(a: *mem.Arena, grid: *dg.Grid, name: str) -> (widget.Node, err) {
-    let (title, title_error) = dg.flat_text(a, grid, name, gl.rgb(0xFFFFFFu32))
+    let (title, title_error) = dg.flat_text(a, grid, name, style.hex_raw(0xFFFFFFu32))
     if title_error != ok { ret (zero, title_error) }
-    let (shadow, shadow_error) = dg.flat_text(a, grid, name, gl.rgb(0xFFFFFFu32))
+    let (shadow, shadow_error) = dg.flat_text(a, grid, name, style.hex_raw(0xFFFFFFu32))
     if shadow_error != ok { ret (zero, shadow_error) }
-    let (general, general_error) = dg.flat_text(a, grid, "General", gl.rgb(0x202020u32))
+    let (general, general_error) = dg.flat_text(a, grid, "General", style.hex_raw(0x202020u32))
     if general_error != ok { ret (zero, general_error) }
     let (layers, layers_error) = mem.alloc[widget.Node](a, 3usize)
     if layers_error != ok { ret (zero, control.TooLarge) }
@@ -493,8 +494,8 @@ fn opt_header(a: *mem.Arena, grid: *dg.Grid, name: str) -> (widget.Node, err) {
     // v3's bar is 505 x 24 with a left-to-right grey ramp (#808080 to #C0C0C0), a light top row and a dark bottom row, on the page's grey
     let (ramp, ramp_error) = mem.alloc[paint.Stop](a, 2usize)
     if ramp_error != ok { ret (zero, control.TooLarge) }
-    ramp[0usize] = paint.Stop { offset: 0.0, color: gl.rgb(0x808080u32) }
-    ramp[1usize] = paint.Stop { offset: 1.0, color: gl.rgb(0xC0C0C0u32) }
+    ramp[0usize] = paint.Stop { offset: 0.0, color: style.hex_raw(0x808080u32) }
+    ramp[1usize] = paint.Stop { offset: 1.0, color: style.hex_raw(0xC0C0C0u32) }
     var face = control.sized_style(505.0, 24.0)
     face.background = paint.Brush { Linear: paint.LinearGradient { start: geometry.Point { x: 211.0, y: 0.0 }, end: geometry.Point { x: 716.0, y: 0.0 }, stops: ramp[0usize..2usize] } }
     let (hdr, hdr_error) = mem.alloc[widget.Node](a, 4usize)
@@ -517,7 +518,7 @@ fn opt_header(a: *mem.Arena, grid: *dg.Grid, name: str) -> (widget.Node, err) {
 fn opt_interface(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let labels: [4]str = [4]str{ "Hide splash screen on start", "Show card image while dragging", "Show card preview tooltip", "Show tooltips" }
     let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 4usize)
@@ -551,7 +552,7 @@ fn on_opt_nothing(ctx: *void) -> err { ret ok }
 fn opt_decks(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -592,7 +593,7 @@ fn on_opt_nothing_str(ctx: *void, value: str) -> err { ret ok }
 fn opt_passwords(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -651,7 +652,7 @@ fn opt_drop_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, id: u
 fn opt_internet(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -709,7 +710,7 @@ fn opt_check_page(a: *mem.Arena, grid: *dg.Grid, heading: str, labels: []const s
     let count = labels.len
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -754,7 +755,7 @@ fn opt_prices(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 fn opt_defaults(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -796,7 +797,7 @@ fn opt_morph_label(a: *mem.Arena, wt: *const control.Theme, text: str, hint: boo
 fn opt_morph(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 12usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -866,7 +867,7 @@ fn opt_morph(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 fn opt_card_art(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 10usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -974,7 +975,7 @@ fn on_opt_nothing_at(ctx: *void, value: usize) -> err { ret ok }
 fn opt_grids(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
@@ -1260,7 +1261,7 @@ fn opt_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.Desig
 fn opt_button_state(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.DesignTap, x: f32, y: f32, is_default: bool, focused: bool, enabled: bool) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (act, act_error) = mem.alloc[widget.Submit](a, 1usize)
     if act_error != ok { ret (zero, control.TooLarge) }
@@ -1449,7 +1450,7 @@ fn stat_tab_pick(ctx: *void) -> err {
 fn stat_tabs(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (labels, labels_error) = mem.alloc[str](a, 11usize)
     if labels_error != ok { ret (zero, control.TooLarge) }
@@ -1830,7 +1831,7 @@ fn st_spin_text_noop(ctx: *void, value: str) -> err { ret ok }
 fn st_spin(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (buffer, buffer_error) = mem.alloc[u8](a, 24usize)
     if buffer_error != ok { ret (zero, control.TooLarge) }

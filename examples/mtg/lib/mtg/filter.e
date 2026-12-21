@@ -11,6 +11,7 @@ use e.ui.gridlook as gl
 use e.ui.html_view as view
 use e.ui.layout as ui_layout
 use e.ui.style
+use mtg.apptheme
 use e.ui.widget
 use mtg.filtertree as ft
 
@@ -25,7 +26,7 @@ fn page_h() -> f32 { ret 366.0 }
 // The page of the first block: its name in bold.
 fn open_page(a: *mem.Arena, f: *Filter, fonts: *fontset.Set) -> err {
     let html = "<html><body style=\"margin:0;padding:12px 10px;font:bold 14px Segoe UI,Arial,sans-serif;color:#000\">Expansions</body></html>"
-    let no_sheets: []const str = zero
+    let no_sheets = apptheme.sheets()
     let (v, open_error) = view.open(a, html, no_sheets, fonts, view.no_images(), page_w(), page_h())
     if open_error != ok { ret open_error }
     f.page = v
@@ -45,7 +46,7 @@ fn filter_panel(a: *mem.Arena, grid: *dg.Grid, f: *Filter, title_text: str) -> (
     var n = 0usize
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (picks, picks_error) = mem.alloc[widget.Submit](a, 6usize)
     if picks_error != ok { ret (zero, control.TooLarge) }

@@ -12,6 +12,7 @@ use e.ui.gridlook as gl
 use e.ui.html_view as view
 use e.ui.layout as ui_layout
 use e.ui.style
+use mtg.apptheme
 use e.ui.widget
 
 type Rule = struct { passed: bool, text: str }
@@ -55,7 +56,7 @@ fn page_html(a: *mem.Arena, lg: *const Legality) -> (str, err) {
 fn open_page(a: *mem.Arena, lg: *Legality, fonts: *fontset.Set) -> err {
     let (html, html_error) = page_html(a, lg)
     if html_error != ok { ret html_error }
-    let no_sheets: []const str = zero
+    let no_sheets = apptheme.sheets()
     let (v, open_error) = view.open(a, html, no_sheets, fonts, view.no_images(), page_w(), page_h())
     if open_error != ok { ret open_error }
     lg.page = v

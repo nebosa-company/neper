@@ -17761,7 +17761,7 @@ fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme,
 
 fn bar_combo_rect(x: f32, y: f32, w: f32, h: f32, rgb: u32) -> widget.Node {
     var s = sized_style(w, h)
-    s.background = paint.Brush { Solid: paint.rgba(f32((rgb >> 16u32) & 255u32) / 255.0, f32((rgb >> 8u32) & 255u32) / 255.0, f32(rgb & 255u32) / 255.0, 1.0) }
+    s.background = paint.Brush { Solid: style.hex(rgb) }
     ret widget.positioned(0u64, x, y, s, zero)
 }
 

@@ -10,6 +10,7 @@ use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.ui.navigation
 use e.ui.style
+use mtg.apptheme
 use e.ui.widget
 use mtg.delphiimg
 
@@ -240,7 +241,7 @@ fn reportview_panel(a: *mem.Arena, grid: *dg.Grid, rv: *ReportView) -> (widget.N
     if title_error != ok { ret (zero, title_error) }
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 40usize)
     if parts_error != ok { ret (zero, control.TooLarge) }

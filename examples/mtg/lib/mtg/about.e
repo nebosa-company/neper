@@ -10,6 +10,7 @@ use e.ui.gridlook as gl
 use e.ui.html_view as view
 use e.ui.layout as ui_layout
 use e.ui.style
+use mtg.apptheme
 use e.ui.widget
 
 // What the window shows: the chosen tab, the version line, the artwork (generation 0 = none yet), the Details page.
@@ -43,7 +44,7 @@ fn label(a: *mem.Arena, grid: *dg.Grid, text: str, size: f32, weight: u32, ink: 
 fn tabs(a: *mem.Arena, grid: *dg.Grid, ab: *About) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (picks, picks_error) = mem.alloc[widget.Submit](a, 2usize)
     if picks_error != ok { ret (zero, control.TooLarge) }
@@ -93,7 +94,7 @@ fn artwork(a: *mem.Arena, grid: *dg.Grid, ab: *About) -> (widget.Node, err) {
 fn default_button(a: *mem.Arena, grid: *dg.Grid, text: str, key: u64, tap: *dg.DesignTap) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (act, act_error) = mem.alloc[widget.Submit](a, 1usize)
     if act_error != ok { ret (zero, control.TooLarge) }

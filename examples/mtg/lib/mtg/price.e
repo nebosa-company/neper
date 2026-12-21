@@ -8,6 +8,7 @@ use e.ui.datagrid as dg
 use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.ui.style
+use mtg.apptheme
 use e.ui.widget
 
 // The chosen correction rule (0 store price, 1 smart average, 2 fixed, 3 add fixed, 4 subtract fixed, 5 add percentage, 6 subtract
@@ -34,7 +35,7 @@ fn placed(a: *mem.Arena, x: f32, y: f32, node: widget.Node) -> widget.Node {
 fn windows_theme(a: *mem.Arena, grid: *dg.Grid) -> (control.Theme, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     ret (control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }, ok)
 }
 

@@ -8,6 +8,7 @@ use e.ui.control
 use e.ui.datagrid as dg
 use e.ui.gridlook as gl
 use e.ui.style
+use mtg.apptheme
 use e.ui.widget
 
 type Preview = struct { picture: scene.TextureId, path: str, place: str, counters: str, clock: str }
@@ -18,7 +19,7 @@ fn height() -> f32 { ret 800.0 }
 fn text(a: *mem.Arena, grid: *dg.Grid, value: str, ink: u32) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (node, node_error) = control.windows_label_faced(a, &wt, value, 11.0, 400u32, style.hex(ink), false, 0.0, 8u32, 0.0, 0.0, false)
     ret (node, node_error)

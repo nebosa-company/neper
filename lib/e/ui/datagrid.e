@@ -2767,12 +2767,14 @@ fn window_title(a: *mem.Arena, grid: *Grid, which: u8, text: str, width: f32, he
     let (drags, drags_error) = mem.alloc[WinDrag](a, 1usize)
     if drags_error != ok { ret (zero, control.TooLarge) }
     drags[0usize] = WinDrag { grid: grid, which: which }
+    // under the Windows dark map a light literal already comes out dark, so a bar asked dark takes the light literals
+    let dark_bar = dark && !style.windows_dark_on()
     var ink = gl.rgb(0x000000u32)
-    if dark { ink = gl.rgb(0xFFFFFFu32) }
+    if dark_bar { ink = gl.rgb(0xFFFFFFu32) }
     let (label, label_error) = flat_text(a, grid, text, ink)
     if label_error != ok { ret (zero, label_error) }
     var bar = control.sized_style(width - 44.0, height)
-    if dark { bar.background = paint.Brush { Solid: gl.rgb(0x202020u32) } } else { bar.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) } }
+    if dark_bar { bar.background = paint.Brush { Solid: gl.rgb(0x202020u32) } } else { bar.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) } }
     let bar_key = grid.key + MENU_KEY + 899800u64 + u64(which) * 2u64
     let title_region = widget.region(bar_key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&drags[0usize]), invoke: on_window_title }, gestures: 3u8, enabled: true, focusable: false }, bar, one(a, widget.padded(0u64, 14.0, height * 0.28, 0.0, 0.0, style.defaults(), one(a, label))))
     let close_key = bar_key + 1u64

@@ -9,6 +9,7 @@ use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.ui.navigation
 use e.ui.style
+use mtg.apptheme
 use e.ui.widget
 use e.gfx.scene
 use mtg.delphiimg
@@ -28,7 +29,7 @@ fn width() -> f32 { ret 784.0 }
 // face colour #D4D0C8, Verdana 11 / 13 px.
 fn open_rules(a: *mem.Arena, mw: *MainWindow, fonts: *fontset.Set) -> err {
     let html = "<html><head><style>body{margin:0;padding:0 0 0 4px;font:11.5px/13px Verdana,sans-serif;color:#222;background:#d4d0c8}b{color:#000}b.g{color:#008000;font-size:12.5px}span.r{color:#800000}p{margin:0}</style></head><body><p><b class=g>\"Ancestral Recall\"</b></p><p style=\"margin-top:11px\"><b>Color</b> = Blue <b>Type</b> = Instant <b>Cost</b> = <br><b>Edition</b> = Vintage Masters (VMA) <b>Rarity</b> = Bonus</p><p style=\"margin-top:13px\"><b>CARD RULES:</b><br><span class=r>Target player draws</span> three cards.</p><p style=\"margin-top:13px\"><b>CARD NOTES:</b></p></body></html>"
-    let no_sheets: []const str = zero
+    let no_sheets = apptheme.sheets()
     let (v, open_error) = view.open(a, html, no_sheets, fonts, view.no_images(), 277.0, 129.0)
     if open_error != ok { ret open_error }
     mw.rules = v
@@ -41,7 +42,7 @@ fn nothing(ctx: *void) -> err { ret ok }
 fn windows_theme(a: *mem.Arena, grid: *dg.Grid) -> (control.Theme, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = apptheme.tokens()
     ret (control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }, ok)
 }
 

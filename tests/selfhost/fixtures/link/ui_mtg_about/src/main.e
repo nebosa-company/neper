@@ -28,6 +28,7 @@ use e.ui.widget
 
 use mtg.screens as mtg
 use mtg.about
+use mtg.apptheme
 use e.text.fontset as fontset
 fn check(holds: bool, code: i32) {
     if !holds { os.exit(code) }
@@ -237,6 +238,18 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // OK closes the window
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 853303u64), 103)
     check(grid.app_open == 0u8, 104)
+    // the application's dark palette: the dialog body is dark, no longer #F0F0F0
+    apptheme.set_dark(true)
+    let dark_tokens = apptheme.tokens()
+    let dark_theme = control.Theme { tokens: &dark_tokens, fonts: theme_fonts, language: "", runtime: &runtime }
+    mtg.show_about(&grid)
+    mem.reset(&frame, 0usize)
+    let (dark_root, dark_error) = dg.build(&frame, &grid, &dark_theme, 1280.0)
+    check(dark_error == ok && settle(&harness, dark_root, now + 2000000000i64) == ok, 107)
+    let (dark_shot, dark_shot_error) = testing.snapshot(&harness, a)
+    check(dark_shot_error == ok, 108)
+    let dark_px = dark_shot.pixels[200usize * dark_shot.stride + 40usize * 4usize..200usize * dark_shot.stride + 40usize * 4usize + 3usize]
+    check(usize(dark_px[0usize]) + usize(dark_px[1usize]) + usize(dark_px[2usize]) < 300usize, 109)
     os.exit(0)
     ret ok
 }
