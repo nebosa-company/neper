@@ -419,6 +419,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
         dg.set_empty_text(&mains[1usize].pool_grid, "<No cards in card pool>")
         dg.show_group_box(&mains[1usize].pool_grid, false)
         dg.show_footer(&mains[1usize].pool_grid, false)
+        // the capture's columns: ES and Legal hidden, Type 150 wide
+        mains[1usize].pool_grid.hidden[2usize] = true
+        mains[1usize].pool_grid.hidden[3usize] = true
+        mains[1usize].pool_grid.widths[7usize] = 150.0
+        dg.relayout(&mains[1usize].pool_grid)
         mw.grids = &mains[1usize]
         mw.open = 99usize
         mw.deck = true
@@ -445,7 +450,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (empty_root, empty_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(empty_error == ok, 131)
         check(settle(&harness, empty_root, now) == ok, 132)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 142600usize), 133)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 142000usize), 133)
         mw.deck = false
         mw.grids = &mains[0usize]
         mw.card = kept_card
