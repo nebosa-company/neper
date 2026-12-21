@@ -164,5 +164,45 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     check(without == 0usize, 52)
     check(with >= 200usize, 53)
+
+    // the native question icon: a blue disc (the corner of its tile is clear) with a white question mark of the theme's text on it
+    let (qi_node, qi_error) = control.native_question_icon(a, &theme, 22.0, 11.5, 2.5)
+    check(qi_error == ok, 60)
+    let (qi_parts, qi_parts_error) = mem.alloc[widget.Node](a, 1usize)
+    check(qi_parts_error == ok, 61)
+    qi_parts[0usize] = widget.positioned(0u64, 4.0, 4.0, style.defaults(), mem_one(a, qi_node))
+    let (qi_made, qi_made_error) = testing.harness(a, &runtime, 40u32, 41u32, 1.0)
+    check(qi_made_error == ok, 62)
+    var qi_harness = qi_made
+    let qi_at = time.Instant { nanos: 90000000000i64 }
+    check(testing.begin(&qi_harness, qi_at) == ok, 63)
+    check(testing.pump(&qi_harness, widget.stack(0u64, control.sized_style(40.0, 41.0), qi_parts[0usize..1usize]), qi_at) == ok, 64)
+    let (qi_shot, qi_shot_error) = testing.snapshot(&qi_harness, a)
+    check(qi_shot_error == ok, 65)
+    let qi_w = usize(qi_shot.width)
+    let corner_red = qi_shot.pixels[(4usize * qi_w + 4usize) * 4usize]
+    let corner_blue = qi_shot.pixels[(4usize * qi_w + 4usize) * 4usize + 2usize]
+    check(!(corner_red < 60u8 && corner_blue > 200u8), 66)
+    let side_red = qi_shot.pixels[(20usize * qi_w + 8usize) * 4usize]
+    let side_blue = qi_shot.pixels[(20usize * qi_w + 8usize) * 4usize + 2usize]
+    check(side_red < 60u8 && side_blue > 200u8, 67)
+    var qi_white = 0usize
+    var qi_y = 12usize
+    while qi_y < 30usize {
+        var qi_x = 17usize
+        while qi_x < 25usize {
+            if qi_shot.pixels[(qi_y * qi_w + qi_x) * 4usize] > 180u8 { qi_white += 1usize }
+            qi_x += 1usize
+        }
+        qi_y += 1usize
+    }
+    check(qi_white >= 8usize, 68)
     ret ok
+}
+
+fn mem_one(a: *mem.Arena, node: widget.Node) -> []widget.Node {
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret zero }
+    held[0usize] = node
+    ret held[0usize..1usize]
 }

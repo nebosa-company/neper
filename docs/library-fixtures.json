@@ -4423,6 +4423,7 @@
    "delivered": 3,
    "pending": [],
    "fixtures": [
+    "ui_gridlook_expander",
     "ui_windows_looks"
    ]
   },

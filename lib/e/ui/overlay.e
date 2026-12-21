@@ -25,7 +25,6 @@ use e.ui.looks_b_ov
 use e.ui.looks_n78
 use e.ui.looks_z63
 use e.ui.winchrome
-use e.ui.winmsgicon
 use e.ui.wintile
 
 error TooLarge
@@ -8815,8 +8814,7 @@ fn windows_dialog_card(a: *mem.Arena, key: widget.Key, t: *const control.Theme, 
             // round 11: the light message box draws the native question bitmap (ref/windows-native/light/messagebox-active, the only
             // message box icon captured; Info stands for it: no other kind has a bitmap)
             if light_caption && icon == .Info {
-                let question = winmsgicon.question_px()
-                let (native, native_error) = wintile.tile_node(a, winmsgicon.question_w(), winmsgicon.question_h(), question[0usize..1056usize])
+                let (native, native_error) = control.native_question_icon(a, t, 22.0, 11.5, 2.5)
                 if native_error != ok { ret (zero, native_error) }
                 held[0usize] = native
             }

@@ -24265,6 +24265,63 @@ fn win_bullet_cover(px: usize, py: usize, channel: usize) -> f32 {
     ret f32(hits) / 64.0
 }
 
+// The native Windows 11 message box question icon, 32 x 33: a disc of radius 16.9 at (15.98, 16.47) shaded by a plane (red 31 - 0.42 x - 0.73 y, green
+// 163 - 0.58 x - 1.0 y, blue 228 - 0.22 x - 0.38 y) and a white "?" of the theme's own text at `size` px, centred. The disc's edge is antialiased by area.
+fn native_question_icon(a: *mem.Arena, t: *const Theme, size: f32, dx: f32, dy: f32) -> (widget.Node, err) {
+    var px: [1056]u32 = zero
+    var at = 0usize
+    while at < 1056usize {
+        let x = at % 32usize
+        let y = at / 32usize
+        var hits = 0i64
+        var sy = 0i64
+        while sy < 8i64 {
+            var sx = 0i64
+            while sx < 8i64 {
+                let ex = f32(x) + (f32(sx) + 0.5) / 8.0 - 15.982
+                let ey = f32(y) + (f32(sy) + 0.5) / 8.0 - 16.471
+                if ex * ex + ey * ey <= 16.908 * 16.908 { hits += 1i64 }
+                sx += 1i64
+            }
+            sy += 1i64
+        }
+        if hits > 0i64 {
+            let fx = f32(x) + 0.5
+            let fy = f32(y) + 0.5
+            var red = i32(31.088 - 0.42 * fx - 0.727 * fy + 0.5)
+            var green = i32(163.233 - 0.581 * fx - 1.004 * fy + 0.5)
+            var blue = i32(228.385 - 0.22 * fx - 0.381 * fy + 0.5)
+            if red < 0 { red = 0 }
+            if green < 0 { green = 0 }
+            if blue < 0 { blue = 0 }
+            if red > 255 { red = 255 }
+            if green > 255 { green = 255 }
+            if blue > 255 { blue = 255 }
+            px[at] = (u32((hits * 255i64 + 32i64) / 64i64) << 24u32) | (u32(red) << 16u32) | (u32(green) << 8u32) | u32(blue)
+        }
+        at += 1usize
+    }
+    let (disc, disc_error) = wintile.tile_node(a, 32usize, 33usize, px[0usize..1056usize])
+    if disc_error != ok { ret (zero, disc_error) }
+    var words = text_options()
+    words.size = size
+    words.align = .Center
+    let (mark, mark_error) = colored_text(a, 0u64, "?", t, words, style.hex_raw(0xFFFFFFu32))
+    if mark_error != ok { ret (zero, mark_error) }
+    var box = style.defaults()
+    box.width = style.Length { Px: 32.0 }
+    box.height = style.Length { Px: 33.0 }
+    box.min_width = style.Length { Px: 32.0 }
+    box.min_height = style.Length { Px: 33.0 }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, TooLarge) }
+    parts[0usize] = disc
+    var mark_box = style.defaults()
+    mark_box.width = style.Length { Px: 32.0 }
+    parts[1usize] = widget.positioned(0u64, dx, dy, mark_box, widget_one_of(a, mark))
+    ret (widget.stack(0u64, box, parts[0usize..2usize]), ok)
+}
+
 fn win_dark_bullets(a: *mem.Arena, count: usize) -> (widget.Node, err) {
     var px: [35]u32 = zero
     var at = 0usize
