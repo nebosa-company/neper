@@ -567,5 +567,62 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         gl_kind += 1usize
     }
+    // the light chrome of the spin, button edit and drop-down box, on white at (1, 1): the up arrow's wide row is dark, the down button's lower right
+    // corner is rounded (the grey behind it shows), the ellipsis box's top left corner is white, the chevron's centre line is dark.
+    var lc_kind = 0usize
+    while lc_kind < 3usize {
+        var lc_node: widget.Node = zero
+        var lc_error: err = ok
+        if lc_kind == 0usize {
+            let (made_lc, made_lc_error) = winedit.light_chrome(a, 2u32, 0u32, 0u32, 100.0, 22.0, 0u32)
+            lc_node = made_lc
+            lc_error = made_lc_error
+        }
+        if lc_kind == 1usize {
+            let (made_lc, made_lc_error) = winedit.light_chrome(a, 3u32, 0u32, 0u32, 80.0, 22.0, 0u32)
+            lc_node = made_lc
+            lc_error = made_lc_error
+        }
+        if lc_kind == 2usize {
+            let (made_lc, made_lc_error) = winedit.combo_chrome(a, 0u32, 80.0, 21.0)
+            lc_node = made_lc
+            lc_error = made_lc_error
+        }
+        check(lc_error == ok, 230)
+        let (lc_parts, lc_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(lc_parts_error == ok, 231)
+        var lc_back = control.sized_style(104.0, 26.0)
+        lc_back.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+        lc_parts[0usize] = widget.box(0u64, lc_back, zero)
+        lc_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, lc_node))
+        let lc_root = widget.stack(0u64, control.sized_style(104.0, 26.0), lc_parts[0usize..2usize])
+        let (lc_made, lc_made_error) = testing.harness(a, &runtime, 104u32, 26u32, 1.0)
+        check(lc_made_error == ok, 232)
+        var lc_harness = lc_made
+        let lc_at = time.Instant { nanos: 70000000000i64 + i64(lc_kind) * 1000000000i64 }
+        check(testing.begin(&lc_harness, lc_at) == ok, 233)
+        check(testing.pump(&lc_harness, lc_root, lc_at) == ok, 234)
+        let (lc_shot, lc_shot_error) = testing.snapshot(&lc_harness, a)
+        check(lc_shot_error == ok, 235)
+        let lc_w = usize(lc_shot.width)
+        if lc_kind == 0usize {
+            let arrow = lc_shot.pixels[(7usize * lc_w + 91usize) * 4usize]
+            let corner = lc_shot.pixels[(19usize * lc_w + 98usize) * 4usize]
+            let inside = lc_shot.pixels[(18usize * lc_w + 86usize) * 4usize]
+            let shoulder = lc_shot.pixels[(6usize * lc_w + 89usize) * 4usize]
+            check(arrow < 40u8 && corner > 215u8 && inside > 235u8 && shoulder > 120u8 && shoulder < 215u8, 236)
+        }
+        if lc_kind == 1usize {
+            let corner = lc_shot.pixels[(3usize * lc_w + 65usize) * 4usize]
+            let edge = lc_shot.pixels[(3usize * lc_w + 74usize) * 4usize]
+            check(corner > 244u8 && edge < 225u8, 237)
+        }
+        if lc_kind == 2usize {
+            let line = lc_shot.pixels[(13usize * lc_w + 72usize) * 4usize]
+            let beside = lc_shot.pixels[(12usize * lc_w + 67usize) * 4usize]
+            check(line < 130u8 && beside > 200u8, 238)
+        }
+        lc_kind += 1usize
+    }
     ret ok
 }

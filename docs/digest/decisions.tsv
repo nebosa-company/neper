@@ -5106,4 +5106,5 @@ D8198	1557	G012: the native Windows 11 check box and radio marks are drawn from 
 D8199	1143	G012: the native dark button ring's corners are a quarter circle, winnative's four corner tables are gone
 D8200	943	G012: the native dark combo's chevron is a polyline, winnative's four chevron tiles are gone
 D8201	1511	G012: the native dark spin edit is drawn from geometry, e.ui.winnative is deleted
-D8202	1650	G012: the caption glyphs and the tool window's close box are drawn from geometry, winchrome's tables are gone
+D8202	1651	G012: the caption glyphs and the tool window's close box are drawn from geometry, winchrome's tables are gone
+D8203	2271	G012: the light edit chrome's arrows, chevron and rounded corners are drawn from geometry, winedit's tables are gone

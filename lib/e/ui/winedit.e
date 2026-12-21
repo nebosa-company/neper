@@ -1,7 +1,7 @@
 // The Windows look's edit chrome. v3's TcxMaskEdit / TcxTextEdit / TcxSpinEdit / TcxButtonEdit draw the native Windows 11
 // edit frame, ellipsis button and spin buttons at 96 DPI; the light chrome draws them from the true 1:1 captures
-// (docs/ui/looks/ref/windows-1to1/states): 1 px lines and rectangles, 2 x 2 corner blocks for the spin buttons, an
-// antialiasing weight table for the ellipsis corners and a 7 x 4 alpha tile for the arrows. An edit of DFM width W is W
+// (docs/ui/looks/ref/windows-1to1/states): 1 px lines and rectangles, rounded corners by area coverage (`lc_box`) for the spin, ellipsis and
+// drop-down buttons, and a trapezoid for the arrows. An edit of DFM width W is W
 // pixels wide and 21 high; nothing in it drifts with the control's place in the window (the drift of the old tables was
 // the double resample of the first captures). The dark chrome (nedit_*) is separate.
 //
@@ -80,13 +80,37 @@ fn lc_frame(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, state: u32) -> er
 }
 
 // ---- the spin buttons ----------------------------------------------------------------------------------------------
-// The up arrow as alpha (0..255), 4 rows of 7; the down arrow is its flip, the left and right arrows its transpose and the
-// transpose's mirror.
-fn lc_arrow_alpha() -> [28]u32 { ret [28]u32{ 0u32, 0u32, 0u32, 80u32, 0u32, 0u32, 0u32, 0u32, 0u32, 128u32, 255u32, 128u32, 0u32, 0u32, 0u32, 112u32, 255u32, 255u32, 255u32, 112u32, 0u32, 16u32, 255u32, 255u32, 255u32, 255u32, 255u32, 16u32 } }
+
+// The share of the pixel (`px`, `py`) of the 7 x 4 up arrow the shape covers: a trapezoid from y 0.5, 0.25 wide there and widening 0.87 a row each
+// side of x 3.5, cut at y 4.08 (8 x 8 samples).
+fn lc_arrow_cover(px: usize, py: usize) -> f32 {
+    var hits = 0i64
+    var sy = 0i64
+    while sy < 8i64 {
+        var sx = 0i64
+        while sx < 8i64 {
+            let x = f32(px) + (f32(sx) + 0.5) / 8.0
+            let y = f32(py) + (f32(sy) + 0.5) / 8.0
+            var across = x - 3.5
+            if across < 0.0 { across = 0.0 - across }
+            if y >= 0.496 && y <= 4.08 && across <= 0.127 + (y - 0.496) * 0.869 { hits += 1i64 }
+            sx += 1i64
+        }
+        sy += 1i64
+    }
+    ret f32(hits) / 64.0
+}
+
+// The chevron's alpha (0..255) at the pixel (`i`, `j`) of its 10 x 6 box: a polyline 1 wide from (1.15, 0.95) down to (4.99, 4.85) and up to (8.85, 0.95).
+fn lc_chevron_at(i: usize, j: usize) -> u32 {
+    var share = gl.stroke_cover(1.147, 0.953, 4.988, 4.849, 1.0, i, j)
+    let second = gl.stroke_cover(4.988, 4.849, 8.853, 0.953, 1.0, i, j)
+    if second > share { share = second }
+    ret u32(share * 255.0 + 0.5)
+}
 
 // dir: 0 up, 1 down, 2 left, 3 right; (x, y) the top left of the glyph; a greyed arrow is 40 % of its ink.
 fn lc_arrow(b: *scene.Builder, x: f32, y: f32, dir: u32, face: u32, ink: u32, dim: bool) -> err {
-    let t = lc_arrow_alpha()
     var w = 7usize
     var h = 4usize
     if dir >= 2u32 {
@@ -97,12 +121,18 @@ fn lc_arrow(b: *scene.Builder, x: f32, y: f32, dir: u32, face: u32, ink: u32, di
     while r < h {
         var c = 0usize
         while c < w {
-            var src = 0usize
-            if dir == 0u32 { src = r * 7usize + c }
-            if dir == 1u32 { src = (3usize - r) * 7usize + c }
-            if dir == 2u32 { src = c * 7usize + r }
-            if dir == 3u32 { src = (3usize - c) * 7usize + r }
-            var a = t[src]
+            var sc = c
+            var sr = r
+            if dir == 1u32 { sr = 3usize - r }
+            if dir == 2u32 {
+                sc = r
+                sr = c
+            }
+            if dir == 3u32 {
+                sc = r
+                sr = 3usize - c
+            }
+            var a = u32(lc_arrow_cover(sc, sr) * 255.0 + 0.5)
             if dim { a = a * 40u32 / 100u32 }
             if a != 0u32 { try lc_fill(b, x + f32(c), y + f32(r), 1.0, 1.0, lc_mix(face, ink, a)) }
             c += 1usize
@@ -112,29 +142,65 @@ fn lc_arrow(b: *scene.Builder, x: f32, y: f32, dir: u32, face: u32, ink: u32, di
     ret ok
 }
 
-// The 2 x 2 corner blocks (top left, top right, bottom left, bottom right, each row by row) of the four spin buttons (left,
-// up, down, right), at rest and under the pointer: the antialiasing of the rounded outer corners and the square inner ones.
-fn lc_spin_corners_rest() -> [64]u32 { ret [64]u32{ 0xE6E6E6u32, 0xD6D6D6u32, 0xD7D7D7u32, 0xEEEEEEu32, 0xD2D2D2u32, 0xD2D2D2u32, 0xFAFAFAu32, 0xD2D2D2u32, 0xD6D6D6u32, 0xEDEDEDu32, 0xDEDEDEu32, 0xC4C4C4u32, 0xFAFAFAu32, 0xD2D2D2u32, 0xBCBCBCu32, 0xBCBCBCu32, 0xD5D5D5u32, 0xF5F5F5u32, 0xD2D2D2u32, 0xFAFAFAu32, 0xF5F5F5u32, 0xD4D4D4u32, 0xFAFAFAu32, 0xD2D2D2u32, 0xD2D2D2u32, 0xFAFAFAu32, 0xBCBCBCu32, 0xBCBCBCu32, 0xFAFAFAu32, 0xD2D2D2u32, 0xBCBCBCu32, 0xBCBCBCu32, 0xD2D2D2u32, 0xD2D2D2u32, 0xD2D2D2u32, 0xFAFAFAu32, 0xD2D2D2u32, 0xD2D2D2u32, 0xFAFAFAu32, 0xD2D2D2u32, 0xD3D3D3u32, 0xF5F5F5u32, 0xDCDCDCu32, 0xC3C3C3u32, 0xF5F5F5u32, 0xD6D6D6u32, 0xC0C0C0u32, 0xDCDCDCu32, 0xD2D2D2u32, 0xD2D2D2u32, 0xD2D2D2u32, 0xFAFAFAu32, 0xD8D8D8u32, 0xE7E7E7u32, 0xEDEDEDu32, 0xD6D6D6u32, 0xD2D2D2u32, 0xFAFAFAu32, 0xBCBCBCu32, 0xBCBCBCu32, 0xEDEDEDu32, 0xD8D8D8u32, 0xC1C1C1u32, 0xDFDFDFu32 } }
-fn lc_spin_corners_hover() -> [64]u32 { ret [64]u32{ 0x96C3E5u32, 0x0F7FD5u32, 0x1E87D7u32, 0xBDD8EEu32, 0x0078D4u32, 0x0078D4u32, 0xD8E6F1u32, 0x0078D4u32, 0x0F7FD5u32, 0xBDD8EDu32, 0x96BEDDu32, 0x1E7BC4u32, 0xD8E6F1u32, 0x0078D4u32, 0x006BBEu32, 0x006BBEu32, 0x1E87D7u32, 0xBDD8EEu32, 0x0078D4u32, 0xD8E6F1u32, 0xBDD8EEu32, 0x0F80D6u32, 0xD8E6F1u32, 0x0078D4u32, 0x0078D4u32, 0xD8E6F1u32, 0x006BBEu32, 0x006BBEu32, 0xD8E6F1u32, 0x0078D4u32, 0x006BBEu32, 0x006BBEu32, 0x0078D4u32, 0x0078D4u32, 0x0078D4u32, 0xD8E6F1u32, 0x0078D4u32, 0x0078D4u32, 0xD8E6F1u32, 0x0078D4u32, 0x0F7FD5u32, 0xBDD8EDu32, 0x96BEDDu32, 0x1E7BC4u32, 0xBDD8EDu32, 0x1E87D8u32, 0x0F73C1u32, 0x96BFDDu32, 0x0078D4u32, 0x0078D4u32, 0x0078D4u32, 0xD8E6F1u32, 0x1E87D7u32, 0x96C3E5u32, 0xBDD8EEu32, 0x0F80D6u32, 0x0078D4u32, 0xD8E6F1u32, 0x006BBEu32, 0x006BBEu32, 0xBDD8EDu32, 0x1E87D8u32, 0x0F73C1u32, 0x96BFDDu32 } }
 
-// One spin button of w x h at (x, y): the face, the 1 px sides, a top line (unless `top` is 0xFFFFFFFF, the up button's), the
-// bottom line and the corner blocks of button `idx` (0 left, 1 up, 2 down, 3 right).
-fn lc_button(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, side: u32, top: u32, bottom: u32, face: u32, corners: [64]u32, idx: usize) -> err {
+// One channel of a corner pixel: `out` where the rounded box does not reach, `line` on its 1 px ring, `face` inside.
+fn lc_corner_channel(out: u32, line: u32, face: u32, ring: f32, inside: f32, sh: u32) -> u32 {
+    let o = f32((out >> sh) & 255u32)
+    var v = i32(o + (f32((line >> sh) & 255u32) - o) * ring + (f32((face >> sh) & 255u32) - o) * inside + 0.5)
+    if v < 0 { v = 0 }
+    if v > 255 { v = 255 }
+    ret u32(v) << sh
+}
+
+// A box of w x h at (x, y): the face, the 1 px sides, a top line (unless `top` is 0xFFFFFFFF, the up button's), the bottom line, and corners
+// of the radii `r` (top left, top right, bottom left, bottom right; 0 is square) antialiased by the area of the rounded box and of its 1 px inner
+// edge over `out_top` (above the box's middle) or `out_bottom` (the colour behind them).
+fn lc_box(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, side: u32, top: u32, bottom: u32, face: u32, out_top: u32, out_bottom: u32, r: [4]f32) -> err {
     try lc_fill(b, x, y, w, h, face)
     try lc_fill(b, x, y, 1.0, h, side)
     try lc_fill(b, x + w - 1.0, y, 1.0, h, side)
     if top != 0xFFFFFFFFu32 { try lc_fill(b, x, y, w, 1.0, top) }
     try lc_fill(b, x, y + h - 1.0, w, 1.0, bottom)
+    let iw = usize(w)
+    let ih = usize(h)
     var k = 0usize
     while k < 4usize {
-        var cx = x
-        var cy = y
-        if k == 1usize || k == 3usize { cx = x + w - 2.0 }
-        if k >= 2usize { cy = y + h - 2.0 }
-        var q = 0usize
-        while q < 4usize {
-            try lc_fill(b, cx + f32(q % 2usize), cy + f32(q / 2usize), 1.0, 1.0, corners[idx * 16usize + k * 4usize + q])
-            q += 1usize
+        if r[k] > 0.0 {
+            let n = usize(r[k] + 0.5) + 1usize
+            var out = out_top
+            if k >= 2usize { out = out_bottom }
+            var j = 0usize
+            while j < n {
+                var i = 0usize
+                while i < n {
+                    var px = i
+                    var py = j
+                    if (k & 1usize) == 1usize { px = iw - n + i }
+                    if k >= 2usize { py = ih - n + j }
+                    var across = px
+                    if (k & 1usize) == 1usize { across = iw - 1usize - px }
+                    var down = py
+                    if k >= 2usize { down = ih - 1usize - py }
+                    var line = side
+                    if k < 2usize {
+                        if down < across {
+                            line = top
+                            if top == 0xFFFFFFFFu32 { line = face }
+                        }
+                    } else if down <= across { line = bottom }
+                    let outer = gl.rrect_cover(0.0, 0.0, w, h, r[k], 0.0, px, py)
+                    let inner = gl.rrect_cover(0.0, 0.0, w, h, r[k], 1.0, px, py)
+                    var v = 0u32
+                    var sh = 0u32
+                    while sh < 24u32 {
+                        v = v | lc_corner_channel(out, line, face, outer - inner, inner, sh)
+                        sh += 8u32
+                    }
+                    try lc_fill(b, x + f32(px), y + f32(py), 1.0, 1.0, v)
+                    i += 1usize
+                }
+                j += 1usize
+            }
         }
         k += 1usize
     }
@@ -146,17 +212,29 @@ fn lc_spin_button(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, idx: usize,
     var bottom = 0xBCBCBCu32
     var face = 0xFAFAFAu32
     var ink = 0x1A1A1Au32
-    var corners = lc_spin_corners_rest()
     if hot {
         side = 0x0078D4u32
         bottom = 0x006BBEu32
         face = 0xD8E6F1u32
         ink = 0x17181Au32
-        corners = lc_spin_corners_hover()
     }
     var top = side
     if idx == 1usize { top = 0xFFFFFFFFu32 }
-    try lc_button(b, x, y, w, h, side, top, bottom, face, corners, idx)
+    // the outer corners of the end buttons and the lower corners of the down one are rounded 2 px, the up button's top corners hardly
+    var radii = [4]f32{ 0.0, 0.0, 0.0, 0.0 }
+    var out_top = 0xF0F0F0u32
+    var out_bottom = 0xF0F0F0u32
+    if idx == 0usize { radii = [4]f32{ 2.0, 0.0, 2.0, 0.0 } }
+    if idx == 3usize { radii = [4]f32{ 0.0, 2.0, 0.0, 2.0 } }
+    if idx == 1usize {
+        radii = [4]f32{ 0.75, 0.5, 0.0, 0.0 }
+        out_bottom = 0xFFFFFFu32
+    }
+    if idx == 2usize {
+        radii = [4]f32{ 0.0, 0.0, 2.0, 2.0 }
+        out_top = 0xFFFFFFu32
+    }
+    try lc_box(b, x, y, w, h, side, top, bottom, face, out_top, out_bottom, radii)
     if idx == 0usize { ret lc_arrow(b, x + 4.0, y + 4.0, 2u32, face, ink, dimmed) }
     if idx == 3usize { ret lc_arrow(b, x + 5.0, y + 4.0, 3u32, face, ink, dimmed) }
     if idx == 1usize { ret lc_arrow(b, x + 4.0, y + 1.0, 0u32, face, ink, dimmed) }
@@ -191,51 +269,13 @@ fn lc_spin(b: *scene.Builder, x: f32, y: f32, w: f32, kind: u32, zone: u32, dim:
 }
 
 // ---- the ellipsis button -------------------------------------------------------------------------------------------
-// The weights (out of 255, for the line, the foot and the face over white) of the 4 x 4 corner pixels (top left, top right,
-// bottom left, bottom right, each row by row) of the 15 x 17 button: the antialiasing of its rounded corners, the same in
-// every look of the button.
-fn lc_ell_weights() -> [192]u32 { ret [192]u32{ 0u32, 0u32, 0u32, 32u32, 0u32, 0u32, 191u32, 0u32, 0u32, 239u32, 0u32, 0u32, 32u32, 0u32, 0u32, 239u32, 0u32, 0u32, 127u32, 0u32, 133u32, 14u32, 0u32, 250u32, 174u32, 0u32, 3u32, 111u32, 0u32, 148u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 255u32, 0u32, 0u32, 16u32, 0u32, 240u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 255u32, 0u32, 0u32, 175u32, 0u32, 1u32, 32u32, 0u32, 0u32, 0u32, 0u32, 0u32, 14u32, 0u32, 250u32, 112u32, 0u32, 138u32, 239u32, 0u32, 0u32, 32u32, 0u32, 0u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 128u32, 0u32, 122u32, 190u32, 0u32, 7u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 16u32, 0u32, 237u32, 239u32, 0u32, 0u32, 239u32, 0u32, 0u32, 16u32, 0u32, 240u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 191u32, 0u32, 0u32, 122u32, 6u32, 128u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 29u32, 3u32, 0u32, 239u32, 0u32, 0u32, 113u32, 0u32, 133u32, 16u32, 0u32, 240u32, 0u32, 0u32, 0u32, 29u32, 3u32, 0u32, 28u32, 147u32, 0u32, 12u32, 243u32, 0u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 15u32, 1u32, 238u32, 255u32, 0u32, 0u32, 0u32, 0u32, 255u32, 0u32, 0u32, 255u32, 109u32, 4u32, 137u32, 175u32, 0u32, 0u32, 16u32, 0u32, 240u32, 124u32, 5u32, 120u32, 239u32, 0u32, 0u32, 29u32, 2u32, 2u32, 0u32, 239u32, 0u32, 55u32, 136u32, 0u32, 29u32, 2u32, 2u32, 0u32, 0u32, 0u32 } }
 
-// A rounded box of w x h at (x, y) in the look of the ellipsis and drop-down buttons: the face, a 1 px line along the top and the sides, the foot line,
-// and the antialiased 4 x 4 corners over a grey `out` (the colour behind it).
+// A rounded box of w x h at (x, y) in the look of the ellipsis and drop-down buttons: the face, a 1 px line along the top and the sides, the foot
+// line, and 4 px corners antialiased over `out` (the colour behind it).
 fn lc_round(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, side: u32, foot: u32, face: u32, out: u32) -> err {
-    try lc_fill(b, x, y, w, h, face)
-    try lc_fill(b, x, y, 1.0, h, side)
-    try lc_fill(b, x + w - 1.0, y, 1.0, h, side)
-    try lc_fill(b, x, y, w, 1.0, side)
-    try lc_fill(b, x, y + h - 1.0, w, 1.0, foot)
-    let weights = lc_ell_weights()
-    var k = 0usize
-    while k < 4usize {
-        var cx = x
-        var cy = y
-        if k == 1usize || k == 3usize { cx = x + w - 4.0 }
-        if k >= 2usize { cy = y + h - 4.0 }
-        var edge = side
-        if k >= 2usize { edge = foot }
-        var q = 0usize
-        while q < 16usize {
-            let at = (k * 16usize + q) * 3usize
-            var v = 0u32
-            var c = 0u32
-            while c < 3u32 {
-                let sh = c * 8u32
-                let o: f32 = f32(out & 255u32)
-                let l = f32((side >> sh) & 255u32) - o
-                let e = f32((edge >> sh) & 255u32) - o
-                let f = f32((face >> sh) & 255u32) - o
-                var p = i32(o + (l * f32(weights[at]) + e * f32(weights[at + 1usize]) + f * f32(weights[at + 2usize])) / 255.0 + 0.5)
-                if p < 0 { p = 0 }
-                if p > 255 { p = 255 }
-                v = v | (u32(p) << sh)
-                c += 1u32
-            }
-            try lc_fill(b, cx + f32(q % 4usize), cy + f32(q / 4usize), 1.0, 1.0, v)
-            q += 1usize
-        }
-        k += 1usize
-    }
-    ret ok
+    let grey = out & 255u32
+    let behind = grey | (grey << 8u32) | (grey << 16u32)
+    ret lc_box(b, x, y, w, h, side, side, foot, face, behind, behind, [4]f32{ 4.0, 4.0, 4.0, 4.0 })
 }
 
 // style_id: 0 rest, 1 hovered, 2 pressed, 3 disabled. The button is 15 x 17 at (x, y); the three dots sit on row 8 and column 4
@@ -264,8 +304,6 @@ fn lc_ellipsis(b: *scene.Builder, x: f32, y: f32, style_id: u32) -> err {
 }
 
 // ---- the drop-down box of the image combo box ------------------------------------------------------------------------------------
-// The chevron as alpha (0..255), 6 rows of 10, at (W - 14, 8) of the box; the box is the ellipsis button's look over the dialog face.
-fn lc_chevron_alpha() -> [60]u32 { ret [60]u32{ 9u32, 57u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 57u32, 9u32, 11u32, 255u32, 87u32, 0u32, 0u32, 0u32, 0u32, 87u32, 255u32, 12u32, 0u32, 19u32, 255u32, 87u32, 0u32, 0u32, 87u32, 255u32, 19u32, 0u32, 0u32, 0u32, 19u32, 255u32, 87u32, 87u32, 255u32, 19u32, 0u32, 0u32, 0u32, 0u32, 0u32, 19u32, 255u32, 255u32, 19u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 14u32, 14u32, 0u32, 0u32, 0u32, 0u32 } }
 
 type LCombo = struct { style_id: u32, width: f32, height: f32 }
 
@@ -296,12 +334,11 @@ fn lc_combo_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
         ink = inks[id]
     }
     try lc_round(b, x, y, d.width, d.height, side, foot, face, 0xF0u32)
-    let t = lc_chevron_alpha()
     var r = 0usize
     while r < 6usize {
         var c = 0usize
         while c < 10usize {
-            let al = t[r * 10usize + c]
+            let al = lc_chevron_at(c, r)
             if al != 0u32 { try lc_fill(b, x + d.width - 14.0 + f32(c), y + 8.0 + f32(r), 1.0, 1.0, lc_mix(face, ink, al)) }
             c += 1usize
         }
@@ -344,14 +381,14 @@ fn cell_spin_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
     let y = f32(i32(raw.y + 0.5))
     try lc_fill(b, x, y, 8.0, 15.0, 0xF0F0F0u32)
     var bx = x + 1.0
-    var idx = 0usize
     var dir = 2u32
     if d.right {
         bx = x
-        idx = 3usize
         dir = 3u32
     }
-    try lc_button(b, bx, y + 1.0, 7.0, 14.0, 0xD2D2D2u32, 0xD2D2D2u32, 0xBCBCBCu32, 0xFAFAFAu32, lc_spin_corners_rest(), idx)
+    var radii = [4]f32{ 2.0, 0.0, 2.0, 0.0 }
+    if d.right { radii = [4]f32{ 0.0, 2.0, 0.0, 2.0 } }
+    try lc_box(b, bx, y + 1.0, 7.0, 14.0, 0xD2D2D2u32, 0xD2D2D2u32, 0xBCBCBCu32, 0xFAFAFAu32, 0xF0F0F0u32, 0xF0F0F0u32, radii)
     var ax = bx + 1.0
     if d.right { ax = bx + 2.0 }
     ret lc_arrow(b, ax, y + 4.0, dir, 0xFAFAFAu32, 0x1A1A1Au32, false)
@@ -407,8 +444,6 @@ fn nav_chrome(a: *mem.Arena, style_id: u32, width: f32, height: f32) -> (widget.
 // hidden by the column line) and a 17 x 16 drop button at the end with the chevron. held: the list is open (the button pressed).
 type LCell = struct { width: f32, held: bool }
 
-fn lc_cell_corners_rest() -> [36]u32 { ret [36]u32{ 0xE5E5E5u32, 0xD4D4D4u32, 0xD2D2D2u32, 0xD4D4D4u32, 0xF5F5F5u32, 0xFDFDFDu32, 0xD2D2D2u32, 0xFDFDFDu32, 0xFDFDFDu32, 0xD2D2D2u32, 0xD4D4D4u32, 0xE5E5E5u32, 0xFDFDFDu32, 0xF5F5F5u32, 0xD4D4D4u32, 0xFDFDFDu32, 0xFDFDFDu32, 0xD2D2D2u32, 0xD2D2D2u32, 0xFDFDFDu32, 0xFDFDFDu32, 0xD4D4D4u32, 0xF5F5F5u32, 0xFDFDFDu32, 0xE5E5E5u32, 0xC2C2C2u32, 0xBCBCBCu32, 0xFDFDFDu32, 0xFDFDFDu32, 0xD2D2D2u32, 0xFDFDFDu32, 0xF5F5F5u32, 0xD4D4D4u32, 0xBCBCBCu32, 0xC2C2C2u32, 0xE5E5E5u32 } }
-fn lc_cell_corners_held() -> [36]u32 { ret [36]u32{ 0x9DBDDBu32, 0x126ABBu32, 0x005FB7u32, 0x126ABBu32, 0xA8CDECu32, 0xCCE4F7u32, 0x005FB7u32, 0xCCE4F7u32, 0xCCE4F7u32, 0x005FB7u32, 0x126ABBu32, 0x9DBDDBu32, 0xCCE4F7u32, 0xA8CDECu32, 0x126ABBu32, 0xCCE4F7u32, 0xCCE4F7u32, 0x005FB7u32, 0x005FB7u32, 0xCCE4F7u32, 0xCCE4F7u32, 0x126ABBu32, 0xA8CDECu32, 0xCCE4F7u32, 0x9DBDDBu32, 0x126ABBu32, 0x005FB7u32, 0xCCE4F7u32, 0xCCE4F7u32, 0x005FB7u32, 0xCCE4F7u32, 0xA8CDECu32, 0x126ABBu32, 0x005FB7u32, 0x126ABBu32, 0x9DBDDBu32 } }
 
 fn lc_cell_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
     let d = mem.cast[*LCell](ctx)
@@ -440,34 +475,14 @@ fn lc_cell_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
         face = 0xCCE4F7u32
         ink = 0x62686Du32
     }
-    // the button: a 3 pixel corner (these are the captures' pixels, six per corner differ from the plain lines)
+    // the button: 17 x 16 with 2 px corners over the cell's grey
     let bx = x + w - 18.0
-    try lc_fill(b, bx, y + 2.0, 17.0, 16.0, face)
-    try lc_fill(b, bx, y + 2.0, 1.0, 16.0, side)
-    try lc_fill(b, bx + 16.0, y + 2.0, 1.0, 16.0, side)
-    try lc_fill(b, bx, y + 2.0, 17.0, 1.0, side)
-    try lc_fill(b, bx, y + 17.0, 17.0, 1.0, foot)
-    var corners = lc_cell_corners_rest()
-    if d.held { corners = lc_cell_corners_held() }
-    var k = 0usize
-    while k < 4usize {
-        var cx = bx
-        var cy = y + 2.0
-        if k == 1usize || k == 3usize { cx = bx + 14.0 }
-        if k >= 2usize { cy = y + 2.0 + 13.0 }
-        var q = 0usize
-        while q < 9usize {
-            try lc_fill(b, cx + f32(q % 3usize), cy + f32(q / 3usize), 1.0, 1.0, corners[k * 9usize + q])
-            q += 1usize
-        }
-        k += 1usize
-    }
-    let t = lc_chevron_alpha()
+    try lc_box(b, bx, y + 2.0, 17.0, 16.0, side, side, foot, face, 0xEFEFEFu32, 0xEFEFEFu32, [4]f32{ 2.0, 2.0, 2.0, 2.0 })
     var r = 0usize
     while r < 6usize {
         var c = 0usize
         while c < 10usize {
-            let al = t[r * 10usize + c]
+            let al = lc_chevron_at(c, r)
             if al != 0u32 { try lc_fill(b, x + w - 18.0 + 3.0 + f32(c), y + 2.0 + 7.0 + f32(r), 1.0, 1.0, lc_mix(face, ink, al)) }
             c += 1usize
         }
