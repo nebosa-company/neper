@@ -12790,7 +12790,7 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     // looks4-e: the sideways scroll is measured before the table is built, so the first frame already knows it
     measure_hscroll(grid, theme)
     var table_options: collection.TableOptions = zero
-    if grid.values_on {
+    if grid.values_on || text_filtered_at(grid, grid.all.len) {
         let (funnels, funnels_error) = mem.alloc[widget.Submit](a, grid.specs.len + 1usize)
         if funnels_error != ok { ret (zero, control.TooLarge) }
         let (funnel_picks, funnel_picks_error) = mem.alloc[ValuePick](a, grid.specs.len + 1usize)
@@ -12802,7 +12802,7 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
             let origin_funnel = grid.origin[shown_funnel]
             var none: widget.Submit = zero
             funnels[shown_funnel] = none
-            funnelled[shown_funnel] = value_filter_active(grid, origin_funnel)
+            funnelled[shown_funnel] = value_filter_active(grid, origin_funnel) || text_filtered_at(grid, origin_funnel)
             if grid.specs[shown_funnel].filter && origin_funnel < 64usize {
                 funnel_picks[shown_funnel] = ValuePick { grid: grid, spec: origin_funnel, at: 0usize }
                 funnels[shown_funnel] = widget.Submit { ctx: mem.cast[*void](&funnel_picks[shown_funnel]), invoke: on_value_funnel }
@@ -14949,6 +14949,18 @@ fn show_value_filters(grid: *Grid, on: bool) {
 fn value_bit(spec: usize) -> u64 {
     if spec >= 64usize { ret 0u64 }
     ret 1u64 << u64(spec)
+}
+
+// a column whose filter-row cell holds text (spec == all.len asks about any column)
+fn text_filtered_at(grid: *const Grid, spec: usize) -> bool {
+    if grid.filter_off { ret false }
+    if spec < grid.all.len { ret spec < grid.filter_lens.len && grid.filter_lens[spec] != 0usize }
+    var at = 0usize
+    while at < grid.filter_lens.len {
+        if grid.filter_lens[at] != 0usize { ret true }
+        at += 1usize
+    }
+    ret false
 }
 
 fn value_filter_active(grid: *const Grid, spec: usize) -> bool {

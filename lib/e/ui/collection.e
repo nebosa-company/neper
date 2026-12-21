@@ -2185,6 +2185,8 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
         var win_hot = state.hovered || state.pressed
         // round 15: the Shortcuts grid's hot header has no filter button
         if look.top_edge_on { win_hot = false }
+        // a filtered column keeps its filter button shown, as v3 does
+        if column_filtered && look.crisp && !look.dialog_lines { win_hot = true }
         if look.crisp && look.dialog_grid { win_hot = false }
         // round 43: a centred caption of the 1:1 grid is placed from the left (see the padding below), not centred by the flex
         let crisp_text = control.choices_hinted_width(columns[i].title)
@@ -2216,6 +2218,7 @@ fn header_cells_numeric(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
             var filter_shown = false
             if state.hovered && !state.pressed { filter_shown = true }
             if state.pressed && !sorted { filter_shown = true }
+            if column_filtered && look.crisp { filter_shown = true }
             var tri_at: f32 = columns[i].width - 15.0
             if filter_shown && sorted { tri_at = columns[i].width - 25.0 }
             if sorted {

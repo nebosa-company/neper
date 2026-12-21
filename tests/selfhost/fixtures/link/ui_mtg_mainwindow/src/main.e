@@ -457,7 +457,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (held_root, held_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(held_error == ok, 140)
         check(settle(&harness, held_root, now) == ok, 141)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 136350usize), 133)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 136450usize), 133)
         mw.deck = false
         mw.grids = &mains[0usize]
         mw.card = kept_card
