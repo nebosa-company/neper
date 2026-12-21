@@ -183,10 +183,6 @@ def build(adj):
     src += table('skin_h', [body[k][2] for k in ids])
     src += table('pic_count', [len(body[k][4]) for k in ids])
     src += table('label_count', [len(body[k][5]) for k in ids])
-    src += 'fn skin(id: usize) -> str {\n'
-    for name in ids:
-        src += '    if id == %dusize { ret "%s" }\n' % (body[name][0], body[name][3])
-    src += '    ret ""\n}\n'
     for fname, idx in (('pic_x', 0), ('pic_y', 1), ('pic_w', 2), ('pic_h', 3)):
         src += 'fn %s(id: usize, k: usize) -> f32 {\n' % fname
         for name in ids:

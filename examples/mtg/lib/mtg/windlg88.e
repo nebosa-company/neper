@@ -46,17 +46,6 @@ fn label_count(id: usize) -> usize {
     if id == 7usize { ret 29usize }
     ret 0usize
 }
-fn skin(id: usize) -> str {
-    if id == 0usize { ret "" }
-    if id == 1usize { ret "" }
-    if id == 2usize { ret "" }
-    if id == 3usize { ret "" }
-    if id == 4usize { ret "" }
-    if id == 5usize { ret "" }
-    if id == 6usize { ret "" }
-    if id == 7usize { ret "" }
-    ret ""
-}
 fn pic_x(id: usize, k: usize) -> f32 {
     if id == 2usize && k == 0usize { ret 32.0 }
     if id == 2usize && k == 1usize { ret 164.0 }

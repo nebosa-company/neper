@@ -100,20 +100,12 @@ fn legality_chrome(a: *mem.Arena, t: *const control.Theme) -> (widget.Node, err)
 }
 
 fn body(a: *mem.Arena, t: *const control.Theme, id: usize) -> (widget.Node, err) {
-    let w = skins.skin_w(id)
-    let h = skins.skin_h(id)
     var skin_node: widget.Node = zero
     var skin_node_error: err = ok
     if id == 4usize {
         let (live, live_error) = legality_chrome(a, t)
         skin_node = live
         skin_node_error = live_error
-    } else {
-        let (skin_pix, skin_error) = decode(a, skins.skin(id), w, h)
-        if skin_error != ok { ret (zero, skin_error) }
-        let (baked, baked_error) = gl.pixels(a, skin_pix, f32(w), f32(h))
-        skin_node = baked
-        skin_node_error = baked_error
     }
     if skin_node_error != ok { ret (zero, skin_node_error) }
     let pics = skins.pic_count(id)
@@ -153,5 +145,5 @@ fn body(a: *mem.Arena, t: *const control.Theme, id: usize) -> (widget.Node, err)
         n += 1usize
         k += 1usize
     }
-    ret (widget.stack(0u64, control.sized_style(f32(w), f32(h + 31usize)), parts[0usize..n]), ok)
+    ret (widget.stack(0u64, control.sized_style(f32(skins.skin_w(id)), f32(skins.skin_h(id) + 31usize)), parts[0usize..n]), ok)
 }
