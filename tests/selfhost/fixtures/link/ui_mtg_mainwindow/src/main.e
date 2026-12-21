@@ -416,6 +416,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mains[1usize].pool_grid.filter_lens[4usize] = word.len
         mains[1usize].pool_grid.filter_off = false
         dg.set_empty_text(&mains[1usize].pool_grid, "<No cards in card pool>")
+        dg.show_group_box(&mains[1usize].pool_grid, false)
+        dg.show_footer(&mains[1usize].pool_grid, false)
         mw.grids = &mains[1usize]
         mw.open = 99usize
         mw.deck = true
@@ -424,7 +426,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (empty_root, empty_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(empty_error == ok, 131)
         check(settle(&harness, empty_root, now) == ok, 132)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 164000usize), 133)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 153700usize), 133)
         mw.deck = false
         mw.grids = &mains[0usize]
     }
