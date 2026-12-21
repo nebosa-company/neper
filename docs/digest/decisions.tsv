@@ -5114,4 +5114,5 @@ D8206	968	G012: the dark password bullet is a drawn disc, the baked ClearType ti
 D8207	1260	G012: the native message box's question icon is a drawn disc and the theme's "?", winmsgicon is gone
 D8208	1249	G012: the dark balloon tip is a computed region, the 684 bytes of run lengths are gone
 D8209	2024	G012: the Linux look's baked tiles are drawn, `linux_card.e` holds no pixels and its generator is gone
-D8210	1707	G012: the Linux check and radio marks and the spinner are drawn, `linuxmark_lb` and `linuxspin_lb` hold no pixels
+D8210	1708	G012: the Linux check and radio marks and the spinner are drawn, `linuxmark_lb` and `linuxspin_lb` hold no pixels
+D8211	1641	G012: the native dark menu's outline, check, chevron and hover corners and the native bar's arrows are drawn

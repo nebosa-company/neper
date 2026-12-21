@@ -19,9 +19,9 @@ use e.ui.datagrid as dg
 use e.ui.linux_card
 use e.ui.linuxmark_lb as linuxmark
 use e.ui.linuxspin_lb as linuxspin
+use e.ui.navigation
 use e.ui.style
 use e.ui.testing
-use e.ui.navigation
 use e.ui.widget
 use e.str
 
@@ -336,6 +336,101 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     check(sp_ink > 100usize && sp_ink < 180usize, 113)
     check(sp_shot.pixels[(16usize * sp_w + 16usize) * 4usize] == 0u8 && sp_shot.pixels[(0usize * sp_w + 0usize) * 4usize] == 0u8, 114)
+
+    // the native dark menu's art on its #2C2C2C (the hovered row's corners on its #353535 fill): the outline is white on the straight edge and the
+    // menu colour inside and in the corner; the check and the chevron are bright on their strokes and clear beside them; the hovered row's corner
+    // is the menu colour and its middle the fill
+    var da_kind: u8 = 0u8
+    while da_kind < 4u8 {
+        var da_w: f32 = 40.0
+        var da_h: f32 = 22.0
+        if da_kind == 1u8 {
+            da_w = 10.0
+            da_h = 7.0
+        }
+        if da_kind == 2u8 {
+            da_w = 5.0
+            da_h = 9.0
+        }
+        let (da_node, da_error) = navigation.menu_art_node(a, da_kind, da_w, da_h)
+        check(da_error == ok, 115)
+        var da_back = control.sized_style(da_w, da_h)
+        da_back.background = paint.Brush { Solid: style.hex_raw(0x2C2C2Cu32) }
+        if da_kind == 3u8 { da_back.background = paint.Brush { Solid: style.hex_raw(0x353535u32) } }
+        let (da_parts, da_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(da_parts_error == ok, 116)
+        da_parts[0usize] = widget.box(0u64, da_back, zero)
+        da_parts[1usize] = da_node
+        let (da_made, da_made_error) = testing.harness(a, &runtime, u32(da_w), u32(da_h), 1.0)
+        check(da_made_error == ok, 117)
+        var da_harness = da_made
+        let da_at = time.Instant { nanos: 108000000000i64 }
+        check(testing.begin(&da_harness, da_at) == ok, 118)
+        check(testing.pump(&da_harness, widget.stack(0u64, control.sized_style(da_w, da_h), da_parts[0usize..2usize]), da_at) == ok, 119)
+        let (da_shot, da_shot_error) = testing.snapshot(&da_harness, a)
+        check(da_shot_error == ok, 120)
+        let da_w_px = usize(da_shot.width)
+        if da_kind == 0u8 {
+            check(da_shot.pixels[(0usize * da_w_px + 20usize) * 4usize] > 250u8 && da_shot.pixels[(11usize * da_w_px + 20usize) * 4usize] == 44u8 && da_shot.pixels[(0usize * da_w_px + 0usize) * 4usize] < 60u8, 121)
+        }
+        if da_kind == 1u8 {
+            check(da_shot.pixels[(3usize * da_w_px + 1usize) * 4usize] > 190u8 && da_shot.pixels[(6usize * da_w_px + 9usize) * 4usize] == 44u8, 122)
+        }
+        if da_kind == 2u8 {
+            check(da_shot.pixels[(3usize * da_w_px + 3usize) * 4usize] > 190u8 && da_shot.pixels[(0usize * da_w_px + 4usize) * 4usize] == 44u8, 123)
+        }
+        if da_kind == 3u8 {
+            check(da_shot.pixels[(0usize * da_w_px + 0usize) * 4usize] < 48u8 && da_shot.pixels[(11usize * da_w_px + 20usize) * 4usize] == 53u8 && da_shot.pixels[(3usize * da_w_px + 3usize) * 4usize] > 50u8, 124)
+        }
+        da_kind += 1u8
+    }
+
+    // the native bar's arrows on the face #F0F0F0: the disabled up arrow is #A4A4A4 inside and the face in the corner, the pressed up arrow is
+    // #686868 inside with a part-covered last row, and the disabled left arrow is the up arrow turned
+    var ar_kind: u8 = 0u8
+    while ar_kind < 3u8 {
+        var ar_dir: u8 = 0u8
+        var ar_pressed = false
+        var ar_w: f32 = 10.0
+        var ar_h: f32 = 6.0
+        if ar_kind == 1u8 {
+            ar_pressed = true
+            ar_w = 12.0
+            ar_h = 8.0
+        }
+        if ar_kind == 2u8 {
+            ar_dir = 2u8
+            ar_w = 6.0
+            ar_h = 10.0
+        }
+        let (ar_node, ar_error) = control.native_arrow(a, ar_dir, ar_pressed)
+        check(ar_error == ok, 125)
+        var ar_back = control.sized_style(ar_w, ar_h)
+        ar_back.background = paint.Brush { Solid: style.hex_raw(0xF0F0F0u32) }
+        let (ar_parts, ar_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(ar_parts_error == ok, 126)
+        ar_parts[0usize] = widget.box(0u64, ar_back, zero)
+        ar_parts[1usize] = ar_node
+        let (ar_made, ar_made_error) = testing.harness(a, &runtime, u32(ar_w), u32(ar_h), 1.0)
+        check(ar_made_error == ok, 127)
+        var ar_harness = ar_made
+        let ar_at = time.Instant { nanos: 109000000000i64 }
+        check(testing.begin(&ar_harness, ar_at) == ok, 128)
+        check(testing.pump(&ar_harness, widget.stack(0u64, control.sized_style(ar_w, ar_h), ar_parts[0usize..2usize]), ar_at) == ok, 129)
+        let (ar_shot, ar_shot_error) = testing.snapshot(&ar_harness, a)
+        check(ar_shot_error == ok, 130)
+        let ar_stride = usize(ar_shot.width)
+        if ar_kind == 0u8 {
+            check(ar_shot.pixels[(4usize * ar_stride + 5usize) * 4usize] == 164u8 && ar_shot.pixels[(0usize * ar_stride + 0usize) * 4usize] == 240u8, 131)
+        }
+        if ar_kind == 1u8 {
+            check(ar_shot.pixels[(4usize * ar_stride + 7usize) * 4usize] == 104u8 && ar_shot.pixels[(0usize * ar_stride + 0usize) * 4usize] == 240u8 && ar_shot.pixels[(7usize * ar_stride + 7usize) * 4usize] > 170u8 && ar_shot.pixels[(7usize * ar_stride + 7usize) * 4usize] < 210u8, 132)
+        }
+        if ar_kind == 2u8 {
+            check(ar_shot.pixels[(5usize * ar_stride + 4usize) * 4usize] == 164u8 && ar_shot.pixels[(0usize * ar_stride + 0usize) * 4usize] == 240u8, 133)
+        }
+        ar_kind += 1u8
+    }
     ret ok
 }
 

@@ -15,6 +15,7 @@ use e.text.unicode
 use e.ui.accessibility
 use e.ui.animation
 use e.ui.control
+use e.ui.gridlook as gl
 use e.ui.input
 use e.ui.looks_e_draw
 use e.ui.looks_q79
@@ -11270,52 +11271,88 @@ fn cupertino_nav_bar(a: *mem.Arena, key: widget.Key, t: *const control.Theme, ti
 // the shortcut ending 20 from its right edge, a 10 x 7 check at (6, 8), a 5 x 9 chevron at (175, 7); the keyboard row (and the row
 // whose submenu is open) has a 1 px white rounded outline (the capture's own corner pixels). v3 has no dark menu: this look
 // follows the native one. A menu is `32 + the widest label + 34 + the widest shortcut + 20` (cut to whole pixels) plus 12.
-fn dark_menu_tl() -> str { ret "2C2C2C474747CACACAF2F2F2FFFFFFFFFFFF474747F2F2F29595953939392C2C2C2C2C2CBDBDBD8888882C2C2C2C2C2C2C2C2C2C2C2CFFFFFF3939392C2C2C2C2C2C2C2C2C2C2C2CFFFFFF2C2C2C2C2C2C2C2C2C2C2C2C2C2C2CFFFFFF2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C" }
-fn dark_menu_tr() -> str { ret "FFFFFFFFFFFFFFFFFFBDBDBD4747472C2C2C2C2C2C2C2C2C393939888888F2F2F24747472C2C2C2C2C2C2C2C2C2C2C2C969696CACACA2C2C2C2C2C2C2C2C2C2C2C2C393939F2F2F22C2C2C2C2C2C2C2C2C2C2C2C2C2C2CFFFFFF2C2C2C2C2C2C2C2C2C2C2C2C2C2C2CFFFFFF" }
-fn dark_menu_bl() -> str { ret "FFFFFF2C2C2C2C2C2C2C2C2C2C2C2C2C2C2CFFFFFF2C2C2C2C2C2C2C2C2C2C2C2C2C2C2CF2F2F23939392C2C2C2C2C2C2C2C2C2C2C2CCACACA9595952C2C2C2C2C2C2C2C2C2C2C2C464646F2F2F28888883939392C2C2C2C2C2C2C2C2C464646BDBDBDFFFFFFFFFFFFFFFFFF" }
-fn dark_menu_br() -> str { ret "2C2C2C2C2C2C2C2C2C2C2C2C2C2C2CFFFFFF2C2C2C2C2C2C2C2C2C2C2C2C2C2C2CFFFFFF2C2C2C2C2C2C2C2C2C2C2C2C393939FFFFFF2C2C2C2C2C2C2C2C2C2C2C2C888888BDBDBD2C2C2C2C2C2C393939969696F2F2F2464646FFFFFFFFFFFFF2F2F2CACACA4646462C2C2C" }
-fn dark_menu_check() -> str { ret "2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C7B7B7B3939392C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C969696D7D7D72C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C969696D7D7D73939392C2C2C464646E5E5E54646462C2C2C2C2C2C969696D7D7D73939392C2C2C2C2C2C2C2C2C7B7B7BE5E5E5464646969696D7D7D73939392C2C2C2C2C2C2C2C2C2C2C2C2C2C2C7B7B7BF2F2F2D7D7D73939392C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C5454543939392C2C2C2C2C2C2C2C2C2C2C2C2C2C2C" }
-fn dark_menu_chevron() -> str { ret "6161615454542C2C2C2C2C2C2C2C2C898989F2F2F25454542C2C2C2C2C2C2C2C2C959595F2F2F25454542C2C2C2C2C2C2C2C2C959595F2F2F25454542C2C2C2C2C2C2C2C2CCACACAE5E5E52C2C2C2C2C2C969696F2F2F25454542C2C2C969696F2F2F25454542C2C2C898989F2F2F25454542C2C2C2C2C2C6E6E6E5454542C2C2C2C2C2C2C2C2C" }
+
+// The native dark menu's drawn art, each pixel the 8 x 8 area coverage laid over what is behind: kind 0 the 1 px white outline of a keyboard row (a
+// rounded rectangle of radius 3.99), 1 the 10 x 7 check (a 1.05 wide polyline), 2 the 5 x 9 submenu chevron (1.22 wide), 3 the four rounded corners
+// (radius 4.09) of a hovered row, cut out of its #353535 fill in the menu's #2C2C2C. Fitted to the native menu's capture (rms 3.3, 3.8, 4.7, 0.3 levels).
+type MenuArt = struct { kind: u8, w: f32, h: f32 }
+
+fn menu_art_measure(ctx: *void, limits: ui_layout.Constraints) -> geometry.Size {
+    let art = mem.cast[*MenuArt](ctx)
+    ret geometry.Size { width: art.w, height: art.h }
+}
+
+fn menu_art_cover(kind: u8, w: f32, px: usize, py: usize) -> f32 {
+    if kind == 0u8 { ret gl.rrect_cover(0.0, 0.0, w, 22.0, 3.987, 0.0, px, py) - gl.rrect_cover(0.0, 0.0, w, 22.0, 3.987, 1.031, px, py) }
+    if kind == 1u8 {
+        let one = gl.stroke_cover(1.298, 3.51, 3.836, 5.91, 1.045, px, py)
+        let two = gl.stroke_cover(3.836, 5.91, 8.734, 0.955, 1.045, px, py)
+        if one > two { ret one }
+        ret two
+    }
+    if kind == 2u8 {
+        let one = gl.stroke_cover(0.928, 1.126, 4.362, 4.485, 1.219, px, py)
+        let two = gl.stroke_cover(4.362, 4.485, 0.909, 7.954, 1.219, px, py)
+        if one > two { ret one }
+        ret two
+    }
+    ret 1.0 - gl.rrect_cover(0.0, 0.0, w, 22.0, 4.085, 0.0, px, py)
+}
+
+fn menu_art_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    if scene.builder_scale(b) != 1.0 { ret ok }
+    let art = mem.cast[*MenuArt](ctx)
+    let ox = f32(i32(area.x + 0.5))
+    let oy = f32(i32(area.y + 0.5))
+    let wide = usize(art.w)
+    let high = usize(art.h)
+    var py = 0usize
+    while py < high {
+        var px = 0usize
+        while px < wide {
+            let qx = px
+            let qy = py
+            // the hovered row's corners: only the 4 x 4 corner cells are drawn
+            var skip = false
+            if art.kind == 3u8 && ((px >= 4usize && px + 4usize < wide) || (py >= 4usize && py + 4usize < high)) { skip = true }
+            if skip {
+                px += 1usize
+                continue
+            }
+            let c = menu_art_cover(art.kind, art.w, qx, qy)
+            if c > 0.0 {
+                var grey: f32 = 0.949
+                if art.kind == 0u8 { grey = 1.0 }
+                if art.kind == 3u8 { grey = 0.1725 }
+                try winpx.fill(b, ox + f32(px), oy + f32(py), 1.0, 1.0, paint.rgba(grey, grey, grey, c))
+            }
+            px += 1usize
+        }
+        py += 1usize
+    }
+    ret ok
+}
+
+fn menu_art_node(a: *mem.Arena, kind: u8, w: f32, h: f32) -> (widget.Node, err) {
+    let (made, made_error) = mem.alloc[MenuArt](a, 1usize)
+    if made_error != ok { ret (zero, TooLarge) }
+    made[0usize] = MenuArt { kind: kind, w: w, h: h }
+    var s = style.defaults()
+    s.width = style.Length { Px: w }
+    s.height = style.Length { Px: h }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&made[0usize]), measure: menu_art_measure, paint: menu_art_paint, state: widget.bytes_of[MenuArt](&made[0usize]) } }, style: s, children: none }, ok)
+}
 
 fn dark_menu_outline(a: *mem.Arena, width: f32) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 10usize)
-    if parts_error != ok { ret (zero, TooLarge) }
-    let (tl, tl_error) = control.raw_pixels(a, dark_menu_tl(), 6.0, 6.0)
-    if tl_error != ok { ret (zero, tl_error) }
-    let (tr, tr_error) = control.raw_pixels(a, dark_menu_tr(), 6.0, 6.0)
-    if tr_error != ok { ret (zero, tr_error) }
-    let (bl, bl_error) = control.raw_pixels(a, dark_menu_bl(), 6.0, 6.0)
-    if bl_error != ok { ret (zero, bl_error) }
-    let (br, br_error) = control.raw_pixels(a, dark_menu_br(), 6.0, 6.0)
-    if br_error != ok { ret (zero, br_error) }
-    parts[0usize] = widget.positioned(0u64, 0.0, 0.0, style.defaults(), mem_one(a, tl))
-    parts[1usize] = widget.positioned(0u64, width - 6.0, 0.0, style.defaults(), mem_one(a, tr))
-    parts[2usize] = widget.positioned(0u64, 0.0, 16.0, style.defaults(), mem_one(a, bl))
-    parts[3usize] = widget.positioned(0u64, width - 6.0, 16.0, style.defaults(), mem_one(a, br))
-    parts[4usize] = windows_rect_raw(6.0, 0.0, width - 12.0, 1.0, 0xFFFFFFu32)
-    parts[5usize] = windows_rect_raw(6.0, 21.0, width - 12.0, 1.0, 0xFFFFFFu32)
-    parts[6usize] = windows_rect_raw(0.0, 6.0, 1.0, 10.0, 0xFFFFFFu32)
-    parts[7usize] = windows_rect_raw(width - 1.0, 6.0, 1.0, 10.0, 0xFFFFFFu32)
-    ret (widget.stack(0u64, control.sized_style(width, 22.0), parts[0usize..8usize]), ok)
+    let (art, art_error) = menu_art_node(a, 0u8, width, 22.0)
+    ret (art, art_error)
 }
 
 // The hovered row of the native dark menu is a #353535 fill whose four corners are rounded (menu-popup-submenu): three pixels of antialiasing each.
 fn dark_hover_corners(a: *mem.Arena, width: f32) -> (widget.Node, err) {
-    let (tl, tl_error) = control.raw_pixels(a, "2C2C2C2D2D2D3333332D2D2D343434353535323232353535353535", 3.0, 3.0)
-    if tl_error != ok { ret (zero, tl_error) }
-    let (tr, tr_error) = control.raw_pixels(a, "3232322D2D2D2C2C2C3535353434342D2D2D353535353535333333", 3.0, 3.0)
-    if tr_error != ok { ret (zero, tr_error) }
-    let (bl, bl_error) = control.raw_pixels(a, "3333333535353535352D2D2D3434343535352C2C2C2D2D2D323232", 3.0, 3.0)
-    if bl_error != ok { ret (zero, bl_error) }
-    let (br, br_error) = control.raw_pixels(a, "3535353535353131313535353434342D2D2D3232322D2D2D2C2C2C", 3.0, 3.0)
-    if br_error != ok { ret (zero, br_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
-    if parts_error != ok { ret (zero, TooLarge) }
-    parts[0usize] = widget.positioned(0u64, 0.0, 0.0, style.defaults(), mem_one(a, tl))
-    parts[1usize] = widget.positioned(0u64, width - 3.0, 0.0, style.defaults(), mem_one(a, tr))
-    parts[2usize] = widget.positioned(0u64, 0.0, 19.0, style.defaults(), mem_one(a, bl))
-    parts[3usize] = widget.positioned(0u64, width - 3.0, 19.0, style.defaults(), mem_one(a, br))
-    ret (widget.stack(0u64, control.sized_style(width, 22.0), parts[0usize..4usize]), ok)
+    let (art, art_error) = menu_art_node(a, 3u8, width, 22.0)
+    ret (art, art_error)
 }
 
 // A dark menu label without its accelerator mark; an `&` before a space is a literal ampersand ("Find & Replace").
@@ -11395,7 +11432,7 @@ fn windows_dark_menu_at(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
             p += 1usize
         }
         if c.checked && !c.radio {
-            let (tick, tick_error) = control.raw_pixels(a, dark_menu_check(), 10.0, 7.0)
+            let (tick, tick_error) = menu_art_node(a, 1u8, 10.0, 7.0)
             if tick_error != ok { ret (zero, tick_error) }
             parts[p] = widget.positioned(0u64, 6.0, 8.0, style.defaults(), mem_one(a, tick))
             p += 1usize
@@ -11437,7 +11474,7 @@ fn windows_dark_menu_at(a: *mem.Arena, key: widget.Key, t: *const control.Theme,
             p += 1usize
         }
         if has_submenu {
-            let (chev, chev_error) = control.raw_pixels(a, dark_menu_chevron(), 5.0, 9.0)
+            let (chev, chev_error) = menu_art_node(a, 2u8, 5.0, 9.0)
             if chev_error != ok { ret (zero, chev_error) }
             parts[p] = widget.positioned(0u64, item_w - 15.0, 7.0, style.defaults(), mem_one(a, chev))
             p += 1usize

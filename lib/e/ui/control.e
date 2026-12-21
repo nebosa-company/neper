@@ -17093,12 +17093,103 @@ fn set_scroll_bar_thin(on: bool) { scroll_bar_thin = on }
 // line, 6 from each end; the pressed upper (left) arrow is the dark #686868 one. Pixel strings from scripts/looks_bar_native.py.
 var scroll_bar_disabled: bool = false
 fn set_scroll_bar_disabled(on: bool) { scroll_bar_disabled = on }
-fn native_arrow_up_disabled() -> str { ret "F0F0F0F0F0F0F0F0F0E2E2E2ABABABABABABE2E2E2F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0EDEDEDAFAFAFA4A4A4A4A4A4AFAFAFEDEDEDF0F0F0F0F0F0F0F0F0F0F0F0C4C4C4A4A4A4A4A4A4A4A4A4A4A4A4C4C4C4F0F0F0F0F0F0F0F0F0DADADAA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4DADADAF0F0F0EFEFEFACACACA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4ACACACEFEFEFEFEFEFAFAFAFA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4AFAFAFEFEFEF" }
-fn native_arrow_down_disabled() -> str { ret "EFEFEFAFAFAFA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4AFAFAFEFEFEFEFEFEFACACACA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4ACACACEFEFEFF0F0F0DADADAA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4DADADAF0F0F0F0F0F0F0F0F0C4C4C4A4A4A4A4A4A4A4A4A4A4A4A4C4C4C4F0F0F0F0F0F0F0F0F0F0F0F0EDEDEDAFAFAFA4A4A4A4A4A4AFAFAFEDEDEDF0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E2E2E2ABABABABABABE2E2E2F0F0F0F0F0F0F0F0F0" }
-fn native_arrow_left_disabled() -> str { ret "F0F0F0F0F0F0F0F0F0F0F0F0EFEFEFEFEFEFF0F0F0F0F0F0F0F0F0DADADAACACACAFAFAFF0F0F0EDEDEDC4C4C4A4A4A4A4A4A4A4A4A4E2E2E2AFAFAFA4A4A4A4A4A4A4A4A4A4A4A4ABABABA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4ABABABA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4E2E2E2AFAFAFA4A4A4A4A4A4A4A4A4A4A4A4F0F0F0EDEDEDC4C4C4A4A4A4A4A4A4A4A4A4F0F0F0F0F0F0F0F0F0DADADAACACACAFAFAFF0F0F0F0F0F0F0F0F0F0F0F0EFEFEFEFEFEF" }
-fn native_arrow_right_disabled() -> str { ret "EFEFEFEFEFEFF0F0F0F0F0F0F0F0F0F0F0F0AFAFAFACACACDADADAF0F0F0F0F0F0F0F0F0A4A4A4A4A4A4A4A4A4C4C4C4EDEDEDF0F0F0A4A4A4A4A4A4A4A4A4A4A4A4AFAFAFE2E2E2A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4ABABABA4A4A4A4A4A4A4A4A4A4A4A4A4A4A4ABABABA4A4A4A4A4A4A4A4A4A4A4A4AFAFAFE2E2E2A4A4A4A4A4A4A4A4A4C4C4C4EDEDEDF0F0F0AFAFAFACACACDADADAF0F0F0F0F0F0F0F0F0EFEFEFEFEFEFF0F0F0F0F0F0F0F0F0F0F0F0" }
-fn native_arrow_up_pressed() -> str { ret "F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0EFEFEFC8C8C8C8C8C8EFEFEFF0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0A8A8A8686868686868A8A8A8F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0CFCFCF696969686868686868696969CFCFCFF0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E8E8E8787878686868686868686868686868787878E8E8E8F0F0F0F0F0F0F0F0F0F0F0F09A9A9A6868686868686868686868686868686868689A9A9AF0F0F0F0F0F0F0F0F0C6C6C6686868686868686868686868686868686868686868686868C6C6C6F0F0F0F0F0F0ABABAB686868686868686868686868686868686868686868686868ABABABF0F0F0F0F0F0E9E9E9BFBFBFBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBDBFBFBFE9E9E9" }
-fn native_arrow_left_pressed() -> str { ret "F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0C6C6C6ACACACE9E9E9F0F0F0F0F0F0F0F0F0E8E8E89A9A9A686868686868BFBFBFF0F0F0F0F0F0CFCFCF787878686868686868686868BDBDBDEFEFEFA9A9A9696969686868686868686868686868BDBDBDC8C8C8686868686868686868686868686868686868BDBDBDC8C8C8686868686868686868686868686868686868BDBDBDEFEFEFA9A9A9696969686868686868686868686868BDBDBDF0F0F0F0F0F0CFCFCF787878686868686868686868BDBDBDF0F0F0F0F0F0F0F0F0E8E8E89A9A9A686868686868BFBFBFF0F0F0F0F0F0F0F0F0F0F0F0F0F0F0C6C6C6ACACACE9E9E9" }
+
+// The native bar's arrows, drawn: a 45-ish triangle (its sides leaning 0.749 across per row when disabled, 0.821 when pressed) whose apex lies just
+// outside the tile and whose sides turn vertical at a knee, cut at the tile's far edge; each pixel is the 8 x 8 area coverage in `ink` over the face.
+// Fitted to the native captures (rms 1.4 and 7 levels of 255). `dir` 0 up, 1 down, 2 left, 3 right; `w` x `h` is the tile.
+type NativeArrow = struct { dir: u8, w: f32, h: f32, ink: paint.Color, pressed: bool }
+
+fn native_arrow_measure(ctx: *void, limits: ui_layout.Constraints) -> geometry.Size {
+    let k = mem.cast[*NativeArrow](ctx)
+    ret geometry.Size { width: k.w, height: k.h }
+}
+
+fn native_arrow_hit(k: *NativeArrow, sx: f32, sy: f32) -> bool {
+    var ux = sx
+    var uy = sy
+    var span = k.w
+    var depth = k.h
+    if k.dir == 1u8 { uy = k.h - sy }
+    if k.dir == 2u8 {
+        ux = sy
+        uy = sx
+        span = k.h
+        depth = k.w
+    }
+    if k.dir == 3u8 {
+        ux = sy
+        uy = k.w - sx
+        span = k.h
+        depth = k.w
+    }
+    var apex: f32 = -0.943
+    var lean: f32 = 0.749
+    var knee: f32 = 4.207
+    var centre = span * 0.5
+    var base = depth
+    if k.pressed {
+        apex = -0.04
+        lean = 0.821
+        knee = 5.363
+        centre = span * 0.5 + 1.0
+        base = 7.356
+    }
+    if uy < apex || uy > base { ret false }
+    var reach = uy - apex
+    if uy > knee { reach = knee - apex }
+    var dx = ux - centre
+    if dx < 0.0 { dx = 0.0 - dx }
+    ret dx <= reach * lean
+}
+
+fn native_arrow_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    let k = mem.cast[*NativeArrow](ctx)
+    let scale = scene.builder_scale(b)
+    let ox = math.floor[f32](area.x * scale + 0.5) / scale
+    let oy = math.floor[f32](area.y * scale + 0.5) / scale
+    let wide = i32(k.w * scale + 0.5)
+    let high = i32(k.h * scale + 0.5)
+    var y: i32 = 0
+    while y < high {
+        var x: i32 = 0
+        while x < wide {
+            var hits: i32 = 0
+            var n: i32 = 0
+            while n < 64 {
+                if native_arrow_hit(k, (f32(x) + (f32(n % 8) + 0.5) / 8.0) / scale, (f32(y) + (f32(n / 8) + 0.5) / 8.0) / scale) { hits += 1 }
+                n += 1
+            }
+            if hits > 0 { try winpx.fill(b, ox + f32(x) / scale, oy + f32(y) / scale, 1.0 / scale, 1.0 / scale, paint.rgba(k.ink.red, k.ink.green, k.ink.blue, f32(hits) / 64.0)) }
+            x += 1
+        }
+        y += 1
+    }
+    ret ok
+}
+
+fn native_arrow(a: *mem.Arena, dir: u8, pressed: bool) -> (widget.Node, err) {
+    let (made, made_error) = mem.alloc[NativeArrow](a, 1usize)
+    if made_error != ok { ret (zero, TooLarge) }
+    var w: f32 = 10.0
+    var h: f32 = 6.0
+    var grey: f32 = 0.6431
+    if pressed {
+        w = 12.0
+        h = 8.0
+        grey = 0.4078
+    }
+    if dir >= 2u8 {
+        let swap = w
+        w = h
+        h = swap
+    }
+    made[0usize] = NativeArrow { dir: dir, w: w, h: h, ink: paint.Color { red: grey, green: grey, blue: grey, alpha: 1.0 }, pressed: pressed }
+    var s = style.defaults()
+    s.width = style.Length { Px: w }
+    s.height = style.Length { Px: h }
+    var none: []const widget.Node = zero
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&made[0usize]), measure: native_arrow_measure, paint: native_arrow_paint, state: widget.bytes_of[NativeArrow](&made[0usize]) } }, style: s, children: none }, ok)
+}
 
 fn windows_scroll_bar_disabled(a: *mem.Arena, t: *const Theme, vertical: bool, length: f32) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
@@ -17107,19 +17198,15 @@ fn windows_scroll_bar_disabled(a: *mem.Arena, t: *const Theme, vertical: bool, l
     if !vertical { line = sized_style(length, 1.0) }
     line.background = paint.Brush { Solid: style.hex(16777215u32) }
     parts[0usize] = widget.box(0u64, line, zero)
-    var first = native_arrow_up_disabled()
-    var second = native_arrow_down_disabled()
-    var aw: f32 = 10.0
-    var ah: f32 = 6.0
+    var first: u8 = 0u8
+    var second: u8 = 1u8
     if !vertical {
-        first = native_arrow_left_disabled()
-        second = native_arrow_right_disabled()
-        aw = 6.0
-        ah = 10.0
+        first = 2u8
+        second = 3u8
     }
-    let (arrow_a, arrow_a_error) = gl.pixels(a, first, aw, ah)
+    let (arrow_a, arrow_a_error) = native_arrow(a, first, false)
     if arrow_a_error != ok { ret (zero, arrow_a_error) }
-    let (arrow_b, arrow_b_error) = gl.pixels(a, second, aw, ah)
+    let (arrow_b, arrow_b_error) = native_arrow(a, second, false)
     if arrow_b_error != ok { ret (zero, arrow_b_error) }
     let (arrow_a_children, arrow_a_children_error) = one_widget(a, arrow_a)
     if arrow_a_children_error != ok { ret (zero, arrow_a_children_error) }
@@ -17330,7 +17417,7 @@ fn windows_scroll_bar(a: *mem.Arena, key: widget.Key, t: *const Theme, vertical:
         let (held_box, has_held_box) = keyed_bounds(t.runtime, key)
         if has_held_box && widget.pointer_position(t.runtime).y - held_box.y < 16.0 {
             // the native pressed upper arrow (the grabs of v3 show only the lower one held)
-            let (held_up, held_up_error) = gl.pixels(a, native_arrow_up_pressed(), 12.0, 8.0)
+            let (held_up, held_up_error) = native_arrow(a, 0u8, true)
             if held_up_error != ok { ret (zero, held_up_error) }
             let (held_up_children, held_up_children_error) = one_widget(a, held_up)
             if held_up_children_error != ok { ret (zero, held_up_children_error) }
