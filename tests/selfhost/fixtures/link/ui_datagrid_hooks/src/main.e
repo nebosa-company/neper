@@ -222,6 +222,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(bl_shot.pixels[(66usize * bl_w + 150usize) * 4usize] == 43u8, 78)
     check(bl_shot.pixels[(10usize * bl_w + 60usize) * 4usize] < 10u8, 79)
     check(bl_shot.pixels[(73usize * bl_w + 80usize) * 4usize] < 10u8, 80)
+    check(bl_shot.pixels[(39usize * bl_w + 19usize) * 4usize] > 240u8 && bl_shot.pixels[(39usize * bl_w + 15usize) * 4usize] < 60u8, 141)
+    check(bl_shot.pixels[(39usize * bl_w + 15usize) * 4usize + 2usize] > 150u8 && bl_shot.pixels[(31usize * bl_w + 12usize) * 4usize] == 43u8, 142)
 
     // the Linux switch, on: the knob's shade darkens the track below the knob and the white page under it, and the knob stays white above the shade
     let (sw_node, sw_error) = collection.linux_switch(a, &theme, true)

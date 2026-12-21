@@ -23804,6 +23804,34 @@ fn dark_balloon_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err
     ret ok
 }
 
+// The information icon of the dark balloon: a disc (#1795DA at the top to #0374D0 at the foot, 8 x 8 area coverage) with a white "i" on the balloon's #2B2B2B.
+fn balloon_icon_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    var y = 0usize
+    while y < 16usize {
+        let t = f32(y) / 15.0
+        let red = 23.0 - 20.0 * t
+        let green = 149.0 - 33.0 * t
+        let blue = 218.0 - 10.0 * t
+        var x = 0usize
+        while x < 16usize {
+            let c = gl.rrect_cover(0.0, 0.0, 16.0, 16.0, 8.0, 0.0, x, y)
+            if c > 0.0 {
+                var white: f32 = 0.0
+                if x == 7usize || x == 8usize {
+                    if y == 3usize || y == 4usize || (y >= 6usize && y <= 12usize) { white = 1.0 }
+                }
+                let r = (43.0 * (1.0 - c) + (red * (1.0 - white) + 255.0 * white) * c)
+                let g = (43.0 * (1.0 - c) + (green * (1.0 - white) + 255.0 * white) * c)
+                let bl = (43.0 * (1.0 - c) + (blue * (1.0 - white) + 255.0 * white) * c)
+                try winpx.fill(b, area.x + f32(x), area.y + f32(y), 1.0, 1.0, style.hex_raw((u32(r + 0.5) << 16u32) | (u32(g + 0.5) << 8u32) | u32(bl + 0.5)))
+            }
+            x += 1usize
+        }
+        y += 1usize
+    }
+    ret ok
+}
+
 fn win_native_balloon(a: *mem.Arena, key: widget.Key, t: *const Theme, title: str, hint_text: str) -> (widget.Node, err) {
     let (cells, cells_error) = mem.alloc[DarkBalloon](a, 1usize)
     if cells_error != ok { ret (zero, TooLarge) }
@@ -23824,9 +23852,7 @@ fn win_native_balloon(a: *mem.Arena, key: widget.Key, t: *const Theme, title: st
     body.size = 12.0
     let (body_node, body_error) = colored_text(a, 0u64, hint_text, &ft, body, style.hex_raw(0xFFFFFFu32))
     if body_error != ok { ret (zero, body_error) }
-    // round 15: the icon is the capture's own 16 x 16 pixels (a blue disc with the white i)
-    let (disc, disc_error) = raw_pixels(a, "2B2B2B2B2B2B2B2B2B2B2B2B26445520638B1A84C0168ED4168ED41A7AB41D67932837402B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B29313522638B1891D61795DA1797DF1698E01597DF1594DD1490D91389D21E5E872930352B2B2B2B2B2B2B2B2B2931351D7EB51894D91799E01698E01597DF6DBEEB6CBDEB1293DE1393DE1291DD1189D41672AF2930352B2B2B2B2B2B2063881894DA1798E01698E01596DF4FB0E7FFFFFFFFFFFF3EA6E41191DD108FDD108FDD0F85D21A59842B2B2B293740178FD51696DF1697E01495DF1494DF219AE0E2F2FBE2F1FB2E9DE1108FDD0E8DDB0D8CDB0D8ADA0E7DCB243F521D67911592DA1596DF1495DF1293DE1292DE1191DD1090DD0F8EDC0F8EDD0E8DDC0D8BDB0D8BDB0B89DA0B81D11956831877B01493DC1394DF1393DF1292DE1090DD108FDDE1F1FBE1F1FB0E8CDC0C8ADB0C8ADB0A88DA0987D90984D70E6CB21386CE1293DE1292DE1191DD1090DD0F8EDC0E8DDCFFFFFFFFFFFF0C89DA0B89DB0A88DA0986D90885D90884D90974C51284CD1190DD1090DD108FDD0E8DDC0E8CDC0D8BDBFFFFFFFFFFFF0A87D90986D90986D90884D90783D80681D80871C31476B70F8DDB0E8EDC0E8CDB0D8BDB0C8ADB0B89DAFFFFFFFFFFFF0986D90784D80783D90782D80581D7067CD40F62A41B59840E85D30D8BDB0C8ADB0C89DA0A88DA0A87DAFFFFFFFFFFFF0784D80682D70581D70580D7047ED60477CE145487233E510F7CC90C89DA0B89DA0A87DA0986D90986D9FFFFFFFFFFFF0682D80580D7047ED7037DD6037BD5066EC227333E2B2B2B1A57820C7DCD0986D90985D90784D80783D8E0EFFAE0EFFA0480D7047DD6037DD6027BD50471C9184F7F2B2B2B2B2B2B2930341167A70A7BCC0883D70682D80581D70480D7047FD6037DD6027CD60279D3036FC60D5EA2292F342B2B2B2B2B2B2B2B2B292F341953800973C40679CE057BD2037DD7037DD60379D20372C9056ABE164E7D292F342B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B27343E1554880F61A4076CBE066ABE0B61AB164E7D213A4F2B2B2B2B2B2B2B2B2B2B2B2B", 16.0, 16.0)
-    if disc_error != ok { ret (zero, disc_error) }
+    let disc = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&cells[0usize]), measure: mark_measure, paint: balloon_icon_paint, state: widget.bytes_of[DarkBalloon](&cells[0usize]) } }, style: sized_style(16.0, 16.0), children: none }
     let (layers, layers_error) = mem.alloc[widget.Node](a, 4usize)
     if layers_error != ok { ret (zero, TooLarge) }
     layers[0usize] = chrome

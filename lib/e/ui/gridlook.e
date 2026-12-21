@@ -974,10 +974,6 @@ fn tpx(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, value: u32) -> err {
     ret winpx.fill(b, x, y, w, h, rgb(value))
 }
 
-fn tree_box_grays() -> str {
-    ret "ba9ec0c3c3c3c3c3c3c3ba9bc07cc9f0f3f3f3f3f3f3f3edcf8065edf3f3f3f3f3f3f3f3f3f06562f3f3f3f3f3f3f3f3f3f3f36262f3f3f3f3f3f3f3f3f3f3f36262f3f3f3f3f3f3f3f3f3f3f36262f3f3f3f3f3f3f3f3f3f3f36262f3f3f3f3f3f3f3f3f3f3f36262f3f3f3f3f3f3f3f3f3f3f36268edf3f3f3f3f3f3f3f3f3e76894b3e7f3f3f3f3f3f3f3edb08ed89d929292929292929294a3d4efd5c3c0c0c0c0c0c0c0c3d7ef"
-}
-
 fn hex_digit(c: u8) -> u32 {
     if c >= 97u8 { ret u32(c) - 87u32 }
     ret u32(c) - 48u32
@@ -987,14 +983,17 @@ fn tree_mark_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
     let x = area.x
     let y = area.y
     if m.shape == Shape.TreeBox {
-        let grays = tree_box_grays()
+        // a #626262 line round a #F3F3F3 face, 13 x 13, corners 2 px
         var r = 0usize
         while r < 13usize {
             var c = 0usize
             while c < 13usize {
-                let i = (r * 13usize + c) * 2usize
-                let g = hex_digit(grays[i]) * 16u32 + hex_digit(grays[i + 1usize])
-                try tpx(b, x + f32(c), y + f32(r), 1.0, 1.0, g * 65793u32)
+                let outer = rrect_cover(0.0, 0.0, 13.0, 13.0, 2.0, 0.0, c, r)
+                let inner = rrect_cover(0.0, 0.0, 13.0, 13.0, 2.0, 1.0, c, r)
+                if outer > 0.0 {
+                    let grey = (243.0 * inner + 98.0 * (outer - inner) + 255.0 * (1.0 - outer))
+                    try tpx(b, x + f32(c), y + f32(r), 1.0, 1.0, u32(grey + 0.5) * 65793u32)
+                }
                 c += 1usize
             }
             r += 1usize
