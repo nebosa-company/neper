@@ -570,7 +570,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the light chrome of the spin, button edit and drop-down box, on white at (1, 1): the up arrow's wide row is dark, the down button's lower right
     // corner is rounded (the grey behind it shows), the ellipsis box's top left corner is white, the chevron's centre line is dark.
     var lc_kind = 0usize
-    while lc_kind < 5usize {
+    while lc_kind < 6usize {
         var lc_node: widget.Node = zero
         var lc_error: err = ok
         if lc_kind == 0usize {
@@ -595,6 +595,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         if lc_kind == 4usize {
             let (made_lc, made_lc_error) = control.native_tooltip_corner_node(a, 0usize)
+            lc_node = made_lc
+            lc_error = made_lc_error
+        }
+        if lc_kind == 5usize {
+            let (made_lc, made_lc_error) = control.win_dark_bullets(a, 1usize)
             lc_node = made_lc
             lc_error = made_lc_error
         }
@@ -648,6 +653,17 @@ fn main(a: *mem.Arena, args: []str) -> err {
             let frame = lc_shot.pixels[(1usize * lc_w + 5usize) * 4usize]
             let diagonal = lc_shot.pixels[(2usize * lc_w + 2usize) * 4usize]
             check(outside > 252u8 && near > 244u8 && fade > 228u8 && fade < 240u8 && frame > 226u8 && frame < 232u8 && diagonal > 225u8 && diagonal < 236u8, 240)
+        }
+        if lc_kind == 5usize {
+            // one dark password bullet at (1, 1): a disc of radius 2.64, ClearType's coloured edges (the left edge pixel lights its blue third, the
+            // right one its red), the corner clear
+            let corner = lc_shot.pixels[(1usize * lc_w + 1usize) * 4usize]
+            let centre = lc_shot.pixels[(3usize * lc_w + 4usize) * 4usize]
+            let left_blue = lc_shot.pixels[(3usize * lc_w + 1usize) * 4usize + 2usize]
+            let left_red = lc_shot.pixels[(3usize * lc_w + 1usize) * 4usize]
+            let right_red = lc_shot.pixels[(3usize * lc_w + 7usize) * 4usize]
+            let right_blue = lc_shot.pixels[(3usize * lc_w + 7usize) * 4usize + 2usize]
+            check(corner < 40u8 && centre > 250u8 && left_blue > 90u8 && left_blue < 150u8 && left_red < 50u8 && right_red > 120u8 && right_red < 190u8 && right_blue < 50u8, 241)
         }
         lc_kind += 1usize
     }
