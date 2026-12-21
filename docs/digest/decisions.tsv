@@ -5116,4 +5116,5 @@ D8208	1249	G012: the dark balloon tip is a computed region, the 684 bytes of run
 D8209	2024	G012: the Linux look's baked tiles are drawn, `linux_card.e` holds no pixels and its generator is gone
 D8210	1708	G012: the Linux check and radio marks and the spinner are drawn, `linuxmark_lb` and `linuxspin_lb` hold no pixels
 D8211	1642	G012: the native dark menu's outline, check, chevron and hover corners and the native bar's arrows are drawn
-D8212	1908	G012: the Card Art list's pictures are v3's own, supplied by the application; `check_art_icon` is gone from the library
+D8212	1909	G012: the Card Art list's pictures are v3's own, supplied by the application; `check_art_icon` is gone from the library
+D8213	1894	G012: the splitter hot zones, the cell editor's drop button and the hot toolbar combo ring are drawn

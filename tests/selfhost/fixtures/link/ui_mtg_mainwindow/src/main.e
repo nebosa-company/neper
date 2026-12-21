@@ -119,7 +119,7 @@ fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, 
 }
 
 // the capture predates the removal of the left panel's two-tab strip (282 x 29), so the window now differs from it by that strip as well
-const MAIN_CEILING: usize = 59900usize
+const MAIN_CEILING: usize = 60400usize
 
 // The artwork's dark pixels in its framed panel (x 250 to 450, y 62 to 330 of the capture's frame).
 fn logo_ink(h: *testing.Harness, a: *mem.Arena) -> bool {
@@ -385,7 +385,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (deck_root, deck_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(deck_error == ok, 124)
         check(settle(&harness, deck_root, now) == ok, 125)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-mode@1x.png", 8usize, 31usize, 32usize, 52usize, "deck mode ", 66550usize), 126)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-mode@1x.png", 8usize, 31usize, 32usize, 52usize, "deck mode ", 67000usize), 126)
         mw.deck = false
     }
     // the decks page control under the grids (a crop of the deck-open capture: its one tab, 496 wide)

@@ -431,6 +431,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         ar_kind += 1u8
     }
+
+    // the toolbar combo's hot ring (the Mode combo, 127 wide plus the ring's 4: 131 x 21) on the page colour: the left side is #BFBFBF, the top row
+    // #BBBBBB, the drop arrow black at its middle and the button face #F0F0F0 beside it
+    let (hr_cells, hr_cells_error) = mem.alloc[control.Win5Hot](a, 1usize)
+    check(hr_cells_error == ok, 134)
+    hr_cells[0usize] = control.Win5Hot { card: false }
+    var hr_none: []const widget.Node = zero
+    let hr_node = widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&hr_cells[0usize]), measure: control.win3_measure, paint: control.win5_hot_paint, state: widget.bytes_of[control.Win5Hot](&hr_cells[0usize]) } }, style: control.sized_style(131.0, 21.0), children: hr_none }
+    let (hr_made, hr_made_error) = testing.harness(a, &runtime, 131u32, 21u32, 1.0)
+    check(hr_made_error == ok, 135)
+    var hr_harness = hr_made
+    let hr_at = time.Instant { nanos: 110000000000i64 }
+    check(testing.begin(&hr_harness, hr_at) == ok, 136)
+    check(testing.pump(&hr_harness, hr_node, hr_at) == ok, 137)
+    let (hr_shot, hr_shot_error) = testing.snapshot(&hr_harness, a)
+    check(hr_shot_error == ok, 138)
+    let hr_w = usize(hr_shot.width)
+    check(hr_shot.pixels[(10usize * hr_w + 0usize) * 4usize] == 191u8 && hr_shot.pixels[(0usize * hr_w + 10usize) * 4usize] == 187u8, 139)
+    check(hr_shot.pixels[(9usize * hr_w + 122usize) * 4usize] < 40u8 && hr_shot.pixels[(6usize * hr_w + 122usize) * 4usize] == 240u8, 140)
     ret ok
 }
 
