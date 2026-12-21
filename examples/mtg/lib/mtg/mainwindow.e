@@ -206,9 +206,10 @@ fn card_panel(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *Main
 fn grid_panes(a: *mem.Arena, wt: *const control.Theme, mw: *MainWindow, out: []widget.Node, from: usize) -> (usize, err) {
     var n = from
     if mem.address_of(mw.grids) == 0usize { ret (n, ok) }
-    let (upper, upper_error) = maingrids.boxed(a, wt, &mw.grids.pool_grid, 497.0, 214.0)
+    let d = mw.grids.extra_w
+    let (upper, upper_error) = maingrids.boxed(a, wt, &mw.grids.pool_grid, 497.0 + d, 214.0)
     if upper_error != ok { ret (0usize, upper_error) }
-    out[n] = dg.st_place(a, 287.0, 78.0, upper)
+    out[n] = dg.st_place(a, 287.0 - d, 78.0, upper)
     n += 1usize
     // deck mode: the open deck takes the lower grid's place and 27 px of its height go to the decks page control under it
     var lower_h = 243.0f32
@@ -222,18 +223,18 @@ fn grid_panes(a: *mem.Arena, wt: *const control.Theme, mw: *MainWindow, out: []w
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (0usize, control.TooLarge) }
     held[0usize] = lower
-    var clip = control.sized_style(497.0, lower_h)
+    var clip = control.sized_style(497.0 + d, lower_h)
     clip.overflow = .Clip
-    out[n] = dg.st_place(a, 287.0, 299.0, widget.stack(0u64, clip, held[0usize..1usize]))
+    out[n] = dg.st_place(a, 287.0 - d, 299.0, widget.stack(0u64, clip, held[0usize..1usize]))
     n += 1usize
     // v3's two TcxSplitters (8 thick): the upright one between the left panel and the grids, the lying one between the grids.
     let (upright, upright_error) = control.windows_splitter(a, wt, false, 8.0, 463.0)
     if upright_error != ok { ret (0usize, upright_error) }
-    out[n] = dg.st_place(a, 279.0, 77.0, upright)
+    out[n] = dg.st_place(a, 279.0 - d, 77.0, upright)
     n += 1usize
-    let (lying, lying_error) = control.windows_splitter(a, wt, true, 497.0, 8.0)
+    let (lying, lying_error) = control.windows_splitter(a, wt, true, 497.0 + d, 8.0)
     if lying_error != ok { ret (0usize, lying_error) }
-    out[n] = dg.st_place(a, 287.0, 290.0, lying)
+    out[n] = dg.st_place(a, 287.0 - d, 290.0, lying)
     n += 1usize
     ret (n, ok)
 }

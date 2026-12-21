@@ -66,6 +66,8 @@ type Main = struct {
     windows: bool,
     pool_empty: bool,
     deck_empty: bool,
+    // how far v3's upright splitter has been dragged left of its place in the main captures: the grids are this much wider
+    extra_w: f32,
     pool: table.Table,
     pool_view: view.View,
     pool_group: grp.Grouping,
@@ -412,7 +414,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     if windows {
         pool_look.ring_model = 2u8
         pool_look.ring_gy = 0.0
-        pool_look.ring_w = 497.0
+        pool_look.ring_w = 497.0 + m.extra_w
         pool_look.ring_h = 213.0
         pool_look.ring_head_end = 35.0
         pool_look.ring_foot = true
@@ -426,8 +428,8 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.show_navigator(&m.pool_grid, true)
     dg.set_navigator_pictures(&m.pool_grid, navigator_pictures(), delphiimg.img_w(127usize))
     dg.set_sort_pictures(&m.pool_grid, sort_pictures(), delphiimg.img_w(6usize))
-    dg.set_pane_hint(&m.pool_grid, 493.0)
-    if windows { dg.set_pane_hint(&m.pool_grid, 494.0) }
+    dg.set_pane_hint(&m.pool_grid, 493.0 + m.extra_w)
+    if windows { dg.set_pane_hint(&m.pool_grid, 494.0 + m.extra_w) }
     dg.set_count_column(&m.pool_grid, 4usize)
     dg.set_footer_label(&m.pool_grid, "Count")
     dg.show_sort(&m.pool_grid, 5usize, true)
@@ -469,7 +471,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     if windows {
         look.ring_model = 2u8
         look.ring_gy = 221.0
-        look.ring_w = 497.0
+        look.ring_w = 497.0 + m.extra_w
         look.ring_h = 242.0
         look.ring_foot = true
         look.ring_rows = true
@@ -484,7 +486,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.show_navigator(&m.coll_grid, true)
     dg.set_navigator_pictures(&m.coll_grid, navigator_pictures(), delphiimg.img_w(127usize))
     dg.set_sort_pictures(&m.coll_grid, sort_pictures(), delphiimg.img_w(6usize))
-    dg.set_pane_hint(&m.coll_grid, 493.0)
+    dg.set_pane_hint(&m.coll_grid, 493.0 + m.extra_w)
     dg.show_sort(&m.coll_grid, 1usize, true)
     // v3 centres Edition, Qty and Used (the Alignment popup centre, aligns[origin] == 2)
     m.coll_grid.aligns[3usize] = 2u8
@@ -515,7 +517,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.show_navigator(&m.deck_grid, true)
     dg.set_navigator_pictures(&m.deck_grid, navigator_pictures(), delphiimg.img_w(127usize))
     dg.set_sort_pictures(&m.deck_grid, sort_pictures(), delphiimg.img_w(6usize))
-    dg.set_pane_hint(&m.deck_grid, 493.0)
+    dg.set_pane_hint(&m.deck_grid, 493.0 + m.extra_w)
     dg.show_sort(&m.deck_grid, 1usize, true)
     m.deck_grid.aligns[3usize] = 2u8
     m.deck_grid.aligns[4usize] = 2u8
