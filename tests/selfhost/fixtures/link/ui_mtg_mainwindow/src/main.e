@@ -451,7 +451,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (empty_root, empty_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(empty_error == ok, 131)
         check(settle(&harness, empty_root, now) == ok, 132)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 138900usize), 133)
+        // the Name filter's editor holds the keyboard: v3 shows the row selected blue
+        check(widget.focus_key(theme.runtime, mains[1usize].pool_grid.key + dg.FILTER_KEY + 4u64) == ok, 139)
+        mem.reset(&frame, 0usize)
+        let (held_root, held_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(held_error == ok, 140)
+        check(settle(&harness, held_root, now) == ok, 141)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 137050usize), 133)
         mw.deck = false
         mw.grids = &mains[0usize]
         mw.card = kept_card
