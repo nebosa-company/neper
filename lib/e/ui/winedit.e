@@ -371,6 +371,41 @@ fn nav_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
     ret lc_round(b, x, y, d.width, d.height, sides[id], feet[id], faces[id], 0xF0u32)
 }
 
+// The navigator's undo arrow (the collection grid's, in a 19 wide cell): a #6B6B6B corner, up the left, along under the head and up the right to its tip.
+fn undo_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
+    let x = f32(i32(raw.x + 0.5))
+    let y = f32(i32(raw.y + 0.5))
+    var py = 0usize
+    while py < 12usize {
+        var px = 0usize
+        while px < 14usize {
+            var cover = gl.stroke_cover(1.8, 11.8, 1.8, 7.8, 1.7, px, py)
+            let c2 = gl.stroke_cover(1.8, 7.8, 9.2, 7.8, 1.7, px, py)
+            let c3 = gl.stroke_cover(9.2, 5.2, 9.2, 10.0, 1.7, px, py)
+            if c2 > cover { cover = c2 }
+            if c3 > cover { cover = c3 }
+            if cover > 0.0 {
+                let v = u32(253.0 - (253.0 - 107.0) * cover + 0.5)
+                try lc_fill(b, x + f32(px), y + f32(py), 1.0, 1.0, v * 65793u32)
+            }
+            px += 1usize
+        }
+        py += 1usize
+    }
+    ret ok
+}
+
+fn undo_glyph(a: *mem.Arena) -> (widget.Node, err) {
+    var s = style.defaults()
+    s.width = style.Length { Px: 14.0 }
+    s.height = style.Length { Px: 12.0 }
+    var none: []const widget.Node = zero
+    let (made, made_error) = mem.alloc[LCombo](a, 1usize)
+    if made_error != ok { ret (zero, made_error) }
+    made[0usize] = LCombo { style_id: 0u32, width: 14.0, height: 12.0 }
+    ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&made[0usize]), measure: wedit_measure, paint: undo_paint, state: widget.bytes_of[LCombo](&made[0usize]) } }, style: s, children: none }, ok)
+}
+
 // One step button of a grid cell's spin editor (a TcxSpinEdit in a cell): the library's left (idx 0) or right (idx 3) spin button, 7 x 14, in an 8 x 15
 // cell of the #F0F0F0 strip; the right button starts at the cell's edge, the left one a column in.
 type LCellSpin = struct { right: bool }

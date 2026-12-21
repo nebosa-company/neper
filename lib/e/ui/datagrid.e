@@ -83,7 +83,6 @@ use e.text.layout as text_layout
 use e.ui.overlay
 use e.ui.undo
 use e.ui.style
-use e.ui.winnavhot
 use e.ui.gridpics
 use e.ui.winedit
 use e.ui.wintile
@@ -10828,6 +10827,28 @@ fn nav_button(a: *mem.Arena, grid: *Grid, key: widget.Key, pic_at: usize, enable
     ret (widget.stack(0u64, control.sized_style(cell_w, 23.0), cell[0usize..2usize]), ok)
 }
 
+// The undo button of an editing grid's navigator: the library's button face (19 wide) with the arrow of `winedit.undo_glyph`.
+fn undo_button(a: *mem.Arena, grid: *Grid, key: widget.Key) -> (widget.Node, err) {
+    let undo_state = control.control_state(grid.theme, key, can_undo(grid), false)
+    var face_id = 0u32
+    if !can_undo(grid) {
+        face_id = 3u32
+    } else if undo_state.pressed {
+        face_id = 2u32
+    } else if undo_state.hovered {
+        face_id = 1u32
+    }
+    let (face, face_error) = winedit.nav_chrome(a, face_id, 17.0, 22.0)
+    if face_error != ok { ret (zero, face_error) }
+    let (glyph, glyph_error) = winedit.undo_glyph(a)
+    if glyph_error != ok { ret (zero, glyph_error) }
+    let (cell, cell_error) = mem.alloc[widget.Node](a, 2usize)
+    if cell_error != ok { ret (zero, cell_error) }
+    cell[0usize] = st_place(a, 1.0, 1.0, face)
+    cell[1usize] = st_place(a, 3.0, 5.0, glyph)
+    ret (widget.stack(0u64, control.sized_style(19.0, 23.0), cell[0usize..2usize]), ok)
+}
+
 fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, action: *const widget.Submit) -> (widget.Node, err) {
     let (position, has) = current_position(grid)
     let visible = grp.visible_len(grid.g)
@@ -10864,56 +10885,6 @@ fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, 
         live_nav = true
         live_w = 22.0
         if kind == Nav.First { live_w = 21.0 }
-    } else if grid.look.on && grid.look.group_flat && !grid.has_nav_icons {
-        // looks4-e: v3's own button bitmaps, cut from the live capture
-        var slot = 2usize
-        if kind == Nav.First { slot = 0usize }
-        if kind == Nav.PrevPage { slot = 1usize }
-        if kind == Nav.Next { slot = 3usize }
-        if kind == Nav.NextPage { slot = 4usize }
-        if kind == Nav.Last { slot = 5usize }
-        live_w = gl.gx_nav_w(slot, enabled)
-        if win_look(grid) { live_w = gl.gx_nav_win_w(slot, enabled) }
-        // looks5-e: under the pointer v3 draws the button on a blue frame over #E0EEF9 (live hover captures)
-        var live_pix = gl.gx_nav(slot, enabled)
-        if win_look(grid) { live_pix = gl.gx_nav_win(slot, enabled) }
-        // round 13: the top grid's buttons (cut from the live main window by scripts/looks_nav_top.py) differ by a few levels from the collection grid's
-        if nav_rule_on(grid) && gl.gx_nav_top(slot, enabled).len != 0usize { live_pix = gl.gx_nav_top(slot, enabled) }
-        // round 43: the light grid's crisp cut of the same bitmaps
-        if nav_rule_on(grid) && grid.look.crisp && !style.windows_dark_on() && gl.gx_nav_top_c(slot, enabled).len != 0usize { live_pix = gl.gx_nav_top_c(slot, enabled) }
-        // round 44: the collection grid's buttons cut from the crisp capture (the disabled forward buttons from the pool's)
-        if win_look(grid) && !nav_rule_on(grid) && grid.look.crisp && !style.windows_dark_on() {
-            if gl.gx_nav_bot_c(slot, enabled).len != 0usize {
-                live_pix = gl.gx_nav_bot_c(slot, enabled)
-            } else if gl.gx_nav_top_c(slot, enabled).len != 0usize {
-                live_pix = gl.gx_nav_top_c(slot, enabled)
-            }
-        }
-        var live_hot = false
-        var live_crisp_hot = false
-        if enabled && (slot == 3usize || slot == 4usize) && mem.address_of(grid.theme.runtime) != 0usize && control.control_state(grid.theme, key, true, false).hovered {
-            live_pix = gl.gx_nav_hot(slot)
-            live_hot = true
-            // round 85: the 1:1 capture's hot buttons (crisp frame #0078D4 over #E0EEF9), whole, no first column left out
-            if win_look(grid) && grid.look.crisp && !style.windows_dark_on() && winnavhot.nav_hot(slot).len != 0usize {
-                live_pix = winnavhot.nav_hot(slot)
-                live_crisp_hot = true
-                // round 86: the collection grid's navigator stands one row lower than the pool's in the 1:1 captures: the picture moves down a row
-                if !nav_rule_on(grid) {
-                    let (lowered, lowered_error) = looks_x86.down_one(a, live_pix, usize(live_w))
-                    if lowered_error != ok { ret (zero, lowered_error) }
-                    live_pix = lowered
-                }
-            }
-        }
-                // (the hover bitmaps were cut one column further left than the rest ones: their first column is left out, the node keeps its width)
-        var live_skip = 0usize
-        if live_hot && win_look(grid) && !live_crisp_hot { live_skip = 1usize }
-        let (live_mark, live_error) = gl.pixels_skip(a, live_pix, live_w, gl.gx_nav_h(), live_skip)
-        if live_error != ok { ret (zero, live_error) }
-        mark = live_mark
-        if live_hot && win_look(grid) { mark = widget.box(0u64, control.sized_style(live_w, gl.gx_nav_h()), one(a, live_mark)) }
-        live_nav = true
     } else if grid.has_nav_icons {
         var picture_at = 0usize
         if kind == Nav.PrevPage { picture_at = 1usize }
@@ -10951,7 +10922,7 @@ fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, 
         look.padding_y = 0.0
         look.radius = 0.0
         look.min_width = live_w
-        look.min_height = gl.gx_nav_h()
+        look.min_height = 23.0
     }
     let (node, node_error) = control.pressable_states(a, key, grid.theme, 3u8, label, look, enabled, false, 0u32, 0u32, 0u64, action, mark)
     if live_nav && node_error == ok {
@@ -11012,7 +10983,7 @@ fn navigator_row_look(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         info_text = gdi_info
         info_error = gdi_info_error
         grid.nav_pos_w = gdi_info_width + 14.0
-        grid.nav_pos_x = nav_left(grid) + gl.gx_nav_win_w_if(true, 0usize) + gl.gx_nav_win_w_if(true, 1usize) + gl.gx_nav_win_w_if(true, 2usize)
+        grid.nav_pos_x = nav_left(grid) + 21.0 + 22.0 + 22.0
     } else {
         let (plain_info, plain_info_error) = control.text(a, 0u64, str.done(&sb), grid.theme, text_options)
         info_text = plain_info
@@ -11058,28 +11029,6 @@ fn navigator_row_look(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         funnel_mark = funnel_button
         // round 12: the Windows funnel stands one pixel further right (live captures, every state)
         if !grid.immediate_edit { funnel_mark = widget.padded(0u64, 1.0, 0.0, 0.0, 0.0, style.defaults(), one(a, funnel_button)) }
-    } else if live_row {
-        var funnel_pix = gl.gx_nav(7usize, true)
-        if win_look(grid) { funnel_pix = gl.gx_nav_win(7usize, true) }
-        if nav_rule_on(grid) && gl.gx_nav_top(7usize, true).len != 0usize { funnel_pix = gl.gx_nav_top(7usize, true) }
-        if nav_rule_on(grid) && grid.look.crisp && !style.windows_dark_on() && gl.gx_nav_top_c(7usize, true).len != 0usize { funnel_pix = gl.gx_nav_top_c(7usize, true) }
-        if win_look(grid) && !nav_rule_on(grid) && grid.look.crisp && !style.windows_dark_on() && gl.gx_nav_bot_c(7usize, true).len != 0usize { funnel_pix = gl.gx_nav_bot_c(7usize, true) }
-        if mem.address_of(grid.theme.runtime) != 0usize && control.control_state(grid.theme, funnel_key, true, false).hovered {
-            funnel_pix = gl.gx_nav_hot(7usize)
-            if win_look(grid) && grid.look.crisp && !style.windows_dark_on() {
-                funnel_pix = winnavhot.nav_hot(7usize)
-                if !nav_rule_on(grid) {
-                    let (lowered_funnel, lowered_funnel_error) = looks_x86.down_one(a, funnel_pix, usize(gl.gx_nav_win_w_if(true, 7usize)))
-                    if lowered_funnel_error != ok { ret (zero, lowered_funnel_error) }
-                    funnel_pix = lowered_funnel
-                }
-            }
-        }
-        let (live_funnel, live_funnel_error) = gl.pixels(a, funnel_pix, gl.gx_nav_win_w_if(win_look(grid), 7usize), gl.gx_nav_h())
-        if live_funnel_error != ok { ret (zero, live_funnel_error) }
-        funnel_mark = live_funnel
-        // round 12: the Windows funnel stands one pixel further right (live captures, every state)
-        if win_look(grid) && !grid.immediate_edit { funnel_mark = widget.padded(0u64, 1.0, 0.0, 0.0, 0.0, style.defaults(), one(a, live_funnel)) }
     } else if grid.has_nav_icons {
         let (funnel_picture, funnel_picture_error) = control.image(a, 0u64, grid.nav_icons[6usize], 24.0, 30.0, .Contain, "")
         if funnel_picture_error != ok { ret (zero, funnel_picture_error) }
@@ -11108,8 +11057,8 @@ fn navigator_row_look(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
         funnel_look.padding = 0.0
         funnel_look.padding_y = 0.0
         funnel_look.radius = 0.0
-        funnel_look.min_width = gl.gx_nav_win_w_if(win_look(grid), 7usize)
-        funnel_look.min_height = gl.gx_nav_h()
+        funnel_look.min_width = 21.0
+        funnel_look.min_height = 23.0
     }
     let (funnel, funnel_node_error) = control.pressable_states(a, funnel_key, grid.theme, 3u8, "Filter", funnel_look, grid.has_filter_action, false, 0u32, 0u32, 0u64, &grid.filter_action, funnel_mark)
     if funnel_node_error != ok { ret (zero, funnel_node_error) }
@@ -11186,10 +11135,7 @@ fn navigator_row_look(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
             var out_at = 0usize
             while copy_at < shown {
                 if copy_at == 7usize {
-                    var undo_pix = gl.gx_nav(6usize, true)
-                    if win_look(grid) { undo_pix = gl.gx_nav_win(6usize, true) }
-                    if win_look(grid) && grid.look.crisp && !style.windows_dark_on() && gl.gx_nav_bot_c(6usize, true).len != 0usize { undo_pix = gl.gx_nav_bot_c(6usize, true) }
-                    let (undo_pic, undo_error) = gl.pixels(a, undo_pix, gl.gx_nav_win_w_if(win_look(grid), 6usize), gl.gx_nav_h())
+                    let (undo_pic, undo_error) = undo_button(a, grid, navigator_key(grid) + 10u64)
                     if undo_error != ok { ret (zero, undo_error) }
                     with_undo[out_at] = widget.region(navigator_key(grid) + 10u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_nav_undo }, gestures: 1u8, enabled: can_undo(grid), focusable: false }, style.defaults(), one(a, undo_pic))
                     out_at += 1usize
