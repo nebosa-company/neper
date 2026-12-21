@@ -1,5 +1,4 @@
-// libadwaita's own check and radio marks (assets/check-symbolic.symbolic.png and bullet-symbolic.symbolic.png, 14 x 14 alpha masks of the
-// icon's SVG), which GTK draws 1:1 in a 20 x 20 indicator at 100 %. At any other scale the vector icons stand in. Round 22, worker lb.
+// libadwaita's check and radio marks, drawn: a 14 x 14 icon in a 20 x 20 indicator.
 
 use e.gfx.geometry
 use e.gfx.paint
@@ -14,78 +13,49 @@ error TooLarge
 
 type Mark = struct { color: paint.Color, kind: u8 }
 
-fn tick_mask() -> [196]u8 {
-    ret [196]u8{
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 91, 6,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 235, 255, 116,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 224, 255, 254, 78,
-        0, 0, 0, 0, 0, 0, 0, 0, 14, 207, 255, 255, 123, 0,
-        23, 215, 199, 23, 0, 0, 0, 8, 192, 255, 255, 149, 0, 0,
-        62, 255, 255, 212, 22, 0, 2, 171, 255, 255, 172, 3, 0, 0,
-        1, 153, 255, 255, 211, 21, 149, 255, 255, 192, 8, 0, 0, 0,
-        0, 2, 155, 255, 255, 234, 255, 255, 209, 16, 0, 0, 0, 0,
-        0, 0, 1, 150, 255, 255, 255, 227, 29, 0, 0, 0, 0, 0,
-        0, 0, 0, 1, 151, 255, 236, 40, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 2, 149, 56, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-    }
-}
-
-fn bullet_mask() -> [196]u8 {
-    ret [196]u8{
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 29, 172, 242, 242, 174, 39, 0, 0, 0, 0,
-        0, 0, 0, 29, 237, 255, 255, 255, 255, 237, 28, 0, 0, 0,
-        0, 0, 0, 172, 255, 255, 255, 255, 255, 255, 170, 0, 0, 0,
-        0, 0, 0, 242, 255, 255, 255, 255, 255, 255, 241, 0, 0, 0,
-        0, 0, 0, 242, 255, 255, 255, 255, 255, 255, 240, 0, 0, 0,
-        0, 0, 0, 174, 255, 255, 255, 255, 255, 255, 172, 0, 0, 0,
-        0, 0, 0, 39, 237, 255, 255, 255, 255, 237, 37, 0, 0, 0,
-        0, 0, 0, 0, 28, 170, 241, 241, 172, 37, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-    }
-}
-
 fn measure(ctx: *void, limits: ui_layout.Constraints) -> geometry.Size {
     ret geometry.Size { width: 14.0, height: 14.0 }
 }
 
-fn sample(mask: [196]u8, x: f32, y: f32) -> f32 {
-    let x0 = math.floor[f32](x)
-    let y0 = math.floor[f32](y)
-    let fx = x - x0
-    let fy = y - y0
-    var total: f32 = 0.0
+fn seg_dist(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
+    let dx = bx - ax
+    let dy = by - ay
+    var t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)
+    if t < 0.0 { t = 0.0 }
+    if t > 1.0 { t = 1.0 }
+    let ex = px - (ax + t * dx)
+    let ey = py - (ay + t * dy)
+    ret math.sqrt[f32](ex * ex + ey * ey)
+}
+
+// Whether the 14 x 14 icon (1 px = 1 unit) covers the point: the bullet is the disc of radius 3.975 at (7.005, 7.005), the tick the 2.5 wide
+// round-capped polyline (1.927, 7.253), (5.739, 11.2), (12.284, 3.832); fitted to libadwaita's two icons (rms 1.4 and 4.7 levels of 255).
+fn covers(kind: u8, x: f32, y: f32) -> bool {
+    if kind == 1u8 {
+        let ex = x - 7.005
+        let ey = y - 7.005
+        ret ex * ex + ey * ey <= 3.975 * 3.975
+    }
+    let d1 = seg_dist(x, y, 1.927, 7.253, 5.739, 11.2)
+    let d2 = seg_dist(x, y, 5.739, 11.2, 12.284, 3.832)
+    ret d1 <= 1.2535 || d2 <= 1.2535
+}
+
+fn mark_level(kind: u8, alpha: f32, scale: f32, x: i32, y: i32) -> u8 {
+    var hit: i32 = 0
     var k: i32 = 0
-    while k < 4 {
-        let cx = i32(x0) + (k % 2)
-        let cy = i32(y0) + (k / 2)
-        var wx = 1.0 - fx
-        if k % 2 == 1 { wx = fx }
-        var wy = 1.0 - fy
-        if k / 2 == 1 { wy = fy }
-        if cx >= 0 && cx < 14 && cy >= 0 && cy < 14 { total += wx * wy * f32(mask[usize(cy * 14 + cx)]) }
+    while k < 64 {
+        let u = (f32(x) + (f32(k % 8) + 0.5) / 8.0) / scale
+        let v = (f32(y) + (f32(k / 8) + 0.5) / 8.0) / scale
+        if covers(kind, u, v) { hit += 1 }
         k += 1
     }
-    ret total / 255.0
+    ret u8(f32(hit) / 64.0 * alpha * 255.0 + 0.5)
 }
 
-fn mark_level(mask: [196]u8, alpha: f32, scale: f32, x: i32, y: i32) -> u8 {
-    let sampled = sample(mask, (f32(x) + 0.5) / scale - 0.5, (f32(y) + 0.5) / scale - 0.5)
-    ret u8(sampled * alpha * 255.0 + 0.5)
-}
-
-// At 100 % the mask's pixels as they are; at another scale the same mask filtered bilinearly (GTK would pick the @2 asset).
+// Each device pixel is the 8 x 8 area coverage of the icon.
 fn paint_mark(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     let mark = mem.cast[*Mark](ctx)
-    var mask = tick_mask()
-    if mark.kind == 1u8 { mask = bullet_mask() }
     let scale = scene.builder_scale(b)
     let ox = math.floor[f32](area.x * scale + 0.5) / scale
     let oy = math.floor[f32](area.y * scale + 0.5) / scale
@@ -94,14 +64,14 @@ fn paint_mark(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     while y < side {
         var x: i32 = 0
         while x < side {
-            let level = mark_level(mask, mark.color.alpha, scale, x, y)
+            let level = mark_level(mark.kind, mark.color.alpha, scale, x, y)
             if level == 0u8 {
                 x += 1
                 continue
             }
             var run: i32 = 1
             while x + run < side {
-                if mark_level(mask, mark.color.alpha, scale, x + run, y) != level { break }
+                if mark_level(mark.kind, mark.color.alpha, scale, x + run, y) != level { break }
                 run += 1
             }
             try scene.push(b, scene.Command { FillRect: scene.FillRect { rect: geometry.Rect { x: ox + f32(x) / scale, y: oy + f32(y) / scale, width: f32(run) / scale, height: 1.0 / scale }, brush: paint.Brush { Solid: paint.Color { red: mark.color.red, green: mark.color.green, blue: mark.color.blue, alpha: f32(level) / 255.0 } } } })

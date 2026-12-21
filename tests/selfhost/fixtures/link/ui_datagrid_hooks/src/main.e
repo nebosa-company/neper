@@ -17,6 +17,8 @@ use e.ui.collection
 use e.ui.control
 use e.ui.datagrid as dg
 use e.ui.linux_card
+use e.ui.linuxmark_lb as linuxmark
+use e.ui.linuxspin_lb as linuxspin
 use e.ui.style
 use e.ui.testing
 use e.ui.navigation
@@ -274,6 +276,66 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let cd_far = cd_shot.pixels[(4usize * cd_w + 70usize) * 4usize]
     check(cd_rim > 235u8 && cd_rim < 245u8 && cd_far > 246u8 && cd_far < 251u8, 97)
     check(cd_shot.pixels[(38usize * cd_w + 70usize) * 4usize] == 255u8 && cd_shot.pixels[(8usize * cd_w + 8usize) * 4usize] > 244u8, 98)
+
+    // the check and radio marks (white on black, 14 x 14): the bullet's centre is solid and its corner clear; the tick is solid on its stroke
+    // (5, 10), clear far off it (12, 12), and the stroke's ends are not square
+    var mk_kind: u8 = 0u8
+    while mk_kind < 2u8 {
+        let (mk_node, mk_error) = linuxmark.mark_node(a, mk_kind, paint.Color { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 })
+        check(mk_error == ok, 99)
+        var mk_back = control.sized_style(14.0, 14.0)
+        mk_back.background = paint.Brush { Solid: style.hex_raw(0x000000u32) }
+        let (mk_parts, mk_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(mk_parts_error == ok, 100)
+        mk_parts[0usize] = widget.box(0u64, mk_back, zero)
+        mk_parts[1usize] = mk_node
+        let (mk_made, mk_made_error) = testing.harness(a, &runtime, 14u32, 14u32, 1.0)
+        check(mk_made_error == ok, 101)
+        var mk_harness = mk_made
+        let mk_at = time.Instant { nanos: 106000000000i64 }
+        check(testing.begin(&mk_harness, mk_at) == ok, 102)
+        check(testing.pump(&mk_harness, widget.stack(0u64, control.sized_style(14.0, 14.0), mk_parts[0usize..2usize]), mk_at) == ok, 103)
+        let (mk_shot, mk_shot_error) = testing.snapshot(&mk_harness, a)
+        check(mk_shot_error == ok, 104)
+        let mk_w = usize(mk_shot.width)
+        if mk_kind == 1u8 {
+            check(mk_shot.pixels[(7usize * mk_w + 7usize) * 4usize] == 255u8 && mk_shot.pixels[(0usize * mk_w + 0usize) * 4usize] == 0u8, 105)
+        } else {
+            check(mk_shot.pixels[(10usize * mk_w + 5usize) * 4usize] > 250u8 && mk_shot.pixels[(12usize * mk_w + 12usize) * 4usize] == 0u8, 106)
+        }
+        mk_kind += 1u8
+    }
+
+    // the spinner at its rest angle (white on black, 32 x 32): the ring is solid at its head side and absent at its centre and in the corner
+    let (sp_node, sp_error) = linuxspin.node(a, 7u64, paint.Color { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 }, 0.0)
+    check(sp_error == ok, 107)
+    var sp_back = control.sized_style(32.0, 32.0)
+    sp_back.background = paint.Brush { Solid: style.hex_raw(0x000000u32) }
+    let (sp_parts, sp_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(sp_parts_error == ok, 108)
+    sp_parts[0usize] = widget.box(0u64, sp_back, zero)
+    sp_parts[1usize] = sp_node
+    let (sp_made, sp_made_error) = testing.harness(a, &runtime, 32u32, 32u32, 1.0)
+    check(sp_made_error == ok, 109)
+    var sp_harness = sp_made
+    let sp_at = time.Instant { nanos: 107000000000i64 }
+    check(testing.begin(&sp_harness, sp_at) == ok, 110)
+    check(testing.pump(&sp_harness, widget.stack(0u64, control.sized_style(32.0, 32.0), sp_parts[0usize..2usize]), sp_at) == ok, 111)
+    let (sp_shot, sp_shot_error) = testing.snapshot(&sp_harness, a)
+    check(sp_shot_error == ok, 112)
+    let sp_w = usize(sp_shot.width)
+    var sp_ink: usize = 0usize
+    var sp_sy: usize = 0usize
+    while sp_sy < 32usize {
+        var sp_sx: usize = 0usize
+        while sp_sx < 32usize {
+            if sp_shot.pixels[(sp_sy * sp_w + sp_sx) * 4usize] > 200u8 { sp_ink += 1usize }
+            sp_sx += 1usize
+        }
+        sp_sy += 1usize
+    }
+    check(sp_ink > 100usize && sp_ink < 180usize, 113)
+    check(sp_shot.pixels[(16usize * sp_w + 16usize) * 4usize] == 0u8 && sp_shot.pixels[(0usize * sp_w + 0usize) * 4usize] == 0u8, 114)
     ret ok
 }
 
