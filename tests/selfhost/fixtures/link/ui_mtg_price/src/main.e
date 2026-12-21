@@ -1,5 +1,5 @@
 // MTG Studio's Price window (examples/mtg, mtg.price) from the dfm: the form opens, a Correction radio picks its rule, the last
-// rule label is built, and OK closes it. No capture of v3's form exists, so there is no pixel count.
+// rule label is built, and OK closes it; the form's structural pixels are counted against the capture of v3's.
 use e.fmt.png
 use e.gfx.image
 use e.io
@@ -65,6 +65,26 @@ fn say(label: str, n: usize) {
 }
 
 // the structural pixels of the capture below its title bar (x0, y0) against the window's client at (ax, ay)
+fn measure(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, y0: usize, ax: usize, ay: usize, name: str, ceiling: usize) -> bool {
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret false }
+    let (actual, actual_error) = image.make_const(shot.pixels, shot.width, shot.height, shot.stride, .Rgba8, .Premultiplied)
+    if actual_error != ok { ret false }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret false }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret false }
+    let (expected, expected_error) = image.make_const(decoded.pixels, decoded.width, decoded.height, decoded.stride, .Rgba8, .Straight)
+    if expected_error != ok { ret false }
+    let (off, total, cmp_error) = testing.structural_off(a, actual, expected, x0, y0, usize(decoded.width) - x0 - 9usize, usize(decoded.height) - y0 - 8usize, ax - x0, ay - y0, 2u8)
+    if cmp_error != ok { ret false }
+    say(name, off)
+    say("  of ", total)
+    ret off <= ceiling
+}
+
+const PRICE_CEILING: usize = 55800usize
 
 // The artwork's dark pixels in its framed panel (x 250 to 450, y 62 to 330 of the capture's frame).
 fn logo_ink(h: *testing.Harness, a: *mem.Arena) -> bool {
@@ -199,6 +219,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (root, build_error) = dg.build(&frame, &grid, &theme, 1280.0)
     check(build_error == ok && settle(&harness, root, now) == ok, 98)
+    // the counts are against a Windows capture of v3's form
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/price@1x.png", 8usize, 31usize, 31usize, 52usize, "price off ", PRICE_CEILING), 99) }
     // the Correction group's radios and the Add Fixed spin edit are in the tree
     check(testing.by_key(&harness, grid.key + dg.MENU_KEY + 853700u64 + 3u64).count == 1usize, 101)
     check(testing.by_text(&harness, "Subtract Percentage").count >= 1usize, 102)

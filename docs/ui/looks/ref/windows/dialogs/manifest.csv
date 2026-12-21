@@ -46,3 +46,4 @@
 "deck-legality@1x.png","File menu, item at popup y=233","TDeckLegalityForm","Deck Legality","555x486"
 "deck-statistics@1x.png","File menu, item at popup y=253","TStatisticsForm","Statistics","957x509"
 "main-window-end@1x.png","after all dialogs closed","TMainForm","MTG Studio - Deck [Assertions] [No Optimization]","800x600"
+"price@1x.png","press the Buy At cell button of a collection row (Collection from Pool mode)","TPriceForm","Pick Price for <card>","922x847 with the frame"
