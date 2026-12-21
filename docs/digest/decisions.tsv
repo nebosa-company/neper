@@ -5105,4 +5105,5 @@ D8197	1071	G012: e.ui.winmark is deleted, nothing reached its baked check box ti
 D8198	1557	G012: the native Windows 11 check box and radio marks are drawn from geometry, nmark's 15 baked tiles per theme are gone
 D8199	1143	G012: the native dark button ring's corners are a quarter circle, winnative's four corner tables are gone
 D8200	943	G012: the native dark combo's chevron is a polyline, winnative's four chevron tiles are gone
-D8201	1510	G012: the native dark spin edit is drawn from geometry, e.ui.winnative is deleted
+D8201	1511	G012: the native dark spin edit is drawn from geometry, e.ui.winnative is deleted
+D8202	1650	G012: the caption glyphs and the tool window's close box are drawn from geometry, winchrome's tables are gone

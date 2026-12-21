@@ -15,6 +15,7 @@ use e.ui.style
 use e.ui.testing
 use e.ui.widget
 use e.ui.winbutton
+use e.ui.winchrome
 use e.ui.winedit
 
 fn one(a: *mem.Arena, node: widget.Node) -> []widget.Node {
@@ -510,6 +511,61 @@ fn main(a: *mem.Arena, args: []str) -> err {
             sp_i += 1usize
         }
         sp_case += 1usize
+    }
+    // the caption glyphs of a 46 x 31 button on black (white ink): the minimise dash is 0.75 of a row (about 191) from x 16.75, the close X is centred
+    // (its centre white, the column beside its first stroke clear) and the maximise square an outline with a clear middle; and the tool window's red close box.
+    var gl_kind = 0usize
+    while gl_kind < 4usize {
+        var gl_node: widget.Node = zero
+        var gl_error: err = ok
+        if gl_kind == 3usize {
+            gl_node = winchrome.tool_close_node()
+        } else {
+            let (made_glyph, made_glyph_error) = winchrome.glyph_node(a, u32(gl_kind), 0xFFFFFFu32, 1.0, 46.0)
+            gl_node = made_glyph
+            gl_error = made_glyph_error
+        }
+        check(gl_error == ok, 220)
+        var gl_back = control.sized_style(50.0, 34.0)
+        gl_back.background = paint.Brush { Solid: gl.rgb(0x000000u32) }
+        let (gl_parts, gl_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(gl_parts_error == ok, 221)
+        gl_parts[0usize] = widget.box(0u64, gl_back, zero)
+        gl_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, gl_node))
+        let gl_root = widget.stack(0u64, control.sized_style(50.0, 34.0), gl_parts[0usize..2usize])
+        let (gl_made, gl_made_error) = testing.harness(a, &runtime, 50u32, 34u32, 1.0)
+        check(gl_made_error == ok, 222)
+        var gl_harness = gl_made
+        let gl_at = time.Instant { nanos: 60000000000i64 + i64(gl_kind) * 1000000000i64 }
+        check(testing.begin(&gl_harness, gl_at) == ok, 223)
+        check(testing.pump(&gl_harness, gl_root, gl_at) == ok, 224)
+        let (gl_shot, gl_shot_error) = testing.snapshot(&gl_harness, a)
+        check(gl_shot_error == ok, 225)
+        let gl_w = usize(gl_shot.width)
+        let gl_x = [3]usize{ 1usize + 20usize, 1usize + 20usize, 1usize + 23usize }
+        let gl_y = [3]usize{ 1usize + 15usize, 1usize + 10usize, 1usize + 15usize }
+        if gl_kind == 0usize {
+            let dash = gl_shot.pixels[(gl_y[0usize] * gl_w + gl_x[0usize]) * 4usize]
+            let above = gl_shot.pixels[((gl_y[0usize] - 1usize) * gl_w + gl_x[0usize]) * 4usize]
+            check(dash > 180u8 && dash < 200u8 && above < 8u8, 226)
+        }
+        if gl_kind == 1usize {
+            let edge = gl_shot.pixels[(gl_y[1usize] * gl_w + gl_x[1usize]) * 4usize]
+            let inside = gl_shot.pixels[((gl_y[1usize] + 4usize) * gl_w + gl_x[1usize]) * 4usize]
+            check(edge > 40u8 && edge < 90u8 && inside < 8u8, 227)
+        }
+        if gl_kind == 2usize {
+            let centre = gl_shot.pixels[(gl_y[2usize] * gl_w + gl_x[2usize]) * 4usize]
+            let beside = gl_shot.pixels[(gl_y[2usize] * gl_w + gl_x[2usize] - 4usize) * 4usize]
+            check(centre > 150u8 && beside < 8u8, 228)
+        }
+        if gl_kind == 3usize {
+            let fill = gl_shot.pixels[((1usize + 5usize) * gl_w + 1usize + 4usize) * 4usize]
+            let cross = gl_shot.pixels[((1usize + 11usize) * gl_w + 1usize + 11usize) * 4usize]
+            let left = gl_shot.pixels[((1usize + 10usize) * gl_w + 1usize + 1usize) * 4usize]
+            check(fill > 195u8 && fill < 203u8 && cross > 220u8 && left > 205u8 && left < 214u8, 229)
+        }
+        gl_kind += 1usize
     }
     ret ok
 }
