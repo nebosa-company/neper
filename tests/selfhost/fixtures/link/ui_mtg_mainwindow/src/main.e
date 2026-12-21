@@ -319,7 +319,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var page_arena = mem.arena_from(page_bytes)
     check(mainwindow.open_rules(&page_arena, &mw, &page_fonts) == ok, 99)
     // the two grids of the window: the capture's pool and collection samples
-    let (mains, mains_error) = mem.alloc[maingrids.Main](a, 1usize)
+    let (mains, mains_error) = mem.alloc[maingrids.Main](a, 2usize)
     check(mains_error == ok, 102)
     var mseed: maingrids.Main = zero
     mseed.a = a
@@ -397,6 +397,36 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(pages_error == ok, 121)
         check(settle(&harness, pages, now) == ok, 122)
         check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-tabs@1x.png", 0usize, 0usize, 0usize, 0usize, "deck tabs", 260usize), 123)
+    }
+    // the pool with nothing in it and a Name filter typed in the filter row: "<No cards in card pool>", the filter panel under the grid
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
+        var empty_seed: maingrids.Main = zero
+        empty_seed.a = a
+        empty_seed.light = true
+        empty_seed.pool_empty = true
+        empty_seed.deck_empty = true
+        mains[1usize] = empty_seed
+        check(maingrids.setup_main(&mains[1usize], true) == ok, 130)
+        let word = "zzzq"
+        var at = 0usize
+        while at < word.len {
+            mains[1usize].pool_grid.filter_text[4usize * 40usize + at] = word[at]
+            at += 1usize
+        }
+        mains[1usize].pool_grid.filter_lens[4usize] = word.len
+        mains[1usize].pool_grid.filter_off = false
+        dg.set_empty_text(&mains[1usize].pool_grid, "<No cards in card pool>")
+        mw.grids = &mains[1usize]
+        mw.open = 99usize
+        mw.deck = true
+        mw.title = "MTG Studio - Card Pool [Assertions] [No Optimization]"
+        mem.reset(&frame, 0usize)
+        let (empty_root, empty_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(empty_error == ok, 131)
+        check(settle(&harness, empty_root, now) == ok, 132)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 164000usize), 133)
+        mw.deck = false
+        mw.grids = &mains[0usize]
     }
     os.exit(0)
     ret ok

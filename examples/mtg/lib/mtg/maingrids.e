@@ -64,6 +64,8 @@ type Main = struct {
     a: *mem.Arena,
     ready: bool,
     windows: bool,
+    pool_empty: bool,
+    deck_empty: bool,
     pool: table.Table,
     pool_view: view.View,
     pool_group: grp.Grouping,
@@ -101,7 +103,9 @@ fn load_pool(a: *mem.Arena, m: *Main) -> err {
     m.pool = made
     table.begin_load(&m.pool)
     var row = 0usize
-    while row < POOL_ROWS {
+    var wanted = POOL_ROWS
+    if m.pool_empty { wanted = 0usize }
+    while row < wanted {
         let (got, append_error) = table.append_row(&m.pool)
         if append_error != ok { ret append_error }
         try table.set_str(&m.pool, PC_RARITY, got, rarity_letter(row))
@@ -221,7 +225,9 @@ fn load_deck(a: *mem.Arena, m: *Main) -> err {
     m.deck = made
     table.begin_load(&m.deck)
     var row = 0usize
-    while row < 12usize {
+    var deck_rows = 12usize
+    if m.deck_empty { deck_rows = 0usize }
+    while row < deck_rows {
         let (got, append_error) = table.append_row(&m.deck)
         if append_error != ok { ret append_error }
         try table.set_str(&m.deck, DC_NAME, got, deck_name(row))
@@ -501,6 +507,10 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.set_look(&m.deck_grid, dlook)
     dg.set_row_ink(&m.deck_grid, mem.cast[*void](m), deck_ink)
     dg.set_footer_label(&m.deck_grid, "Lands: 2, Spells: 8, Creatures")
+    if m.deck_empty {
+        dg.set_footer_label(&m.deck_grid, "(no decks opened)")
+        dg.set_empty_text(&m.deck_grid, "<No cards in deck. To create a new deck use File | Deck menu.>")
+    }
     dg.set_grid_lines(&m.deck_grid, dg.GridLines.Both)
     dg.show_navigator(&m.deck_grid, true)
     dg.set_navigator_pictures(&m.deck_grid, navigator_pictures(), delphiimg.img_w(127usize))

@@ -42,6 +42,7 @@ State: the app starts in Card Pool, Collection from Pool mode. Deck dialogs were
 | options-07-prices@1x.png | Tools menu, item at popup y=153, then click page 7 in the left category list | TOptionsForm | Options | 728x494 |
 | options-08-grids@1x.png | Tools menu, item at popup y=153, then click page 8 in the left category list | TOptionsForm | Options | 728x494 |
 | options-09-defaults@1x.png | Tools menu, item at popup y=153, then click page 9 in the left category list | TOptionsForm | Options | 728x494 |
+| main-window-empty-pool@1x.png | Card pool filter row: Name = zzzq (Options > Grid turns the filter row on) | TMainForm | MTG Studio - Card Pool [Assertions] [No Optimization] | 800x600 |
 | price@1x.png | press the Buy At cell button of a collection row (Collection from Pool mode) | TPriceForm | Pick Price for <card> | 922x847 with the frame |
 | options-10-card-art@1x.png | Tools menu, item at popup y=153, then click page 10 in the left category list | TOptionsForm | Options | 728x494 |
 | options-11-morph@1x.png | Tools menu, item at popup y=153, then click page 11 in the left category list | TOptionsForm | Options | 728x494 |
