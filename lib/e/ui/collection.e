@@ -12568,7 +12568,7 @@ fn linux_rows_row(a: *mem.Arena, key: widget.Key, t: *const control.Theme, spec:
     ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](action), invoke: control.press_tap }, gestures: 1u8 | 4u8, enabled: true, focusable: true }, control.sized_style(width, 54.0), one_node(a, line)), ok)
 }
 
-// An AdwSwitch, 46 x 28 with its shadow: drawn as a track and a knob, with the library's pixels over it at 100 % when on.
+// An AdwSwitch, 46 x 28 with its shadow: a track and a knob, with the knob's shade between them when on.
 fn linux_switch(a: *mem.Arena, t: *const control.Theme, on: bool) -> (widget.Node, err) {
     var track = control.sized_style(46.0, 26.0)
     track.radius = 13.0
@@ -12583,19 +12583,18 @@ fn linux_switch(a: *mem.Arena, t: *const control.Theme, on: bool) -> (widget.Nod
         track.background = paint.Brush { Solid: control.with_alpha(style.color(t.tokens, .OnSurface), 0.15) }
         if t.tokens.palette == .Dark { knob.background = paint.Brush { Solid: style.hex_raw(0xFFFFFFu32) } }
     }
-    let (layers, layers_error) = mem.alloc[widget.Node](a, 2usize)
+    let (layers, layers_error) = mem.alloc[widget.Node](a, 3usize)
     if layers_error != ok { ret (zero, TooLarge) }
     layers[0usize] = widget.box(0u64, track, zero)
-    layers[1usize] = widget.positioned(0u64, knob_x, 3.0, style.defaults(), one_node(a, widget.box(0u64, knob, zero)))
-    let drawn = widget.stack(0u64, control.sized_style(46.0, 26.0), layers[0usize..2usize])
-    if !on { ret (drawn, ok) }
-    let (pixels, pixels_error) = linux_card.switch_node(a, t.tokens.palette == .Dark)
-    if pixels_error != ok { ret (zero, pixels_error) }
-    let (both, both_error) = mem.alloc[widget.Node](a, 2usize)
-    if both_error != ok { ret (zero, TooLarge) }
-    both[0usize] = drawn
-    both[1usize] = pixels
-    ret (widget.stack(0u64, control.sized_style(46.0, 28.0), both[0usize..2usize]), ok)
+    if !on {
+        layers[1usize] = widget.positioned(0u64, knob_x, 3.0, style.defaults(), one_node(a, widget.box(0u64, knob, zero)))
+        ret (widget.stack(0u64, control.sized_style(46.0, 26.0), layers[0usize..2usize]), ok)
+    }
+    let (shade, shade_error) = linux_card.switch_shade_node(a)
+    if shade_error != ok { ret (zero, shade_error) }
+    layers[1usize] = shade
+    layers[2usize] = widget.positioned(0u64, knob_x, 3.0, style.defaults(), one_node(a, widget.box(0u64, knob, zero)))
+    ret (widget.stack(0u64, control.sized_style(46.0, 28.0), layers[0usize..3usize]), ok)
 }
 
 // The group: heading and description (when given) over the card of `rows`; each row keyed `key + 1 + index`, firing its action.

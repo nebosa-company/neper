@@ -6,14 +6,17 @@ use e.data.tablegroup as grp
 use e.data.tableview as view
 use e.fs
 use e.gfx.geometry
+use e.gfx.paint
 use e.gfx.scene
 use e.gpu
 use e.mem
 use e.os
 use e.text.shape
 use e.time
+use e.ui.collection
 use e.ui.control
 use e.ui.datagrid as dg
+use e.ui.linux_card
 use e.ui.style
 use e.ui.testing
 use e.ui.navigation
@@ -217,6 +220,60 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(bl_shot.pixels[(66usize * bl_w + 150usize) * 4usize] == 43u8, 78)
     check(bl_shot.pixels[(10usize * bl_w + 60usize) * 4usize] < 10u8, 79)
     check(bl_shot.pixels[(73usize * bl_w + 80usize) * 4usize] < 10u8, 80)
+
+    // the Linux switch, on: the knob's shade darkens the track below the knob and the white page under it, and the knob stays white above the shade
+    let (sw_node, sw_error) = collection.linux_switch(a, &theme, true)
+    check(sw_error == ok, 81)
+    let (sw_parts, sw_parts_error) = mem.alloc[widget.Node](a, 2usize)
+    check(sw_parts_error == ok, 82)
+    var sw_back = control.sized_style(46.0, 28.0)
+    sw_back.background = paint.Brush { Solid: style.hex_raw(0xFFFFFFu32) }
+    sw_parts[0usize] = widget.box(0u64, sw_back, zero)
+    sw_parts[1usize] = sw_node
+    let (sw_made, sw_made_error) = testing.harness(a, &runtime, 46u32, 28u32, 1.0)
+    check(sw_made_error == ok, 83)
+    var sw_harness = sw_made
+    let sw_at = time.Instant { nanos: 100000000000i64 }
+    check(testing.begin(&sw_harness, sw_at) == ok, 84)
+    check(testing.pump(&sw_harness, widget.stack(0u64, control.sized_style(46.0, 28.0), sw_parts[0usize..2usize]), sw_at) == ok, 85)
+    let (sw_shot, sw_shot_error) = testing.snapshot(&sw_harness, a)
+    check(sw_shot_error == ok, 86)
+    let sw_w = usize(sw_shot.width)
+    let sw_plain = sw_shot.pixels[(13usize * sw_w + 10usize) * 4usize + 2usize]
+    let sw_shaded = sw_shot.pixels[(24usize * sw_w + 32usize) * 4usize + 2usize]
+    let sw_below = sw_shot.pixels[(26usize * sw_w + 32usize) * 4usize]
+    check(sw_shaded + 12u8 < sw_plain, 87)
+    check(sw_below > 240u8 && sw_below < 252u8, 88)
+    check(sw_shot.pixels[(13usize * sw_w + 33usize) * 4usize] == 255u8 && sw_shot.pixels[(10usize * sw_w + 33usize) * 4usize] == 255u8, 89)
+    check(sw_shot.pixels[(0usize * sw_w + 0usize) * 4usize] == 255u8, 90)
+
+    // a boxed list card's shade (Light): the row just above the top edge is black 4 % over the page, four rows up it is 0.4 %, the face is not
+    // darkened, and the corner outside the arc stays the page
+    let (cd_node, cd_error) = linux_card.corners_node(a, 120.0, 60.0, false)
+    check(cd_error == ok, 91)
+    var cd_back = control.sized_style(136.0, 76.0)
+    cd_back.background = paint.Brush { Solid: style.hex_raw(0xFAFAFAu32) }
+    var cd_card = control.sized_style(120.0, 60.0)
+    cd_card.background = paint.Brush { Solid: style.hex_raw(0xFFFFFFu32) }
+    cd_card.radius = 12.0
+    let (cd_parts, cd_parts_error) = mem.alloc[widget.Node](a, 3usize)
+    check(cd_parts_error == ok, 92)
+    cd_parts[0usize] = widget.box(0u64, cd_back, zero)
+    cd_parts[1usize] = widget.positioned(0u64, 8.0, 8.0, style.defaults(), mem_one(a, widget.box(0u64, cd_card, zero)))
+    cd_parts[2usize] = widget.positioned(0u64, 8.0, 8.0, style.defaults(), mem_one(a, cd_node))
+    let (cd_made, cd_made_error) = testing.harness(a, &runtime, 136u32, 76u32, 1.0)
+    check(cd_made_error == ok, 93)
+    var cd_harness = cd_made
+    let cd_at = time.Instant { nanos: 105000000000i64 }
+    check(testing.begin(&cd_harness, cd_at) == ok, 94)
+    check(testing.pump(&cd_harness, widget.stack(0u64, control.sized_style(136.0, 76.0), cd_parts[0usize..3usize]), cd_at) == ok, 95)
+    let (cd_shot, cd_shot_error) = testing.snapshot(&cd_harness, a)
+    check(cd_shot_error == ok, 96)
+    let cd_w = usize(cd_shot.width)
+    let cd_rim = cd_shot.pixels[(7usize * cd_w + 70usize) * 4usize]
+    let cd_far = cd_shot.pixels[(4usize * cd_w + 70usize) * 4usize]
+    check(cd_rim > 235u8 && cd_rim < 245u8 && cd_far > 246u8 && cd_far < 251u8, 97)
+    check(cd_shot.pixels[(38usize * cd_w + 70usize) * 4usize] == 255u8 && cd_shot.pixels[(8usize * cd_w + 8usize) * 4usize] > 244u8, 98)
     ret ok
 }
 

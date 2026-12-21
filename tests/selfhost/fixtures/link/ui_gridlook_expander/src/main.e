@@ -11,6 +11,7 @@ use e.text.shape
 use e.time
 use e.ui.control
 use e.ui.gridlook as gl
+use e.ui.linux_card
 use e.ui.style
 use e.ui.testing
 use e.ui.widget
@@ -570,7 +571,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the light chrome of the spin, button edit and drop-down box, on white at (1, 1): the up arrow's wide row is dark, the down button's lower right
     // corner is rounded (the grey behind it shows), the ellipsis box's top left corner is white, the chevron's centre line is dark.
     var lc_kind = 0usize
-    while lc_kind < 6usize {
+    while lc_kind < 9usize {
         var lc_node: widget.Node = zero
         var lc_error: err = ok
         if lc_kind == 0usize {
@@ -600,6 +601,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         if lc_kind == 5usize {
             let (made_lc, made_lc_error) = control.win_dark_bullets(a, 1usize)
+            lc_node = made_lc
+            lc_error = made_lc_error
+        }
+        if lc_kind >= 6usize {
+            let (made_lc, made_lc_error) = linux_card.check_box_node(a, lc_kind == 8usize, lc_kind != 6usize)
             lc_node = made_lc
             lc_error = made_lc_error
         }
@@ -664,6 +670,18 @@ fn main(a: *mem.Arena, args: []str) -> err {
             let right_red = lc_shot.pixels[(3usize * lc_w + 7usize) * 4usize]
             let right_blue = lc_shot.pixels[(3usize * lc_w + 7usize) * 4usize + 2usize]
             check(corner < 40u8 && centre > 250u8 && left_blue > 90u8 && left_blue < 150u8 && left_red < 50u8 && right_red > 120u8 && right_red < 190u8 && right_blue < 50u8, 241)
+        }
+        if lc_kind >= 6usize {
+            // the Linux check box (20 x 20 at (1, 1)): unticked a 2 px rim in grey 225 with the corner and the middle left clear (white behind it),
+            // ticked a blue square (53, 132, 228) with a white check through (7, 13) and the clear corner
+            let rim = lc_shot.pixels[(11usize * lc_w + 1usize) * 4usize]
+            let middle = lc_shot.pixels[(11usize * lc_w + 11usize) * 4usize]
+            let corner = lc_shot.pixels[(1usize * lc_w + 1usize) * 4usize]
+            let face = lc_shot.pixels[(3usize * lc_w + 11usize) * 4usize]
+            let face_green = lc_shot.pixels[(3usize * lc_w + 11usize) * 4usize + 1usize]
+            let tick = lc_shot.pixels[(13usize * lc_w + 7usize) * 4usize]
+            if lc_kind == 6usize { check(rim > 220u8 && rim < 230u8 && middle == 255u8 && corner == 255u8, 242) }
+            if lc_kind >= 7usize { check(face == 53u8 && face_green == 132u8 && tick > 240u8 && corner > 240u8, 243) }
         }
         lc_kind += 1usize
     }

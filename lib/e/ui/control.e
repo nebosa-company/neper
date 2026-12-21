@@ -24861,7 +24861,7 @@ fn linux_listed(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, opt
     view_style.overflow = .Clip
     let (view, view_error) = widget.scroll_view(a, key, .Vertical, view_style, items[0usize..options.len])
     if view_error != ok { ret (zero, TooLarge) }
-    // The card's rim and glow at the corners (baked from the library's crops, 100 % only) over the rows.
+    // The card's rim and shade (drawn, e.ui.linux_card) over the rows.
     let (corners, corners_error) = linux_card.corners_node(a, width, total, t.tokens.palette == .Dark)
     if corners_error != ok { ret (zero, corners_error) }
     let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
