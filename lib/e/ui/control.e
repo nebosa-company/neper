@@ -23672,19 +23672,10 @@ fn linux_token_field(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str
 
 // ---- round 11: the native Windows 11 light tooltip (ref/windows-native/light/tooltip-rest@1x, 126 x 20) ----------------------
 // A uxtheme window v3 never shows (its hint is the cxHint of win5_hint): a #F9F9F9 face in a 1 px #E5E5E5 frame with 4 px rounded corners,
-// Segoe UI 12 px. The corners are the capture's own 6 x 6 pixels (alpha 0 = outside the window region).
-fn native_tooltip_corner() -> [36]u32 {
-    ret [36]u32{ 0u32, 0xFFF9F9F9u32, 0xFFEAEAEAu32, 0xFFE5E5E5u32, 0xFFE5E5E5u32, 0xFFE5E5E5u32,
-        0xFFF9F9F9u32, 0xFFE6E6E6u32, 0xFFF1F1F1u32, 0xFFF8F8F8u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32,
-        0xFFEAEAEAu32, 0xFFF1F1F1u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32,
-        0xFFE5E5E5u32, 0xFFF8F8F8u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32,
-        0xFFE5E5E5u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32,
-        0xFFE5E5E5u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32, 0xFFF9F9F9u32 }
-}
-
+// Segoe UI 12 px. The corners are the 1 px frame of a box rounded 4 px (the share of the pixel its ring covers over the face, the very corner
+// pixel outside the window region).
 // The corner `which` (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right) as a 6 x 6 tile node.
 fn native_tooltip_corner_node(a: *mem.Arena, which: usize) -> (widget.Node, err) {
-    let base = native_tooltip_corner()
     let (px, px_error) = mem.alloc[u32](a, 36usize)
     if px_error != ok { ret (zero, TooLarge) }
     var r = 0usize
@@ -23695,7 +23686,11 @@ fn native_tooltip_corner_node(a: *mem.Arena, which: usize) -> (widget.Node, err)
             var sc = c
             if which == 1usize || which == 3usize { sc = 5usize - c }
             if which == 2usize || which == 3usize { sr = 5usize - r }
-            px[r * 6usize + c] = base[sr * 6usize + sc]
+            let ring = gl.rrect_cover(0.0, 0.0, 60.0, 60.0, 4.0, 0.0, sc, sr) - gl.rrect_cover(0.0, 0.0, 60.0, 60.0, 4.0, 1.0, sc, sr)
+            let v = u32(249.0 - 20.0 * ring + 0.5)
+            var argb = 0xFF000000u32 | (v << 16u32) | (v << 8u32) | v
+            if sr == 0usize && sc == 0usize { argb = 0u32 }
+            px[r * 6usize + c] = argb
             c += 1usize
         }
         r += 1usize

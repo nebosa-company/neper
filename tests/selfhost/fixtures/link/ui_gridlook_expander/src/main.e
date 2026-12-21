@@ -570,7 +570,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the light chrome of the spin, button edit and drop-down box, on white at (1, 1): the up arrow's wide row is dark, the down button's lower right
     // corner is rounded (the grey behind it shows), the ellipsis box's top left corner is white, the chevron's centre line is dark.
     var lc_kind = 0usize
-    while lc_kind < 4usize {
+    while lc_kind < 5usize {
         var lc_node: widget.Node = zero
         var lc_error: err = ok
         if lc_kind == 0usize {
@@ -590,6 +590,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         if lc_kind == 3usize {
             let (made_lc, made_lc_error) = winedit.native_chrome(a, 3u32, 0u32, 0u32, 0u32, 0u32, 100.0, 24.0)
+            lc_node = made_lc
+            lc_error = made_lc_error
+        }
+        if lc_kind == 4usize {
+            let (made_lc, made_lc_error) = control.native_tooltip_corner_node(a, 0usize)
             lc_node = made_lc
             lc_error = made_lc_error
         }
@@ -633,6 +638,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
             let line = lc_shot.pixels[(3usize * lc_w + 95usize) * 4usize]
             let face = lc_shot.pixels[(10usize * lc_w + 95usize) * 4usize]
             check(corner < 80u8 && line > 140u8 && face < 80u8 && face > 30u8, 239)
+        }
+        if lc_kind == 4usize {
+            // the native tooltip's top left 6 x 6 corner at (1, 1): the very corner is outside the window (white here), the pixel right of it is face, the
+            // frame fades in along the top (234 at x 2, 229 from x 3) and the ring's diagonal pixel is about 230
+            let outside = lc_shot.pixels[(1usize * lc_w + 1usize) * 4usize]
+            let near = lc_shot.pixels[(1usize * lc_w + 2usize) * 4usize]
+            let fade = lc_shot.pixels[(1usize * lc_w + 3usize) * 4usize]
+            let frame = lc_shot.pixels[(1usize * lc_w + 5usize) * 4usize]
+            let diagonal = lc_shot.pixels[(2usize * lc_w + 2usize) * 4usize]
+            check(outside > 252u8 && near > 244u8 && fade > 228u8 && fade < 240u8 && frame > 226u8 && frame < 232u8 && diagonal > 225u8 && diagonal < 236u8, 240)
         }
         lc_kind += 1usize
     }
