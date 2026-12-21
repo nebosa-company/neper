@@ -5,6 +5,7 @@
 
 use e.mem
 use e.ui.control
+use mtg.cardartlist
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
@@ -53,7 +54,9 @@ fn build(ctx: *void, a: *mem.Arena, t: *const control.Theme, cells: []looks.Cell
     let art = [2]str{ "C:\\Users\\gaddl\\AppData\\Roaming\\MTG Studio\\Card Art", "MTG Studio Download (all editions + promos)" }
     var art_list: widget.Node = zero
     if t.tokens.profile == .Windows {
-        let (drawn, drawn_error) = control.windows_check_list_art(a, 2u64, t, "Card Art", art[0usize..2usize], picked[0usize..2usize], toggles[0usize..2usize], 464.0, 308.0, 0usize, 215.0, 71.0)
+        let (art_pictures, art_pictures_error) = cardartlist.pictures(a)
+        if art_pictures_error != ok { ret (0usize, art_pictures_error) }
+        let (drawn, drawn_error) = control.windows_check_list_art(a, 2u64, t, "Card Art", art[0usize..2usize], picked[0usize..2usize], toggles[0usize..2usize], 464.0, 308.0, 0usize, art_pictures, 215.0, 71.0)
         if drawn_error != ok { ret (0usize, drawn_error) }
         art_list = drawn
     } else {

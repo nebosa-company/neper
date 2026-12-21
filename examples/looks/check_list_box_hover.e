@@ -5,6 +5,7 @@
 
 use e.mem
 use e.ui.control
+use mtg.cardartlist
 use e.ui.looks
 use e.ui.style
 use e.ui.widget
@@ -24,7 +25,9 @@ fn list(a: *mem.Arena, t: *const control.Theme, key: u64, labels: []const str, c
     }
     var made: widget.Node = zero
     if t.tokens.profile == .Windows && art {
-        let (drawn, drawn_error) = control.windows_check_list_art(a, key, t, "list", labels, picked, toggles, 464.0, 80.0, current, 215.0, 71.0)
+        let (art_pictures, art_pictures_error) = cardartlist.pictures(a)
+        if art_pictures_error != ok { ret (zero, art_pictures_error) }
+        let (drawn, drawn_error) = control.windows_check_list_art(a, key, t, "list", labels, picked, toggles, 464.0, 80.0, current, art_pictures, 215.0, 71.0)
         if drawn_error != ok { ret (zero, drawn_error) }
         made = drawn
     } else if t.tokens.profile == .Windows {

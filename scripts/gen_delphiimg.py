@@ -96,6 +96,8 @@ for _k in sorted(set(MENU.values())):
     if _k not in _have:
         PICKS.append(("Menu%d" % _k, "decker", _k))
         _have[_k] = len(PICKS) - 1
+# the Card Art list's MTG Studio Download picture (ilDecker 188, a bitmap keyed on magenta); the local folder is OptCardArt (149)
+PICKS.append(("CardArtDownload", "keyed", 188))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 
@@ -256,6 +258,12 @@ def main():
             im = exe_icon("%s/%s" % (ROOT, src))
         elif kind == "off":
             im = disabled(bmp32(dk[src]))
+        elif kind == "keyed":
+            im = bmp32(dk[src])
+            for yy in range(im.height):
+                for xx in range(im.width):
+                    if im.getpixel((xx, yy))[:3] == (255, 0, 255):
+                        im.putpixel((xx, yy), (255, 0, 255, 0))
         elif kind == "baroff":
             im = disabled_bar(bmp32(dk[src]))
         else:
@@ -293,7 +301,9 @@ def opt_page_lines():
 
 def star_lines():
     ids = {p[0]: i for i, p in enumerate(PICKS)}
-    return ["", "// The picture a star column's header shows (the Favorite column).", "fn fav_star() -> usize { ret %dusize }" % ids["FavStar"]]
+    return ["", "// The picture a star column's header shows (the Favorite column).", "fn fav_star() -> usize { ret %dusize }" % ids["FavStar"],
+            "", "// The Card Art list's pictures: a local folder (OptCardArt) and the MTG Studio download.", "fn card_art_folder() -> usize { ret %dusize }" % ids["OptCardArt"],
+            "fn card_art_download() -> usize { ret %dusize }" % ids["CardArtDownload"]]
 
 
 def emit(path, header, count, items, big=None, extra=None):

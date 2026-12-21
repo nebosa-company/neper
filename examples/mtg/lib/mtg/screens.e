@@ -24,6 +24,7 @@ use e.text.layout as text_layout
 use e.ui.overlay
 use e.ui.undo
 use e.ui.style
+use mtg.cardartlist
 use mtg.delphiimg
 use e.ui.winedit
 use e.ui.wintile
@@ -882,7 +883,9 @@ fn opt_card_art(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         chosen[i] = st(grid).opt_art[i] != 0u8
         i += 1usize
     }
-    let (list, list_error) = control.windows_check_list_art(a, grid.key + dg.MENU_KEY + 852600u64, &wt, "Card Art", labels[0usize..2usize], chosen[0usize..2usize], picks[0usize..2usize], 464.0, 308.0, 0usize, 215.0, 71.0)
+    let (art_pictures, art_pictures_error) = cardartlist.pictures(a)
+    if art_pictures_error != ok { ret (zero, art_pictures_error) }
+    let (list, list_error) = control.windows_check_list_art(a, grid.key + dg.MENU_KEY + 852600u64, &wt, "Card Art", labels[0usize..2usize], chosen[0usize..2usize], picks[0usize..2usize], 464.0, 308.0, 0usize, art_pictures, 215.0, 71.0)
     if list_error != ok { ret (zero, list_error) }
     parts[0usize] = dg.st_place(a, 11.0, 9.0, list)
     let (folder, folder_error) = stat_picture(a, 15.0, 12.0, 32usize)

@@ -5179,7 +5179,7 @@ fn list_edge_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
 // (#0078D7) behind the caption only, from 16.16, the caption white.
 // looks5: `art` is the Card Art list (item images): rows 18 tall, a 16 px image 3 in, the mark at 19, the
 // highlight from 34.16, 18 tall from 0.4, the caption from 36.
-fn windows_check_row(a: *mem.Arena, key: widget.Key, t: *const Theme, dialog_t: *const Theme, label: str, chosen: bool, current: bool, below: bool, action: *const widget.Submit, width: f32, art: bool, mark_y: f32, row_x: f32, row_y: f32, last: bool) -> (widget.Node, err) {
+fn windows_check_row(a: *mem.Arena, key: widget.Key, t: *const Theme, dialog_t: *const Theme, label: str, chosen: bool, current: bool, below: bool, action: *const widget.Submit, width: f32, art: bool, picture: widget.Node, mark_y: f32, row_x: f32, row_y: f32, last: bool) -> (widget.Node, err) {
     let state = control_state(t, key, true, false)
     var (mark_node, mark_error) = windows_mark(a, t, state, chosen, false, false, 15.0)
     if mark_error != ok { ret (zero, mark_error) }
@@ -5228,11 +5228,9 @@ fn windows_check_row(a: *mem.Arena, key: widget.Key, t: *const Theme, dialog_t: 
     var extra_high: f32 = 0.0
     if current && last { extra_high = 1.0 }
     if art {
-        // The image's placeholder (v3's own bitmaps are artwork: a folder, a hand): a flat tile.
+        // The item's own 16 px picture, supplied by the caller.
         row_h = 18.0
-        let (art_pic, art_pic_error) = gl.pixels(a, art_icon_pic(t, label.len > 2usize && label[0usize] == 67u8 && label[1usize] == 58u8), 16.0, 16.0)
-        if art_pic_error != ok { ret (zero, art_pic_error) }
-        parts[n] = widget.positioned(0u64, 3.0, 2.0, style.defaults(), widget_one_of(a, art_pic))
+        parts[n] = widget.positioned(0u64, 3.0, 2.0, style.defaults(), widget_one_of(a, picture))
         n += 1usize
         // The highlight is the row's 18 from 0.4 (the capture's soft edges: 62 % above, 82 % left, 49 % right), 18 further in
         // than the Rules list's, its last 0.4 spilling into the next row.
@@ -5328,17 +5326,23 @@ fn windows_check_list_sized(a: *mem.Arena, key: widget.Key, t: *const Theme, lab
 
 // looks5: the list `window_y` px down its window (the rows' caption offset follows it).
 fn windows_check_list_at(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, options: []const str, chosen: []const bool, picks: []const widget.Submit, rect_width: f32, rect_height: f32, current: usize, window_x: f32, window_y: f32) -> (widget.Node, err) {
-    let (list, list_error) = windows_check_list_rows(a, key, t, label, options, chosen, picks, rect_width, rect_height, current, false, window_x, window_y)
+    var none: []const widget.Node = zero
+    let (list, list_error) = windows_check_list_rows(a, key, t, label, options, chosen, picks, rect_width, rect_height, current, false, none, window_x, window_y)
     ret (list, list_error)
 }
 
 // looks5: the Card Art page's list, whose items carry a 16 px image (rows 18 tall).
-fn windows_check_list_art(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, options: []const str, chosen: []const bool, picks: []const widget.Submit, rect_width: f32, rect_height: f32, current: usize, window_x: f32, window_y: f32) -> (widget.Node, err) {
-    let (list, list_error) = windows_check_list_rows(a, key, t, label, options, chosen, picks, rect_width, rect_height, current, true, window_x, window_y)
+fn windows_check_list_art(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, options: []const str, chosen: []const bool, picks: []const widget.Submit, rect_width: f32, rect_height: f32, current: usize, pictures: []const widget.Node, window_x: f32, window_y: f32) -> (widget.Node, err) {
+    let (list, list_error) = windows_check_list_rows(a, key, t, label, options, chosen, picks, rect_width, rect_height, current, true, pictures, window_x, window_y)
     ret (list, list_error)
 }
 
-fn windows_check_list_rows(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, options: []const str, chosen: []const bool, picks: []const widget.Submit, rect_width: f32, rect_height: f32, current: usize, art: bool, window_x: f32, window_y: f32) -> (widget.Node, err) {
+fn picture_at(pictures: []const widget.Node, i: usize) -> widget.Node {
+    if i < pictures.len { ret pictures[i] }
+    ret zero
+}
+
+fn windows_check_list_rows(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, options: []const str, chosen: []const bool, picks: []const widget.Submit, rect_width: f32, rect_height: f32, current: usize, art: bool, pictures: []const widget.Node, window_x: f32, window_y: f32) -> (widget.Node, err) {
     // looks4: the native frame bleeds 1 px right and down of the control's rectangle (as the button's does).
     let width = rect_width + 1.0
     let height = rect_height + 1.0
@@ -5363,7 +5367,7 @@ fn windows_check_list_rows(a: *mem.Arena, key: widget.Key, t: *const Theme, labe
             mark_y = window_y + 2.0 + 15.0 * f32(i)
             if art { mark_y = window_y + 2.0 + 18.0 * f32(i) }
         }
-        let (row, row_error) = windows_check_row(a, key + 1u64 + u64(i), t, &dialog_t, options[i], chosen[i], i == current, i == current + 1usize, &picks[i], width - 4.0, art, mark_y, row_x, row_y, i + 1usize == options.len)
+        let (row, row_error) = windows_check_row(a, key + 1u64 + u64(i), t, &dialog_t, options[i], chosen[i], i == current, i == current + 1usize, &picks[i], width - 4.0, art, picture_at(pictures, i), mark_y, row_x, row_y, i + 1usize == options.len)
         if row_error != ok { ret (zero, row_error) }
         items[i] = row
         i += 1usize
@@ -24345,20 +24349,6 @@ fn win_explorer_frame(a: *mem.Arena, w: f32, h: f32) -> (widget.Node, err) {
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&cells[0usize]), measure: win3_measure, paint: win_explorer_frame_paint, state: widget.bytes_of[WinDarkBar](&cells[0usize]) } }, style: sized_style(w, h), children: none }, ok)
 }
 
-// ---- round 15, w2: the Card Art check list's two v3 icons (a folder, a hand), the live capture's 16 x 16 pixels as RRGGBB --------
-// round 45: the same two pictures cut from the 1:1 capture (the light list; the dark one keeps the first)
-fn art_icon_pic(t: *const Theme, first: bool) -> str {
-    if t.tokens.palette != .Dark && t.tokens.profile == .Windows { ret check_art_icon_c(first) }
-    ret check_art_icon(first)
-}
-fn check_art_icon_c(first: bool) -> str {
-    if first { ret "FFFFFFEBD19DE4C17CE4C17CE4C17CE4C17CE4C17CE6C686F4F8F8E0ECEC41C9FE2EB6F4E4C17CEBD19DFFFFFFFFFFFFFFFFFFE2BF7AFFF3AEFEF0ABFEF0ABFEF0ABF7E8A3E1BF7BF7E5A1FEF0ABFEF0ABFEF0ABFFF3AEE2BF7AFFFFFFFFFFFFFFFFFFE0BD77FDEDA8FBE7A2FBE7A2FBE7A2FCEAA5F6E5A0DEBC78DEBC78DEBC78DEBC78DEBC78E0BD77FFFFFFFFFFFFFFFFFFDDBA74F3DD98EBCF8BEDD28DF2DA94F7E19BFAE6A0FAE9A3FAE9A3FAE9A3FAE9A3FBECA6DDBA74FFFFFFFFFFFFFFFEFEDAB871DFBF7BF2D58FF8DD97F8DD97F7DC96F5DC96F6DF98F6DF98F6DF98F6DF98F9E59FDAB871FFFFFFFFFFFFF2E7D0DDB870F3D58FCCAB65AD8B46AD8B47CAAA64F2D790F2D890F3DA92F3DA92F3DA92F6E099D7B46DFFFFFFFFFFFFDFC48EF0CD86D2B069BCAF8EDFE5E8DFE6E8BCAF8ECEAD66F2D68EEED38BF0D58DF0D58DF4DB94D4B16AFFFFFFFFFFFFD3B16EFCDA96C4A059C5D4E1C1D6EBC1D6EBCBD8E3C39F59F3D48CE6C880EDD087EDD087F2D78FD1AD66FFFFFFFFFFFFCFAE6AFCD996D0AC64CBD8E4E1EBF6E1EBF6D4DEE8CFAC63F1D189DDBD76EBCC82EBCC82F0D38ACDA962FFFFFFFFFFFFD6BB85ECC982E5C277DCCBA6EBEEF0EBF0F1DFCDA7E2BE74E5C57DD7B66FE8C87DE8C87DEECF86C8A45DFFFFFFFFFFFFDCCAA7DAB66EFAD892E9C47BE2BF78E2BF79E7C278ECCA83C2A05BDFBE76EDCB82EDCB82F0CF86B9964FFFFFFFFFFFFFC8A55EFFDD99D2AE69E1BF7BF9D793F9D793E1BF7BB6934EAA8742AA8742AA8742AA8742AA8742C1A672FFFFFFFFFFFFFFDD99C5A15BD3C2A0B89E6BA68646A68646B89E6BE1D6C0FFFEFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC29E5AD4CAB7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFB8AB90D7D7D7DCDCDCE1E1E1E6E6E6ECECECF1F1F1F6F6F6FAFAFAFDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" }
-    ret "FFFFFFFFFFFFFFFFFFFFFFFFB5A584392108FFFFFF947B52392910FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF6B5A39522908FFFFFF847331393118FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF392110FFFFFFFFFFFFA5844A734210FFFFFFAD8C395A3908393110FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7B6B526B5229FFFFFFFFFFFF735A29AD7331291808948439845210FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF6352217B6321423110FFFFFF735A29A57B293921007B6B319C6B21423910FFFFFFFFFFFF292118FFFFFFFFFFFFFFFFFFFFFFFFC69C423118006B3918521008AD84295A39087363318C5A10423910FFFFFFFFFFFF523918635239FFFFFFFFFFFFFFFFFF7B7329844A18632910734210F7D64AA58410AD8C397B4A10524210FFFFFF9C7B31633908FFFFFFFFFFFFFFFFFFFFFFFF636318C6944A4A2900AD73315A4208B584396342087B4A104A42184A4218946318291800FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFAD8C429C7321B58C397B5210AD7B316342109463216B4A10A56B29734A10392908FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF736329D6AD4A8439108C6321A57B294A31088C5A187B5210946318312908FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE7B563845210B58442A57B294A3108AD73215A3908523108393110FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8C7329C69442AD7B398463185A3908734A10523908392908FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7B8429DEAD528C5A21946B186B4208734A10523908312108FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF736318BD8C4AA57B297B4A10734A084A3108312108FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5A5208D69C529C6B29734A104A2908392100292108FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
-}
-fn check_art_icon(first: bool) -> str {
-    if first { ret "FFFFFFF4E6CAEFD9AFEED8ACEED8ACEED8ACEDD7A9E8CB91EDE0C1E4DEC58DCACE72BDCAD7CCA2F1DFBAFDFAF5FFFFFFFFFFFFE9CF9AF3DC98F5DF9AF4DF9AF4DF9AF1DA95E5C583F3E5B6F3EEC3C2E4C8B3DCC6EAE0A3E8CA8AFBF5EBFFFFFFFFFFFFE5C88DF9E7A2FCEBA6FCEAA5FCEAA5FAE9A4F0DA95E8CD89E9CE8AEACF8BEACF8BEAD08CE2C17BFAF4E8FFFFFFFFFFFFE3C68BF3DD97F2DA95F2D995F5DE98F8E39EF9E5A0F1DB95F0D893F0D893F0D893F0DA95E1C07AF9F4E8FFFFFFFFFEFEE1C488E5C783EED18CF3D892F5DB95F7DE98F7DF99F7E29CF7E39CF7E39CF7E39CF9E7A1E0C07AF9F3E7FFFFFFF8F2E6E0C182E9CA84DDBD78CBAC66C9A964D8B973EFD48EF3DA93F4DC94F4DC94F4DC94F7E19ADDBD76F8F3E7FFFFFFEAD8B4E8C784E0BF78C6B07ECBC0A5CCC4ACC3B186D7BA77EED28BF0D68EF1D78FF1D78FF4DC95DAB972F8F2E6FFFFFFDEC38FF3D18DD0AD67C3C1B2CAD8E4CCDCEAC7CCCAC7AA6EEBCD85EBCD85EDD188EED289F2D790D7B56EF7F1E6FFFFFFD8BC83F5D38FD3AF68C9CFCED3E1F0D5E3F2D1DDE8CCB075EBCB83E3C47CEACB82ECCD84F0D38BD4B16AF7F1E5FFFFFFDAC290EDCB87E0BD74D7CCB1E4E8EAE7EEF3DDD8C7DBBC7BE7C67EDCBB74E7C77DE9C97FEECF86D0AD66F6F0E4FFFFFFE0CEAAE0BE7BEFCD85E6C88AE5CFA0E5D1A5E4C88EE8C67FD3B26BDAB971E9C77EEBCA80EFCE85C7A45CF4EEE2FFFFFFD4BA87ECCA87E3C07BE3C07BEECC87F0CE89E5C27CCEAB66B7944FBC9A54C29F59C3A05AC4A15BBFA063F4EFE5FFFFFFE6C582DDBA75D4BA87C9AD75C5A565C5A463C7A96FCFBA8FDDCEB2DFD2B8DFD2B8DFD2B8DFD2B8E6DCC7FBF9F6FFFFFFDBB874D0BA8FE9E1D0E6DDCBDFD3BCDED2BAE3D9C5F1ECE2FDFCFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBDA677D2CBBFE6E6E4ECECECEFEFEFF3F3F3F6F6F6F9F9F9FBFBFBFDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE3DDD1EEEDECF2F2F2F3F3F3F5F5F5F8F8F8F9F9F9FBFBFBFDFDFDFEFEFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" }
-    ret "FFFFFFFFFFFFFFFFFFFFFFFFA4967D867765EBE9E683745B807563EBE9E7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9A8C71533314E2DCD79D8C5C463A1CDFDDD9FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF978B82ECE9E8FFFFFFA18A626D4216E7DFD8AD96565B43157B735BEBEAE7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBAB1A4654F32E5E1DCFFFFFF9982569462277F6D5B9883407B5314A9A08CF3F2F0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF837554745C27877A60ECEBE789744BA0732C462C0A77672C90651F8C7F5EECEBE7FFFFFF918C88E9E9E8FFFFFFFFFFFFCDC7B7AD8F4849310E92755F6A3A239E73265C3D0B705D2A8E611B4F3F11E0DFD8FFFFFF61523E908473EFEDEAFFFFFFFFFFFFA896536C4314663012662F0EC8A13695741594792F855716554110E2DFD8CCBB956D4C21B2A798F5F4F2FFFFFFFFFFFF838142A3753362360E8C5720967622AB822887641D7C4D12554314847E6196712F4E3008E0DBD6FFFFFFFFFFFFFFFFFFCDCDB4B9975486601CA97B31795514A6762E6F4C13845618664A147C58208055163F2B07DEDBD6FFFFFFFFFFFFFFFFFFFFFFFF9C8953B791399D6324885C1BA3762961421085571979511294621C573E0EA29988F3F2EFFFFFFFFFFFFFFFFFFFFFFFFFD1CCB9DDB56793591CA0702FA57A2B593D0D92601A70490E6B440E3F320DDEDDD7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBC9F5EAD7D31B07E3A966F235E3F0C8154145E3E0A462E08A09A89F2F2F0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF96924BC79D46A2703090681B6B450B71480F573C09392808DEDBD6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD4D7B9A48C43A87A38A075267B4E1073490B533809362408DDDBD6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7D7335BC8C45A7772F7D50145E3909442A042F2207DCDBD6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC9C6AEE7D4B7DCC8AECBBAA3BBAE9FB3A99CACA89EF1F1EFFFFFFFFFFFFFFFFFFFFFFFFF"
-}
 // ---- round 17, w1: the dark password edit's bullets, the native ClearType U+25CF (ref/windows-native/dark/edit-password) -----------
 // One bullet is a disc of radius 2.64 at (3.57, 2.5) of a 7 x 5 px cell at a 7 px pitch, white on #202020 with ClearType's coloured edge pixels: each
 // colour channel of a pixel is the share of a one pixel wide window, centred on its third of the pixel, that the disc covers.

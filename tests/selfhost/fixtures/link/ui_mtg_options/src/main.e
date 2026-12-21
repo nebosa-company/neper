@@ -270,6 +270,12 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (art_root, art_error) = dg.build(&frame, &grid, &theme, 1280.0)
     check(art_error == ok && settle(&harness, art_root, now) == ok, 128)
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-10-card-art@1x.png", 8usize, 31usize, 31usize, 52usize, "card art off ", CARD_ART_CEILING), 129) }
+    // the list's two rows carry v3's own pictures (supplied through mtg.cardartlist): the folder's magnifier handle and the hand's dark finger are
+    // inked where the 16 px pictures put them, which are bare white without them
+    let (art_shot, art_shot_error) = testing.snapshot(&harness, a)
+    check(art_shot_error == ok, 153)
+    let art_stride = usize(art_shot.width)
+    check(art_shot.pixels[(108usize * art_stride + 256usize) * 4usize] < 200u8 && art_shot.pixels[(122usize * art_stride + 257usize) * 4usize] < 100u8, 154)
     check(screens.opt_art[1usize] == 1u8, 130)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852600u64 + 2u64), 131)
     check(screens.opt_art[1usize] == 0u8, 132)
