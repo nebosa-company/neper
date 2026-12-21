@@ -68,6 +68,8 @@ type Main = struct {
     deck_empty: bool,
     // how far v3's upright splitter has been dragged left of its place in the main captures: the grids are this much wider
     extra_w: f32,
+    // the pool pane's content is built this much shorter, so the filter panel and the navigator rise to v3's rows
+    lift: f32,
     pool: table.Table,
     pool_view: view.View,
     pool_group: grp.Grouping,

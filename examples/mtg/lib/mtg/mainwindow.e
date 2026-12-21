@@ -207,7 +207,7 @@ fn grid_panes(a: *mem.Arena, wt: *const control.Theme, mw: *MainWindow, out: []w
     var n = from
     if mem.address_of(mw.grids) == 0usize { ret (n, ok) }
     let d = mw.grids.extra_w
-    let (upper, upper_error) = maingrids.boxed(a, wt, &mw.grids.pool_grid, 497.0 + d, 214.0)
+    let (upper, upper_error) = maingrids.boxed(a, wt, &mw.grids.pool_grid, 497.0 + d, 214.0 - mw.grids.lift)
     if upper_error != ok { ret (0usize, upper_error) }
     out[n] = dg.st_place(a, 287.0 - d, 78.0, upper)
     n += 1usize

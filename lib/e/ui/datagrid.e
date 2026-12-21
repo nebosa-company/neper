@@ -11526,16 +11526,44 @@ fn on_filter_customize(ctx: *void, g: widget.Gesture) -> err {
 fn filter_panel_button(a: *mem.Arena, grid: *Grid, text: str, fill: u32, ink: u32, width: f32, key: u64, kind: u8) -> (widget.Node, err) {
     let (label, label_error) = flat_text(a, grid, text, gl.rgb(ink))
     if label_error != ok { ret (zero, label_error) }
+    // the 1:1 Windows look (v3 at 100 %): clear 15 x 14, tick 13 x 12, Customize 72 x 25
+    let compact = filter_panel_compact(grid)
     var box = control.sized_style(width, 22.0)
+    var margin_left: f32 = 6.0
+    var margin_top: f32 = 4.0
+    var pad_left: f32 = 6.0
+    var pad_top: f32 = 2.0
+    if compact {
+        if kind == 1u8 { box = control.sized_style(15.0, 14.0) }
+        if kind == 3u8 {
+            box = control.sized_style(13.0, 12.0)
+            margin_left = 5.0
+            margin_top = 7.0
+        }
+        if kind == 1u8 { margin_top = 6.0 }
+        if kind == 2u8 {
+            box = control.sized_style(72.0, 25.0)
+            margin_left = 0.0
+            margin_top = 0.0
+        }
+        pad_left = 3.0
+        pad_top = 0.0
+        if kind == 2u8 {
+            pad_left = 6.0
+            pad_top = 5.0
+        }
+    }
     box.background = paint.Brush { Solid: gl.rgb(fill) }
     box.radius = 3.0
-    box.margin = style.EdgeLengths { left: style.Length { Px: 6.0 }, top: style.Length { Px: 4.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
-    let held = widget.padded(0u64, 6.0, 2.0, 0.0, 0.0, style.defaults(), one(a, label))
+    box.margin = style.EdgeLengths { left: style.Length { Px: margin_left }, top: style.Length { Px: margin_top }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+    let held = widget.padded(0u64, pad_left, pad_top, 0.0, 0.0, style.defaults(), one(a, label))
     if kind == 0u8 { ret (widget.box(0u64, box, one(a, held)), ok) }
     if kind == 3u8 { ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_filter_toggle }, gestures: 1u8, enabled: true, focusable: false }, box, one(a, held)), ok) }
     if kind == 2u8 { ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_filter_customize }, gestures: 1u8, enabled: true, focusable: false }, box, one(a, held)), ok) }
     ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](grid), invoke: on_filter_clear }, gestures: 1u8, enabled: true, focusable: false }, box, one(a, held)), ok)
 }
+
+fn filter_panel_compact(grid: *const Grid) -> bool { ret grid.look.crisp && win_look(grid) }
 
 // v3's filter panel above the navigator: clear, enabled, the conditions, Customize...
 fn filter_panel_row(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
@@ -11551,12 +11579,24 @@ fn filter_panel_row(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if summary_error != ok { ret (zero, summary_error) }
     let (words, words_error) = flat_text(a, grid, summary, gl.rgb(0x000000u32))
     if words_error != ok { ret (zero, words_error) }
-    cells[2usize] = widget.padded(0u64, 12.0, 8.0, 0.0, 0.0, style.defaults(), one(a, words))
+    var words_box = style.defaults()
+    var words_left: f32 = 12.0
+    var words_top: f32 = 8.0
+    if filter_panel_compact(grid) {
+        // the text starts 10 px after the tick; Customize sits at the pane's right edge
+        words_left = 10.0
+        words_top = 7.0
+        words_box.width = style.Length { Px: grid.pane_hint - 76.0 - 39.0 }
+    }
+    cells[2usize] = widget.padded(0u64, words_left, words_top, 0.0, 0.0, words_box, one(a, words))
     let (custom, custom_error) = filter_panel_button(a, grid, "Customize...", 0xFDFDFDu32, 0x000000u32, 100.0, grid.key + MENU_KEY + 850881u64, 2u8)
     if custom_error != ok { ret (zero, custom_error) }
-    cells[3usize] = widget.padded(0u64, 40.0, 0.0, 0.0, 0.0, style.defaults(), one(a, custom))
+    var custom_left: f32 = 40.0
+    if filter_panel_compact(grid) { custom_left = 0.0 }
+    cells[3usize] = widget.padded(0u64, custom_left, 0.0, 0.0, 0.0, style.defaults(), one(a, custom))
     var bar = style.defaults()
     bar.height = style.Length { Px: 30.0 }
+    if filter_panel_compact(grid) { bar.height = style.Length { Px: 31.0 } }
     bar.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, bar, cells[0usize..4usize]), ok)
 }

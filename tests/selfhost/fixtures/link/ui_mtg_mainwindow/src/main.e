@@ -406,6 +406,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         empty_seed.pool_empty = true
         empty_seed.deck_empty = true
         empty_seed.extra_w = 79.0
+        empty_seed.lift = 8.0
         mains[1usize] = empty_seed
         check(maingrids.setup_main(&mains[1usize], true) == ok, 130)
         let word = "zzzq"
@@ -450,7 +451,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (empty_root, empty_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(empty_error == ok, 131)
         check(settle(&harness, empty_root, now) == ok, 132)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 142000usize), 133)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 138900usize), 133)
         mw.deck = false
         mw.grids = &mains[0usize]
         mw.card = kept_card
