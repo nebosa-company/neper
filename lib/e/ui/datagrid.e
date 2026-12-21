@@ -10881,7 +10881,7 @@ fn nav_icon(a: *mem.Arena, grid: *Grid, key: widget.Key, kind: Nav, label: str, 
     }
     // looks4-e: with no current record v3 (live capture, "0 of 8") greys First, Previous page and Previous
     if !has && grid.look.on && grid.look.group_flat && (kind == Nav.First || kind == Nav.Prev || kind == Nav.PrevPage) { enabled = false }
-    if !has && grid.look.on && grid.look.group_flat && (kind == Nav.Next || kind == Nav.Last || kind == Nav.NextPage) { enabled = true }
+    if !has && visible != 0usize && grid.look.on && grid.look.group_flat && (kind == Nav.Next || kind == Nav.Last || kind == Nav.NextPage) { enabled = true }
     var ink = gl.rgb(0x2C7BD6u32)
     if !enabled { ink = gl.rgb(0xC9D3E0u32) }
     var mark: widget.Node = zero
