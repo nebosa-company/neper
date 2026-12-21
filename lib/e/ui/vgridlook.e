@@ -21,6 +21,7 @@ use e.mem
 use e.gfx.geometry
 use e.gfx.paint
 use e.gfx.scene
+use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.ui.style
 use e.ui.winpx
@@ -48,32 +49,28 @@ fn stop(offset: f32, value: u32) -> paint.Stop {
     ret paint.Stop { offset: offset, color: style.hex(value) }
 }
 
-fn hexval(c: u8) -> u32 {
-    if c >= 97u8 { ret u32(c) - 87u32 }
-    ret u32(c) - 48u32
-}
-
-// The double chevron's coverage: 11 rows by 11 columns of alpha, two hex digits each, #767676 over
-// the band (the capture's pixels, the two chevrons overlapping in the middle row).
-fn chevron_alpha() -> str {
-    ret "00000000007e2300000000000000007eebb4230000000000007eebffffb423000000007eebff81dcffb423000000c8ff81144bdcff370000004b5e147e234b5e1400000000007eebb4230000000000007eebffffb423000000007eebff81dcffb423000000c8ff81144bdcff370000004b5e1400004b5e1400"
-}
-
-// The double chevron at (x, y); `down` turns it over.
+// The double chevron at (x, y), 11 rows by 11 columns, `down` turns it over: two 2 px strokes meeting at the apex (5.5, 1.5) with arms to (3, 4.5) and
+// (8.5, 4.5), the second 5 rows under the first and cut at the last row, in #767676 (lighter under the dark look), each pixel its 8 x 8 area coverage.
 fn chevron(b: *scene.Builder, x: f32, y: f32, down: bool) -> err {
-    let alpha = chevron_alpha()
     var row = 0usize
     while row < 11usize {
         var at = row
         if down { at = 10usize - row }
         var column = 0usize
         while column < 11usize {
-            let i = (at * 11usize + column) * 2usize
-            let v = hexval(alpha[i]) * 16u32 + hexval(alpha[i + 1usize])
-            if v > 0u32 {
+            var cover: f32 = 0.0
+            var step: f32 = 0.0
+            while step < 6.0 {
+                let left = gl.stroke_cover(5.5, 1.5 + step, 3.0, 4.5 + step, 2.0, column, at)
+                let right = gl.stroke_cover(5.5, 1.5 + step, 8.5, 4.5 + step, 2.0, column, at)
+                if left > cover { cover = left }
+                if right > cover { cover = right }
+                step += 5.0
+            }
+            if cover > 0.0 {
                 var ink: f32 = 0.4627
                 if style.windark_active() { ink = 0.72 }
-                try winpx.fill(b, x + f32(column), y + f32(row), 1.0, 1.0, paint.rgba(ink, ink, ink, f32(v) / 255.0))
+                try winpx.fill(b, x + f32(column), y + f32(row), 1.0, 1.0, paint.rgba(ink, ink, ink, cover))
             }
             column += 1usize
         }

@@ -19420,36 +19420,29 @@ fn win3_frame(a: *mem.Arena, face: paint.Color, ground: paint.Color, tone: f32, 
     ret (widget.Node { key: 0u64, kind: widget.Kind { Custom: widget.Custom { ctx: mem.cast[*void](&cells[0usize]), measure: win3_measure, paint: win3_frame_paint, state: widget.bytes_of[Win3Frame](&cells[0usize]) } }, style: box, children: none }, ok)
 }
 
-// The chevron tables: grey values over a #FDFDFD face (the square frame's over #FFFFFF), 11 x 7 for
-// the rounded frame at rest, 10 x 7 for the focused ones.
-fn win3_chevron_odd() -> str { ret "fbf1f3fdfdfdfdfdf3f1fbfac8baedfdfdfdeebbc6fafcdea9b7edfdeeb8a8ddfcfdfbdda9b7deb8a8dcfbfdfdfdfbdda991a8dcfbfdfdfdfdfdfbdec3ddfbfdfdfdfdfdfdfdfcfafbfdfdfdfd" }
-fn win3_chevron_even() -> str { ret "fae8fdfdfdfdfdfde8faf793dcfdfdfdfddc93f7fbc68ddcfdfddc8dc6fbfdf9c68ddcdc8dc6f9fdfdfdf9c68d8dc6f9fdfdfdfdfdf9c8c8f9fdfdfdfdfdfdfdfafafdfdfdfd" }
-fn win3_chevron_square() -> str { ret "fceaffffffffffffeafcf994deffffffffde94f9fdc88edeffffde8ec8fdfffbc88edede8ec8fbfffffffbc88e8ec8fbfffffffffffbcacafbfffffffffffffffcfcffffffff" }
-
-// The chevron over a 17 x 21 drop-button area: the table 3 right and 8 down, black at the table's
-// darkness (the area is the frame's 17 px button column, so the table lands where v3's glyph is).
+// The chevron over a 17 x 21 drop-button area, 3 right and 8 down: two 1 to 1.25 px strokes meeting at the tip, `ink` at 0.45 of its strength
+// (11 columns wide for the rounded frame at rest, 10 for the focused and the square ones), each pixel its 8 x 8 area coverage.
 fn win3_chevron_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
     let c = mem.cast[*Win3Chevron](ctx)
-    var table = win3_chevron_odd()
     var columns = 11usize
-    var face = 253u32
-    if c.wide {
-        table = win3_chevron_even()
+    var half: f32 = 5.5
+    var reach: f32 = 1.4
+    var thick: f32 = 1.0
+    if c.wide || c.square {
         columns = 10usize
-    }
-    if c.square {
-        table = win3_chevron_square()
-        columns = 10usize
-        face = 255u32
+        half = 5.0
+        reach = 1.0
+        thick = 1.25
     }
     var j = 0usize
     while j < 7usize {
         var i = 0usize
         while i < columns {
-            let v = win3_byte(table, j * columns + i)
-            if v + 3u32 < face {
-                let alpha = f32(face - v) / f32(face) * c.scale
-                try win3_rect(b, area.x + 3.0 + f32(i), area.y + 8.0 + f32(j), 1.0, 1.0, with_alpha(c.ink, alpha))
+            var cover = gl.stroke_cover(reach, 1.0, half, 5.2, thick, i, j)
+            let mirrored = gl.stroke_cover(2.0 * half - reach, 1.0, half, 5.2, thick, i, j)
+            if mirrored > cover { cover = mirrored }
+            if cover > 0.0 {
+                try win3_rect(b, area.x + 3.0 + f32(i), area.y + 8.0 + f32(j), 1.0, 1.0, with_alpha(c.ink, cover * 0.45 * c.scale))
             }
             i += 1usize
         }
