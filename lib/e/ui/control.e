@@ -23699,30 +23699,61 @@ fn native_tooltip_corner_node(a: *mem.Arena, which: usize) -> (widget.Node, err)
     ret (tile, tile_error)
 }
 
-// round 13: the native Windows 11 dark balloon tip (tooltip-balloon of docs/ui/looks/ref/windows-native/dark, 159 x 74): the black window
-// corner, the white rounded outline with its tail and the #2B2B2B face are the captured pixels as run lengths (each row: its run count, then
-// length and grey of each run; the text and icon box is left face), the icon a blue disc, the title Segoe UI 15 px and the text 12 px.
+// The native Windows 11 dark balloon tip (tooltip-balloon of docs/ui/looks/ref/windows-native/dark, 159 x 74), drawn the way Windows frames a balloon
+// region: the region is a 158 x 55 rectangle with 8 px corners, its top at row 18, joined to a triangle whose tip is at the top left; a pixel is in the
+// region when its centre is, the region's pixels with a neighbour (of the eight) outside it are the white outline, the rest the #2B2B2B face, and the
+// window corner around it black. The triangle's corners are a fit of the capture's tail (one pixel of it differs). The text and the icon sit on it.
 type DarkBalloon = struct { rows: u32 }
 
-fn dark_balloon_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
-    let data = [684]u8{ 1,159,0,3,1,0,1,255,157,0,3,2,0,2,255,155,0,3,3,0,3,255,153,0,3,4,0,3,255,152,0,3,4,0,5,255,150,0,5,5,0,2,255,1,43,3,255,148,0,5,6,0,2,255,2,43,3,255,146,0,5,7,0,2,255,3,43,2,255,145,0,5,8,0,1,255,4,43,3,255,143,0,5,8,0,2,255,5,43,3,255,141,0,5,9,0,2,255,6,43,3,255,139,0,5,10,0,2,255,7,43,2,255,138,0,5,11,0,2,255,7,43,3,255,136,0,5,12,0,1,255,9,43,3,255,134,0,5,12,0,2,255,10,43,3,255,132,0,5,13,0,2,255,11,43,2,255,131,0,5,14,0,1,255,12,43,3,255,129,0,5,5,0,10,255,14,43,124,255,6,0,5,3,0,3,255,146,43,3,255,4,0,5,2,0,2,255,150,43,2,255,3,0,5,1,0,2,255,152,43,2,255,2,0,5,1,0,1,255,154,43,1,255,2,0,4,2,255,154,43,2,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,1,255,156,43,1,255,1,0,4,2,255,154,43,2,255,1,0,5,1,0,1,255,154,43,1,255,2,0,5,1,0,2,255,152,43,2,255,2,0,5,2,0,2,255,150,43,2,255,3,0,5,3,0,3,255,146,43,3,255,4,0,3,5,0,148,255,6,0,1,159,0 }
-    var at = 0usize
-    var y = 0usize
-    while y < 74usize {
-        let count = usize(data[at])
-        at += 1usize
-        var x: f32 = 0.0
-        var k = 0usize
-        while k < count {
-            let len = f32(data[at])
-            let v = u32(data[at + 1usize])
-            at += 2usize
-            if v != 0u32 { try winpx.fill(b, area.x + x, area.y + f32(y), len, 1.0, style.hex_raw((v << 16u32) | (v << 8u32) | v)) }
-            if v == 0u32 { try winpx.fill(b, area.x + x, area.y + f32(y), len, 1.0, style.hex_raw(0u32)) }
-            x += len
-            k += 1usize
+fn balloon_side(x0: f32, y0: f32, x1: f32, y1: f32, px: f32, py: f32) -> f32 {
+    ret (x1 - x0) * (py - y0) - (y1 - y0) * (px - x0)
+}
+
+fn balloon_inside(x: i32, y: i32) -> bool {
+    if x < 0 || y < 0 || x >= 159 || y >= 74 { ret false }
+    let fx = f32(x) + 0.5
+    let fy = f32(y) + 0.5
+    if y >= 18 && y < 73 && x < 158 {
+        var across: f32 = 0.0
+        var down: f32 = 0.0
+        if fx < 8.0 { across = 8.0 - fx }
+        if fx > 150.0 { across = fx - 150.0 }
+        if fy < 26.0 { down = 26.0 - fy }
+        if fy > 65.0 { down = fy - 65.0 }
+        if across * across + down * down <= 64.0 { ret true }
+    }
+    let one = balloon_side(1.01, 0.87, 15.66, 19.75, fx, fy)
+    let two = balloon_side(15.66, 19.75, 31.82, 18.42, fx, fy)
+    let three = balloon_side(31.82, 18.42, 1.01, 0.87, fx, fy)
+    ret (one >= 0.0 && two >= 0.0 && three >= 0.0) || (one <= 0.0 && two <= 0.0 && three <= 0.0)
+}
+
+fn balloon_grey(x: i32, y: i32) -> u32 {
+    if !balloon_inside(x, y) { ret 0u32 }
+    var dy = -1i32
+    while dy <= 1i32 {
+        var dx = -1i32
+        while dx <= 1i32 {
+            if !balloon_inside(x + dx, y + dy) { ret 255u32 }
+            dx += 1i32
         }
-        y += 1usize
+        dy += 1i32
+    }
+    ret 43u32
+}
+
+fn dark_balloon_paint(ctx: *void, b: *scene.Builder, area: geometry.Rect) -> err {
+    var y = 0i32
+    while y < 74i32 {
+        var x = 0i32
+        while x < 159i32 {
+            let v = balloon_grey(x, y)
+            var end = x + 1i32
+            while end < 159i32 && balloon_grey(end, y) == v { end += 1i32 }
+            try winpx.fill(b, area.x + f32(x), area.y + f32(y), f32(end - x), 1.0, style.hex_raw((v << 16u32) | (v << 8u32) | v))
+            x = end
+        }
+        y += 1i32
     }
     ret ok
 }

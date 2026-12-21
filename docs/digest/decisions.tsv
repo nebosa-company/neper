@@ -5111,4 +5111,5 @@ D8203	2272	G012: the light edit chrome's arrows, chevron and rounded corners are
 D8204	1030	G012: the dark ellipsis button's corners are the rounded box, nedit_corner's weight tables are gone
 D8205	1175	G012: the native tooltip's corners are the rounded frame, native_tooltip_corner's tile is gone
 D8206	968	G012: the dark password bullet is a drawn disc, the baked ClearType tile is gone
-D8207	1259	G012: the native message box's question icon is a drawn disc and the theme's "?", winmsgicon is gone
+D8207	1260	G012: the native message box's question icon is a drawn disc and the theme's "?", winmsgicon is gone
+D8208	1248	G012: the dark balloon tip is a computed region, the 684 bytes of run lengths are gone

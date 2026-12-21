@@ -197,6 +197,26 @@ fn main(a: *mem.Arena, args: []str) -> err {
         qi_y += 1usize
     }
     check(qi_white >= 8usize, 68)
+
+    // the dark balloon tip: a white outline round a #2B2B2B face with 8 px corners and a tail at the top left, black outside it
+    let (bl_node, bl_error) = control.win_native_balloon(a, 0u64, &theme, "Tip", "Text")
+    check(bl_error == ok, 69)
+    let (bl_made, bl_made_error) = testing.harness(a, &runtime, 159u32, 74u32, 1.0)
+    check(bl_made_error == ok, 70)
+    var bl_harness = bl_made
+    let bl_at = time.Instant { nanos: 95000000000i64 }
+    check(testing.begin(&bl_harness, bl_at) == ok, 71)
+    check(testing.pump(&bl_harness, bl_node, bl_at) == ok, 72)
+    let (bl_shot, bl_shot_error) = testing.snapshot(&bl_harness, a)
+    check(bl_shot_error == ok, 73)
+    let bl_w = usize(bl_shot.width)
+    check(bl_shot.pixels[(1usize * bl_w + 1usize) * 4usize] > 240u8, 74)
+    check(bl_shot.pixels[(18usize * bl_w + 5usize) * 4usize] > 240u8, 75)
+    check(bl_shot.pixels[(18usize * bl_w + 4usize) * 4usize] < 10u8, 76)
+    check(bl_shot.pixels[(40usize * bl_w + 0usize) * 4usize] > 240u8, 77)
+    check(bl_shot.pixels[(66usize * bl_w + 150usize) * 4usize] == 43u8, 78)
+    check(bl_shot.pixels[(10usize * bl_w + 60usize) * 4usize] < 10u8, 79)
+    check(bl_shot.pixels[(73usize * bl_w + 80usize) * 4usize] < 10u8, 80)
     ret ok
 }
 
