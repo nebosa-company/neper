@@ -451,5 +451,65 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let cv_face = cv_shot.pixels[((1usize + 9usize + 4usize) * cv_w + 1usize + 137usize + 1usize) * 4usize]
     check(cv_tip > 160u8 && cv_tip < 190u8, 196)
     check(cv_face > 45u8 && cv_face < 60u8, 197)
+    // the native dark spin edit, DFM width 100 and 24 high (it paints 101 x 24): the frame, the well, the two buttons' lines and shadows and their arrows
+    // at rest; the pressed upper button's face and arrow; the greyed upper arrow. The buttons start at x 84 (w - 17).
+    var sp_case = 0usize
+    while sp_case < 3usize {
+        var sp_press = 0u32
+        var sp_dim = 0u32
+        if sp_case == 1usize { sp_press = 1u32 }
+        if sp_case == 2usize { sp_dim = 1u32 }
+        let (sp_node, sp_error) = winedit.native_chrome(a, 1u32, 0u32, 0u32, sp_press, sp_dim, 100.0, 24.0)
+        check(sp_error == ok, 200)
+        var sp_back = control.sized_style(104.0, 28.0)
+        sp_back.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
+        let (sp_parts, sp_parts_error) = mem.alloc[widget.Node](a, 2usize)
+        check(sp_parts_error == ok, 201)
+        sp_parts[0usize] = widget.box(0u64, sp_back, zero)
+        sp_parts[1usize] = widget.positioned(0u64, 1.0, 1.0, style.defaults(), one(a, sp_node))
+        let sp_root = widget.stack(0u64, control.sized_style(104.0, 28.0), sp_parts[0usize..2usize])
+        let (sp_made, sp_made_error) = testing.harness(a, &runtime, 104u32, 28u32, 1.0)
+        check(sp_made_error == ok, 202)
+        var sp_harness = sp_made
+        let sp_at = time.Instant { nanos: 50000000000i64 + i64(sp_case) * 1000000000i64 }
+        check(testing.begin(&sp_harness, sp_at) == ok, 203)
+        check(testing.pump(&sp_harness, sp_root, sp_at) == ok, 204)
+        let (sp_shot, sp_shot_error) = testing.snapshot(&sp_harness, a)
+        check(sp_shot_error == ok, 205)
+        let sp_w = usize(sp_shot.width)
+        let sp_x = [8]usize{ 1usize + 0usize, 1usize + 100usize, 1usize + 91usize, 1usize + 91usize, 1usize + 91usize, 1usize + 91usize, 1usize + 87usize, 1usize + 91usize }
+        let sp_y = [8]usize{ 1usize + 5usize, 1usize + 5usize, 1usize + 2usize, 1usize + 11usize, 1usize + 6usize, 1usize + 21usize, 1usize + 5usize, 1usize + 17usize }
+        let sp_low = [8]u8{ 150u8, 174u8, 150u8, 134u8, 250u8, 134u8, 48u8, 250u8 }
+        let sp_high = [8]u8{ 160u8, 184u8, 160u8, 144u8, 255u8, 144u8, 54u8, 255u8 }
+        var sp_i = 0usize
+        while sp_i < 8usize {
+            var low = sp_low[sp_i]
+            var high = sp_high[sp_i]
+            if sp_case == 1usize && sp_i == 0usize {
+                low = 250u8
+                high = 255u8
+            }
+            if sp_case == 1usize && sp_i == 3usize {
+                low = 150u8
+                high = 158u8
+            }
+            if sp_case == 1usize && sp_i == 6usize {
+                low = 94u8
+                high = 102u8
+            }
+            if sp_case == 1usize && sp_i == 4usize {
+                low = 220u8
+                high = 228u8
+            }
+            if sp_case == 2usize && sp_i == 4usize {
+                low = 120u8
+                high = 130u8
+            }
+            let sp_value = sp_shot.pixels[(sp_y[sp_i] * sp_w + sp_x[sp_i]) * 4usize]
+            check(sp_value >= low && sp_value <= high, 210 + i32(sp_case) * 10 + i32(sp_i))
+            sp_i += 1usize
+        }
+        sp_case += 1usize
+    }
     ret ok
 }

@@ -15,7 +15,6 @@ use e.mem
 use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.ui.style
-use e.ui.winnative
 use e.ui.winpx
 use e.ui.widget
 
@@ -616,8 +615,7 @@ fn token_chrome(a: *mem.Arena, width: f32, height: f32, focused: bool, dark: boo
 // ---- round 10: the native dark edit chrome ------------------------------------------------------------------------------
 // The Windows 11 DarkMode edit as docs/ui/looks/ref/windows-native/dark captures it (edit-*, spin-*): a one pixel outer line
 // (#9B9B9B rest, #FFFFFF focused, #404040 disabled), a one pixel #383838 ring, the face (#202020) inside; a square frame. The spin
-// edit's up-down is read from the capture (e.ui.winnative nspin: the 3 left columns, the middle column and the 18 right columns
-// of each of its 24 rows; the rows are cut or doubled at the plain ones to fit the control's height). A button edit's ellipsis is a
+// edit's up-down is drawn by `nspin_paint_all` (see there; the rows are lengthened or shortened with the control's height). A button edit's ellipsis is a
 // small native-style button (no capture of that composite). kind: 0 plain, 1 and 2 spin, 3 button edit. state: 0 rest, 1 focused,
 // 2 disabled, 3 ellipsis pressed. `hover` and `press` name the spin button under the pointer or held (1 up, 2 down, 3 left, 4 right
 // of the fast spin; 5 ellipsis). `dim` bit 0 greys the up arrow, bit 1 the down arrow.
@@ -647,76 +645,140 @@ fn nedit_frame(b: *scene.Builder, x: f32, y: f32, w: f32, h: f32, state: u32) ->
     ret nrect(b, x + w - 2.0, y + 2.0, 1.0, h - 4.0, ring)
 }
 
-// The source row (0..23) of the spin capture that target row `r` of `h` rows shows: rows cut (shorter) or doubled (taller) at
-// the plain ones between and below the arrows.
-fn nspin_row(r: usize, h: usize) -> usize {
-    if h == 24usize { ret r }
-    let cuts = [6]usize{ 9usize, 14usize, 8usize, 19usize, 10usize, 13usize }
-    var src: [64]usize = zero
-    var n = 0usize
-    var k = 0usize
-    if h < 24usize {
-        k = 24usize - h
-    } else {
-        k = h - 24usize
+// The native dark spin edit (docs/ui/looks/ref/windows-native/dark/spin-*), `w` wide and `rows` high: the edit's frame (the outer line, a
+// one pixel band of #383838, the field the control's own), then at the right an 18 wide well (#171717, its frame #B3B3B3) holding two buttons 15
+// wide, each a rounded rectangle (outer radius 2.5, a one pixel line, the shadow colour on its last row) with a triangle in it. The 24 row capture
+// has buttons 10 high; a taller or shorter edit lengthens or shortens them, the upper first, the arrow of the upper button staying at its top and
+// that of the lower at its bottom. A gray scale throughout. States: 0 rest, 1 focus, 2 hover up, 3 hover down, 4 pressed up, 5 pressed down, 6 disabled.
+fn nspin_gray(v: u32) -> u32 {
+    ret v * 0x010101u32
+}
+
+fn nspin_cover(w: f32, h: f32, r: f32, inset: f32, px: usize, py: usize) -> f32 {
+    ret gl.rrect_cover(0.0, 0.0, w, h, r, inset, px, py)
+}
+
+// One button `bw` x `bh` at (x, y): `line` on its outline (`shadow` on its last row) round `face`, over the well it stands in.
+fn nspin_button(b: *scene.Builder, x: f32, y: f32, bw: f32, bh: f32, line: u32, shadow: u32, face: u32) -> err {
+    let last = usize(bh + 0.5) - 1usize
+    var py = 0usize
+    while py < usize(bh + 0.5) {
+        var px = 0usize
+        while px < usize(bw + 0.5) {
+            let outer = nspin_cover(bw, bh, 2.5, 0.0, px, py)
+            if outer > 0.0 {
+                let inner = nspin_cover(bw, bh, 2.5, 1.0, px, py)
+                var edge = line
+                if py == last { edge = shadow }
+                var c = style.hex_raw(nspin_gray(edge))
+                if inner > 0.0 {
+                    let share = inner / outer
+                    c = style.mix(c, style.hex_raw(nspin_gray(face)), share)
+                }
+                c.alpha = outer
+                try winpx.fill(b, x + f32(px), y + f32(py), 1.0, 1.0, c)
+            }
+            px += 1usize
+        }
+        py += 1usize
     }
+    ret ok
+}
+
+// The arrow of a button at (x, y) `bw` wide: a triangle from its tip (`tip`, a y inside the button) to a base 3.6 rows from it, half 3.13 wide at the base,
+// in the gray `ink`, each pixel blended by the share it covers.
+fn nspin_arrow(b: *scene.Builder, x: f32, y: f32, bw: f32, tip: f32, base: f32, ink: u32) -> err {
+    var py = 0usize
+    while py < 12usize {
+        var px = 0usize
+        while px < usize(bw + 0.5) {
+            var hits = 0i64
+            var sy = 0i64
+            while sy < 8i64 {
+                var sx = 0i64
+                while sx < 8i64 {
+                    let sample_x = f32(px) + (f32(sx) + 0.5) / 8.0
+                    let sample_y = f32(py) + (f32(sy) + 0.5) / 8.0
+                    let along = (sample_y - tip) / (base - tip)
+                    if along >= 0.0 && along <= 1.0 {
+                        var dx = sample_x - bw * 0.5
+                        if dx < 0.0 { dx = 0.0 - dx }
+                        if dx <= 3.128 * along { hits += 1i64 }
+                    }
+                    sx += 1i64
+                }
+                sy += 1i64
+            }
+            if hits > 0i64 {
+                var c = style.hex_raw(nspin_gray(ink))
+                c.alpha = f32(hits) / 64.0
+                try winpx.fill(b, x + f32(px), y + f32(py), 1.0, 1.0, c)
+            }
+            px += 1usize
+        }
+        py += 1usize
+    }
+    ret ok
+}
+
+// The spin chrome over `w` x `rows` at (x, y), see above; `dim_up` and `dim_down` grey an arrow.
+fn nspin_paint_all(b: *scene.Builder, st: u32, dim_up: bool, dim_down: bool, rows: usize, x: f32, y: f32, w: f32) -> err {
+    var out = 0x9Bu32
+    if st == 1u32 || st == 4u32 || st == 5u32 { out = 0xFFu32 }
+    let h = f32(rows)
+    let well_x = x + w - 18.0
+    try nrect(b, x, y, w - 18.0, 1.0, nspin_gray(out))
+    try nrect(b, x, y + h - 1.0, w - 18.0, 1.0, nspin_gray(out))
+    try nrect(b, x, y + 1.0, 1.0, h - 2.0, nspin_gray(out))
+    try nrect(b, x + 1.0, y + 1.0, w - 19.0, 1.0, 0x383838u32)
+    try nrect(b, x + 1.0, y + h - 2.0, w - 19.0, 1.0, 0x383838u32)
+    try nrect(b, x + 1.0, y + 2.0, 1.0, h - 4.0, 0x383838u32)
+    try nrect(b, well_x, y, 18.0, h, 0xB3B3B3u32)
+    try nrect(b, well_x, y + 1.0, 17.0, h - 2.0, 0x171717u32)
+    // the buttons: 10 high at 24 rows, the upper taking the larger share of what a taller or shorter edit adds or takes
+    var k = rows
+    if rows < 24usize { k = 24usize - rows } else { k = rows - 24usize }
     if k > 6usize { k = 6usize }
-    var i = 0usize
-    while i < 24usize {
-        var cut = false
-        var c = 0usize
-        while c < k {
-            if cuts[c] == i { cut = true }
-            c += 1usize
-        }
-        if h < 24usize {
-            if !cut {
-                src[n] = i
-                n += 1usize
-            }
-        } else {
-            src[n] = i
-            n += 1usize
-            if cut {
-                src[n] = i
-                n += 1usize
-            }
-        }
-        i += 1usize
+    var up_high = 10.0 + f32((k + 1usize) / 2usize)
+    var down_high = 10.0 + f32(k / 2usize)
+    if rows < 24usize {
+        up_high = 10.0 - f32((k + 1usize) / 2usize)
+        down_high = 10.0 - f32(k / 2usize)
     }
-    if r >= n { ret src[n - 1usize] }
-    ret src[r]
-}
-
-// Pixel `c` (0..21) of source row `src`: 3 left, the middle, 18 right; a greyed arrow takes its glyph box from the disabled capture.
-fn nspin_pixel(table: []const u32, dim_table: []const u32, dim_up: bool, dim_down: bool, src: usize, c: usize) -> u32 {
-    let at = src * 22usize + c
-    if c >= 7usize && c <= 19usize {
-        if dim_up && src >= 3usize && src <= 10usize { ret dim_table[at] }
-        if dim_down && src >= 13usize && src <= 20usize { ret dim_table[at] }
+    var up_line = 0x9Bu32
+    var up_shadow = 0x8Bu32
+    var up_face = 0x33u32
+    var up_ink = 0xFFu32
+    var down_line = 0x9Bu32
+    var down_shadow = 0x8Bu32
+    var down_face = 0x33u32
+    var down_ink = 0xFFu32
+    if st == 4u32 {
+        up_shadow = 0x9Au32
+        up_face = 0x62u32
+        up_ink = 0xE0u32
     }
-    ret table[at]
-}
-
-// One row of the spin capture at `src`, over `w` px starting at (x, y).
-fn nspin_row_paint(b: *scene.Builder, table: []const u32, dim_table: []const u32, dim_up: bool, dim_down: bool, src: usize, x: f32, y: f32, w: f32) -> err {
-    var i = 0usize
-    // the face (#202020) of the left and middle pixels is the edit's own, so the text under the chrome stays
-    while i < 3usize {
-        let v = nspin_pixel(table, dim_table, dim_up, dim_down, src, i)
-        if (v & 0xFFFFFFu32) != 0x202020u32 { try nrect(b, x + f32(i), y, 1.0, 1.0, v) }
-        i += 1usize
+    if st == 5u32 {
+        down_shadow = 0x9Au32
+        down_face = 0x62u32
+        down_ink = 0xE0u32
     }
-    let mid = nspin_pixel(table, dim_table, dim_up, dim_down, src, 3usize)
-    if (mid & 0xFFFFFFu32) != 0x202020u32 { try nrect(b, x + 3.0, y, w - 21.0, 1.0, mid) }
-    var c = 0usize
-    while c < 18usize {
-        let v = nspin_pixel(table, dim_table, dim_up, dim_down, src, 4usize + c)
-        var run = 1usize
-        while c + run < 18usize && nspin_pixel(table, dim_table, dim_up, dim_down, src, 4usize + c + run) == v { run += 1usize }
-        try nrect(b, x + w - 18.0 + f32(c), y, f32(run), 1.0, v)
-        c += run
+    if st == 6u32 {
+        up_line = 0x40u32
+        up_shadow = 0x40u32
+        down_line = 0x40u32
+        down_shadow = 0x40u32
+        up_ink = 0x7Du32
+        down_ink = 0x7Du32
     }
+    if dim_up { up_ink = 0x7Du32 }
+    if dim_down { down_ink = 0x7Du32 }
+    let button_x = well_x + 1.0
+    let down_y = y + 2.0 + up_high
+    try nspin_button(b, button_x, y + 2.0, 15.0, up_high, up_line, up_shadow, up_face)
+    try nspin_button(b, button_x, down_y, 15.0, down_high, down_line, down_shadow, down_face)
+    try nspin_arrow(b, button_x, y + 2.0, 15.0, 2.351, 5.968, up_ink)
+    try nspin_arrow(b, button_x, down_y, 15.0, down_high - 3.351, down_high - 6.968, down_ink)
     ret ok
 }
 
@@ -798,14 +860,7 @@ fn nedit_paint(ctx: *void, b: *scene.Builder, raw: geometry.Rect) -> err {
         if d.press == 1u32 { st = 4u32 }
         if d.press == 2u32 { st = 5u32 }
         if d.state == 2u32 { st = 6u32 }
-        let table = winnative.nspin(st)
-        let dim_table = winnative.nspin(6u32)
-        let rows = usize(h + 0.5)
-        var r = 0usize
-        while r < rows {
-            try nspin_row_paint(b, table[0usize..528usize], dim_table[0usize..528usize], (d.dim & 1u32) != 0u32, (d.dim & 2u32) != 0u32, nspin_row(r, rows), area.x, area.y + f32(r), w)
-            r += 1usize
-        }
+        try nspin_paint_all(b, st, (d.dim & 1u32) != 0u32, (d.dim & 2u32) != 0u32, usize(h + 0.5), area.x, area.y, w)
         ret ok
     }
     try nedit_frame(b, area.x, area.y, w, h, d.state)

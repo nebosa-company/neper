@@ -1516,13 +1516,13 @@ fn radio_paint(m: *Mark, b: *scene.Builder, area: geometry.Rect) -> err {
     ret ok
 }
 
-// Coverage of the pixel (`px`, `py`) by the rounded box 13 wide that runs from y `top` to `bottom`, of corner radius `r`, inset by `inset` on every side
-// (its radius shrinks with it).
-fn box_cover(r: f32, inset: f32, top: f32, bottom: f32, px: usize, py: usize) -> f32 {
-    let lo = inset
-    let hi = 13.0 - inset
-    let lo_y = top + inset
-    let hi_y = bottom - inset
+// Coverage of the pixel (`px`, `py`) by the rounded rectangle from (`x0`, `y0`) to (`x1`, `y1`) of corner radius `r`, inset by `inset` on every side
+// (its radius shrinks with it), 8 x 8 samples.
+fn rrect_cover(x0: f32, y0: f32, x1: f32, y1: f32, r: f32, inset: f32, px: usize, py: usize) -> f32 {
+    let lo = x0 + inset
+    let hi = x1 - inset
+    let lo_y = y0 + inset
+    let hi_y = y1 - inset
     let rr = r - inset
     var hits = 0i64
     var sy = 0i64
@@ -1543,6 +1543,11 @@ fn box_cover(r: f32, inset: f32, top: f32, bottom: f32, px: usize, py: usize) ->
         sy += 1i64
     }
     ret f32(hits) / 64.0
+}
+
+// The same for the box 13 wide that runs from y `top` to `bottom`.
+fn box_cover(r: f32, inset: f32, top: f32, bottom: f32, px: usize, py: usize) -> f32 {
+    ret rrect_cover(0.0, top, 13.0, bottom, r, inset, px, py)
 }
 
 // Coverage of the pixel by a stroke `w` wide along the segment (`ax`, `ay`) to (`bx`, `by`), round capped.

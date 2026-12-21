@@ -48,7 +48,6 @@ use e.ui.looks_z86
 use e.ui.winbutton
 use e.ui.winhint
 use e.ui.winedit
-use e.ui.winnative
 use e.ui.wintile
 use e.ui.winpx
 
@@ -4582,7 +4581,7 @@ fn windows_mark(a: *mem.Arena, t: *const Theme, state: style.ControlState, chose
         // the 1:1 captures start the caption at 14 (the old layout 13)
         ret (widget.stack(0u64, sized_style(14.0, high), crisp_cell[0usize..1usize]), ok)
     }
-    // round 10: the native Windows 11 marks (docs/ui/looks/ref/windows-native, e.ui.winnative). Dark: every state (hover is the rest
+    // round 10: the native Windows 11 marks. Dark: every state (hover is the rest
     // look natively). Light: the states v3 never showed, disabled and indeterminate; v3's own captures keep the rest.
     if t.tokens.palette == .Dark || (t.tokens.palette == .Light && (state.disabled || mixed)) {
         var id: u32 = 0u32

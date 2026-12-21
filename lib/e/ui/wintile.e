@@ -1,4 +1,4 @@
-// Round 10: a pixel tile as a node, for the marks and chrome read from the native Windows 11 captures (e.ui.winnative).
+// Round 10: a pixel tile as a node, for the marks and chrome read from the native Windows 11 captures.
 // A value is 0xAARRGGBB; alpha 0 is not painted, a partial alpha is the edge's coverage over whatever lies below.
 // Every pixel goes through `winpx.fill`, so a scaled render shows a nearest-neighbour block with no seams.
 
