@@ -261,6 +261,31 @@ fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.G
     ret off
 }
 
+// A whole dialog window with the pointer acted on it (0 over, 1 held, 2 clicked; positions in v3's capture) against that
+// capture; the window stands at `ox`, `oy` in the harness.
+fn win_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, path: str, ox: usize, oy: usize, w: usize, hh: usize, px: usize, py: usize, mode: u8, at: i64) -> usize {
+    let fx = f32(ox + px)
+    let fy = f32(oy + py)
+    mem.reset(frame, 0usize)
+    let (shown, shown_error) = dg.build(frame, grid, theme, 1280.0)
+    if shown_error != ok || settle(h, shown, at - 5000000i64) != ok { ret 99999999usize }
+    if mode == 0u8 && testing.hover(h, fx, fy) != ok { ret 99999999usize }
+    if mode == 1u8 && testing.send(h, input.Event { PointerDown: testing.pointer_at(fx, fy) }) != ok { ret 99999999usize }
+    if mode == 2u8 && testing.tap(h, fx, fy) != ok { ret 99999999usize }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, at) != ok { ret 99999999usize }
+    // decoded after the tree in the frame arena: the program arena has no room left for one more buffer
+    let off = region_off(h, frame, path, 0usize, 0usize, w, hh, ox, oy)
+    if mode == 1u8 {
+        var up = testing.pointer_at(2.0, 2.0)
+        if testing.send(h, input.Event { PointerMove: up }) != ok { ret 99999999usize }
+        up.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: up }) != ok { ret 99999999usize }
+    } else if testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -1087,6 +1112,34 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let st3 = button_off(&harness, a, &frame, &sort_grid, &theme, &runtime, sort_grid.key + dg.MENU_KEY + 699991u64, "docs/ui/looks/ref/windows/states/button-pressed-sort-ok@1x.png", 1u8, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), now + 41300000000i64)
     say("button-pressed-sort-ok off ", st3)
     check(st3 <= 770usize, 503)
+    // the window with the pointer on it, against v3's state captures
+    let sr0_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/dialog-sort-rest@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 2usize, 2usize, 0u8, now + 40120000000i64)
+    say("dialog-sort-rest off ", sr0_off)
+    check(sr0_off <= 100000010usize, 700)
+    let sr1_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/hover-sort-rest@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 2usize, 2usize, 0u8, now + 40140000000i64)
+    say("hover-sort-rest off ", sr1_off)
+    check(sr1_off <= 100000010usize, 701)
+    let sr2_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-row-sort@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 100usize, 127usize, 0u8, now + 40160000000i64)
+    say("hover-grid-row-sort off ", sr2_off)
+    check(sr2_off <= 100000010usize, 702)
+    let sr3_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-cell-sort-order@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 240usize, 127usize, 0u8, now + 40180000000i64)
+    say("hover-grid-cell-sort-order off ", sr3_off)
+    check(sr3_off <= 100000010usize, 703)
+    let sr4_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-sort-column@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 100usize, 52usize, 0u8, now + 40200000000i64)
+    say("hover-grid-header-sort-column off ", sr4_off)
+    check(sr4_off <= 100000010usize, 704)
+    let sr5_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-sort-order@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 240usize, 52usize, 0u8, now + 40220000000i64)
+    say("hover-grid-header-sort-order off ", sr5_off)
+    check(sr5_off <= 100000010usize, 705)
+    let sr6_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/grid-header-pressed-sort@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 100usize, 52usize, 1u8, now + 40240000000i64)
+    say("grid-header-pressed-sort off ", sr6_off)
+    check(sr6_off <= 100000010usize, 706)
+    let sr7_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/hover-scroll-bar-thumb-sort@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 340usize, 100usize, 0u8, now + 40260000000i64)
+    say("hover-scroll-bar-thumb-sort off ", sr7_off)
+    check(sr7_off <= 100000010usize, 707)
+    let sr8_off = win_off(&harness, a, &frame, &sort_grid, &theme, "docs/ui/looks/ref/windows/states/scroll-bar-thumb-pressed-sort@1x.png", usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), 367usize, 347usize, 340usize, 100usize, 1u8, now + 40280000000i64)
+    say("scroll-bar-thumb-pressed-sort off ", sr8_off)
+    check(sr8_off <= 100000010usize, 708)
     // a click on a row cycles its order (None, then Ascending)
     let (sr, sr_found) = widget.bounds_of(&runtime, testing.by_key(&harness, sort_grid.key + dg.MENU_KEY + 700000u64).element)
     check(sr_found, 63)
@@ -1119,6 +1172,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rc, bc) = dg.build(&frame, &cols_grid, &theme, 1280.0)
     check(bc == ok && settle(&harness, rc, now + 40000000000i64) == ok, 67)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-show-columns@1x.png", 0usize, 0usize, usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), "show columns off ", 2860usize), 68)
+    // the Customization window under the pointer, against v3's state captures
+    let cu0_off = win_off(&harness, a, &frame, &cols_grid, &theme, "docs/ui/looks/ref/windows/states/dialog-customization-rest@1x.png", usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), 180usize, 300usize, 2usize, 2usize, 0u8, now + 40300000000i64)
+    say("dialog-customization-rest off ", cu0_off)
+    check(cu0_off <= 100000010usize, 718)
+    let cu1_off = win_off(&harness, a, &frame, &cols_grid, &theme, "docs/ui/looks/ref/windows/states/hover-customization-rest@1x.png", usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), 180usize, 300usize, 2usize, 2usize, 0u8, now + 40320000000i64)
+    say("hover-customization-rest off ", cu1_off)
+    check(cu1_off <= 100000010usize, 719)
+    let cu2_off = win_off(&harness, a, &frame, &cols_grid, &theme, "docs/ui/looks/ref/windows/states/hover-tab-customization-columns@1x.png", usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), 180usize, 300usize, 79usize, 43usize, 0u8, now + 40340000000i64)
+    say("hover-tab-customization-columns off ", cu2_off)
+    check(cu2_off <= 100000010usize, 720)
+    let cu3_off = win_off(&harness, a, &frame, &cols_grid, &theme, "docs/ui/looks/ref/windows/states/tab-pressed-customization-columns@1x.png", usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), 180usize, 300usize, 79usize, 43usize, 1u8, now + 40360000000i64)
+    say("tab-pressed-customization-columns off ", cu3_off)
+    check(cu3_off <= 100000010usize, 721)
+    let cu4_off = win_off(&harness, a, &frame, &cols_grid, &theme, "docs/ui/looks/ref/windows/states/hover-list-box-row-customization@1x.png", usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), 180usize, 300usize, 40usize, 68usize, 0u8, now + 40380000000i64)
+    say("hover-list-box-row-customization off ", cu4_off)
+    check(cu4_off <= 100000010usize, 722)
+    let cu5_off = win_off(&harness, a, &frame, &cols_grid, &theme, "docs/ui/looks/ref/windows/states/hover-list-box-row2-customization@1x.png", usize(cols_grid.chooser_x), usize(cols_grid.chooser_y), 180usize, 300usize, 40usize, 87usize, 0u8, now + 40400000000i64)
+    say("hover-list-box-row2-customization off ", cu5_off)
+    check(cu5_off <= 100000010usize, 723)
     // a tap on the Bands tab shows the bands, and a tap on a column of the Columns tab takes it back into the grid
     let (bt, bt_found) = widget.bounds_of(&runtime, testing.by_key(&harness, cols_grid.key + dg.CHOOSER_KEY + 6u64).element)
     check(bt_found, 69)
@@ -1147,6 +1219,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let st7 = button_off(&harness, a, &frame, &crit_grid, &theme, &runtime, crit_grid.key + dg.MENU_KEY + 899991u64, "docs/ui/looks/ref/windows/states/button-pressed-advanced-filter-open@1x.png", 1u8, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), now + 41300000000i64)
     say("button-pressed-advanced-filter-open off ", st7)
     check(st7 <= 740usize, 507)
+    // the window with the pointer on it, against v3's state captures
+    let af0_off = win_off(&harness, a, &frame, &crit_grid, &theme, "docs/ui/looks/ref/windows/states/dialog-advanced-filter-rest@1x.png", usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), 560usize, 355usize, 2usize, 2usize, 0u8, now + 40420000000i64)
+    say("dialog-advanced-filter-rest off ", af0_off)
+    check(af0_off <= 100000010usize, 709)
+    let af1_off = win_off(&harness, a, &frame, &crit_grid, &theme, "docs/ui/looks/ref/windows/states/hover-advanced-filter-rest@1x.png", usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), 560usize, 355usize, 2usize, 2usize, 0u8, now + 40440000000i64)
+    say("hover-advanced-filter-rest off ", af1_off)
+    check(af1_off <= 100000010usize, 710)
+    let af2_off = win_off(&harness, a, &frame, &crit_grid, &theme, "docs/ui/looks/ref/windows/states/hover-filter-control-advanced-filter-root@1x.png", usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), 560usize, 355usize, 103usize, 42usize, 0u8, now + 40460000000i64)
+    say("hover-filter-control-advanced-filter-root off ", af2_off)
+    check(af2_off <= 100000010usize, 711)
     // the Conditional Formatting Rules Manager with no rule yet
     let (rules_made, rules_made_error) = dg.create(a, t, &groupings[0usize], cols_specs[0..], dg.no_events(), 1200u64)
     check(rules_made_error == ok, 77)
