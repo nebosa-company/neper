@@ -534,6 +534,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mem.reset(&frame, 0usize)
         let (sub_root, sub_root_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(sub_root_error == ok && settle(&harness, sub_root, now + 101000000000i64 + i64(sub) * 2000000000i64) == ok, 189)
+        // the Abilities tab holds the library's list box for the chosen abilities
+        if sub == 5usize {
+            mem.reset(&frame, 0usize)
+            let (ab, abe) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(abe == ok && settle(&harness, ab, now + 150000000000i64) == ok, 198)
+            check(testing.by_text(&harness, "Chosen abilities").count > 0usize, 199)
+        }
         sub += 1usize
     }
     os.exit(0)

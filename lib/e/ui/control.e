@@ -19147,6 +19147,8 @@ fn win_list_box(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, opt
     view_style.width = style.Length { Px: max_zero(width - 2.0) }
     view_style.height = style.Length { Px: f32(rows) * 19.0 }
     view_style.overflow = .Clip
+    // an empty list is white, as the native one: there are no rows to whiten it
+    if options.len == 0usize { view_style.background = paint.Brush { Solid: style.hex(16777215u32) } }
     let (view, view_error) = widget.scroll_view(a, key, .Vertical, view_style, items[0usize..options.len])
     if view_error != ok { ret (zero, TooLarge) }
     var shown_rows = options.len

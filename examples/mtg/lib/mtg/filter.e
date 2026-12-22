@@ -171,7 +171,9 @@ fn sub_page(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, f: *Filter,
             b += 1usize
         }
         // the chosen abilities' list, empty until one is chosen
-        let (list, list_error) = dg.st_rect(a, 0.0, 0.0, 559.0, 122.0, 0xFFFFFFu32, 0xA0A0A0u32, 0.0)
+        var no_names: []const str = zero
+        var no_picks: []const widget.Submit = zero
+        let (list, list_error) = control.list_box(a, grid.key + dg.MENU_KEY + 853720u64, wt, "Chosen abilities", no_names, 0usize, no_picks, 6u32, 559.0)
         if list_error != ok { ret (n, list_error) }
         parts[n] = placed(a, 106.0, 261.0, list)
         n += 1usize
