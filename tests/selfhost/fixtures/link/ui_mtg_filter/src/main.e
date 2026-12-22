@@ -517,6 +517,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
         if click == 2usize { check(ft.selected() == 1u64, 255) }
         click += 1usize
     }
+    // each tab of the Additional group is picked by a tap on it
+    f.tab = 1u8
+    var sub = 1usize
+    while sub < 6usize {
+        mem.reset(&frame, 0usize)
+        let (strip_root, strip_root_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(strip_root_error == ok && settle(&harness, strip_root, now + 100000000000i64 + i64(sub) * 2000000000i64) == ok, 180)
+        let (tab_at, tab_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 853610u64 + 1u64 + u64(sub)).element)
+        check(tab_found, 181)
+        var point = testing.pointer_at(tab_at.x + tab_at.width * 0.5, tab_at.y + tab_at.height * 0.5)
+        check(testing.send(&harness, input.Event { PointerDown: point }) == ok, 182)
+        point.buttons = 0u32
+        check(testing.send(&harness, input.Event { PointerUp: point }) == ok, 183)
+        check(usize(f.sub) == sub, 184)
+        mem.reset(&frame, 0usize)
+        let (sub_root, sub_root_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sub_root_error == ok && settle(&harness, sub_root, now + 101000000000i64 + i64(sub) * 2000000000i64) == ok, 189)
+        sub += 1usize
+    }
     os.exit(0)
     ret ok
 }

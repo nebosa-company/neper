@@ -233,6 +233,15 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 48u8 { st(grid).filter.tab = u8(value) }
     if kind == 52u8 { st(grid).filter.checks = st(grid).filter.checks ^ (1u32 << u32(value)) }
     if kind == 53u8 { st(grid).filter.pick = u8(value) }
+    if kind == 55u8 { st(grid).filter.sub = u8(value) }
+    if kind == 56u8 { st(grid).filter.kinds = st(grid).filter.kinds ^ (1u64 << u32(value)) }
+    if kind == 57u8 {
+        if usize(st(grid).filter.open) == value + 1usize { st(grid).filter.open = 0u8 } else { st(grid).filter.open = u8(value + 1usize) }
+    }
+    if kind == 58u8 {
+        st(grid).filter.values[value / 32usize] = u8(value % 32usize)
+        st(grid).filter.open = 0u8
+    }
     if kind == 41u8 { st(grid).missing.row = value }
     if kind == 42u8 { st(grid).missing.mode = value }
     if kind == 43u8 { st(grid).search.mode = value }

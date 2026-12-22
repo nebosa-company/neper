@@ -104,6 +104,10 @@ FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/
 # the Filter dialog's Cards page: the multicolour coin (the other coins are ids 0 to 5)
 PICKS.append(("Multicolor", "symbol", "Multicolor"))
 
+# the Filter dialog's Rarity, Card Type and Power/Toughness pictures: the Picture.Data of the TImages of filter.vcl.form.dfm
+for _n in ("Common", "Uncommon", "Rare", "Timeshifted", "MythicRare", "Bonus", "Special", "Artifact2", "ArtifactCreature", "ArtifactLand", "Character2", "Creature", "EnchantSomething", "Enchantment", "EnchantmentCreature", "Instant", "Land2", "LegendaryArtifact", "Plane", "Planeswalker", "Sorcery", "Token", "Conspiracy", "Basic", "Snow", "Tribal", "World", "Power", "Toughness"):
+    PICKS.append(("Filter_" + _n, "timage", "img" + _n))
+
 def frx_strip():
     import gzip, struct
     b = open(FRX_RES, "rb").read()
@@ -171,6 +175,17 @@ def glyph(form, obj, frame):
     j = t.index("OptionsImage.Glyph.Data = {", i) + len("OptionsImage.Glyph.Data = {")
     h = "".join(x.strip() for x in t[j:t.index("}", j)].split("\n"))
     return bmp32(bytes.fromhex(h)).crop((frame * 16, 0, frame * 16 + 16, 16))
+
+
+def timage(obj):
+    """The Picture.Data of TImage `obj` of filter.vcl.form.dfm: a class name, then a PNG or a BMP."""
+    t = open(ROOT + "/src/mtgstudio/ui/vcl/filter.vcl.form.dfm", encoding="latin-1").read()
+    j = t.index("Picture.Data = {", t.index("object %s: TImage" % obj)) + len("Picture.Data = {")
+    b = bytes.fromhex("".join(x.strip() for x in t[j:t.index("}", j)].split("\n")))
+    at = b.find(bytes.fromhex("89504e47"))
+    if at >= 0:
+        return Image.open(io.BytesIO(b[at:])).convert("RGBA")
+    return bmp32(b[b.index(b"BM"):])
 
 
 def decker():
@@ -261,6 +276,8 @@ def main():
             im = exe_icon("%s/%s" % (ROOT, src))
         elif kind == "off":
             im = disabled(bmp32(dk[src]))
+        elif kind == "timage":
+            im = timage(src)
         elif kind == "keyed":
             im = bmp32(dk[src])
             for yy in range(im.height):
