@@ -121,6 +121,58 @@ fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
     ret ok
 }
 
+// Pixels of one button off its v3 state capture, more than 8 levels in any channel. The capture's crop follows the button's own
+// bounds, (dx, dy) being the window's offset in the harness. Mode 0 hovers it, 1 holds it down, 2 focuses it.
+fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, runtime: *widget.Runtime, key: widget.Key, path: str, mode: u8, dx: usize, dy: usize, at: i64) -> usize {
+    let (box, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
+    if !found { ret 99999999usize }
+    let away = testing.pointer_at(2.0, 2.0)
+    let mid_x = box.x + box.width * 0.5
+    let mid_y = box.y + box.height * 0.5
+    if mode == 0u8 && testing.hover(h, mid_x, mid_y) != ok { ret 99999999usize }
+    if mode == 1u8 && testing.send(h, input.Event { PointerDown: testing.pointer_at(mid_x, mid_y) }) != ok { ret 99999999usize }
+    if mode == 2u8 && widget.focus_key(runtime, key) != ok { ret 99999999usize }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, time.Instant { nanos: at }.nanos) != ok { ret 99999999usize }
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    let ax = usize(box.x + 0.5)
+    let ay = usize(box.y + 0.5)
+    var off = 0usize
+    var y = 0usize
+    while y < usize(box.height + 0.5) {
+        var x = 0usize
+        while x < usize(box.width + 0.5) {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                var d = i32(shot.pixels[(ay + y) * usize(shot.stride) + (ax + x) * 4usize + k]) - i32(decoded.pixels[(ay - dy + y) * usize(decoded.stride) + (ax - dx + x) * 4usize + k])
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            x += 1usize
+        }
+        y += 1usize
+    }
+    if mode == 1u8 {
+        // the pointer leaves before the release, so nothing is clicked
+        var up = away
+        if testing.send(h, input.Event { PointerMove: up }) != ok { ret 99999999usize }
+        up.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: up }) != ok { ret 99999999usize }
+    }
+    if mode == 0u8 && testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -255,6 +307,37 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(f.mode == 1u8, 107)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 853552u64), 103)
     check(grid.app_open == 0u8, 104)
+    mtg.show_filter(&grid)
+    mem.reset(&frame, 0usize)
+    let (again_root, again_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(again_error == ok && settle(&harness, again_root, now + 30000000000i64) == ok, 199)
+    // the buttons hovered, pressed and focused, against v3's state captures (Windows ClearType)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let off0 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853552u64, "docs/ui/looks/ref/windows/states/hover-button-filter-ok@1x.png", 0u8, 23usize, 21usize, now + 31000000000i64)
+        say("hover-button-filter-ok off ", off0)
+        check(off0 <= 750usize, 200)
+        let off1 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853552u64, "docs/ui/looks/ref/windows/states/button-pressed-filter-ok@1x.png", 1u8, 23usize, 21usize, now + 32000000000i64)
+        say("button-pressed-filter-ok off ", off1)
+        check(off1 <= 830usize, 201)
+        let off2 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853550u64, "docs/ui/looks/ref/windows/states/hover-button-filter-clear@1x.png", 0u8, 23usize, 21usize, now + 33000000000i64)
+        say("hover-button-filter-clear off ", off2)
+        check(off2 <= 750usize, 202)
+        let off3 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853550u64, "docs/ui/looks/ref/windows/states/button-pressed-filter-clear@1x.png", 1u8, 23usize, 21usize, now + 34000000000i64)
+        say("button-pressed-filter-clear off ", off3)
+        check(off3 <= 910usize, 203)
+        let off4 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853530u64, "docs/ui/looks/ref/windows/states/hover-button-filter-all@1x.png", 0u8, 23usize, 21usize, now + 35000000000i64)
+        say("hover-button-filter-all off ", off4)
+        check(off4 <= 640usize, 204)
+        let off5 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853530u64, "docs/ui/looks/ref/windows/states/button-pressed-filter-all@1x.png", 1u8, 23usize, 21usize, now + 36000000000i64)
+        say("button-pressed-filter-all off ", off5)
+        check(off5 <= 810usize, 205)
+        let off6 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853532u64, "docs/ui/looks/ref/windows/states/hover-button-filter-invert@1x.png", 0u8, 23usize, 21usize, now + 37000000000i64)
+        say("hover-button-filter-invert off ", off6)
+        check(off6 <= 780usize, 206)
+        let off7 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853532u64, "docs/ui/looks/ref/windows/states/button-focused-filter-invert@1x.png", 2u8, 23usize, 21usize, now + 38000000000i64)
+        say("button-focused-filter-invert off ", off7)
+        check(off7 <= 930usize, 207)
+    }
     os.exit(0)
     ret ok
 }
