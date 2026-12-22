@@ -401,6 +401,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(deck_error == ok, 124)
         check(settle(&harness, deck_root, now) == ok, 125)
         check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-mode@1x.png", 8usize, 31usize, 32usize, 52usize, "deck mode ", 67000usize), 126)
+        // the window as v3 showed it after the dialogs were closed: the same Deck mode
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-end@1x.png", 8usize, 31usize, 32usize, 52usize, "end off ", 67000usize), 151)
         mw.deck = false
     }
     // the decks page control under the grids (a crop of the deck-open capture: its one tab, 496 wide)
