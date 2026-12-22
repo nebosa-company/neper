@@ -371,7 +371,7 @@ fn deck_specs(a: *mem.Arena) -> ([]dg.ColumnSpec, err) {
 }
 
 fn pool_specs(a: *mem.Arena) -> ([]dg.ColumnSpec, err) {
-    let (specs, specs_error) = mem.alloc[dg.ColumnSpec](a, 9usize)
+    let (specs, specs_error) = mem.alloc[dg.ColumnSpec](a, 10usize)
     if specs_error != ok { ret (zero, specs_error) }
     let sk = grp.SummaryKind.Rows
     specs[0usize] = dg.ColumnSpec { title: "", width: 12.0, column: PC_KEY, kind: dg.CellKind.Indicator, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
@@ -382,8 +382,9 @@ fn pool_specs(a: *mem.Arena) -> ([]dg.ColumnSpec, err) {
     specs[5usize] = dg.ColumnSpec { title: "Edition", width: 70.0, column: PC_EDITION, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
     specs[6usize] = dg.ColumnSpec { title: "Color", width: 60.0, column: PC_COLOR, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
     specs[7usize] = dg.ColumnSpec { title: "Type", width: 54.0, column: PC_TYPE, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
+    specs[8usize] = dg.ColumnSpec { title: "Rarity", width: 50.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
     // the columns v3 has beyond the pane (the capture's scroll thumb says the content is about 1315 px wide)
-    specs[8usize] = dg.ColumnSpec { title: "Power", width: 817.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
+    specs[9usize] = dg.ColumnSpec { title: "Power", width: 767.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
     ret (specs, ok)
 }
 
@@ -509,6 +510,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     if windows {
         m.pool_grid.aligns[5usize] = 2u8
         m.pool_grid.aligns[6usize] = 2u8
+        m.pool_grid.aligns[8usize] = 2u8
     }
     // v3 opens on the first group row: the arrow in the indicator, the dotted rectangle, "1 of n"
     m.pool_grid.has_position = true

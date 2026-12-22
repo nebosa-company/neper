@@ -425,7 +425,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var page_arena = mem.arena_from(page_bytes)
     check(mainwindow.open_rules(&page_arena, &mw, &page_fonts) == ok, 99)
     // the two grids of the window: the capture's pool and collection samples
-    let (mains, mains_error) = mem.alloc[maingrids.Main](a, 3usize)
+    let (mains, mains_error) = mem.alloc[maingrids.Main](a, 4usize)
     check(mains_error == ok, 102)
     var mseed: maingrids.Main = zero
     mseed.a = a
@@ -797,6 +797,78 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mw.card = kept_card
         mw.page_w = 262.0
         mw.rules = kept_rules
+    }
+    // the grid headers under the pointer, against v3's captures
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
+        // the header captures: the flat pool over the collection
+        var flat_seed: maingrids.Main = zero
+        flat_seed.a = a
+        flat_seed.light = true
+        flat_seed.pool_flat = true
+        mains[3usize] = flat_seed
+        check(maingrids.setup_main(&mains[3usize], true) == ok, 229)
+        mains[3usize].extra_w = 80.0
+        dg.show_filter_row(&mains[3usize].pool_grid, false)
+        dg.show_group_box(&mains[3usize].pool_grid, false)
+        dg.show_footer(&mains[3usize].pool_grid, false)
+        mains[3usize].pool_grid.widths[1usize] = 23.0
+        mains[3usize].pool_grid.hidden[3usize] = true
+        mains[3usize].pool_grid.widths[7usize] = 150.0
+        dg.show_sort(&mains[3usize].pool_grid, 5usize, false)
+        dg.show_sort(&mains[3usize].pool_grid, 2usize, true)
+        dg.relayout(&mains[3usize].pool_grid)
+        mw.grids = &mains[3usize]
+        let head_from = a.off
+        mem.reset(&frame, 0usize)
+        let (calm0, calm0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm0_error == ok && settle(&harness, calm0, now) == ok, 230)
+        let head0 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-name@1x.png", 273usize, 110usize, 150usize, 23usize, false, time.Instant { nanos: now })
+        say("grid-header-name off ", head0)
+        check(head0 <= 970usize, 240)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (calm1, calm1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm1_error == ok && settle(&harness, calm1, now) == ok, 231)
+        let head1 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-edition@1x.png", 423usize, 110usize, 70usize, 23usize, false, time.Instant { nanos: now })
+        say("grid-header-edition off ", head1)
+        check(head1 <= 720usize, 241)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (calm2, calm2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm2_error == ok && settle(&harness, calm2, now) == ok, 232)
+        let head2 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-color@1x.png", 493usize, 110usize, 60usize, 23usize, false, time.Instant { nanos: now })
+        say("grid-header-color off ", head2)
+        check(head2 <= 600usize, 242)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (calm3, calm3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm3_error == ok && settle(&harness, calm3, now) == ok, 233)
+        let head3 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-type@1x.png", 553usize, 110usize, 151usize, 23usize, false, time.Instant { nanos: now })
+        say("grid-header-type off ", head3)
+        check(head3 <= 970usize, 243)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (calm4, calm4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm4_error == ok && settle(&harness, calm4, now) == ok, 234)
+        let head4 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-rarity@1x.png", 703usize, 110usize, 50usize, 23usize, false, time.Instant { nanos: now })
+        say("grid-header-rarity off ", head4)
+        check(head4 <= 610usize, 244)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (calm5, calm5_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm5_error == ok && settle(&harness, calm5, now) == ok, 235)
+        let head5 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-bottom-name@1x.png", 250usize, 331usize, 150usize, 20usize, false, time.Instant { nanos: now })
+        say("grid-header-bottom-name off ", head5)
+        check(head5 <= 670usize, 245)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (calm6, calm6_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm6_error == ok && settle(&harness, calm6, now) == ok, 236)
+        let head6 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-star-header@1x.png", 229usize, 110usize, 23usize, 23usize, false, time.Instant { nanos: now })
+        say("grid-star-header off ", head6)
+        check(head6 <= 350usize, 246)
+        a.off = head_from
+        mw.grids = &mains[0usize]
     }
     os.exit(0)
     ret ok
