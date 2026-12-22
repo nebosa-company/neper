@@ -187,6 +187,51 @@ fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
     ret ok
 }
 
+// One toolbar button's crop off v3's capture of the whole window with the pointer on it (held down when `down`): the harness holds
+// the window's client 24 right and 21 down of the capture.
+fn bar_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, path: str, x: usize, y: usize, w: usize, hh: usize, down: bool, now: time.Instant) -> usize {
+    let px = f32(x + 24usize) + f32(w) * 0.5
+    let py = f32(y + 21usize) + f32(hh) * 0.5
+    if down {
+        if testing.send(h, input.Event { PointerDown: testing.pointer_at(px, py) }) != ok { ret 99999999usize }
+    } else if testing.hover(h, px, py) != ok { ret 99999999usize }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, now.nanos) != ok { ret 99999999usize }
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    var off = 0usize
+    var dy = 0usize
+    while dy < hh {
+        var dx = 0usize
+        while dx < w {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                var d = i32(shot.pixels[(y + 21usize + dy) * usize(shot.stride) + (x + 24usize + dx) * 4usize + k]) - i32(decoded.pixels[(y + dy) * usize(decoded.stride) + (x + dx) * 4usize + k])
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            dx += 1usize
+        }
+        dy += 1usize
+    }
+    if down {
+        var up = testing.pointer_at(2.0, 2.0)
+        if testing.send(h, input.Event { PointerMove: up }) != ok { ret 99999999usize }
+        up.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: up }) != ok { ret 99999999usize }
+    } else if testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -423,6 +468,50 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(testing.hover(&harness, 2.0, 2.0) == ok, 165)
         a.off = held_off
         row_k += 1usize
+    }
+    // the enabled toolbar buttons hovered and held down, against v3's captures
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
+        mw.open = 99usize
+        mem.reset(&frame, 0usize)
+        let (bars, bars_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(bars_error == ok && settle(&harness, bars, now) == ok, 170)
+        let bar_off_from = a.off
+        let bar0 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-cards-expand@1x.png", 384usize, 85usize, 24usize, 23usize, false, time.Instant { nanos: now })
+        say("cards-expand off ", bar0)
+        check(bar0 <= 320usize, 171)
+        a.off = bar_off_from
+        let bar1 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-cards-f@1x.png", 407usize, 85usize, 24usize, 23usize, false, time.Instant { nanos: now })
+        say("cards-f off ", bar1)
+        check(bar1 <= 290usize, 172)
+        a.off = bar_off_from
+        let bar2 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-help-discord@1x.png", 640usize, 85usize, 24usize, 23usize, false, time.Instant { nanos: now })
+        say("help-discord off ", bar2)
+        check(bar2 <= 300usize, 173)
+        a.off = bar_off_from
+        let bar3 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-help-home@1x.png", 617usize, 85usize, 24usize, 23usize, false, time.Instant { nanos: now })
+        say("help-home off ", bar3)
+        check(bar3 <= 290usize, 174)
+        a.off = bar_off_from
+        let bar4 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-search-binoculars@1x.png", 512usize, 85usize, 24usize, 23usize, false, time.Instant { nanos: now })
+        say("search-binoculars off ", bar4)
+        check(bar4 <= 320usize, 175)
+        a.off = bar_off_from
+        let bar5 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-search-binoculars-pressed@1x.png", 512usize, 85usize, 23usize, 22usize, true, time.Instant { nanos: now })
+        say("search-binoculars-pressed off ", bar5)
+        check(bar5 <= 290usize, 176)
+        a.off = bar_off_from
+        let bar6 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-search-filter-plus@1x.png", 489usize, 85usize, 24usize, 23usize, false, time.Instant { nanos: now })
+        say("search-filter-plus off ", bar6)
+        check(bar6 <= 310usize, 177)
+        a.off = bar_off_from
+        let bar7 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-search-filter@1x.png", 466usize, 85usize, 24usize, 23usize, false, time.Instant { nanos: now })
+        say("search-filter off ", bar7)
+        check(bar7 <= 260usize, 178)
+        a.off = bar_off_from
+        let bar8 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-button-search-filter-pressed@1x.png", 466usize, 85usize, 23usize, 22usize, true, time.Instant { nanos: now })
+        say("search-filter-pressed off ", bar8)
+        check(bar8 <= 240usize, 179)
+        a.off = bar_off_from
     }
     // deck mode (Mode: Deck from Pool): the open deck replaces the collection grid and the decks page control sits under it
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {

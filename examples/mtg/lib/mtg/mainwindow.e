@@ -75,7 +75,8 @@ fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, open: usiz
     ret (bar, bar_error)
 }
 
-// One dxBar of picture buttons: `ids` are mtg.delphiimg pictures (the ones from 100 up are the disabled ones), `rules` mark the
+// One dxBar of picture buttons: `ids` are mtg.delphiimg pictures (from 100 up the disabled ones, bar the two Add to Collection
+// buttons, which v3 enables with a card current), `rules` mark the
 // buttons that begin a group (a separator before them).
 fn toolbar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, base: u64, ids: []const usize, rules: []const bool, grip: bool) -> (widget.Node, err) {
     let (nodes, nodes_error) = mem.alloc[widget.Node](a, 2usize * ids.len)
@@ -94,7 +95,7 @@ fn toolbar(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, base: u64, i
         }
         let (pic, pic_error) = reportview.picture(a, ids[i])
         if pic_error != ok { ret (zero, pic_error) }
-        let (button, button_error) = control.windows_glyph_toggle_picture(a, grid.key + dg.MENU_KEY + base + u64(i), wt, .Add, "", &action[0usize], ids[i] < 100usize, false, 0.0, pic, true)
+        let (button, button_error) = control.windows_glyph_toggle_picture(a, grid.key + dg.MENU_KEY + base + u64(i), wt, .Add, "", &action[0usize], ids[i] < 100usize || ids[i] == 125usize || ids[i] == 126usize, false, 0.0, pic, true)
         if button_error != ok { ret (zero, button_error) }
         nodes[n] = button
         n += 1usize
@@ -113,7 +114,7 @@ fn toolbars(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
     if std_error != ok { ret (0usize, std_error) }
     out[n] = dg.st_place(a, 1.0, 52.0, std)
     n += 1usize
-    let cards_ids = [9]usize{ 108usize, 109usize, 110usize, 111usize, 112usize, 113usize, 114usize, 115usize, 116usize }
+    let cards_ids = [9]usize{ 108usize, 109usize, 110usize, 111usize, 112usize, 113usize, 125usize, 126usize, 116usize }
     let cards_rules = [9]bool{ false, false, false, false, true, false, true, false, false }
     let (cards, cards_error) = toolbar(a, grid, wt, 853730u64, cards_ids[0usize..9usize], cards_rules[0usize..9usize], true)
     if cards_error != ok { ret (0usize, cards_error) }
