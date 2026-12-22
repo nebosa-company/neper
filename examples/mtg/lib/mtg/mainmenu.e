@@ -75,10 +75,13 @@ fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, sub
         // k: the checked slot's dither takes the other phase (it follows the window's screen position).
         c.dither_flip = has_flag(flags, 107u8)
         if has_flag(flags, 97u8) { c.submenu = list[room..room + 1usize] }
-        if has_flag(flags, 97u8) && sub.len > 0usize && c.selected {
+        // the one row with a submenu that is asked open: highlighted, its items given
+        if has_flag(flags, 97u8) && sub.len > 0usize {
             let (inner, inner_error) = parse_items(a, action, sub, 12usize, "")
             if inner_error != ok { ret (zero, inner_error) }
             c.submenu = inner
+            c.selected = true
+            c.submenu_open = true
         }
         list[n] = c
         n += 1usize
@@ -101,8 +104,10 @@ fn items_of(menu: usize) -> str {
     ret ""
 }
 
-// Menu `menu` (0 File .. 9 Help) as library commands, all bound to `action`.
-fn commands(a: *mem.Arena, menu: usize, action: widget.Submit) -> ([]navigation.BarCommand, err) {
-    let (list, list_error) = parse_items(a, action, items_of(menu), 64usize, "")
+// Menu `menu` (0 File .. 9 Help) as library commands, all bound to `action`. `toolbars` opens View > Toolbars.
+fn commands(a: *mem.Arena, menu: usize, action: widget.Submit, toolbars: bool) -> ([]navigation.BarCommand, err) {
+    var sub = ""
+    if toolbars && menu == 3usize { sub = "cx;&Standard;|c;&Cards;|c;&Search;|;&Edit;|;E&xtended;|;&View;|;&Actions;|;&Navigator;|;Deck;|s;C&ustomize...;" }
+    let (list, list_error) = parse_items(a, action, items_of(menu), 64usize, sub)
     ret (list, list_error)
 }

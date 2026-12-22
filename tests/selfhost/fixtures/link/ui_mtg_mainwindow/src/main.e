@@ -232,6 +232,54 @@ fn bar_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid
     ret off
 }
 
+// The submenu popup's place is not in v3's capture: the closest origin around where the library opens it, and its count there.
+fn sub_off(h: *testing.Harness, a: *mem.Arena, path: str) -> usize {
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    var best = 99999999usize
+    var best_x = 0usize
+    var best_y = 0usize
+    var oy = 300usize
+    while oy + usize(decoded.height) <= usize(shot.height) {
+        var ox = 350usize
+        while ox < 400usize {
+            var off = 0usize
+            var y = 0usize
+            while y < usize(decoded.height) && off < best {
+                var x = 0usize
+                while x < usize(decoded.width) {
+                    var k = 0usize
+                    var worst = 0i32
+                    while k < 3usize {
+                        var d = i32(shot.pixels[(oy + y) * usize(shot.stride) + (ox + x) * 4usize + k]) - i32(decoded.pixels[y * usize(decoded.stride) + x * 4usize + k])
+                        if d < 0i32 { d = 0i32 - d }
+                        if d > worst { worst = d }
+                        k += 1usize
+                    }
+                    if worst > 8i32 { off += 1usize }
+                    x += 1usize
+                }
+                y += 1usize
+            }
+            if off < best {
+                best = off
+                best_x = ox
+                best_y = oy
+            }
+            ox += 1usize
+        }
+        oy += 1usize
+    }
+    say("sub x ", best_x)
+    say("sub y ", best_y)
+    ret best
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -520,6 +568,37 @@ fn main(a: *mem.Arena, args: []str) -> err {
         say("combo-mode off ", combo1)
         check(combo1 <= 1000usize, 191)
         a.off = bar_off_from
+    }
+    // View > Toolbars open: the menu with its row lit, and the submenu popup, against v3's two captures and their hover pair
+    if os.NATIVE_SEPARATOR == 92u8 {
+        mw.open = 99usize
+        mem.reset(&frame, 0usize)
+        let (none_root, none_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(none_error == ok && settle(&harness, none_root, now) == ok, 200)
+        mw.open = 3usize
+        mw.toolbars_menu = true
+        var pass = 0usize
+        while pass < 2usize {
+            mem.reset(&frame, 0usize)
+            let (sub_root, sub_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(sub_error == ok && settle(&harness, sub_root, now) == ok, 201)
+            pass += 1usize
+        }
+        let sub_from = a.off
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-view-toolbars-1@1x.png", 0usize, 0usize, menu_x[3usize], menu_y[3usize], "sub0 ", 6290usize), 202)
+        a.off = sub_from
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-view-toolbars-popup2@1x.png", 0usize, 0usize, menu_x[3usize], menu_y[3usize], "sub1 ", 6290usize), 203)
+        a.off = sub_from
+        let sub2 = sub_off(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-view-toolbars-0@1x.png")
+        say("sub2 off ", sub2)
+        check(sub2 <= 1930usize, 204)
+        a.off = sub_from
+        let sub3 = sub_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-view-toolbars-popup1@1x.png")
+        say("sub3 off ", sub3)
+        check(sub3 <= 3710usize, 205)
+        a.off = sub_from
+        mw.toolbars_menu = false
+        mw.open = 99usize
     }
     // deck mode (Mode: Deck from Pool): the open deck replaces the collection grid and the decks page control sits under it
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
