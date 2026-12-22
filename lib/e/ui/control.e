@@ -17762,16 +17762,18 @@ fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme,
 fn bar_combo_rect(x: f32, y: f32, w: f32, h: f32, rgb: u32) -> widget.Node {
     var s = sized_style(w, h)
     s.background = paint.Brush { Solid: style.hex(rgb) }
-    ret widget.positioned(0u64, x, y, s, zero)
+    ret widget.positioned(0u64, x + 1.0, y + 2.0, s, zero)
 }
 
 // A TdxBarCombo in the Windows light look: a white field `field_w` wide with its text (Tahoma 11), then the 12 px drop-down cell on the bar's face with
-// a black triangle, 17 px tall (the field's lighter top and bottom rows and the cell's edge as v3's bar draws them).
-fn windows_bar_combo(a: *mem.Arena, t: *const Theme, said_text: str, field_w: f32) -> (widget.Node, err) {
+// a black triangle, 17 px tall (the field's lighter top and bottom rows and the cell's edge as v3's bar draws them). Under the
+// pointer it is framed as a sunken box with a raised drop button. The
+// widget's box holds that frame: the field starts at (1, 2) in it.
+fn windows_bar_combo(a: *mem.Arena, key: widget.Key, t: *const Theme, said_text: str, field_w: f32) -> (widget.Node, err) {
     let (bar_t, bar_error) = windows_bar_theme(a, t)
     if bar_error != ok { ret (zero, bar_error) }
     let total = field_w + 12.0
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 14usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 32usize)
     if parts_error != ok { ret (zero, parts_error) }
     var n = 0usize
     parts[n] = bar_combo_rect(0.0, 0.0, total, 1.0, 0xFAFAFAu32)
@@ -17796,6 +17798,32 @@ fn windows_bar_combo(a: *mem.Arena, t: *const Theme, said_text: str, field_w: f3
     n += 1usize
     parts[n] = bar_combo_rect(field_w + 5.5, 9.0, 1.0, 1.0, 0x555555u32)
     n += 1usize
+    if control_state(t, key, true, false).hovered {
+        let w = field_w
+        // the box: top edge, its inner shade, left edge, the field's left margin
+        parts[n] = bar_combo_rect(-1.0, -2.0, w + 14.0, 1.0, 0xBCBCBCu32)
+        parts[n + 1usize] = bar_combo_rect(0.0, -1.0, w + 13.0, 1.0, 0xD4D4D4u32)
+        parts[n + 2usize] = bar_combo_rect(-1.0, -1.0, 1.0, 18.0, 0xA1A1A1u32)
+        parts[n + 3usize] = bar_combo_rect(0.0, 0.0, 1.0, 17.0, 0xEFEFEFu32)
+        // the drop button: its left edge, face, bottom edge and the shade on its right
+        parts[n + 4usize] = bar_combo_rect(w - 1.0, 0.0, 1.0, 15.0, 0xF1F1F1u32)
+        parts[n + 5usize] = bar_combo_rect(w, 0.0, 1.0, 15.0, 0xFEFEFEu32)
+        parts[n + 6usize] = bar_combo_rect(w + 1.0, 0.0, 11.0, 1.0, 0xFAFAFAu32)
+        parts[n + 7usize] = bar_combo_rect(w + 1.0, 1.0, 11.0, 1.0, 0xF5F5F5u32)
+        parts[n + 8usize] = bar_combo_rect(w + 1.0, 2.0, 11.0, 13.0, 0xF0F0F0u32)
+        parts[n + 9usize] = bar_combo_rect(w + 12.0, 0.0, 1.0, 16.0, 0xA7A7A7u32)
+        parts[n + 10usize] = bar_combo_rect(w + 13.0, 0.0, 1.0, 17.0, 0xE8E8E8u32)
+        parts[n + 11usize] = bar_combo_rect(w + 14.0, 0.0, 1.0, 18.0, 0xFEFEFEu32)
+        parts[n + 12usize] = bar_combo_rect(w, 15.0, 12.0, 1.0, 0xBDBDBDu32)
+        parts[n + 13usize] = bar_combo_rect(w, 16.0, 14.0, 1.0, 0xD3D3D3u32)
+        parts[n + 14usize] = bar_combo_rect(-1.0, 17.0, w + 15.0, 1.0, 0xFAFAFAu32)
+        // the arrow again, over the face
+        parts[n + 15usize] = bar_combo_rect(w + 3.0, 6.0, 6.0, 1.0, 0x555555u32)
+        parts[n + 16usize] = bar_combo_rect(w + 3.5, 7.0, 5.0, 1.0, 0x0E0E0Eu32)
+        parts[n + 17usize] = bar_combo_rect(w + 4.5, 8.0, 3.0, 1.0, 0x0E0E0Eu32)
+        parts[n + 18usize] = bar_combo_rect(w + 5.5, 9.0, 1.0, 1.0, 0x555555u32)
+        n += 19usize
+    }
     var caption = text_options()
     caption.role = .BodyMedium
     caption.wrap = .None
@@ -17804,9 +17832,14 @@ fn windows_bar_combo(a: *mem.Arena, t: *const Theme, said_text: str, field_w: f3
     let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
     if held_error != ok { ret (zero, held_error) }
     held[0usize] = said
-    parts[n] = widget.positioned(0u64, 2.0, 1.0, style.defaults(), held[0usize..1usize])
+    parts[n] = widget.positioned(0u64, 3.0, 3.0, style.defaults(), held[0usize..1usize])
     n += 1usize
-    ret (widget.stack(0u64, sized_style(total, 17.0), parts[0usize..n]), ok)
+    let (whole, whole_error) = mem.alloc[widget.Node](a, 1usize)
+    if whole_error != ok { ret (zero, whole_error) }
+    whole[0usize] = widget.stack(0u64, sized_style(total + 4.0, 20.0), parts[0usize..n])
+    let (hover, hover_error) = mem.alloc[widget.Submit](a, 1usize)
+    if hover_error != ok { ret (zero, hover_error) }
+    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&hover[0usize]), invoke: link_tap }, gestures: 4u8, enabled: true, focusable: false }, sized_style(total + 4.0, 20.0), whole[0usize..1usize]), ok)
 }
 
 // A TdxBarButton with a caption: the same flat button, 6 at its sides, Tahoma 11.

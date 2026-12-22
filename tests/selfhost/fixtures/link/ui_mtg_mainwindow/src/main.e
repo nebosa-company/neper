@@ -512,6 +512,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
         say("search-filter-pressed off ", bar8)
         check(bar8 <= 240usize, 179)
         a.off = bar_off_from
+        let combo0 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-combo-card-drop@1x.png", 19usize, 60usize, 150usize, 20usize, false, time.Instant { nanos: now })
+        say("combo-card-drop off ", combo0)
+        check(combo0 <= 40usize, 190)
+        a.off = bar_off_from
+        let combo1 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-toolbar-combo-mode@1x.png", 660usize, 60usize, 130usize, 20usize, false, time.Instant { nanos: now })
+        say("combo-mode off ", combo1)
+        check(combo1 <= 1000usize, 191)
+        a.off = bar_off_from
     }
     // deck mode (Mode: Deck from Pool): the open deck replaces the collection grid and the decks page control sits under it
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {

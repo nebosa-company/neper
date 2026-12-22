@@ -138,21 +138,22 @@ fn toolbars(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
 // The main menu's second row: the quick-search combo, Next and Reset All Filters, and the Mode label and combo at the right.
 fn menu_row(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widget.Node, from: usize, deck: bool) -> (usize, err) {
     var n = from
-    let (search, search_error) = control.windows_bar_combo(a, wt, "", 134.0)
+    let (search, search_error) = control.windows_bar_combo(a, grid.key + dg.MENU_KEY + 853810u64, wt, "", 134.0)
     if search_error != ok { ret (0usize, search_error) }
-    out[n] = dg.st_place(a, 13.0, 31.0, search)
-    n += 1usize
     let ids = [2]usize{ 117usize, 120usize }
     let rules = [2]bool{ false, false }
     let (pair, pair_error) = toolbar(a, grid, wt, 853800u64, ids[0usize..2usize], rules[0usize..2usize], false)
     if pair_error != ok { ret (0usize, pair_error) }
     out[n] = dg.st_place(a, 151.0, 27.0, pair)
     n += 1usize
+    // drawn after the pair, whose strip would cover the drop button
+    out[n] = dg.st_place(a, 11.0, 28.0, search)
+    n += 1usize
     var mode_text = "Collection from Pool"
     if deck { mode_text = "Deck from Pool" }
-    let (mode, mode_error) = control.windows_bar_combo(a, wt, mode_text, 113.0)
+    let (mode, mode_error) = control.windows_bar_combo(a, grid.key + dg.MENU_KEY + 853811u64, wt, mode_text, 113.0)
     if mode_error != ok { ret (0usize, mode_error) }
-    out[n] = dg.st_place(a, 655.0, 31.0, mode)
+    out[n] = dg.st_place(a, 653.0, 28.0, mode)
     n += 1usize
     let (said, said_error) = control.windows_label_faced(a, wt, "Mode:", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0, 8u32, 0.0, 0.0, false)
     if said_error != ok { ret (0usize, said_error) }
