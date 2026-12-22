@@ -149,39 +149,104 @@ fn st_row(a: *mem.Arena, grid: *dg.Grid, cells: []const str, widths: []const f32
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, style.defaults(), parts[0usize..widths.len]), ok)
 }
 
-// A read-only table `width` x `height`: header, striped rows (`picked` is the highlighted row, 255 for none), and `empty`
-// centred when there are no rows. `inks` holds a text colour per row, or is empty.
+type StRows = struct { grid: *dg.Grid, cells: []const str, widths: []const f32, aligns: []const u8, inks: []const u32, rows: usize, picked: usize, fixed: bool }
+
+fn on_st_pick(ctx: *void, key: widget.Key) -> err { ret ok }
+
+fn st_count(ctx: *void) -> usize {
+    let t = mem.cast[*StRows](ctx)
+    ret t.rows
+}
+
+fn st_key(ctx: *void, row: usize) -> widget.Key {
+    let t = mem.cast[*StRows](ctx)
+    ret t.grid.key + dg.MENU_KEY + 2100000u64 + u64(t.widths.len) * 100000u64 + u64(t.rows) * 1000u64 + u64(row)
+}
+
+fn st_cell(ctx: *void, a: *mem.Arena, row: usize, column: usize, out: *widget.Node) -> err {
+    let t = mem.cast[*StRows](ctx)
+    var fill = t.grid.look.odd
+    if row % 2usize == 1usize { fill = t.grid.look.even }
+    if row == t.picked { fill = t.grid.look.selected }
+    if t.fixed && column == 0usize { fill = gl.rgb(0xC0C0C0u32) }
+    var ink: u32 = 0x000000u32
+    if row < t.inks.len { ink = t.inks[row] }
+    let (cell, cell_error) = dg.st_text_cell(a, t.grid, t.cells[row * t.widths.len + column], t.widths[column], t.grid.look.row_height, t.aligns[column], ink, fill)
+    if cell_error != ok { ret cell_error }
+    *out = cell
+    ret ok
+}
+
+// A read-only table `width` x `height` in the library's table: header, striped rows (`picked` is the highlighted row, 255
+// for none), and `empty` centred when there are no rows. `inks` holds a text colour per row, or is empty.
 fn st_table(a: *mem.Arena, grid: *dg.Grid, titles: []const str, widths: []const f32, aligns: []const u8, cells: []const str, inks: []const u32, sort_col: usize, picked: usize, fixed: bool, empty: str, width: f32, height: f32) -> (widget.Node, err) {
     var nrows = 0usize
     if titles.len > 0usize { nrows = cells.len / titles.len }
     var shown = usize((height - grid.look.header_height) / grid.look.row_height)
     if nrows < shown { shown = nrows }
-    let (rows, rows_error) = mem.alloc[widget.Node](a, shown + 2usize)
-    if rows_error != ok { ret (zero, control.TooLarge) }
-    let (head, head_error) = st_header(a, grid, titles, widths, aligns, sort_col)
-    if head_error != ok { ret (zero, head_error) }
-    rows[0usize] = head
-    var r = 0usize
-    while r < shown {
-        var ink: u32 = 0x000000u32
-        if r < inks.len { ink = inks[r] }
-        let (row, row_error) = st_row(a, grid, cells, widths, aligns, r, ink, r == picked, fixed)
-        if row_error != ok { ret (zero, row_error) }
-        rows[1usize + r] = row
-        r += 1usize
+    let (ctx, ctx_error) = mem.alloc[StRows](a, 1usize)
+    if ctx_error != ok { ret (zero, control.TooLarge) }
+    ctx[0usize] = StRows { grid: grid, cells: cells, widths: widths, aligns: aligns, inks: inks, rows: shown, picked: picked, fixed: fixed }
+    let (columns, columns_error) = mem.alloc[collection.Column](a, titles.len)
+    if columns_error != ok { ret (zero, control.TooLarge) }
+    var c = 0usize
+    while c < titles.len {
+        // v3 sets its titles 6 px in, as the cells: two spaces stand for that while the table pads nothing
+        var lead = 1usize
+        if c == 0usize { lead = 2usize }
+        let (words, words_error) = mem.alloc[u8](a, titles[c].len + lead)
+        if words_error != ok { ret (zero, control.TooLarge) }
+        words[0usize] = 32u8
+        if lead == 2usize { words[1usize] = 32u8 }
+        var k = 0usize
+        while k < titles[c].len {
+            words[k + lead] = titles[c][k]
+            k += 1usize
+        }
+        var wide = widths[c]
+        if c == 0usize { wide = wide + 1.0 }
+        columns[c] = collection.Column { title: words[0usize..titles[c].len + lead], width: wide }
+        c += 1usize
     }
-    var body = 1usize + shown
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    var options: collection.TableOptions = zero
+    options.look = collection.windows_table_look()
+    options.look.header_height = grid.look.header_height
+    options.look.pad = 0.0
+    options.look.head_text = 11.0
+    options.look.scroll_width = 0.0
+    options.look.vertical_off = true
+    let source = collection.TableSource { ctx: mem.cast[*void](&ctx[0usize]), count: st_count, key: st_key, cell: st_cell }
+    var none: []const widget.Key = zero
+    var sort: widget.Change[usize] = zero
+    var reorder: widget.Change[collection.Reorder] = zero
+    var resize: widget.Change[collection.ColumnResize] = zero
+    let pick = widget.Change[widget.Key] { ctx: mem.cast[*void](&ctx[0usize]), invoke: on_st_pick }
+    var scroll: widget.Change[f32] = zero
+    var by = sort_col
+    if by > titles.len { by = titles.len }
+    let key = grid.key + dg.MENU_KEY + 2050000u64 + u64(width) * 1000u64 + u64(height)
+    let (made, made_error) = collection.table_with(a, key, &wt, "List", columns[0usize..titles.len], source, none, by, false, sort, reorder, resize, pick, grid.look.row_height, 0.0, scroll, grid.look.header_height + f32(shown) * grid.look.row_height + 1.0, options)
+    if made_error != ok { ret (zero, made_error) }
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
+    if parts_error != ok { ret (zero, control.TooLarge) }
+    var used = 1usize
+    parts[0usize] = made
     if nrows == 0usize {
         let (words, words_error) = dg.flat_text(a, grid, empty, gl.rgb(0x808080u32))
         if words_error != ok { ret (zero, words_error) }
         var blank = control.sized_style(width, height - grid.look.header_height)
-        rows[body] = widget.aligned(0u64, .Center, .Center, blank, dg.one(a, words))
-        body += 1usize
+        parts[1usize] = widget.positioned(0u64, 0.0, grid.look.header_height, style.defaults(), dg.one(a, widget.aligned(0u64, .Center, .Center, blank, dg.one(a, words))))
+        used = 2usize
     }
     var frame = control.sized_style(width, height)
     frame.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
     frame.border = style.Border { width: 1.0, color: grid.look.frame }
-    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, frame, rows[0usize..body]), ok)
+    frame.overflow = .Clip
+    ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, frame, dg.one(a, widget.stack(0u64, style.defaults(), parts[0usize..used]))), ok)
 }
 
 // ---- the windows: 1 Messages (View > Messages), 2 Options > Shortcuts, 3 Statistics (File > Statistics) ----
