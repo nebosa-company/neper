@@ -46,7 +46,7 @@ use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_check: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -201,8 +201,13 @@ fn show_statistics(grid: *dg.Grid) {
 
 fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 20u8 { st(grid).sw_tab = u8(value) }
-    if kind == 21u8 { st(grid).sw_page = u8(value) }
+    if kind == 21u8 {
+        st(grid).sw_page = u8(value)
+        st(grid).opt_check = 0u8
+    }
     if kind == 23u8 { st(grid).opt_row = u8(value) }
+    // a check list's current row follows the row picked
+    if kind == 31u8 || kind == 32u8 || kind == 36u8 { st(grid).opt_check = u8(value) }
     if kind == 30u8 { st(grid).opt_flags[value] = st(grid).opt_flags[value] ^ 1u8 }
     if kind == 31u8 { st(grid).opt_rules[value] = st(grid).opt_rules[value] ^ 1u8 }
     if kind == 32u8 { st(grid).opt_prices[value] = st(grid).opt_prices[value] ^ 1u8 }
@@ -733,7 +738,7 @@ fn opt_check_page(a: *mem.Arena, grid: *dg.Grid, heading: str, labels: []const s
         chosen[i] = state[i] != 0u8
         i += 1usize
     }
-    let (list, list_error) = control.windows_check_list_at(a, grid.key + dg.MENU_KEY + key, &wt, "Card details", labels, chosen[0usize..count], picks[0usize..count], 495.0, 343.0, 0usize, 215.0, 94.0)
+    let (list, list_error) = control.windows_check_list_at(a, grid.key + dg.MENU_KEY + key, &wt, "Card details", labels, chosen[0usize..count], picks[0usize..count], 495.0, 343.0, usize(st(grid).opt_check), 215.0, 94.0)
     if list_error != ok { ret (zero, list_error) }
     parts[1usize] = dg.st_place(a, 11.0, 32.0, list)
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..2usize]), ok)
@@ -890,7 +895,7 @@ fn opt_card_art(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     }
     let (art_pictures, art_pictures_error) = cardartlist.pictures(a)
     if art_pictures_error != ok { ret (zero, art_pictures_error) }
-    let (list, list_error) = control.windows_check_list_art(a, grid.key + dg.MENU_KEY + 852600u64, &wt, "Card Art", labels[0usize..2usize], chosen[0usize..2usize], picks[0usize..2usize], 464.0, 308.0, 0usize, art_pictures, 215.0, 71.0)
+    let (list, list_error) = control.windows_check_list_art(a, grid.key + dg.MENU_KEY + 852600u64, &wt, "Card Art", labels[0usize..2usize], chosen[0usize..2usize], picks[0usize..2usize], 464.0, 308.0, usize(st(grid).opt_check), art_pictures, 215.0, 71.0)
     if list_error != ok { ret (zero, list_error) }
     parts[0usize] = dg.st_place(a, 11.0, 9.0, list)
     let (folder, folder_error) = stat_picture(a, 15.0, 12.0, 32usize)

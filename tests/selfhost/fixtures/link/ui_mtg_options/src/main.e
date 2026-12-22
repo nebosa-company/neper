@@ -209,7 +209,8 @@ fn list_off(h: *testing.Harness, a: *mem.Arena, runtime: *widget.Runtime, key: w
 }
 
 // A box of the dialog with the pointer at a point of it (v3 capture coordinates): hovered (0), held (1) or clicked (2).
-fn part_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, path: str, x: usize, y: usize, w: usize, hh: usize, px: usize, py: usize, mode: u8, at: i64) -> usize {
+fn part_off(h: *testing.Harness, a: *mem.Arena, spare: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, path: str, x: usize, y: usize, w: usize, hh: usize, px: usize, py: usize, mode: u8, at: i64) -> usize {
+    mem.reset(spare, 0usize)
     let point = testing.pointer_at(f32(px + 23usize), f32(py + 21usize))
     if mode == 0u8 && testing.hover(h, f32(px + 23usize), f32(py + 21usize)) != ok { ret 99999999usize }
     if mode != 0u8 && testing.send(h, input.Event { PointerDown: point }) != ok { ret 99999999usize }
@@ -221,12 +222,12 @@ fn part_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Gri
     mem.reset(frame, 0usize)
     let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
     if build_error != ok || settle(h, root, at) != ok { ret 99999999usize }
-    let (shot, shot_error) = testing.snapshot(h, a)
+    let (shot, shot_error) = testing.snapshot(h, spare)
     if shot_error != ok { ret 99999999usize }
-    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    let (data, read_error) = fs.read_file(spare, path, 4194304usize)
     if read_error != ok { ret 99999999usize }
     var source = io.SliceReader { data: data, off: 0usize }
-    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    let (decoded, decode_error) = png.decode(spare, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
     if decode_error != ok { ret 99999999usize }
     var off = 0usize
     var dy = 0usize
@@ -700,211 +701,282 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (done_root, done_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(done_error == ok && settle(&harness, done_root, now) == ok, 672)
         // each page at rest against v3's state-set captures, then the spin editors' parts
-        let part_from = a.off
+        let (spare_bytes, spare_error) = mem.alloc[u8](a, 33554432usize)
+        check(spare_error == ok, 719)
+        var spare = mem.arena_from(spare_bytes)
         screens.sw_page = 0u8
         mem.reset(&frame, 0usize)
         let (pg720, pg720_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg720_error == ok && settle(&harness, pg720, now) == ok, 720)
-        let part0 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-interface-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part0 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-interface-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-interface-rest off ", part0)
         check(part0 <= 24420usize, 800)
-        a.off = part_from
-        let part1 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-interface-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part1 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-interface-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-interface-rest off ", part1)
         check(part1 <= 24420usize, 801)
-        a.off = part_from
         screens.sw_page = 1u8
         mem.reset(&frame, 0usize)
         let (pg721, pg721_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg721_error == ok && settle(&harness, pg721, now) == ok, 721)
-        let part2 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-decks-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part2 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-decks-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-decks-rest off ", part2)
         check(part2 <= 26380usize, 802)
-        a.off = part_from
-        let part3 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-decks-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part3 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-decks-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-decks-rest off ", part3)
         check(part3 <= 26380usize, 803)
-        a.off = part_from
         screens.sw_page = 2u8
         mem.reset(&frame, 0usize)
         let (pg722, pg722_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg722_error == ok && settle(&harness, pg722, now) == ok, 722)
-        let part4 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-shortcuts-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part4 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-shortcuts-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-shortcuts-rest off ", part4)
         check(part4 <= 56330usize, 804)
-        a.off = part_from
-        let part5 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-shortcuts-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part5 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-shortcuts-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-shortcuts-rest off ", part5)
         check(part5 <= 56330usize, 805)
-        a.off = part_from
         screens.sw_page = 3u8
         mem.reset(&frame, 0usize)
         let (pg723, pg723_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg723_error == ok && settle(&harness, pg723, now) == ok, 723)
-        let part6 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-passwords-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part6 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-passwords-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-passwords-rest off ", part6)
         check(part6 <= 31560usize, 806)
-        a.off = part_from
-        let part7 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-passwords-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part7 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-passwords-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-passwords-rest off ", part7)
         check(part7 <= 31560usize, 807)
-        a.off = part_from
         screens.sw_page = 4u8
         mem.reset(&frame, 0usize)
         let (pg724, pg724_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg724_error == ok && settle(&harness, pg724, now) == ok, 724)
-        let part8 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-internet-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part8 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-internet-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-internet-rest off ", part8)
         check(part8 <= 24350usize, 808)
-        a.off = part_from
-        let part9 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-internet-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part9 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-internet-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-internet-rest off ", part9)
         check(part9 <= 24350usize, 809)
-        a.off = part_from
         screens.sw_page = 5u8
         mem.reset(&frame, 0usize)
         let (pg725, pg725_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg725_error == ok && settle(&harness, pg725, now) == ok, 725)
-        let part10 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-rules-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part10 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-rules-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-rules-rest off ", part10)
         check(part10 <= 41490usize, 810)
-        a.off = part_from
-        let part11 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-rules-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part11 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-rules-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-rules-rest off ", part11)
         check(part11 <= 41490usize, 811)
-        a.off = part_from
         screens.sw_page = 6u8
         mem.reset(&frame, 0usize)
         let (pg726, pg726_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg726_error == ok && settle(&harness, pg726, now) == ok, 726)
-        let part12 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-prices-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part12 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-prices-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-prices-rest off ", part12)
         check(part12 <= 30250usize, 812)
-        a.off = part_from
-        let part13 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-prices-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part13 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-prices-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-prices-rest off ", part13)
         check(part13 <= 30250usize, 813)
-        a.off = part_from
         screens.sw_page = 7u8
         mem.reset(&frame, 0usize)
         let (pg727, pg727_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg727_error == ok && settle(&harness, pg727, now) == ok, 727)
-        let part14 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-grids-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part14 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-grids-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-grids-rest off ", part14)
         check(part14 <= 33640usize, 814)
-        a.off = part_from
-        let part15 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-grids-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part15 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-grids-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-grids-rest off ", part15)
         check(part15 <= 33640usize, 815)
-        a.off = part_from
         screens.sw_page = 8u8
         mem.reset(&frame, 0usize)
         let (pg728, pg728_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg728_error == ok && settle(&harness, pg728, now) == ok, 728)
-        let part16 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-defaults-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part16 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-defaults-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-defaults-rest off ", part16)
         check(part16 <= 25440usize, 816)
-        a.off = part_from
-        let part17 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-defaults-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part17 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-defaults-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-defaults-rest off ", part17)
         check(part17 <= 25440usize, 817)
-        a.off = part_from
         screens.sw_page = 9u8
         mem.reset(&frame, 0usize)
         let (pg729, pg729_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg729_error == ok && settle(&harness, pg729, now) == ok, 729)
-        let part18 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-cardart-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part18 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-cardart-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-cardart-rest off ", part18)
         check(part18 <= 34010usize, 818)
-        a.off = part_from
-        let part19 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-cardart-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part19 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-cardart-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-cardart-rest off ", part19)
         check(part19 <= 34010usize, 819)
-        a.off = part_from
         screens.sw_page = 10u8
         mem.reset(&frame, 0usize)
         let (pg730, pg730_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg730_error == ok && settle(&harness, pg730, now) == ok, 730)
-        let part20 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-morph-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part20 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-morph-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-morph-rest off ", part20)
         check(part20 <= 35780usize, 820)
-        a.off = part_from
-        let part21 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-morph-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
+        let part21 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-morph-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-morph-rest off ", part21)
         check(part21 <= 35780usize, 821)
-        a.off = part_from
         screens.sw_page = 1u8
         mem.reset(&frame, 0usize)
         let (pg740, pg740_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg740_error == ok && settle(&harness, pg740, now) == ok, 740)
-        let part22 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-left-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 297usize, 170usize, 0u8, now)
+        let part22 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-left-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 297usize, 170usize, 0u8, now)
         say("hover-spin-edit-arrow-left-options-max-same-cards off ", part22)
         check(part22 <= 690usize, 822)
-        a.off = part_from
-        let part23 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-up-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 166usize, 0u8, now)
+        let part23 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-up-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 166usize, 0u8, now)
         say("hover-spin-edit-arrow-up-options-max-same-cards off ", part23)
         check(part23 <= 680usize, 823)
-        a.off = part_from
-        let part24 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-down-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 175usize, 0u8, now)
+        let part24 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-down-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 175usize, 0u8, now)
         say("hover-spin-edit-arrow-down-options-max-same-cards off ", part24)
         check(part24 <= 670usize, 824)
-        a.off = part_from
-        let part25 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-right-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 327usize, 170usize, 0u8, now)
+        let part25 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-right-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 327usize, 170usize, 0u8, now)
         say("hover-spin-edit-arrow-right-options-max-same-cards off ", part25)
         check(part25 <= 690usize, 825)
-        a.off = part_from
-        let part26 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 250usize, 170usize, 0u8, now)
+        let part26 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 250usize, 170usize, 0u8, now)
         say("hover-spin-edit-options-max-same-cards off ", part26)
         check(part26 <= 650usize, 826)
-        a.off = part_from
-        let part27 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-left-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 297usize, 170usize, 1u8, now)
+        let part27 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-left-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 297usize, 170usize, 1u8, now)
         say("spin-edit-arrow-left-pressed-options-max-same-cards off ", part27)
         check(part27 <= 660usize, 827)
-        a.off = part_from
-        let part28 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-up-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 166usize, 1u8, now)
+        let part28 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-up-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 166usize, 1u8, now)
         say("spin-edit-arrow-up-pressed-options-max-same-cards off ", part28)
         check(part28 <= 660usize, 828)
-        a.off = part_from
-        let part29 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-down-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 175usize, 1u8, now)
+        let part29 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-down-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 311usize, 175usize, 1u8, now)
         say("spin-edit-arrow-down-pressed-options-max-same-cards off ", part29)
         check(part29 <= 650usize, 829)
-        a.off = part_from
-        let part30 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-right-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 327usize, 170usize, 1u8, now)
+        let part30 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-right-pressed-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 327usize, 170usize, 1u8, now)
         say("spin-edit-arrow-right-pressed-options-max-same-cards off ", part30)
         check(part30 <= 690usize, 830)
-        a.off = part_from
-        let part31 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-focused-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 250usize, 170usize, 2u8, now)
+        let part31 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-focused-options-max-same-cards@1x.png", 213usize, 161usize, 124usize, 21usize, 250usize, 170usize, 2u8, now)
         say("spin-edit-focused-options-max-same-cards off ", part31)
         check(part31 <= 650usize, 831)
-        a.off = part_from
         screens.sw_page = 10u8
         mem.reset(&frame, 0usize)
         let (pg741, pg741_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(pg741_error == ok && settle(&harness, pg741, now) == ok, 741)
-        let part32 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-up-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 112usize, 0u8, now)
+        let part32 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-up-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 112usize, 0u8, now)
         say("hover-spin-edit-arrow-up-options-morph-speed off ", part32)
         check(part32 <= 480usize, 832)
-        a.off = part_from
-        let part33 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-down-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 121usize, 0u8, now)
+        let part33 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-arrow-down-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 121usize, 0u8, now)
         say("hover-spin-edit-arrow-down-options-morph-speed off ", part33)
         check(part33 <= 480usize, 833)
-        a.off = part_from
-        let part34 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 420usize, 117usize, 0u8, now)
+        let part34 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-spin-edit-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 420usize, 117usize, 0u8, now)
         say("hover-spin-edit-options-morph-speed off ", part34)
         check(part34 <= 480usize, 834)
-        a.off = part_from
-        let part35 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-up-pressed-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 112usize, 1u8, now)
+        let part35 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-up-pressed-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 112usize, 1u8, now)
         say("spin-edit-arrow-up-pressed-options-morph-speed off ", part35)
         check(part35 <= 520usize, 835)
-        a.off = part_from
-        let part36 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-down-pressed-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 121usize, 1u8, now)
+        let part36 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-arrow-down-pressed-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 466usize, 121usize, 1u8, now)
         say("spin-edit-arrow-down-pressed-options-morph-speed off ", part36)
         check(part36 <= 520usize, 836)
-        a.off = part_from
-        let part37 = part_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-focused-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 420usize, 117usize, 2u8, now)
+        let part37 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/spin-edit-focused-options-morph-speed@1x.png", 406usize, 108usize, 68usize, 19usize, 420usize, 117usize, 2u8, now)
         say("spin-edit-focused-options-morph-speed off ", part37)
         check(part37 <= 500usize, 837)
-        a.off = part_from
+        let kept_rules = screens.opt_rules
+        let kept_prices = screens.opt_prices
+        let kept_art = screens.opt_art
+        // the check lists and edit fields: rows and boxes hovered, held and clicked
+        screens.sw_page = 5u8
+        screens.opt_check = 0u8
+        mem.reset(&frame, 0usize)
+        let (pg743, pg743_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(pg743_error == ok && settle(&harness, pg743, now) == ok, 743)
+        let part38 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-check-list-box-checkbox-options-rules@1x.png", 213usize, 94usize, 500usize, 50usize, 224usize, 134usize, 0u8, now)
+        say("hover-check-list-box-checkbox-options-rules off ", part38)
+        check(part38 <= 4940usize, 838)
+        let part39 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-check-list-box-row-options-rules@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 119usize, 0u8, now)
+        say("hover-check-list-box-row-options-rules off ", part39)
+        check(part39 <= 4940usize, 839)
+        let part40 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-check-list-box-empty-options-rules@1x.png", 213usize, 94usize, 500usize, 50usize, 600usize, 300usize, 0u8, now)
+        say("hover-check-list-box-empty-options-rules off ", part40)
+        check(part40 <= 4820usize, 840)
+        let part41 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/check-list-box-checkbox-pressed-options-rules@1x.png", 213usize, 94usize, 500usize, 50usize, 224usize, 134usize, 1u8, now)
+        say("check-list-box-checkbox-pressed-options-rules off ", part41)
+        check(part41 <= 16980usize, 841)
+        let part42 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/check-list-box-focused-options-rules@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 134usize, 2u8, now)
+        say("check-list-box-focused-options-rules off ", part42)
+        check(part42 <= 5000usize, 842)
+        let part43 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/check-list-box-row-selected-focused-options-rules@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 119usize, 2u8, now)
+        say("check-list-box-row-selected-focused-options-rules off ", part43)
+        check(part43 <= 5120usize, 843)
+        let part44 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/check-list-box-row-selected-unfocused-options-rules@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 119usize, 2u8, now)
+        say("check-list-box-row-selected-unfocused-options-rules off ", part44)
+        check(part44 <= 4990usize, 844)
+        screens.sw_page = 6u8
+        screens.opt_check = 0u8
+        mem.reset(&frame, 0usize)
+        let (pg744, pg744_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(pg744_error == ok && settle(&harness, pg744, now) == ok, 744)
+        let part45 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-check-list-box-row-options-prices@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 119usize, 0u8, now)
+        say("hover-check-list-box-row-options-prices off ", part45)
+        check(part45 <= 4210usize, 845)
+        let part46 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/check-list-box-row-selected-focused-options-prices@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 134usize, 2u8, now)
+        say("check-list-box-row-selected-focused-options-prices off ", part46)
+        check(part46 <= 4230usize, 846)
+        screens.sw_page = 9u8
+        screens.opt_check = 0u8
+        mem.reset(&frame, 0usize)
+        let (pg745, pg745_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(pg745_error == ok && settle(&harness, pg745, now) == ok, 745)
+        let part47 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-check-list-box-row-options-cardart@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 119usize, 0u8, now)
+        say("hover-check-list-box-row-options-cardart off ", part47)
+        check(part47 <= 2250usize, 847)
+        let part48 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/check-list-box-row-selected-focused-options-cardart@1x.png", 213usize, 94usize, 500usize, 50usize, 300usize, 134usize, 2u8, now)
+        say("check-list-box-row-selected-focused-options-cardart off ", part48)
+        check(part48 <= 7700usize, 848)
+        let part49 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-edit-button-ellipsis-options-cardart@1x.png", 660usize, 385usize, 20usize, 22usize, 670usize, 396usize, 0u8, now)
+        say("hover-edit-button-ellipsis-options-cardart off ", part49)
+        check(part49 <= 190usize, 849)
+        let part50 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/edit-button-ellipsis-pressed-options-cardart@1x.png", 660usize, 385usize, 20usize, 22usize, 670usize, 396usize, 1u8, now)
+        say("edit-button-ellipsis-pressed-options-cardart off ", part50)
+        check(part50 <= 350usize, 850)
+        screens.sw_page = 1u8
+        screens.opt_check = 0u8
+        mem.reset(&frame, 0usize)
+        let (pg746, pg746_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(pg746_error == ok && settle(&harness, pg746, now) == ok, 746)
+        let part51 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-edit-options-deck-path@1x.png", 213usize, 96usize, 500usize, 20usize, 400usize, 106usize, 0u8, now)
+        say("hover-edit-options-deck-path off ", part51)
+        check(part51 <= 3200usize, 851)
+        let part52 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-edit-button-ellipsis-options-deck-path@1x.png", 213usize, 96usize, 500usize, 20usize, 701usize, 105usize, 0u8, now)
+        say("hover-edit-button-ellipsis-options-deck-path off ", part52)
+        check(part52 <= 3220usize, 852)
+        let part53 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/edit-button-ellipsis-pressed-options-deck-path@1x.png", 213usize, 96usize, 500usize, 20usize, 701usize, 105usize, 1u8, now)
+        say("edit-button-ellipsis-pressed-options-deck-path off ", part53)
+        check(part53 <= 4970usize, 853)
+        let part54 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/edit-focused-options-deck-path@1x.png", 213usize, 96usize, 500usize, 20usize, 400usize, 106usize, 2u8, now)
+        say("edit-focused-options-deck-path off ", part54)
+        check(part54 <= 3230usize, 854)
+        let part55 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/edit-selected-options-deck-path@1x.png", 213usize, 96usize, 500usize, 20usize, 400usize, 106usize, 2u8, now)
+        say("edit-selected-options-deck-path off ", part55)
+        check(part55 <= 4850usize, 855)
+        screens.sw_page = 3u8
+        screens.opt_check = 0u8
+        mem.reset(&frame, 0usize)
+        let (pg747, pg747_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(pg747_error == ok && settle(&harness, pg747, now) == ok, 747)
+        let part56 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-edit-options-old-password@1x.png", 213usize, 92usize, 500usize, 19usize, 400usize, 101usize, 0u8, now)
+        say("hover-edit-options-old-password off ", part56)
+        check(part56 <= 1010usize, 856)
+        let part57 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/edit-focused-options-old-password@1x.png", 213usize, 92usize, 500usize, 19usize, 400usize, 101usize, 2u8, now)
+        say("edit-focused-options-old-password off ", part57)
+        check(part57 <= 1070usize, 857)
+        let part58 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/edit-focused-options-new-password@1x.png", 213usize, 147usize, 500usize, 19usize, 400usize, 156usize, 2u8, now)
+        say("edit-focused-options-new-password off ", part58)
+        check(part58 <= 1070usize, 858)
+        screens.sw_page = 2u8
+        screens.opt_check = 0u8
+        mem.reset(&frame, 0usize)
+        let (pg748, pg748_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(pg748_error == ok && settle(&harness, pg748, now) == ok, 748)
+        let part59 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-edit-options-shortcut-hotkey@1x.png", 213usize, 414usize, 330usize, 22usize, 300usize, 424usize, 0u8, now)
+        say("hover-edit-options-shortcut-hotkey off ", part59)
+        check(part59 <= 2360usize, 859)
+        let part60 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/edit-focused-options-shortcut-hotkey@1x.png", 213usize, 414usize, 330usize, 22usize, 300usize, 424usize, 2u8, now)
+        say("edit-focused-options-shortcut-hotkey off ", part60)
+        check(part60 <= 2380usize, 860)
+        screens.opt_rules = kept_rules
+        screens.opt_prices = kept_prices
+        screens.opt_art = kept_art
+        screens.opt_check = 0u8
         screens.sw_page = 0u8
         mem.reset(&frame, 0usize)
         let (pg742, pg742_error) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -1070,6 +1142,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(defaults_error == ok && settle(&harness, defaults_root, now) == ok, 126)
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-09-defaults@1x.png", 8usize, 31usize, 31usize, 52usize, "defaults off ", DEFAULTS_CEILING), 127) }
     screens.sw_page = 9u8
+    screens.opt_check = 0u8
     mem.reset(&frame, 0usize)
     let (art_root, art_error) = dg.build(&frame, &grid, &theme, 1280.0)
     check(art_error == ok && settle(&harness, art_root, now) == ok, 128)
