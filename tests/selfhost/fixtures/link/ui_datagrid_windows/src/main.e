@@ -221,7 +221,9 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (rd, bd) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bd == ok && settle(&harness, rd, now + 2000000000i64) == ok, 69)
-    check(text_near(&harness, &runtime, "General", 31.0 + 171.0, 52.0 + 25.0 + 11.0), 70)
+    // the Details Level drop-down, showing its first choice
+    let (level, level_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852640u64).element)
+    check(level_found && level.x > 193.0 && level.x < 201.0 && level.y > 83.0 && level.y < 91.0 && testing.by_text(&harness, "General").count > 0usize, 70)
     stats.editions = 1usize
     stats.edition_names[0usize] = "Zenith Flare"
     stats.edition_codes[0usize] = "ZNF"

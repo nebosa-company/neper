@@ -1889,44 +1889,39 @@ fn st_spin(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str) -> 
     ret (dg.st_place(a, x, y, spin), ok)
 }
 
-// The Start Hand window's spin is the rounded v3 variant, which the library's square Windows spin does not draw.
-fn st_spin_round(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize)
-    if parts_error != ok { ret (zero, control.TooLarge) }
-    let (edit, edit_error) = dg.st_rect(a, x, y, w, 22.0, 0xFFFFFFu32, 0xECECECu32, 0.0)
-    if edit_error != ok { ret (zero, edit_error) }
-    parts[0usize] = edit
-    let (value, value_error) = st_words(a, grid, x + 4.0, y + 3.0, text, 0x000000u32, false)
-    if value_error != ok { ret (zero, value_error) }
-    parts[1usize] = value
-    let (up_box, up_box_error) = dg.st_rect(a, x + w - 18.0, y + 3.0, 14.0, 8.0, 0xFFFFFFu32, 0xD3D3D3u32, 2.0)
-    let (down_box, down_box_error) = dg.st_rect(a, x + w - 18.0, y + 10.0, 14.0, 8.0, 0xFFFFFFu32, 0xD3D3D3u32, 2.0)
-    let (up, up_error) = stat_spin_arrow(a, x + w - 69.0, y, false)
-    let (down, down_error) = stat_spin_arrow(a, x + w - 69.0, y, true)
-    if up_box_error != ok || down_box_error != ok || up_error != ok || down_error != ok { ret (zero, control.TooLarge) }
-    parts[2usize] = up_box
-    parts[3usize] = down_box
-    parts[4usize] = up
-    parts[5usize] = down
-    let (floor, floor_error) = dg.st_rect(a, x, y + 21.0, w, 1.0, 0x838383u32, 0x838383u32, 0.0)
-    if floor_error != ok { ret (zero, floor_error) }
-    parts[6usize] = floor
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..7usize]), ok)
+fn on_st_press(ctx: *void) -> err { ret ok }
+
+// A library button at (x, y), 23 high; `picture` under 1000 is v3's picture shown in place of the label, 1001 the default button.
+fn st_push(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str, enabled: bool, picture: usize) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (press, press_error) = mem.alloc[widget.Submit](a, 1usize)
+    if press_error != ok { ret (zero, control.TooLarge) }
+    press[0usize] = widget.Submit { ctx: mem.cast[*void](grid), invoke: on_st_press }
+    var icon: widget.Node = zero
+    if picture < 1000usize {
+        var px = delphiimg.img(picture)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(picture), delphiimg.img_h(picture), px[0usize..delphiimg.img_w(picture) * delphiimg.img_h(picture)])
+        if tile_error != ok { ret (zero, tile_error) }
+        icon = tile
+    }
+    var o = control.button_options()
+    o.enabled = enabled
+    if picture == 1001usize { o.variant = .Default }
+    o.width = w
+    o.height = 23.0
+    let key = grid.key + dg.MENU_KEY + 1500000u64 + u64(y) * 1000u64 + u64(x)
+    let (button, button_error) = control.windows_button(a, key, &wt, text, icon, picture < 1000usize, picture >= 1000usize, false, style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }, &press[0usize], o)
+    if button_error != ok { ret (zero, button_error) }
+    ret (dg.st_place(a, x, y, button), ok)
 }
 
-// A flat v3 button at (x, y), 23 high, `ink` the label colour (grey when idle).
+// A flat v3 button at (x, y); a grey `ink` is the idle, disabled one.
 fn st_button(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, text: str, ink: u32) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
-    if parts_error != ok { ret (zero, control.TooLarge) }
-    let (face, face_error) = dg.st_rect(a, x, y, w, 23.0, 0xFDFDFDu32, 0xADADADu32, 3.0)
-    if face_error != ok { ret (zero, face_error) }
-    parts[0usize] = face
-    var left = x + (w - 7.8 * f32(text.len)) / 2.0
-    if left < x + 4.0 { left = x + 4.0 }
-    let (words, words_error) = st_words(a, grid, left, y + 3.0, text, ink, false)
-    if words_error != ok { ret (zero, words_error) }
-    parts[1usize] = words
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
+    let (button, button_error) = st_push(a, grid, x, y, w, text, ink != 0xA0A0A0u32, 1000usize)
+    ret (button, button_error)
 }
 
 // ---- Probability: the card list, Operator and Mode, the turn bars ----
@@ -2183,21 +2178,15 @@ fn stat_picture(a: *mem.Arena, x: f32, y: f32, id: usize) -> (widget.Node, err) 
 }
 
 fn stat_hand_arrows(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
-    let (forward, forward_error) = dg.st_rect(a, x + 1.0, y + 1.0, 29.0, 21.0, 0xF9F9F9u32, 0xE9E9E9u32, 3.0)
+    let (forward, forward_error) = st_push(a, grid, x, y, 31.0, "Forward", false, 8usize)
     if forward_error != ok { ret (zero, forward_error) }
     parts[0usize] = forward
-    let (back, back_error) = dg.st_rect(a, x + 1.0, y + 30.0, 29.0, 21.0, 0xF9F9F9u32, 0xE9E9E9u32, 3.0)
+    let (back, back_error) = st_push(a, grid, x, y + 29.0, 31.0, "Back", false, 9usize)
     if back_error != ok { ret (zero, back_error) }
     parts[1usize] = back
-    let (fa, fa_error) = stat_picture(a, x + 7.0, y + 3.0, 8usize)
-    if fa_error != ok { ret (zero, fa_error) }
-    parts[2usize] = fa
-    let (ba, ba_error) = stat_picture(a, x + 7.0, y + 32.0, 9usize)
-    if ba_error != ok { ret (zero, ba_error) }
-    parts[3usize] = ba
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..4usize]), ok)
+    ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
 }
 
 fn stat_hand_top(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
@@ -2206,14 +2195,16 @@ fn stat_hand_top(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (size, size_error) = st_words(a, grid, 167.0, 3.0, "Hand Size", 0x000000u32, false)
     if size_error != ok { ret (zero, size_error) }
     parts[0usize] = size
-    let (spin, spin_error) = st_spin_round(a, grid, 167.0, 26.0, 69.0, "7")
+    let (spin, spin_error) = st_spin(a, grid, 167.0, 26.0, 69.0, "7")
     if spin_error != ok { ret (zero, spin_error) }
     parts[1usize] = spin
-    let names: [5]str = [5]str{ "New Hand", "Mulligan", "Draw Card", "Draw All", "Setup..." }
+    let names: [5]str = [5]str{ "&New Hand", "&Mulligan", "Draw &Card", "Draw &All", "&Setup..." }
     let lefts: [5]f32 = [5]f32{ 242.0, 323.0, 404.0, 485.0, 857.0 }
     var i = 0usize
     while i < 5usize {
-        let (button, button_error) = st_button(a, grid, lefts[i], 25.0, 75.0, names[i], 0x000000u32)
+        var kind = 1000usize
+        if i == 0usize { kind = 1001usize }
+        let (button, button_error) = st_push(a, grid, lefts[i], 25.0, 75.0, names[i], true, kind)
         if button_error != ok { ret (zero, button_error) }
         parts[2usize + i] = button
         i += 1usize
