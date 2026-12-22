@@ -227,7 +227,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(scene.register_font(&renderer, page_fonts.faces.items[0usize].font) == ok, 100)
     if os.NATIVE_SEPARATOR == 92u8 { check(scene.register_font(&renderer, page_fonts.faces.items[1usize].font) == ok, 101) }
 
-    var f: filter.Filter = filter.Filter { mode: 0u8, page: zero }
+    var f: filter.Filter = filter.Filter { mode: 0u8, page: zero, collection: false }
     let (page_bytes, page_bytes_error) = mem.alloc[u8](a, 67108864usize)
     check(page_bytes_error == ok, 96)
     var page_arena = mem.arena_from(page_bytes)
@@ -241,6 +241,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(page_ink(&harness, a), 102)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/search-filter-top@1x.png", 8usize, 31usize, 31usize, 52usize, "filter off ", FILTER_CEILING), 99) }
+    // the Filter Collection capture: the same page under the other title
+    f.collection = true
+    mem.reset(&frame, 0usize)
+    let (held_root, held_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(held_error == ok && settle(&harness, held_root, now) == ok, 108)
+    // the count cannot tell the titles apart, so the title is asked for by its text
+    check(testing.by_text(&harness, "Filter Collection").count != 0usize && testing.by_text(&harness, "Filter Card Pool").count == 0usize, 110)
+    if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/search-filter-bottom@1x.png", 8usize, 31usize, 31usize, 52usize, "collection off ", FILTER_CEILING), 109) }
     // Formats is picked by a tap on it, and OK closes the window
     check(f.mode == 0u8, 105)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 853511u64), 106)

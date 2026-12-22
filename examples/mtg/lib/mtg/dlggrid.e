@@ -365,7 +365,7 @@ fn filter_card_pool(a: *mem.Arena, t: *const control.Theme, app: *App) -> (widge
     app.sort_grid.title_v3 = true
     let (states, states_error) = mem.alloc[filter.Filter](a, 1usize)
     if states_error != ok { ret (zero, states_error) }
-    states[0usize] = filter.Filter { mode: 0u8, page: zero }
+    states[0usize] = filter.Filter { mode: 0u8, page: zero, collection: false }
     let (panel, panel_error) = filter.filter_panel(a, &app.sort_grid, &states[0usize], "Filter Card Pool")
     app.sort_grid.title_v3 = false
     if panel_error != ok { ret (zero, panel_error) }

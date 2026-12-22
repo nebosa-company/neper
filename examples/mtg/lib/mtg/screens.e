@@ -267,7 +267,10 @@ fn show_filter(grid: *dg.Grid) { dg.show_app_window(grid, 13u8) }
 
 fn sw_panel(ctx: *void, a: *mem.Arena, grid: *dg.Grid, which: u8) -> (widget.Node, err) {
     if which == 13u8 {
-        let (node, node_error) = filter.filter_panel(a, grid, st(grid).filter, "Filter Card Pool")
+        // Search | Filter Collection is the same form under its own title
+        var filter_title: str = "Filter Card Pool"
+        if st(grid).filter.collection { filter_title = "Filter Collection" }
+        let (node, node_error) = filter.filter_panel(a, grid, st(grid).filter, filter_title)
         ret (node, node_error)
     }
     if which == 12u8 {

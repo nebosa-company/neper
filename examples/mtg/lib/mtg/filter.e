@@ -16,7 +16,7 @@ use e.ui.widget
 use mtg.filtertree as ft
 
 // What the window shows: the radio button chosen (0 Blocks, 1 Formats, 2 Editions) and the page on the right.
-type Filter = struct { mode: u8, page: *view.View }
+type Filter = struct { mode: u8, page: *view.View, collection: bool }
 
 fn width() -> f32 { ret 692.0 }
 fn body_h() -> f32 { ret 454.0 }
