@@ -1314,6 +1314,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let closes_b = grid.app_tap(grid.app_ctx, &grid, 47u8, 1usize * 16usize + 1usize)
     check(!closes_b, 156)
     check(screens.opt_auth == 1u8 && screens.opt_drop == 0u8, 157)
+
+    // the Options page list is the library's: a named list, and Down moves to the next page
+    mtg.show_options(&grid)
+    screens.sw_page = 0u8
+    screens.opt_drop = 0u8
+    mem.reset(&frame, 0usize)
+    let (pl, ple) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(ple == ok && settle(&harness, pl, now + 900000000000i64) == ok, 160)
+    check(testing.by_text(&harness, "Options pages").count > 0usize, 161)
+    let (first_at, first_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852100u64).element)
+    check(first_found, 162)
+    var pt = testing.pointer_at(first_at.x + first_at.width * 0.5, first_at.y + first_at.height * 0.5)
+    check(testing.send(&harness, input.Event { PointerDown: pt }) == ok, 163)
+    pt.buttons = 0u32
+    check(testing.send(&harness, input.Event { PointerUp: pt }) == ok, 164)
+    var plain: input.Modifiers = zero
+    check(testing.press_key(&harness, 40u32, plain) == ok, 165)
+    check(screens.sw_page == 1u8, 166)
     os.exit(0)
     ret ok
 }

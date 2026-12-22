@@ -19172,6 +19172,74 @@ fn win_list_box(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, opt
     ret (widget.semantics(0u64, sem, style.defaults(), body[0usize..1usize]), ok)
 }
 
+// A column of picture buttons with their names on the left, one of them chosen: an options dialog's page list
+// (TcxPageControl with its tabs at the left and a picture on each). The caller owns the pictures and the colours.
+type PictureListColors = struct { face: paint.Color, edge: paint.Color, chosen: paint.Color, chosen_edge: paint.Color, ink: paint.Color }
+
+// Items are keyed `key + index` and the list itself `key + 96`. A tap, Enter or Space picks an item. `steps` is empty or
+// Up then Down, which the caller applies to its own state. An item is `width - 10` by 34, picture at (7, 8), name at (25, 9).
+fn picture_list(a: *mem.Arena, key: widget.Key, t: *const Theme, label: str, names: []const str, pictures: []const widget.Node, selected: usize, picks: []const widget.Submit, steps: []const widget.Submit, colors: PictureListColors, text_size: f32, width: f32, height: f32) -> (widget.Node, err) {
+    if picks.len != names.len || pictures.len != names.len || names.len > 96usize || (steps.len != 0usize && steps.len != 2usize) { ret (zero, TooLarge) }
+    let (cells, cells_error) = mem.alloc[widget.Node](a, names.len)
+    if cells_error != ok { ret (zero, TooLarge) }
+    var words = text_options()
+    words.wrap = .None
+    words.size = text_size
+    var i = 0usize
+    while i < names.len {
+        let (name, name_error) = colored_text(a, 0u64, names[i], t, words, colors.ink)
+        if name_error != ok { ret (zero, name_error) }
+        let (parts, parts_error) = mem.alloc[widget.Node](a, 5usize)
+        if parts_error != ok { ret (zero, TooLarge) }
+        parts[0usize] = pictures[i]
+        parts[2usize] = widget.positioned(0u64, 7.0, 8.0, style.defaults(), parts[0usize..1usize])
+        parts[1usize] = name
+        parts[3usize] = widget.padded(0u64, 25.0, 9.0, 0.0, 0.0, style.defaults(), parts[1usize..2usize])
+        var face = sized_style(width - 10.0, 34.0)
+        face.background = paint.Brush { Solid: colors.face }
+        face.border = style.Border { width: 1.0, color: colors.edge }
+        if i == selected {
+            face.background = paint.Brush { Solid: colors.chosen }
+            face.border = style.Border { width: 1.0, color: colors.chosen_edge }
+        }
+        var gap: f32 = 2.0
+        if i == 0usize { gap = 7.0 }
+        face.margin = style.EdgeLengths { left: style.Length { Px: 7.0 }, top: style.Length { Px: gap }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+        parts[4usize] = widget.stack(0u64, style.defaults(), parts[2usize..4usize])
+        let shown = widget.region(key + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&picks[i]), invoke: press_tap }, gestures: 1u8, enabled: true, focusable: true }, face, parts[4usize..5usize])
+        var entry: widget.Semantics = zero
+        entry.role = accessibility.ROLE_OPTION
+        entry.label = names[i]
+        entry.row = u32(i + 1usize)
+        entry.row_count = u32(names.len)
+        if i == selected { entry.states = accessibility.STATE_SELECTED }
+        let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+        if held_error != ok { ret (zero, TooLarge) }
+        held[0usize] = shown
+        cells[i] = widget.semantics(0u64, entry, style.defaults(), held[0usize..1usize])
+        i += 1usize
+    }
+    let (arrows, arrows_error) = mem.alloc[widget.Shortcut](a, 2usize)
+    if arrows_error != ok { ret (zero, TooLarge) }
+    var plain: input.Modifiers = zero
+    var no_submit: widget.Submit = zero
+    var bound = 0usize
+    if steps.len == 2usize {
+        arrows[0usize] = widget.Shortcut { key: 38u32, modifiers: plain, action: steps[0usize] }
+        arrows[1usize] = widget.Shortcut { key: 40u32, modifiers: plain, action: steps[1usize] }
+        bound = 2usize
+    }
+    let (column, column_error) = mem.alloc[widget.Node](a, 2usize)
+    if column_error != ok { ret (zero, TooLarge) }
+    column[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sized_style(width, height), cells[0usize..names.len])
+    column[1usize] = widget.scope(key + 96u64, widget.Scope { traps_focus: false, shortcuts: arrows[0usize..bound], default_action: no_submit, cancel_action: no_submit, keys: zero }, style.defaults(), column[0usize..1usize])
+    var sem: widget.Semantics = zero
+    sem.role = accessibility.ROLE_LISTBOX
+    sem.label = label
+    sem.row_count = u32(names.len)
+    ret (widget.semantics(0u64, sem, style.defaults(), column[1usize..2usize]), ok)
+}
+
 
 // ---- round 46: the Windows light list box as the 1:1 captures show it ---------------------------------------------------------------
 // v3's list box has a flat sunken edge: a #A0A0A0 line along the top and the left, a #E5E5E5 one inside the right and the foot and a white one

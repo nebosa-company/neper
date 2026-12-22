@@ -521,48 +521,38 @@ fn opt_page_name(i: usize) -> str {
     ret "Morph (F12)"
 }
 
-// The page list at the left of Options: eleven 190 x 36 buttons, the chosen one blue.
+// The page list at the left of Options: the library's picture list, in v3's colours.
 fn opt_pages(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
-    let (cells, cells_error) = mem.alloc[widget.Node](a, 12usize)
-    if cells_error != ok { ret (zero, control.TooLarge) }
+    let (names, names_error) = mem.alloc[str](a, 11usize)
+    if names_error != ok { ret (zero, control.TooLarge) }
+    let (pictures, pictures_error) = mem.alloc[widget.Node](a, 11usize)
+    if pictures_error != ok { ret (zero, control.TooLarge) }
     let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 11usize)
     if taps_error != ok { ret (zero, control.TooLarge) }
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 11usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
     var i = 0usize
     while i < 11usize {
+        names[i] = opt_page_name(i)
+        var px = delphiimg.img(23usize + i)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(23usize + i), delphiimg.img_h(23usize + i), px[0usize..delphiimg.img_w(23usize + i) * delphiimg.img_h(23usize + i)])
+        if tile_error != ok { ret (zero, tile_error) }
+        pictures[i] = tile
         taps[i] = dg.DesignTap { grid: grid, kind: 21u8, value: i }
-        let (label, label_error) = dg.flat_text(a, grid, opt_page_name(i), gl.rgb(0x000000u32))
-        if label_error != ok { ret (zero, label_error) }
-        var button = control.sized_style(187.0, 34.0)
-        button.background = paint.Brush { Solid: gl.rgb(0xFFFFFFu32) }
-        button.border = style.Border { width: 1.0, color: gl.rgb(0xD7D7D7u32) }
-        if usize(st(grid).sw_page) == i {
-            button.background = paint.Brush { Solid: gl.rgb(0xACBFE8u32) }
-            button.border = style.Border { width: 1.0, color: gl.rgb(0x5B81D1u32) }
-        }
-        var gap: f32 = 2.0
-        if i == 0usize { gap = 7.0 }
-        button.margin = style.EdgeLengths { left: style.Length { Px: 7.0 }, top: style.Length { Px: gap }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
-        let (page_pic, page_pic_error) = stat_picture(a, 7.0, 8.0, 23usize + i)
-        if page_pic_error != ok { ret (zero, page_pic_error) }
-        let (page_pair, page_pair_error) = mem.alloc[widget.Node](a, 2usize)
-        if page_pair_error != ok { ret (zero, control.TooLarge) }
-        page_pair[0usize] = page_pic
-        page_pair[1usize] = widget.padded(0u64, 25.0, 9.0, 0.0, 0.0, style.defaults(), dg.one(a, label))
-        cells[i] = widget.region(grid.key + dg.MENU_KEY + 852100u64 + u64(i), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, button, dg.one(a, widget.stack(0u64, style.defaults(), page_pair[0usize..2usize])))
+        picks[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: dg.on_design_press }
         i += 1usize
     }
-    let (steps, steps_error) = mem.alloc[dg.DesignTap](a, 2usize)
+    let (ends, ends_error) = mem.alloc[dg.DesignTap](a, 2usize)
+    if ends_error != ok { ret (zero, control.TooLarge) }
+    ends[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
+    ends[1usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 1usize }
+    let (steps, steps_error) = mem.alloc[widget.Submit](a, 2usize)
     if steps_error != ok { ret (zero, control.TooLarge) }
-    steps[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
-    steps[1usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 1usize }
-    let (arrows, arrows_error) = mem.alloc[widget.Shortcut](a, 2usize)
-    if arrows_error != ok { ret (zero, control.TooLarge) }
-    var plain: input.Modifiers = zero
-    var no_submit: widget.Submit = zero
-    arrows[0usize] = widget.Shortcut { key: 38u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[0usize]), invoke: on_opt_page_step } }
-    arrows[1usize] = widget.Shortcut { key: 40u32, modifiers: plain, action: widget.Submit { ctx: mem.cast[*void](&steps[1usize]), invoke: on_opt_page_step } }
-    let list = widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, control.sized_style(197.0, 416.0), cells[0usize..11usize])
-    ret (widget.scope(grid.key + dg.MENU_KEY + 852196u64, widget.Scope { traps_focus: false, shortcuts: arrows[0usize..2usize], default_action: no_submit, cancel_action: no_submit, keys: zero }, style.defaults(), dg.one(a, list)), ok)
+    steps[0usize] = widget.Submit { ctx: mem.cast[*void](&ends[0usize]), invoke: on_opt_page_step }
+    steps[1usize] = widget.Submit { ctx: mem.cast[*void](&ends[1usize]), invoke: on_opt_page_step }
+    let colors = control.PictureListColors { face: gl.rgb(0xFFFFFFu32), edge: gl.rgb(0xD7D7D7u32), chosen: gl.rgb(0xACBFE8u32), chosen_edge: gl.rgb(0x5B81D1u32), ink: gl.rgb(0x000000u32) }
+    let (list, list_error) = control.picture_list(a, grid.key + dg.MENU_KEY + 852100u64, grid.theme, "Options pages", names[0usize..11usize], pictures[0usize..11usize], usize(st(grid).sw_page), picks[0usize..11usize], steps[0usize..2usize], colors, grid.look.text_size, 197.0, 416.0)
+    ret (list, list_error)
 }
 
 // The grey section bar of a page: the page's name in bold, "General" at the right.

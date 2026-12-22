@@ -54494,3 +54494,10 @@ The Sort, Advanced Filter and Conditional Formatting dialogs drew their buttons 
 - The title bar buttons belong to the window frame, which the app does not draw.
 - The left panel's tabs were removed at the user's direction.
 - The app has no grid header hint, no progress dialog for the combos, and the Sort dialog's order cell does not drop a list.
+
+## D8225 — a picture list for an options dialog's pages
+
+`control.picture_list` is the page list at the left of v3's Options dialog: picture buttons with their names on the left, one
+chosen, as a named listbox of options. It takes the colours and the pictures from the caller, so v3's look stays in the app.
+The Up and Down actions are the caller's too: actions built from the chosen index at build time go stale when two keys arrive
+before the next build. It replaces the app's hand-drawn regions; the Options pixel counts did not move.
