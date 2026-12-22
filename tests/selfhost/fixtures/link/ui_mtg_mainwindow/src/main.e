@@ -1,5 +1,6 @@
 // MTG Studio's About window (examples/mtg, mtg.about) against the v3 capture: the structural pixels off, the artwork drawn
 // from the application's texture, the Details tab, and a tap on OK.
+use e.fmt.bmp
 use e.fmt.jpeg
 use e.fmt.png
 use e.gfx.image
@@ -291,6 +292,18 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mw.card = texture
         mw.have_card = true
     }
+    // v3's GRID_BACK picture stands behind an empty grid (its own bin/data/bmp/other/grid_back.bmp)
+    let (back_data, back_error) = fs.read_file(a, "D:/repos/mtg.studio.src/version-3/bin/data/bmp/other/grid_back.bmp", 1048576usize)
+    if back_error == ok {
+        var back_source = io.SliceReader { data: back_data, off: 0usize }
+        let (back, back_decode_error) = bmp.decode(a, io.slice_reader(&back_source), bmp.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64 })
+        check(back_decode_error == ok, 142)
+        let (back_view, back_view_error) = image.make_const(back.pixels, back.width, back.height, back.stride, .Rgba8, .Straight)
+        check(back_view_error == ok, 143)
+        let (back_texture, back_texture_error) = scene.upload_image(&renderer, back_view)
+        check(back_texture_error == ok, 144)
+        dg.set_backdrop_tiled(back_texture, f32(back.width), f32(back.height))
+    }
     mw.title = "MTG Studio - Card Pool [Assertions] [No Optimization]"
     screens.main = &mw
     // the Rules page: Verdana where it exists (the capture's), Cantarell elsewhere
@@ -457,7 +470,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let (held_root, held_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(held_error == ok, 140)
         check(settle(&harness, held_root, now) == ok, 141)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 136450usize), 133)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 77050usize), 133)
         mw.deck = false
         mw.grids = &mains[0usize]
         mw.card = kept_card

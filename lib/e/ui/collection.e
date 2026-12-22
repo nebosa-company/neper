@@ -3469,7 +3469,7 @@ fn table(a: *mem.Arena, key: widget.Key, t: *const control.Theme, label: str, co
 // their selection cell inert, still focusable and Disabled in the tree.
 // (D1501) `pending` marks rows (by key) whose data has not come: each cell is a
 // skeleton line (60% of the cell, 12 tall) and the row is Busy in the tree.
-type TableOptions = struct { select: widget.Change[ListSelect], bulk: []const overlay.MenuCommand, loading: bool, empty_title: str, empty_message: str, view_width: f32, row_actions: []const TableAction, act: widget.Change[TableActionAsk], expandable: bool, expanded: []const widget.Key, expand: widget.Change[widget.Key], detail: TableDetail, numeric: []const bool, centered: []const bool, extras: []const widget.VirtualExtra, filtered: []const bool, funnels: []const widget.Submit, funnel_key: widget.Key, groups: []const HeaderGroup, failed: str, retry: widget.Submit, disabled: []const widget.Key, pending: []const widget.Key, look: TableLook, double: widget.Change[widget.Key], has_double: bool, empty_width: f32 , fill_width: f32}
+type TableOptions = struct { select: widget.Change[ListSelect], bulk: []const overlay.MenuCommand, loading: bool, empty_title: str, empty_message: str, view_width: f32, row_actions: []const TableAction, act: widget.Change[TableActionAsk], expandable: bool, expanded: []const widget.Key, expand: widget.Change[widget.Key], detail: TableDetail, numeric: []const bool, centered: []const bool, extras: []const widget.VirtualExtra, filtered: []const bool, funnels: []const widget.Submit, funnel_key: widget.Key, groups: []const HeaderGroup, failed: str, retry: widget.Submit, disabled: []const widget.Key, pending: []const widget.Key, look: TableLook, double: widget.Change[widget.Key], has_double: bool, empty_width: f32 , fill_width: f32, empty_picture: []const widget.Node}
 
 // Neper dark: the v3 table's light pixel-lines (white and light greys, the pressed header's blue) as dark ones;
 // under every other look and palette the colour is the plain one.
@@ -3755,6 +3755,26 @@ fn table_state(a: *mem.Arena, key: widget.Key, t: *const control.Theme, options:
             var pane = control.sized_style(width, height)
             if options.empty_width > 0.0 && options.empty_width < width { pane = control.sized_style(options.empty_width, height) }
             pane.background = paint.Brush { Solid: style.color(t.tokens, .Background) }
+            if options.empty_picture.len > 0usize {
+                // a picture behind the words (v3's GRID_BACK), clipped to the pane
+                let count = options.empty_picture.len
+                let (layers, layers_error) = mem.alloc[widget.Node](a, count + 1usize)
+                if layers_error != ok { ret (zero, TooLarge) }
+                var at = 0usize
+                while at < count {
+                    layers[at] = options.empty_picture[at]
+                    at += 1usize
+                }
+                var front = pane
+                front.background = paint.Brush { Solid: paint.rgba(0.0, 0.0, 0.0, 0.0) }
+                layers[count] = widget.aligned(0u64, .Center, .Center, front, held[0usize..1usize])
+                // a scroll pane lays its child out unbounded, so the picture keeps its height and is clipped
+                let (tall, tall_error) = mem.alloc[widget.Node](a, 1usize)
+                if tall_error != ok { ret (zero, TooLarge) }
+                var inner = control.sized_style(width, 600.0)
+                tall[0usize] = widget.stack(0u64, inner, layers[0usize..count + 1usize])
+                ret (widget.scroll(key + 7u64, widget.Scroll { axis: .Vertical, offset: 0.0, overscroll: .Clamp, momentum: false, scrollbar: false, thumb: paint.rgba(0.0, 0.0, 0.0, 0.0), change: zero, virtual_first: 0usize, virtual_count: 0usize, virtual_extent: 0.0, fades: false, virtual_extras: zero }, pane, tall[0usize..1usize]), ok)
+            }
             ret (widget.aligned(0u64, .Center, .Center, pane, held[0usize..1usize]), ok)
         }
         let (said, said_error) = control.empty_state_of(a, key + 1u64, t, options.empty_title, options.empty_message, empty)

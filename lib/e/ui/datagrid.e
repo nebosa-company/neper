@@ -1521,6 +1521,15 @@ fn set_navigator_icons(grid: *Grid, enabled: [7]scene.TextureId, disabled: [6]sc
     grid.has_nav_icons = true
 }
 
+// v3 at 100 %: GRID_BACK tiled across an empty body at its own size
+fn set_backdrop_tiled(texture: scene.TextureId, width: f32, height: f32) {
+    backdrop_texture = texture
+    backdrop_set = true
+    backdrop_tiled = true
+    backdrop_w = width
+    backdrop_h = height
+}
+
 fn set_backdrop(grid: *Grid, texture: scene.TextureId) {
     backdrop_texture = texture
     backdrop_set = true
@@ -1536,7 +1545,7 @@ fn shown_in_pane(a: *mem.Arena, grid: *Grid, body: widget.Node, body_height: f32
         if shifted_error != ok { ret (zero, shifted_error) }
         shown = shifted
     }
-    if backdrop_set && grid.look.on {
+    if backdrop_set && !backdrop_tiled && grid.look.on {
         let (picture, picture_error) = control.image(a, grid.key + 3950u64, backdrop_texture, 233.0, 168.0, .Contain, "")
         if picture_error != ok { ret (zero, picture_error) }
         let (flow, flow_error) = mem.alloc[widget.Node](a, 2usize)
@@ -9247,6 +9256,9 @@ var backdrop_texture: scene.TextureId
 var toolbar_texture: scene.TextureId
 var toolbar_set: bool
 var backdrop_set: bool
+var backdrop_tiled: bool
+var backdrop_w: f32
+var backdrop_h: f32
 
 fn row_key(grid: *const Grid, row: usize) -> widget.Key { ret grid.key + KEY_BASE + u64(row) }
 
@@ -12815,6 +12827,24 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     }
     // an empty grid keeps its header and says why under it (v3's NoDataToDisplayInfoText)
     if grp.visible_len(grid.g) == 0usize { table_options.empty_title = grid.empty_text }
+    if backdrop_set && backdrop_tiled && grid.look.on && grp.visible_len(grid.g) == 0usize {
+        let (tiles, tiles_error) = mem.alloc[widget.Node](a, 3usize)
+        if tiles_error != ok { ret (zero, control.TooLarge) }
+        // v3 anchors the picture at the grid's top, so it starts above the body by the header and filter row
+        var lift = grid.look.header_height
+        if grid.filter_visible { lift += 26.0 }
+        var tile_at = 0usize
+        while tile_at < 3usize {
+            let (tile, tile_error) = control.image(a, grid.key + 3960u64 + u64(tile_at), backdrop_texture, backdrop_w, backdrop_h, .Contain, "")
+            if tile_error != ok { ret (zero, tile_error) }
+            // placed, not flowed: a flex row would squeeze the tiles into the pane
+            var tile_box = control.sized_style(backdrop_w, backdrop_h)
+            tile_box.min_height = style.Length { Px: backdrop_h }
+            tiles[tile_at] = widget.positioned(0u64, backdrop_w * f32(tile_at), 0.0 - lift, tile_box, one(a, tile))
+            tile_at += 1usize
+        }
+        table_options.empty_picture = tiles[0usize..3usize]
+    }
     table_options.double = widget.Change[widget.Key] { ctx: mem.cast[*void](grid), invoke: on_double }
     table_options.has_double = true
     if grid.hon && grid.hpane > 0.0 { table_options.empty_width = grid.hpane }
