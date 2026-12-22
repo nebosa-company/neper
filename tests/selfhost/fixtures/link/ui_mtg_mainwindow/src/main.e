@@ -355,7 +355,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(scene.register_font(&renderer, fonts[2usize]) == ok, 25)
         theme_fonts = fonts[0usize..3usize]
     }
-    let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 4096usize, max_states: 256usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 131072usize })
+    let (made_runtime, runtime_error) = widget.runtime(a, &renderer, widget.Limits { max_elements: 8192usize, max_states: 512usize, state_bytes: 1024usize, state_classes: 8u16, max_depth: 48u16, max_commands: 131072usize })
     check(runtime_error == ok, 26)
     var runtime = made_runtime
     let theme = control.Theme { tokens: &tokens, fonts: theme_fonts, language: "", runtime: &runtime }
@@ -733,13 +733,179 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mw.deck = false
         mw.open = 99usize
     }
+    // the Print, Export and Show Grid Lines submenus: the parent menu with the row lit, and the submenu where it stands
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let sm_from = a.off
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa0, sa0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa0_error == ok && settle(&harness, sa0, now) == ok, 190)
+        mw.open = 1usize
+        mw.submenu = 2u8
+        mem.reset(&frame, 0usize)
+        let (sb0, sb0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb0_error == ok && settle(&harness, sb0, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc0, sc0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc0_error == ok && settle(&harness, sc0, now) == ok, 192)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-cards-print-1@1x.png", 0usize, 0usize, menu_x[1usize], menu_y[1usize], "menu-submenu-open-cards-print-1 ", 4910usize), 193)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa1, sa1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa1_error == ok && settle(&harness, sa1, now) == ok, 190)
+        mw.open = 1usize
+        mw.submenu = 2u8
+        mem.reset(&frame, 0usize)
+        let (sb1, sb1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb1_error == ok && settle(&harness, sb1, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc1, sc1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc1_error == ok && settle(&harness, sc1, now) == ok, 192)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-cards-print-popup2@1x.png", 0usize, 0usize, menu_x[1usize], menu_y[1usize], "hover-menu-submenu-cards-print-popup2 ", 4910usize), 193)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa2, sa2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa2_error == ok && settle(&harness, sa2, now) == ok, 190)
+        mw.open = 1usize
+        mw.submenu = 3u8
+        mem.reset(&frame, 0usize)
+        let (sb2, sb2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb2_error == ok && settle(&harness, sb2, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc2, sc2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc2_error == ok && settle(&harness, sc2, now) == ok, 192)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-cards-export-1@1x.png", 0usize, 0usize, menu_x[1usize], menu_y[1usize], "menu-submenu-open-cards-export-1 ", 4960usize), 193)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa3, sa3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa3_error == ok && settle(&harness, sa3, now) == ok, 190)
+        mw.open = 3usize
+        mw.submenu = 4u8
+        mem.reset(&frame, 0usize)
+        let (sb3, sb3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb3_error == ok && settle(&harness, sb3, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc3, sc3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc3_error == ok && settle(&harness, sc3, now) == ok, 192)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-view-show-grid-lines-1@1x.png", 0usize, 0usize, menu_x[3usize], menu_y[3usize], "menu-submenu-open-view-show-grid-lines-1 ", 6360usize), 193)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa4, sa4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa4_error == ok && settle(&harness, sa4, now) == ok, 190)
+        mw.open = 3usize
+        mw.submenu = 4u8
+        mem.reset(&frame, 0usize)
+        let (sb4, sb4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb4_error == ok && settle(&harness, sb4, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc4, sc4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc4_error == ok && settle(&harness, sc4, now) == ok, 192)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-view-grid-lines-popup2@1x.png", 0usize, 0usize, menu_x[3usize], menu_y[3usize], "hover-menu-submenu-view-grid-lines-popup2 ", 6360usize), 193)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa5, sa5_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa5_error == ok && settle(&harness, sa5, now) == ok, 190)
+        mw.open = 1usize
+        mw.submenu = 2u8
+        mem.reset(&frame, 0usize)
+        let (sb5, sb5_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb5_error == ok && settle(&harness, sb5, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc5, sc5_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc5_error == ok && settle(&harness, sc5, now) == ok, 192)
+        let so5 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-cards-print-0@1x.png", 200usize, 460usize, 100usize, 700usize)
+        say("menu-submenu-open-cards-print-0 ", so5)
+        check(so5 <= 2160usize, 194)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa6, sa6_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa6_error == ok && settle(&harness, sa6, now) == ok, 190)
+        mw.open = 1usize
+        mw.submenu = 2u8
+        mem.reset(&frame, 0usize)
+        let (sb6, sb6_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb6_error == ok && settle(&harness, sb6, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc6, sc6_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc6_error == ok && settle(&harness, sc6, now) == ok, 192)
+        let so6 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-cards-print-popup1@1x.png", 200usize, 460usize, 100usize, 700usize)
+        say("hover-menu-submenu-cards-print-popup1 ", so6)
+        check(so6 <= 3700usize, 194)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa7, sa7_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa7_error == ok && settle(&harness, sa7, now) == ok, 190)
+        mw.open = 1usize
+        mw.submenu = 3u8
+        mem.reset(&frame, 0usize)
+        let (sb7, sb7_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb7_error == ok && settle(&harness, sb7, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc7, sc7_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc7_error == ok && settle(&harness, sc7, now) == ok, 192)
+        let so7 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-cards-export-0@1x.png", 200usize, 460usize, 100usize, 700usize)
+        say("menu-submenu-open-cards-export-0 ", so7)
+        check(so7 <= 1700usize, 194)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa8, sa8_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa8_error == ok && settle(&harness, sa8, now) == ok, 190)
+        mw.open = 3usize
+        mw.submenu = 4u8
+        mem.reset(&frame, 0usize)
+        let (sb8, sb8_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb8_error == ok && settle(&harness, sb8, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc8, sc8_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc8_error == ok && settle(&harness, sc8, now) == ok, 192)
+        let so8 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-view-show-grid-lines-0@1x.png", 200usize, 460usize, 100usize, 700usize)
+        say("menu-submenu-open-view-show-grid-lines-0 ", so8)
+        check(so8 <= 1120usize, 194)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (sa9, sa9_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sa9_error == ok && settle(&harness, sa9, now) == ok, 190)
+        mw.open = 3usize
+        mw.submenu = 4u8
+        mem.reset(&frame, 0usize)
+        let (sb9, sb9_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sb9_error == ok && settle(&harness, sb9, now) == ok, 191)
+        mem.reset(&frame, 0usize)
+        let (sc9, sc9_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(sc9_error == ok && settle(&harness, sc9, now) == ok, 192)
+        let so9 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-view-grid-lines-popup1@1x.png", 200usize, 460usize, 100usize, 700usize)
+        say("hover-menu-submenu-view-grid-lines-popup1 ", so9)
+        check(so9 <= 2370usize, 194)
+        a.off = sm_from
+        mw.open = 99usize
+        mw.submenu = 0u8
+    }
     if os.NATIVE_SEPARATOR == 92u8 {
         mw.open = 99usize
         mem.reset(&frame, 0usize)
         let (none_root, none_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(none_error == ok && settle(&harness, none_root, now) == ok, 200)
         mw.open = 3usize
-        mw.toolbars_menu = true
+        mw.submenu = 1u8
         var pass = 0usize
         while pass < 2usize {
             mem.reset(&frame, 0usize)
@@ -760,7 +926,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
         say("sub3 off ", sub3)
         check(sub3 <= 3710usize, 205)
         a.off = sub_from
-        mw.toolbars_menu = false
+        mw.submenu = 0u8
         mw.open = 99usize
     }
     // deck mode (Mode: Deck from Pool): the open deck replaces the collection grid and the decks page control sits under it

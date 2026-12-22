@@ -43,7 +43,7 @@ fn unmark(a: *mem.Arena, label: str) -> (str, err) {
     ret (text, ok)
 }
 
-fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, sub: str) -> ([]navigation.BarCommand, err) {
+fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, sub: str, row: str) -> ([]navigation.BarCommand, err) {
     let (list, list_error) = mem.alloc[navigation.BarCommand](a, room + 1usize)
     if list_error != ok { ret (zero, list_error) }
     var rest = text
@@ -76,8 +76,8 @@ fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, sub
         c.dither_flip = has_flag(flags, 107u8)
         if has_flag(flags, 97u8) { c.submenu = list[room..room + 1usize] }
         // the one row with a submenu that is asked open: highlighted, its items given
-        if has_flag(flags, 97u8) && sub.len > 0usize {
-            let (inner, inner_error) = parse_items(a, action, sub, 12usize, "")
+        if row.len > 0usize && strs.eq(label, row) {
+            let (inner, inner_error) = parse_items(a, action, sub, 12usize, "", "")
             if inner_error != ok { ret (zero, inner_error) }
             c.submenu = inner
             c.selected = true
@@ -104,10 +104,27 @@ fn items_of(menu: usize) -> str {
     ret ""
 }
 
-// Menu `menu` (0 File .. 9 Help) as library commands, all bound to `action`. `toolbars` opens View > Toolbars.
-fn commands(a: *mem.Arena, menu: usize, action: widget.Submit, toolbars: bool) -> ([]navigation.BarCommand, err) {
+// Menu `menu` (0 File .. 9 Help) as library commands, all bound to `action`. `opened` shows one row's submenu:
+// 1 View > Toolbars, 2 Cards > Print, 3 Cards > Export, 4 View > Show Grid Lines.
+fn commands(a: *mem.Arena, menu: usize, action: widget.Submit, opened: u8) -> ([]navigation.BarCommand, err) {
     var sub = ""
-    if toolbars && menu == 3usize { sub = "cx;&Standard;|c;&Cards;|c;&Search;|;&Edit;|;E&xtended;|;&View;|;&Actions;|;&Navigator;|;Deck;|s;C&ustomize...;" }
-    let (list, list_error) = parse_items(a, action, items_of(menu), 64usize, sub)
+    var row = ""
+    if opened == 1u8 && menu == 3usize {
+        row = "&Toolbars"
+        sub = "cx;&Standard;|c;&Cards;|c;&Search;|;&Edit;|;E&xtended;|;&View;|;&Actions;|;&Navigator;|;Deck;|s;C&ustomize...;"
+    }
+    if opened == 2u8 && menu == 1usize {
+        row = "&Print"
+        sub = "px;&Print;Ctrl+P|p;&Page Setup...;|p;Print Pre&view...;Ctrl+Shift+P|p;&Designer...;Alt+P"
+    }
+    if opened == 3u8 && menu == 1usize {
+        row = "&Export"
+        sub = "px;&HTML;Ctrl+E|p;&PDF;|p;E&xcel;|p;&CSV;|p;Plain &Text;|p;X&ml;"
+    }
+    if opened == 4u8 && menu == 3usize {
+        row = "Show Grid &Lines"
+        sub = "px;&Both;|p;&Horizontal;|p;&Vertical;|p;&None;"
+    }
+    let (list, list_error) = parse_items(a, action, items_of(menu), 64usize, sub, row)
     ret (list, list_error)
 }

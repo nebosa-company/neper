@@ -22,7 +22,7 @@ use e.ui.html_view as view
 use mtg.reportview
 
 // The main window's state: the title the form shows.
-type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize, deck: bool, page_w: f32, toolbars_menu: bool }
+type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize, deck: bool, page_w: f32, submenu: u8 }
 
 fn width() -> f32 { ret 784.0 }
 
@@ -58,7 +58,7 @@ fn windows_theme(a: *mem.Arena, grid: *dg.Grid) -> (control.Theme, err) {
 }
 
 // The main menu: v3's ten titles, the letter after the & is the mnemonic.
-fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, open: usize, toolbars_menu: bool) -> (widget.Node, err) {
+fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, open: usize, submenu: u8) -> (widget.Node, err) {
     let titles = [10]str{ "&File", "&Cards", "&Search", "&View", "Card &Art", "&Online", "&Reports", "&Tools", "A&dmin", "&Help" }
     let (menus, menus_error) = mem.alloc[navigation.BarMenu](a, 10usize)
     if menus_error != ok { ret (zero, control.TooLarge) }
@@ -67,7 +67,7 @@ fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, open: usiz
     var i = 0usize
     while i < 10usize {
         toggles[i] = widget.Submit { ctx: zero, invoke: nothing }
-        let (commands, commands_error) = mainmenu.commands(a, i, toggles[i], toolbars_menu)
+        let (commands, commands_error) = mainmenu.commands(a, i, toggles[i], submenu)
         if commands_error != ok { ret (zero, commands_error) }
         menus[i] = navigation.BarMenu { label: titles[i], commands: commands }
         i += 1usize
@@ -348,7 +348,7 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     let (parts, parts_error) = mem.alloc[widget.Node](a, 31usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
-    let (menu, menu_error) = main_menu(a, grid, &wt, mw.open, mw.toolbars_menu)
+    let (menu, menu_error) = main_menu(a, grid, &wt, mw.open, mw.submenu)
     if menu_error != ok { ret (zero, menu_error) }
     parts[n] = dg.st_place(a, 0.0, 0.0, menu)
     n += 1usize
