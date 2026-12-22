@@ -3210,43 +3210,30 @@ fn on_rule_act(ctx: *void, g: widget.Gesture) -> err {
 
 // A button of the Rules Manager as v3 draws it (a TcxButton, the Windows 11 look): the #FDFDFD face in a #D0D0D0 line, the default button's in #0078D4,
 // a disabled one's #F9F9F9 in #E9E9E9 with grey words; a picture of DevExpress's own image list and the caption centred together, 4 px apart.
+fn on_rule_press(ctx: *void) -> err { ret on_rule_act(ctx, widget.Gesture { Tap: geometry.Point { x: 0.0, y: 0.0 } }) }
+
 fn rules_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, w: f32, h: f32, act: *RuleAct, enabled: bool, default_button: bool, picture: usize) -> (widget.Node, err) {
-    var ink = gl.rgb(0x000000u32)
-    if !enabled { ink = gl.rgb(0xA0A0A0u32) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
-    if parts_error != ok { ret (zero, control.TooLarge) }
-    var kids = 0usize
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (press, press_error) = mem.alloc[widget.Submit](a, 1usize)
+    if press_error != ok { ret (zero, control.TooLarge) }
+    press[0usize] = widget.Submit { ctx: mem.cast[*void](act), invoke: on_rule_press }
+    var icon: widget.Node = zero
     if picture < 1000usize {
         var px = gridpics.img(picture)
         let (tile, tile_error) = wintile.tile_node(a, gridpics.img_w(picture), gridpics.img_h(picture), px[0usize..gridpics.img_w(picture) * gridpics.img_h(picture)])
         if tile_error != ok { ret (zero, tile_error) }
-        parts[kids] = tile
-        kids += 1usize
+        icon = tile
     }
-    if label_text.len > 0usize {
-        let (label, label_error) = control.windows_label(a, grid.theme, label_text, 11.0, 400u32, ink, false, 0.0)
-        if label_error != ok { ret (zero, label_error) }
-        parts[kids] = widget.padded(0u64, 0.0, 0.0, 0.0, 4.0, style.defaults(), one(a, label))
-        kids += 1usize
-    }
-    var box = control.sized_style(w, h)
-    box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
-    box.radius = 4.0
-    var edge = gl.rgb(0xD0D0D0u32)
-    if default_button { edge = gl.rgb(0x0078D4u32) }
-    if !enabled {
-        edge = gl.rgb(0xE9E9E9u32)
-        box.background = paint.Brush { Solid: gl.rgb(0xF9F9F9u32) }
-    }
-    box.border = style.Border { width: 1.0, color: edge }
-    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
-    if held_error != ok { ret (zero, control.TooLarge) }
-    var centred = style.defaults()
-    centred.width = style.Length { Percent: 100.0 }
-    centred.height = style.Length { Percent: 100.0 }
-    held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 4.0 }, centred, parts[0usize..kids])
-    if !enabled { ret (widget.box(key, box, held[0usize..1usize]), ok) }
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_rule_act }, gestures: 5u8, enabled: true, focusable: false }, dialog_face(grid, key, box), held[0usize..1usize]), ok)
+    var o = control.button_options()
+    if default_button { o.variant = .Default }
+    o.enabled = enabled
+    o.width = w
+    o.height = h
+    let (button, button_error) = control.windows_button(a, key, &wt, label_text, icon, picture < 1000usize, label_text.len > 0usize, false, style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }, &press[0usize], o)
+    ret (button, button_error)
 }
 
 // One cell of a rule's row: the words 3 px in (DX's 2 px text offset and the column's line), centred in the 30 px row (cxGrid's DefaultRowHeight of the dialog).
