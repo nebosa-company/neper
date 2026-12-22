@@ -1368,6 +1368,66 @@ Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: gl
 
 Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: with wrapped cells the preview shows the same rows on each page as export_pdf writes. Size S.
 
+### G015 — MTG Studio Abilities dialog (v3 TForm abilities) (0%)
+
+Not started. v3 form abilities.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 310x414, opened from the Filter form. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_abilities fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G016 — MTG Studio Batch Update dialog (v3 TForm batch_update) (0%)
+
+Not started. v3 form batch_update.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 305x576, opened from the main window. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_batch_update fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G017 — MTG Studio Import dialog (v3 TForm import) (0%)
+
+Not started. v3 form import.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 494x401, about 212 controls, opened from the main window. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_import fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G018 — MTG Studio Notes dialog (v3 TForm notes) (0%)
+
+Not started. v3 form notes.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 628x361, opened from Deck Properties. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_notes fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G019 — MTG Studio Sort dialog (v3 TForm sort_columns) (0%)
+
+Not started. v3 form sort_columns.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 351x308, opened from the main window (View, Sort). Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_sort_columns fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G020 — MTG Studio Rules dialog (v3 TForm rules) (0%)
+
+Not started. v3 form rules.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 448x267, opened from the main window; check first whether the Rules pane (mainwindow.e open_rules) already covers it. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_rules fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G021 — MTG Studio Select Edition dialog (v3 TForm select_edition) (0%)
+
+Not started. v3 form select_edition.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 232x269, opened from Missing Set Cards. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_select_edition fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G022 — MTG Studio Print Proxies dialog (v3 TForm print_proxies) (0%)
+
+Not started. v3 form print_proxies.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 600x400, opened from the reports data module. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_print_proxies fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G023 — MTG Studio Deck Registration Sheet 1999 dialog (v3 TForm deck_registration_sheet_1999) (0%)
+
+Not started. v3 form deck_registration_sheet_1999.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 379x421, opened from the reports data module. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_deck_registration_sheet_1999 fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G024 — MTG Studio Deck Registration Sheet 2021 dialog (v3 TForm deck_registration_sheet_2021) (0%)
+
+Not started. v3 form deck_registration_sheet_2021.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 379x367, opened from the reports data module. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_deck_registration_sheet_2021 fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G025 — MTG Studio Starting Hand Setup dialog (v3 TForm starting_hand_setup) (0%)
+
+Not started. v3 form starting_hand_setup.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 426x412, opened from Statistics. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_starting_hand_setup fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G026 — MTG Studio Software License Agreement dialog (v3 TForm license) (0%)
+
+Not started. v3 form license.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, size from the form, opened from application start-up. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_license fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G027 — MTG Studio input prompt dialog (v3 TForm input) (0%)
+
+Not started. v3 form input.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 309x97, 4 controls, opened from several forms; check whether an e.ui prompt already exists. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_input fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G028 — MTG Studio password prompt dialog (v3 TForm password) (0%)
+
+Not started. v3 form password.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 306x67, 3 controls, opened from the main window; check whether an e.ui prompt already exists. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_password fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
+### G029 — MTG Studio number prompt dialog (v3 TForm number_box) (0%)
+
+Not started. v3 form number_box.vcl.form.dfm in D:\repos\mtg.studio.src\version-3\src\mtgstudio\ui\vcl, 217x106, 4 controls, opened from the main window, Notes, Debug; check whether an e.ui prompt already exists. Acceptance: built from e.ui controls with no drawn stand-ins, app code in examples/mtg; ui_mtg_number_box fixture counts structural pixels against a v3 capture (docs/ui/looks/ref/windows/dialogs) under a ceiling; renders light and dark; Linux run open.
+
 ### L602 — PDF tables: a row taller than the page continues on the next (0%)
 
 Opened 2026-12-14 from the limits of the PDF writer work (D7915). Acceptance: a cell longer than a page is split across pages with no text lost, in put_table callers including the grid export. Size S.

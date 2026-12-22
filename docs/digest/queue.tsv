@@ -340,6 +340,21 @@ L598	library	0	210	Crash stack traces on aarch64 Linux	Opened 2026-12-14 when L5
 L599	library	0	211	PDF writer: embed OpenType fonts with CFF outlines	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L600	library	0	259	PDF writer: shaped text (ligatures, Arabic, Indic, right to left)	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L601	library	0	171	Data grid: the print preview pages as the PDF export does	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
+G015	library	0	392	MTG Studio Abilities dialog (v3 TForm abilities)	Not started.
+G016	library	0	398	MTG Studio Batch Update dialog (v3 TForm batch_update)	Not started.
+G017	library	0	406	MTG Studio Import dialog (v3 TForm import)	Not started.
+G018	library	0	384	MTG Studio Notes dialog (v3 TForm notes)	Not started.
+G019	library	0	411	MTG Studio Sort dialog (v3 TForm sort_columns)	Not started.
+G020	library	0	464	MTG Studio Rules dialog (v3 TForm rules)	Not started.
+G021	library	0	404	MTG Studio Select Edition dialog (v3 TForm select_edition)	Not started.
+G022	library	0	408	MTG Studio Print Proxies dialog (v3 TForm print_proxies)	Not started.
+G023	library	0	438	MTG Studio Deck Registration Sheet 1999 dialog (v3 TForm deck_registration_sheet_1999)	Not started.
+G024	library	0	438	MTG Studio Deck Registration Sheet 2021 dialog (v3 TForm deck_registration_sheet_2021)	Not started.
+G025	library	0	407	MTG Studio Starting Hand Setup dialog (v3 TForm starting_hand_setup)	Not started.
+G026	library	0	404	MTG Studio Software License Agreement dialog (v3 TForm license)	Not started.
+G027	library	0	438	MTG Studio input prompt dialog (v3 TForm input)	Not started.
+G028	library	0	446	MTG Studio password prompt dialog (v3 TForm password)	Not started.
+G029	library	0	465	MTG Studio number prompt dialog (v3 TForm number_box)	Not started.
 L602	library	0	200	PDF tables: a row taller than the page continues on the next	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L603	library	0	410	Locale sorting: the other scripts and built-in locales for every sorted language	Opened 2026-12-14 from the limits of the locale sorting work (D7922).
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
