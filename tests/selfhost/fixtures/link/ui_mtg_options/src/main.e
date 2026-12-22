@@ -119,6 +119,9 @@ fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.G
     let mid_y = box.y + box.height * 0.5
     if mode == 0u8 && testing.hover(h, mid_x, mid_y) != ok { ret 99999999usize }
     if mode == 4u8 && testing.hover(h, box.x + 6.0, mid_y) != ok { ret 99999999usize }
+    // the drop button at the combo's right end: hovered (5) or held (6)
+    if mode == 5u8 && testing.hover(h, box.x + box.width - 10.0, mid_y) != ok { ret 99999999usize }
+    if mode == 6u8 && testing.send(h, input.Event { PointerDown: testing.pointer_at(box.x + box.width - 10.0, mid_y) }) != ok { ret 99999999usize }
     if mode == 1u8 && testing.send(h, input.Event { PointerDown: testing.pointer_at(mid_x, mid_y) }) != ok { ret 99999999usize }
     if mode == 2u8 && widget.focus_key(runtime, key) != ok { ret 99999999usize }
     mem.reset(frame, 0usize)
@@ -151,7 +154,7 @@ fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.G
         }
         y += 1usize
     }
-    if mode == 1u8 {
+    if mode == 1u8 || mode == 6u8 {
         // the pointer leaves before the release, so nothing is clicked
         var up = away
         if testing.send(h, input.Event { PointerMove: up }) != ok { ret 99999999usize }
@@ -358,6 +361,297 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mem.reset(&frame, 0usize)
         let (shut, shut_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(shut_error == ok && settle(&harness, shut, now) == ok, 670)
+        let extra_from = a.off
+        // each list with the pointer on its rows, then each closed combo with it on the value and the drop button
+        screens.sw_page = 4u8
+        screens.opt_drop = 1u8
+        mem.reset(&frame, 0usize)
+        let (again1, again1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(again1_error == ok && settle(&harness, again1, now) == ok, 691)
+        let (at1, at1_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852540u64).element)
+        check(at1_found, 681)
+        let extra0 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-auth-type-open@1x.png", "auth-type")
+        say("hover-list-auth-type-open off ", extra0)
+        check(extra0 <= 30usize, 700)
+        a.off = extra_from
+        check(testing.hover(&harness, at1.x + 20.0, at1.y + at1.height + 1.0 + 7.5) == ok, 671)
+        mem.reset(&frame, 0usize)
+        let (row1_1, row1_1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row1_1_error == ok && settle(&harness, row1_1, now) == ok, 661)
+        let extra1 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-auth-type-row1@1x.png", "auth-type")
+        say("hover-list-auth-type-row1 off ", extra1)
+        check(extra1 <= 30usize, 701)
+        a.off = extra_from
+        check(testing.hover(&harness, at1.x + 20.0, at1.y + at1.height + 1.0 + 22.5) == ok, 671)
+        mem.reset(&frame, 0usize)
+        let (row1_2, row1_2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row1_2_error == ok && settle(&harness, row1_2, now) == ok, 661)
+        let extra2 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-auth-type-row2@1x.png", "auth-type")
+        say("hover-list-auth-type-row2 off ", extra2)
+        check(extra2 <= 30usize, 702)
+        a.off = extra_from
+        check(testing.hover(&harness, at1.x + 20.0, at1.y + at1.height + 1.0 + 22.5) == ok, 671)
+        mem.reset(&frame, 0usize)
+        let (held1, held1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(held1_error == ok && settle(&harness, held1, now) == ok, 661)
+        let extra3 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-auth-type-row2@1x.png", "auth-type")
+        say("list-auth-type-row2 off ", extra3)
+        check(extra3 <= 30usize, 703)
+        a.off = extra_from
+        let extra4 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-auth-type-row2@1x.png", 3u8, 23usize, 21usize, now)
+        say("open-auth-type-row2 off ", extra4)
+        check(extra4 <= 1310usize, 704)
+        a.off = extra_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 671)
+        screens.opt_drop = 0u8
+        mem.reset(&frame, 0usize)
+        let (closed1, closed1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(closed1_error == ok && settle(&harness, closed1, now) == ok, 651)
+        let extra5 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/hover-combo-box-drop-options-auth-type@1x.png", 5u8, 23usize, 21usize, now)
+        say("hover-drop-auth-type off ", extra5)
+        check(extra5 <= 1310usize, 705)
+        a.off = extra_from
+        let extra6 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/hover-combo-box-edit-options-auth-type@1x.png", 0u8, 23usize, 21usize, now)
+        say("hover-edit-auth-type off ", extra6)
+        check(extra6 <= 1290usize, 706)
+        a.off = extra_from
+        screens.sw_page = 8u8
+        screens.opt_drop = 2u8
+        mem.reset(&frame, 0usize)
+        let (again2, again2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(again2_error == ok && settle(&harness, again2, now) == ok, 692)
+        let (at2, at2_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852590u64).element)
+        check(at2_found, 682)
+        let extra7 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-condition-open@1x.png", "condition")
+        say("hover-list-condition-open off ", extra7)
+        check(extra7 <= 3530usize, 707)
+        a.off = extra_from
+        check(testing.hover(&harness, at2.x + 20.0, at2.y + at2.height + 1.0 + 7.5) == ok, 672)
+        mem.reset(&frame, 0usize)
+        let (row2_1, row2_1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row2_1_error == ok && settle(&harness, row2_1, now) == ok, 662)
+        let extra8 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-condition-row1@1x.png", "condition")
+        say("hover-list-condition-row1 off ", extra8)
+        check(extra8 <= 3530usize, 708)
+        a.off = extra_from
+        check(testing.hover(&harness, at2.x + 20.0, at2.y + at2.height + 1.0 + 112.5) == ok, 672)
+        mem.reset(&frame, 0usize)
+        let (row2_2, row2_2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row2_2_error == ok && settle(&harness, row2_2, now) == ok, 662)
+        let extra9 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-condition-row2@1x.png", "condition")
+        say("hover-list-condition-row2 off ", extra9)
+        check(extra9 <= 4200usize, 709)
+        a.off = extra_from
+        check(testing.hover(&harness, at2.x + 20.0, at2.y + at2.height + 1.0 + 52.5) == ok, 672)
+        mem.reset(&frame, 0usize)
+        let (held2, held2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(held2_error == ok && settle(&harness, held2, now) == ok, 662)
+        let extra10 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-condition-row2@1x.png", "condition")
+        say("list-condition-row2 off ", extra10)
+        check(extra10 <= 4100usize, 710)
+        a.off = extra_from
+        let extra11 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-condition-row2@1x.png", 3u8, 23usize, 21usize, now)
+        say("open-condition-row2 off ", extra11)
+        check(extra11 <= 1430usize, 711)
+        a.off = extra_from
+        check(testing.hover(&harness, at2.x + 20.0, at2.y + at2.height + 1.0 + 217.5) == ok, 672)
+        mem.reset(&frame, 0usize)
+        let (row2_3, row2_3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row2_3_error == ok && settle(&harness, row2_3, now) == ok, 662)
+        let extra12 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-condition-row3@1x.png", "condition")
+        say("hover-list-condition-row3 off ", extra12)
+        check(extra12 <= 3860usize, 712)
+        a.off = extra_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 671)
+        screens.opt_drop = 0u8
+        mem.reset(&frame, 0usize)
+        let (closed2, closed2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(closed2_error == ok && settle(&harness, closed2, now) == ok, 652)
+        let extra13 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/hover-combo-box-drop-options-condition@1x.png", 5u8, 23usize, 21usize, now)
+        say("hover-drop-condition off ", extra13)
+        check(extra13 <= 1440usize, 713)
+        a.off = extra_from
+        screens.sw_page = 10u8
+        screens.opt_drop = 3u8
+        mem.reset(&frame, 0usize)
+        let (again3, again3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(again3_error == ok && settle(&harness, again3, now) == ok, 693)
+        let (at3, at3_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852635u64).element)
+        check(at3_found, 683)
+        let extra14 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-card-art-position-open@1x.png", "card-art-position")
+        say("hover-list-card-art-position-open off ", extra14)
+        check(extra14 <= 1680usize, 714)
+        a.off = extra_from
+        check(testing.hover(&harness, at3.x + 20.0, at3.y + at3.height + 1.0 + 7.5) == ok, 673)
+        mem.reset(&frame, 0usize)
+        let (row3_1, row3_1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row3_1_error == ok && settle(&harness, row3_1, now) == ok, 663)
+        let extra15 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-card-art-position-row1@1x.png", "card-art-position")
+        say("hover-list-card-art-position-row1 off ", extra15)
+        check(extra15 <= 1680usize, 715)
+        a.off = extra_from
+        check(testing.hover(&harness, at3.x + 20.0, at3.y + at3.height + 1.0 + 22.5) == ok, 673)
+        mem.reset(&frame, 0usize)
+        let (row3_2, row3_2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row3_2_error == ok && settle(&harness, row3_2, now) == ok, 663)
+        let extra16 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-card-art-position-row2@1x.png", "card-art-position")
+        say("hover-list-card-art-position-row2 off ", extra16)
+        check(extra16 <= 1830usize, 716)
+        a.off = extra_from
+        check(testing.hover(&harness, at3.x + 20.0, at3.y + at3.height + 1.0 + 37.5) == ok, 673)
+        mem.reset(&frame, 0usize)
+        let (held3, held3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(held3_error == ok && settle(&harness, held3, now) == ok, 663)
+        let extra17 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-card-art-position-row2@1x.png", "card-art-position")
+        say("list-card-art-position-row2 off ", extra17)
+        check(extra17 <= 1660usize, 717)
+        a.off = extra_from
+        let extra18 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-card-art-position-row2@1x.png", 3u8, 23usize, 21usize, now)
+        say("open-card-art-position-row2 off ", extra18)
+        check(extra18 <= 840usize, 718)
+        a.off = extra_from
+        check(testing.hover(&harness, at3.x + 20.0, at3.y + at3.height + 1.0 + 37.5) == ok, 673)
+        mem.reset(&frame, 0usize)
+        let (row3_3, row3_3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row3_3_error == ok && settle(&harness, row3_3, now) == ok, 663)
+        let extra19 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-card-art-position-row3@1x.png", "card-art-position")
+        say("hover-list-card-art-position-row3 off ", extra19)
+        check(extra19 <= 1660usize, 719)
+        a.off = extra_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 671)
+        screens.opt_drop = 0u8
+        mem.reset(&frame, 0usize)
+        let (closed3, closed3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(closed3_error == ok && settle(&harness, closed3, now) == ok, 653)
+        let extra20 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/hover-combo-box-drop-options-card-art-position@1x.png", 5u8, 23usize, 21usize, now)
+        say("hover-drop-card-art-position off ", extra20)
+        check(extra20 <= 840usize, 720)
+        a.off = extra_from
+        screens.sw_page = 7u8
+        screens.opt_drop = 4u8
+        mem.reset(&frame, 0usize)
+        let (again4, again4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(again4_error == ok && settle(&harness, again4, now) == ok, 694)
+        let (at4, at4_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852700u64).element)
+        check(at4_found, 684)
+        let extra21 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-row-color-open@1x.png", "row-color")
+        say("hover-list-row-color-open off ", extra21)
+        check(extra21 <= 3610usize, 721)
+        a.off = extra_from
+        check(testing.hover(&harness, at4.x + 20.0, at4.y + at4.height + 1.0 + 6.5) == ok, 674)
+        mem.reset(&frame, 0usize)
+        let (row4_1, row4_1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row4_1_error == ok && settle(&harness, row4_1, now) == ok, 664)
+        let extra22 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-row-color-row1@1x.png", "row-color")
+        say("hover-list-row-color-row1 off ", extra22)
+        check(extra22 <= 3330usize, 722)
+        a.off = extra_from
+        check(testing.hover(&harness, at4.x + 20.0, at4.y + at4.height + 1.0 + 19.5) == ok, 674)
+        mem.reset(&frame, 0usize)
+        let (row4_2, row4_2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row4_2_error == ok && settle(&harness, row4_2, now) == ok, 664)
+        let extra23 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-row-color-row2@1x.png", "row-color")
+        say("hover-list-row-color-row2 off ", extra23)
+        check(extra23 <= 3610usize, 723)
+        a.off = extra_from
+        check(testing.hover(&harness, at4.x + 20.0, at4.y + at4.height + 1.0 + 32.5) == ok, 674)
+        mem.reset(&frame, 0usize)
+        let (held4, held4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(held4_error == ok && settle(&harness, held4, now) == ok, 664)
+        let extra24 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-row-color-row2@1x.png", "row-color")
+        say("list-row-color-row2 off ", extra24)
+        check(extra24 <= 3220usize, 724)
+        a.off = extra_from
+        let extra25 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-row-color-row2@1x.png", 3u8, 23usize, 21usize, now)
+        say("open-row-color-row2 off ", extra25)
+        check(extra25 <= 640usize, 725)
+        a.off = extra_from
+        check(testing.hover(&harness, at4.x + 20.0, at4.y + at4.height + 1.0 + 32.5) == ok, 674)
+        mem.reset(&frame, 0usize)
+        let (row4_3, row4_3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row4_3_error == ok && settle(&harness, row4_3, now) == ok, 664)
+        let extra26 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-row-color-row3@1x.png", "row-color")
+        say("hover-list-row-color-row3 off ", extra26)
+        check(extra26 <= 3220usize, 726)
+        a.off = extra_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 671)
+        screens.opt_drop = 0u8
+        mem.reset(&frame, 0usize)
+        let (closed4, closed4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(closed4_error == ok && settle(&harness, closed4, now) == ok, 654)
+        let extra27 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/hover-combo-box-drop-options-row-color@1x.png", 5u8, 23usize, 21usize, now)
+        say("hover-drop-row-color off ", extra27)
+        check(extra27 <= 650usize, 727)
+        a.off = extra_from
+        let extra28 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/hover-combo-box-edit-options-row-color@1x.png", 0u8, 23usize, 21usize, now)
+        say("hover-edit-row-color off ", extra28)
+        check(extra28 <= 650usize, 728)
+        a.off = extra_from
+        let extra29 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/combo-box-drop-button-pressed-options-row-color@1x.png", 6u8, 23usize, 21usize, now)
+        say("combo-pressed-row-color off ", extra29)
+        check(extra29 <= 5550usize, 729)
+        a.off = extra_from
+        let extra30 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/combo-box-focused-options-row-color@1x.png", 2u8, 23usize, 21usize, now)
+        say("combo-focused-row-color off ", extra30)
+        check(extra30 <= 1370usize, 730)
+        a.off = extra_from
+        screens.sw_page = 7u8
+        screens.opt_drop = 5u8
+        mem.reset(&frame, 0usize)
+        let (again5, again5_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(again5_error == ok && settle(&harness, again5, now) == ok, 695)
+        let (at5, at5_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852710u64).element)
+        check(at5_found, 685)
+        let extra31 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-font-size-open@1x.png", "font-size")
+        say("hover-list-font-size-open off ", extra31)
+        check(extra31 <= 740usize, 731)
+        a.off = extra_from
+        check(testing.hover(&harness, at5.x + 20.0, at5.y + at5.height + 1.0 + 6.5) == ok, 675)
+        mem.reset(&frame, 0usize)
+        let (row5_1, row5_1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row5_1_error == ok && settle(&harness, row5_1, now) == ok, 665)
+        let extra32 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-font-size-row1@1x.png", "font-size")
+        say("hover-list-font-size-row1 off ", extra32)
+        check(extra32 <= 740usize, 732)
+        a.off = extra_from
+        check(testing.hover(&harness, at5.x + 20.0, at5.y + at5.height + 1.0 + 32.5) == ok, 675)
+        mem.reset(&frame, 0usize)
+        let (row5_2, row5_2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row5_2_error == ok && settle(&harness, row5_2, now) == ok, 665)
+        let extra33 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-font-size-row2@1x.png", "font-size")
+        say("hover-list-font-size-row2 off ", extra33)
+        check(extra33 <= 740usize, 733)
+        a.off = extra_from
+        check(testing.hover(&harness, at5.x + 20.0, at5.y + at5.height + 1.0 + 45.5) == ok, 675)
+        mem.reset(&frame, 0usize)
+        let (held5, held5_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(held5_error == ok && settle(&harness, held5, now) == ok, 665)
+        let extra34 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-font-size-row2@1x.png", "font-size")
+        say("list-font-size-row2 off ", extra34)
+        check(extra34 <= 740usize, 734)
+        a.off = extra_from
+        let extra35 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-font-size-row2@1x.png", 3u8, 23usize, 21usize, now)
+        say("open-font-size-row2 off ", extra35)
+        check(extra35 <= 280usize, 735)
+        a.off = extra_from
+        check(testing.hover(&harness, at5.x + 20.0, at5.y + at5.height + 1.0 + 45.5) == ok, 675)
+        mem.reset(&frame, 0usize)
+        let (row5_3, row5_3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row5_3_error == ok && settle(&harness, row5_3, now) == ok, 665)
+        let extra36 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-font-size-row3@1x.png", "font-size")
+        say("hover-list-font-size-row3 off ", extra36)
+        check(extra36 <= 740usize, 736)
+        a.off = extra_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 671)
+        screens.opt_drop = 0u8
+        mem.reset(&frame, 0usize)
+        let (closed5, closed5_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(closed5_error == ok && settle(&harness, closed5, now) == ok, 655)
+        screens.opt_drop = 0u8
+        screens.sw_page = 0u8
+        mem.reset(&frame, 0usize)
+        let (done_root, done_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(done_error == ok && settle(&harness, done_root, now) == ok, 672)
     }
     // check boxes and radios hovered, held down and focused, against v3's state captures
     if os.NATIVE_SEPARATOR == 92u8 {
