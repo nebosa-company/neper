@@ -1119,6 +1119,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(bt == ok && settle(&harness, rt, now + i64(tab) * 3000000000i64) == ok, 50)
         check(measure(&harness, a, tab_path(tab), 8usize, 31usize, 31usize, 52usize, tab_name(tab), tab_ceiling(tab)), 51 + i32(tab))
         if tab == 5usize { check(chevron_drawn(&harness, a), 71) }
+        // And/Or are library radios: a tap on Or picks it
+        if tab == 0usize {
+            let (or_box, or_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 1900001u64).element)
+            check(or_found && testing.tap(&harness, or_box.x + 7.0, or_box.y + or_box.height * 0.5) == ok, 784)
+            check(screens.stat_pick[0usize] == 1u8, 785)
+            screens.stat_pick[0usize] = 0u8
+        }
         // the Details Level box is the library's drop-down: a tap opens its list, a second shuts it
         if tab == 5usize {
             let (level_box, level_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852640u64).element)

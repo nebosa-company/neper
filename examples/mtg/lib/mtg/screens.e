@@ -46,7 +46,7 @@ use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_check: u8, opt_focus: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, stat_level: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_check: u8, opt_focus: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, stat_level: u8, stat_pick: [2]u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -1806,38 +1806,47 @@ fn st_words(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, text: str, ink: u32, 
 
 // A group box: a 1 px #DCDCDC frame with its caption over the top edge.
 fn st_group(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, h: f32, caption: str) -> (widget.Node, err) {
-    let (frame, frame_error) = dg.st_rect(a, x, y + 8.0, w, h - 8.0, 0xF0F0F0u32, 0xDCDCDCu32, 3.0)
-    if frame_error != ok { ret (zero, frame_error) }
-    let (words, words_error) = dg.flat_text(a, grid, caption, gl.rgb(0x000000u32))
-    if words_error != ok { ret (zero, words_error) }
-    var cap = style.defaults()
-    cap.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
-    let (pair, pair_error) = mem.alloc[widget.Node](a, 2usize)
-    if pair_error != ok { ret (zero, control.TooLarge) }
-    pair[0usize] = frame
-    pair[1usize] = widget.positioned(0u64, x + 6.0, y, cap, dg.one(a, words))
-    ret (widget.stack(0u64, style.defaults(), pair[0usize..2usize]), ok)
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    var o = control.group_options()
+    o.width = w
+    var fill = style.defaults()
+    fill.height = style.Length { Px: h - 24.0 }
+    let (body, body_error) = mem.alloc[widget.Node](a, 1usize)
+    if body_error != ok { ret (zero, control.TooLarge) }
+    body[0usize] = widget.padded(0u64, 0.0, 0.0, 0.0, 0.0, fill, zero)
+    let key = grid.key + dg.MENU_KEY + 1950000u64 + u64(y) * 1000u64 + u64(x)
+    let (box, box_error) = control.windows_group_box(a, key, &wt, caption, o, body[0usize..1usize])
+    if box_error != ok { ret (zero, box_error) }
+    ret (dg.st_place(a, x, y, box), ok)
 }
 
-// A radio line at (x, y): a 13 px disc, a blue dot inside when chosen, the words after it.
-fn st_radio(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, on: bool, text: str) -> (widget.Node, err) {
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 3usize)
-    if parts_error != ok { ret (zero, control.TooLarge) }
-    var fill: u32 = 0xFFFFFFu32
-    if on { fill = 0x0A64C8u32 }
-    let (disc, disc_error) = dg.st_rect(a, x, y + 2.0, 14.0, 14.0, fill, 0x6E6E6Eu32, 7.0)
-    if disc_error != ok { ret (zero, disc_error) }
-    parts[0usize] = disc
-    let (words, words_error) = st_words(a, grid, x + 20.0, y, text, 0x000000u32, false)
-    if words_error != ok { ret (zero, words_error) }
-    parts[1usize] = words
-    if on {
-        let (dot, dot_error) = dg.st_rect(a, x + 4.0, y + 6.0, 6.0, 6.0, 0xFFFFFFu32, 0xFFFFFFu32, 3.0)
-        if dot_error != ok { ret (zero, dot_error) }
-        parts[2usize] = dot
-        ret (widget.stack(0u64, style.defaults(), parts[0usize..3usize]), ok)
-    }
-    ret (widget.stack(0u64, style.defaults(), parts[0usize..2usize]), ok)
+type StatPick = struct { grid: *dg.Grid, slot: usize, value: u8 }
+
+fn on_stat_pick(ctx: *void) -> err {
+    let pick = mem.cast[*StatPick](ctx)
+    st(pick.grid).stat_pick[pick.slot] = pick.value
+    ret ok
+}
+
+// The library's radio button at (x, y); picking it writes `value` into `slot`.
+fn st_radio(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, slot: usize, value: u8, text: str) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (picks, picks_error) = mem.alloc[StatPick](a, 1usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    picks[0usize] = StatPick { grid: grid, slot: slot, value: value }
+    let (press, press_error) = mem.alloc[widget.Submit](a, 1usize)
+    if press_error != ok { ret (zero, control.TooLarge) }
+    press[0usize] = widget.Submit { ctx: mem.cast[*void](&picks[0usize]), invoke: on_stat_pick }
+    let key = grid.key + dg.MENU_KEY + 1900000u64 + u64(slot) * 4u64 + u64(value)
+    let (radio, radio_error) = control.windows_radio_sized(a, key, &wt, text, st(grid).stat_pick[slot] == value, &press[0usize], true, 17.0)
+    if radio_error != ok { ret (zero, radio_error) }
+    ret (dg.st_place(a, x, y, radio), ok)
 }
 
 // A spin box at (x, y): the value in a 21 high edit, two small arrows in a strip at its right.
@@ -2012,19 +2021,19 @@ fn stat_probability(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (op, op_error) = st_group(a, grid, 827.0, 7.0, 109.0, 73.0, "Operator:")
     if op_error != ok { ret (zero, op_error) }
     parts[1usize] = op
-    let (and_radio, and_error) = st_radio(a, grid, 836.0, 28.0, true, "And")
+    let (and_radio, and_error) = st_radio(a, grid, 836.0, 28.0, 0usize, 0u8, "And")
     if and_error != ok { ret (zero, and_error) }
     parts[2usize] = and_radio
-    let (or_radio, or_error) = st_radio(a, grid, 836.0, 55.0, false, "Or")
+    let (or_radio, or_error) = st_radio(a, grid, 836.0, 55.0, 0usize, 1u8, "Or")
     if or_error != ok { ret (zero, or_error) }
     parts[3usize] = or_radio
     let (mode, mode_error) = st_group(a, grid, 827.0, 88.0, 109.0, 73.0, "Mode:")
     if mode_error != ok { ret (zero, mode_error) }
     parts[4usize] = mode
-    let (least, least_error) = st_radio(a, grid, 836.0, 109.0, true, "At Least")
+    let (least, least_error) = st_radio(a, grid, 836.0, 109.0, 1usize, 0u8, "At Least")
     if least_error != ok { ret (zero, least_error) }
     parts[5usize] = least
-    let (exactly, exactly_error) = st_radio(a, grid, 836.0, 136.0, false, "Exactly")
+    let (exactly, exactly_error) = st_radio(a, grid, 836.0, 136.0, 1usize, 1u8, "Exactly")
     if exactly_error != ok { ret (zero, exactly_error) }
     parts[6usize] = exactly
     let (combo, combo_error) = st_group(a, grid, 6.0, 234.0, 930.0, 127.0, "Probability of drawing current combo:")
