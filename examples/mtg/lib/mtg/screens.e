@@ -46,7 +46,7 @@ use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_check: u8, opt_focus: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_check: u8, opt_focus: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, stat_level: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -232,6 +232,7 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
         if id == 3usize { st(grid).opt_morph[3usize] = pick }
         if id == 4usize { st(grid).opt_row_color = pick }
         if id == 5usize { st(grid).opt_font = pick }
+        if id == 6usize { st(grid).stat_level = pick }
         st(grid).opt_drop = 0u8
     }
     if kind == 49u8 { st(grid).filter.mode = u8(value) }
@@ -1597,23 +1598,27 @@ fn stat_details_banner(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if bar_error != ok { ret (zero, bar_error) }
     let (label, label_error) = dg.caption_node(a, grid, "&Details Level:", gl.rgb(0x000000u32))
     if label_error != ok { ret (zero, label_error) }
-    let (box, box_error) = winedit.combo_chrome(a, 0u32, 196.0, 21.0)
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let (wt, wt_error) = mem.alloc[control.Theme](a, 1usize)
+    if wt_error != ok { ret (zero, control.TooLarge) }
+    wt[0usize] = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let levels = [4]str{ "General", "Main", "Detailed", "Tribes (creature types)" }
+    let (box, box_error) = opt_drop_combo(a, grid, &wt[0usize], 6u8, grid.key + dg.MENU_KEY + 852640u64, "Details Level", levels[0usize..4usize], usize(st(grid).stat_level), 196.0, 0.0, 0.0)
     if box_error != ok { ret (zero, box_error) }
-    let (word, word_error) = st_words(a, grid, 168.0, 13.0, "General", 0x000000u32, false)
-    if word_error != ok { ret (zero, word_error) }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     parts[0usize] = bar
     parts[1usize] = dg.st_place(a, 11.0, 13.0, label)
     parts[2usize] = dg.st_place(a, 166.0, 10.0, box)
-    parts[3usize] = word
     let (top, top_error) = dg.st_rect(a, 0.0, 2.0, 940.0, 1.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
     if top_error != ok { ret (zero, top_error) }
     let (left, left_error) = dg.st_rect(a, 0.0, 2.0, 1.0, 37.0, 0xA0A0A0u32, 0xA0A0A0u32, 0.0)
     if left_error != ok { ret (zero, left_error) }
-    parts[4usize] = top
-    parts[5usize] = left
-    ret (widget.stack(0u64, control.sized_style(941.0, 39.0), parts[0usize..6usize]), ok)
+    parts[3usize] = top
+    parts[4usize] = left
+    ret (widget.stack(0u64, control.sized_style(941.0, 39.0), parts[0usize..5usize]), ok)
 }
 
 fn stat_banner(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {

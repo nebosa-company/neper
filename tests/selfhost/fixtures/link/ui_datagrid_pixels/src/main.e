@@ -1119,6 +1119,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(bt == ok && settle(&harness, rt, now + i64(tab) * 3000000000i64) == ok, 50)
         check(measure(&harness, a, tab_path(tab), 8usize, 31usize, 31usize, 52usize, tab_name(tab), tab_ceiling(tab)), 51 + i32(tab))
         if tab == 5usize { check(chevron_drawn(&harness, a), 71) }
+        // the Details Level box is the library's drop-down: a tap opens its list, a second shuts it
+        if tab == 5usize {
+            let (level_box, level_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852640u64).element)
+            check(level_found && testing.tap(&harness, level_box.x + level_box.width * 0.5, level_box.y + level_box.height * 0.5) == ok, 782)
+            check(screens.opt_drop == 6u8, 783)
+            screens.opt_drop = 0u8
+        }
         tab += 1usize
     }
 
