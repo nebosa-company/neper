@@ -54501,3 +54501,10 @@ The Sort, Advanced Filter and Conditional Formatting dialogs drew their buttons 
 chosen, as a named listbox of options. It takes the colours and the pictures from the caller, so v3's look stays in the app.
 The Up and Down actions are the caller's too: actions built from the chosen index at build time go stale when two keys arrive
 before the next build. It replaces the app's hand-drawn regions; the Options pixel counts did not move.
+
+## D8226 — MTG Studio's main menus open on click, their submenus on hover
+
+The main window passed do-nothing actions to the menu bar, so only a fixture setting `open` could show a menu. The titles now
+set and clear `open`, and the four rows with a submenu (View > Toolbars, Cards > Print, Cards > Export, View > Show Grid
+Lines) always carry their items, with a tap that opens and closes. The library runtime already opens a submenu after the
+pointer rests 200 ms and sends those taps, so it did not change. The menu items' own commands are still unbound.

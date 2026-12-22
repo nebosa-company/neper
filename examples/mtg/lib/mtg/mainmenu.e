@@ -43,7 +43,16 @@ fn unmark(a: *mem.Arena, label: str) -> (str, err) {
     ret (text, ok)
 }
 
-fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, sub: str, row: str) -> ([]navigation.BarCommand, err) {
+// The rows with a submenu: 1 View > Toolbars, 2 Cards > Print, 3 Cards > Export, 4 View > Show Grid Lines, and their items.
+fn submenu_of(label: str) -> (usize, str) {
+    if strs.eq(label, "&Toolbars") { ret (1usize, "cx;&Standard;|c;&Cards;|c;&Search;|;&Edit;|;E&xtended;|;&View;|;&Actions;|;&Navigator;|;Deck;|s;C&ustomize...;") }
+    if strs.eq(label, "&Print") { ret (2usize, "px;&Print;Ctrl+P|p;&Page Setup...;|p;Print Pre&view...;Ctrl+Shift+P|p;&Designer...;Alt+P") }
+    if strs.eq(label, "&Export") { ret (3usize, "px;&HTML;Ctrl+E|p;&PDF;|p;E&xcel;|p;&CSV;|p;Plain &Text;|p;X&ml;") }
+    if strs.eq(label, "Show Grid &Lines") { ret (4usize, "px;&Both;|p;&Horizontal;|p;&Vertical;|p;&None;") }
+    ret (0usize, "")
+}
+
+fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, opened: u8, subs: []const widget.Submit) -> ([]navigation.BarCommand, err) {
     let (list, list_error) = mem.alloc[navigation.BarCommand](a, room + 1usize)
     if list_error != ok { ret (zero, list_error) }
     var rest = text
@@ -75,13 +84,17 @@ fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, sub
         // k: the checked slot's dither takes the other phase (it follows the window's screen position).
         c.dither_flip = has_flag(flags, 107u8)
         if has_flag(flags, 97u8) { c.submenu = list[room..room + 1usize] }
-        // the one row with a submenu that is asked open: highlighted, its items given
-        if row.len > 0usize && strs.eq(label, row) {
-            let (inner, inner_error) = parse_items(a, action, sub, 12usize, "", "")
+        // a row with a submenu has its items; the one open is highlighted
+        let (id, items) = submenu_of(label)
+        if id != 0usize && subs.len >= id {
+            let (inner, inner_error) = parse_items(a, action, items, 12usize, 0u8, subs[0usize..0usize])
             if inner_error != ok { ret (zero, inner_error) }
             c.submenu = inner
-            c.selected = true
-            c.submenu_open = true
+            c.submenu_toggle = subs[id - 1usize]
+            if usize(opened) == id {
+                c.selected = true
+                c.submenu_open = true
+            }
         }
         list[n] = c
         n += 1usize
@@ -104,27 +117,9 @@ fn items_of(menu: usize) -> str {
     ret ""
 }
 
-// Menu `menu` (0 File .. 9 Help) as library commands, all bound to `action`. `opened` shows one row's submenu:
-// 1 View > Toolbars, 2 Cards > Print, 3 Cards > Export, 4 View > Show Grid Lines.
-fn commands(a: *mem.Arena, menu: usize, action: widget.Submit, opened: u8) -> ([]navigation.BarCommand, err) {
-    var sub = ""
-    var row = ""
-    if opened == 1u8 && menu == 3usize {
-        row = "&Toolbars"
-        sub = "cx;&Standard;|c;&Cards;|c;&Search;|;&Edit;|;E&xtended;|;&View;|;&Actions;|;&Navigator;|;Deck;|s;C&ustomize...;"
-    }
-    if opened == 2u8 && menu == 1usize {
-        row = "&Print"
-        sub = "px;&Print;Ctrl+P|p;&Page Setup...;|p;Print Pre&view...;Ctrl+Shift+P|p;&Designer...;Alt+P"
-    }
-    if opened == 3u8 && menu == 1usize {
-        row = "&Export"
-        sub = "px;&HTML;Ctrl+E|p;&PDF;|p;E&xcel;|p;&CSV;|p;Plain &Text;|p;X&ml;"
-    }
-    if opened == 4u8 && menu == 3usize {
-        row = "Show Grid &Lines"
-        sub = "px;&Both;|p;&Horizontal;|p;&Vertical;|p;&None;"
-    }
-    let (list, list_error) = parse_items(a, action, items_of(menu), 64usize, sub, row)
+// Menu `menu` (0 File .. 9 Help) as library commands, all bound to `action`. `opened` is the submenu shown (see
+// submenu_of), `subs` what each of those rows' taps call.
+fn commands(a: *mem.Arena, menu: usize, action: widget.Submit, opened: u8, subs: []const widget.Submit) -> ([]navigation.BarCommand, err) {
+    let (list, list_error) = parse_items(a, action, items_of(menu), 64usize, opened, subs)
     ret (list, list_error)
 }

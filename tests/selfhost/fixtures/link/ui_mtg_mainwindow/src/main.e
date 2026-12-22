@@ -733,6 +733,33 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mw.deck = false
         mw.open = 99usize
     }
+    // live: a title click opens its menu, and resting on a row with a submenu opens that submenu
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let live_from = a.off
+        mw.open = 99usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (l0, l0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(l0_error == ok && settle(&harness, l0, now) == ok, 240)
+        check(testing.tap(&harness, 80.0, 67.0) == ok && mw.open == 1usize, 241)
+        mem.reset(&frame, 0usize)
+        let (l1, l1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(l1_error == ok && settle(&harness, l1, now) == ok, 242)
+        let (row_at, row_found) = widget.bounds_of(&runtime, testing.by_text(&harness, "Print").element)
+        check(row_found && testing.hover(&harness, row_at.x + 40.0, row_at.y + row_at.height * 0.5) == ok, 243)
+        check(settle(&harness, l1, now + 3000000000i64) == ok && mw.submenu == 2u8, 244)
+        mem.reset(&frame, 0usize)
+        let (l2, l2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(l2_error == ok && settle(&harness, l2, now + 6000000000i64) == ok, 245)
+        check(testing.by_text(&harness, "Page Setup...").count == 1usize, 246)
+        let (next_at, next_found) = widget.bounds_of(&runtime, testing.by_text(&harness, "Export").element)
+        check(next_found && testing.hover(&harness, next_at.x + 40.0, next_at.y + next_at.height * 0.5) == ok, 248)
+        check(settle(&harness, l2, now + 9000000000i64) == ok && mw.submenu == 3u8, 249)
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 247)
+        mw.open = 99usize
+        mw.submenu = 0u8
+        a.off = live_from
+    }
     // the Print, Export and Show Grid Lines submenus: the parent menu with the row lit, and the submenu where it stands
     if os.NATIVE_SEPARATOR == 92u8 {
         let sm_from = a.off

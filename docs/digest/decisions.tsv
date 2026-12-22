@@ -5129,4 +5129,5 @@ D8221	804	The Price form has a v3 capture and a pixel count
 D8222	3155	The empty-pool state has a v3 capture at 1x and a pixel count
 D8223	849	the grid's own dialog buttons take hover and pressed colours from the control state
 D8224	846	the control-state captures the MTG app cannot be compared against
-D8225	540	a picture list for an options dialog's pages
+D8225	541	a picture list for an options dialog's pages
+D8226	558	MTG Studio's main menus open on click, their submenus on hover

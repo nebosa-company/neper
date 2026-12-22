@@ -58,21 +58,50 @@ fn windows_theme(a: *mem.Arena, grid: *dg.Grid) -> (control.Theme, err) {
 }
 
 // The main menu: v3's ten titles, the letter after the & is the mnemonic.
-fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, open: usize, submenu: u8) -> (widget.Node, err) {
+type MenuTap = struct { mw: *MainWindow, at: usize }
+
+fn on_menu_title(ctx: *void) -> err {
+    let tap = mem.cast[*MenuTap](ctx)
+    if tap.mw.open == tap.at { tap.mw.open = 99usize } else { tap.mw.open = tap.at }
+    tap.mw.submenu = 0u8
+    ret ok
+}
+
+// The row's tap opens its submenu and, open, closes it: the runtime sends both as the pointer rests on rows.
+fn on_menu_submenu(ctx: *void) -> err {
+    let tap = mem.cast[*MenuTap](ctx)
+    if usize(tap.mw.submenu) == tap.at { tap.mw.submenu = 0u8 } else { tap.mw.submenu = u8(tap.at) }
+    ret ok
+}
+
+fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *MainWindow) -> (widget.Node, err) {
     let titles = [10]str{ "&File", "&Cards", "&Search", "&View", "Card &Art", "&Online", "&Reports", "&Tools", "A&dmin", "&Help" }
     let (menus, menus_error) = mem.alloc[navigation.BarMenu](a, 10usize)
     if menus_error != ok { ret (zero, control.TooLarge) }
     let (toggles, toggles_error) = mem.alloc[widget.Submit](a, 10usize)
     if toggles_error != ok { ret (zero, control.TooLarge) }
+    // ten title taps, then the four submenu rows'
+    let (taps, taps_error) = mem.alloc[MenuTap](a, 14usize)
+    if taps_error != ok { ret (zero, control.TooLarge) }
+    let (subs, subs_error) = mem.alloc[widget.Submit](a, 4usize)
+    if subs_error != ok { ret (zero, control.TooLarge) }
     var i = 0usize
+    while i < 4usize {
+        taps[10usize + i] = MenuTap { mw: mw, at: i + 1usize }
+        subs[i] = widget.Submit { ctx: mem.cast[*void](&taps[10usize + i]), invoke: on_menu_submenu }
+        i += 1usize
+    }
+    let action = widget.Submit { ctx: zero, invoke: nothing }
+    i = 0usize
     while i < 10usize {
-        toggles[i] = widget.Submit { ctx: zero, invoke: nothing }
-        let (commands, commands_error) = mainmenu.commands(a, i, toggles[i], submenu)
+        taps[i] = MenuTap { mw: mw, at: i }
+        toggles[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: on_menu_title }
+        let (commands, commands_error) = mainmenu.commands(a, i, action, mw.submenu, subs[0usize..4usize])
         if commands_error != ok { ret (zero, commands_error) }
         menus[i] = navigation.BarMenu { label: titles[i], commands: commands }
         i += 1usize
     }
-    let (bar, bar_error) = navigation.menu_bar_of(a, grid.key + dg.MENU_KEY + 853700u64, wt, "Main menu", menus[0usize..10usize], open, toggles[0usize..10usize])
+    let (bar, bar_error) = navigation.menu_bar_of(a, grid.key + dg.MENU_KEY + 853700u64, wt, "Main menu", menus[0usize..10usize], mw.open, toggles[0usize..10usize])
     ret (bar, bar_error)
 }
 
@@ -348,7 +377,7 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     let (parts, parts_error) = mem.alloc[widget.Node](a, 31usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
-    let (menu, menu_error) = main_menu(a, grid, &wt, mw.open, mw.submenu)
+    let (menu, menu_error) = main_menu(a, grid, &wt, mw)
     if menu_error != ok { ret (zero, menu_error) }
     parts[n] = dg.st_place(a, 0.0, 0.0, menu)
     n += 1usize
