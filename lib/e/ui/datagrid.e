@@ -2940,6 +2940,20 @@ fn on_sort_act(ctx: *void, g: widget.Gesture) -> err {
     }
 }
 
+// The face of the grid's own dialog buttons under the pointer: v3's hover and pressed fill and edge.
+fn dialog_face(grid: *Grid, key: widget.Key, rest: style.Style) -> style.Style {
+    var box = rest
+    let state = control.control_state(grid.theme, key, true, false)
+    if state.pressed {
+        box.background = paint.Brush { Solid: gl.rgb(0xCCE4F7u32) }
+        box.border = style.Border { width: 1.0, color: gl.rgb(0x005499u32) }
+    } else if state.hovered {
+        box.background = paint.Brush { Solid: gl.rgb(0xE5F1FBu32) }
+        box.border = style.Border { width: 1.0, color: gl.rgb(0x0078D4u32) }
+    }
+    ret box
+}
+
 fn sort_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, act: *SortAct, default_button: bool) -> (widget.Node, err) {
     let (label, label_error) = flat_text(a, grid, label_text, gl.rgb(0x000000u32))
     if label_error != ok { ret (zero, label_error) }
@@ -2959,7 +2973,7 @@ fn sort_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, act
     centred.width = style.Length { Percent: 100.0 }
     centred.height = style.Length { Percent: 100.0 }
     held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 0.0 }, centred, one(a, label))
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_sort_act }, gestures: 1u8, enabled: true, focusable: false }, box, held[0usize..1usize]), ok)
+    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_sort_act }, gestures: 5u8, enabled: true, focusable: false }, dialog_face(grid, key, box), held[0usize..1usize]), ok)
 }
 
 // v3's TSortColumnsForm as the capture has it (view-sort@1x.png, 367 x 347 with its frame): the 31 px title bar, the 8 px frame, the
@@ -3229,8 +3243,8 @@ fn rules_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, w:
     centred.width = style.Length { Percent: 100.0 }
     centred.height = style.Length { Percent: 100.0 }
     held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 4.0 }, centred, parts[0usize..kids])
-    if !enabled { ret (widget.box(0u64, box, held[0usize..1usize]), ok) }
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_rule_act }, gestures: 1u8, enabled: true, focusable: false }, box, held[0usize..1usize]), ok)
+    if !enabled { ret (widget.box(key, box, held[0usize..1usize]), ok) }
+    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_rule_act }, gestures: 5u8, enabled: true, focusable: false }, dialog_face(grid, key, box), held[0usize..1usize]), ok)
 }
 
 // One cell of a rule's row: the words 3 px in (DX's 2 px text offset and the column's line), centred in the 30 px row (cxGrid's DefaultRowHeight of the dialog).
@@ -3868,7 +3882,7 @@ fn crit_button(a: *mem.Arena, grid: *Grid, key: widget.Key, text: str, w: f32, h
     // Tahoma's line box is 1 px lower than GDI centres its text
     centred.padding = style.EdgeLengths { left: style.Length { Px: pad_left }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: pad_low } }
     held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: main, cross: .Center, gap: 0.0 }, centred, one(a, label))
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_crit_act }, gestures: 1u8, enabled: true, focusable: false }, box, held[0usize..1usize]), ok)
+    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_crit_act }, gestures: 5u8, enabled: true, focusable: false }, dialog_face(grid, key, box), held[0usize..1usize]), ok)
 }
 
 fn criteria_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {

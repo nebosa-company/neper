@@ -90,7 +90,7 @@ fn tab_ceiling(i: usize) -> usize {
 }
 
 fn say(label: str, n: usize) {
-    var buf: [48]u8 = zero
+    var buf: [96]u8 = zero
     var len = 0usize
     var k = 0usize
     while k < label.len {
@@ -207,6 +207,58 @@ fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bo
     let (b, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
     if !found { ret false }
     ret testing.tap(h, b.x + b.width * 0.5, b.y + b.height * 0.5) == ok
+}
+
+// Pixels of one button off its v3 state capture, more than 8 levels in any channel. The capture's crop follows the button's own
+// bounds, (dx, dy) being the window's offset in the harness. Mode 0 hovers it, 1 holds it down, 2 focuses it.
+fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, runtime: *widget.Runtime, key: widget.Key, path: str, mode: u8, dx: usize, dy: usize, at: i64) -> usize {
+    let (box, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
+    if !found { ret 99999999usize }
+    let away = testing.pointer_at(2.0, 2.0)
+    let mid_x = box.x + box.width * 0.5
+    let mid_y = box.y + box.height * 0.5
+    if mode == 0u8 && testing.hover(h, mid_x, mid_y) != ok { ret 99999999usize }
+    if mode == 1u8 && testing.send(h, input.Event { PointerDown: testing.pointer_at(mid_x, mid_y) }) != ok { ret 99999999usize }
+    if mode == 2u8 && widget.focus_key(runtime, key) != ok { ret 99999999usize }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, time.Instant { nanos: at }.nanos) != ok { ret 99999999usize }
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    let ax = usize(box.x + 0.5)
+    let ay = usize(box.y + 0.5)
+    var off = 0usize
+    var y = 0usize
+    while y < usize(box.height + 0.5) {
+        var x = 0usize
+        while x < usize(box.width + 0.5) {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                var d = i32(shot.pixels[(ay + y) * usize(shot.stride) + (ax + x) * 4usize + k]) - i32(decoded.pixels[(ay - dy + y) * usize(decoded.stride) + (ax - dx + x) * 4usize + k])
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            x += 1usize
+        }
+        y += 1usize
+    }
+    if mode == 1u8 {
+        // the pointer leaves before the release, so nothing is clicked
+        var up = away
+        if testing.send(h, input.Event { PointerMove: up }) != ok { ret 99999999usize }
+        up.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: up }) != ok { ret 99999999usize }
+    }
+    if mode == 0u8 && testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
 }
 
 fn main(a: *mem.Arena, args: []str) -> err {
@@ -430,6 +482,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
     say("ok hover off ", ok_hover)
     check(ok_hover <= 500usize, 130)
     check(testing.hover(&harness, 5.0, 5.0) == ok, 131)
+    // the buttons hovered, held down and focused, against v3's state captures
+    let st16 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852401u64, "docs/ui/looks/ref/windows/states/button-pressed-options-ok@1x.png", 1u8, 23usize, 21usize, now + 7600000000i64)
+    say("button-pressed-options-ok off ", st16)
+    check(st16 <= 430usize, 516)
+    let st17 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852402u64, "docs/ui/looks/ref/windows/states/hover-button-options-cancel@1x.png", 0u8, 23usize, 21usize, now + 7700000000i64)
+    say("hover-button-options-cancel off ", st17)
+    check(st17 <= 300usize, 517)
+    let st18 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852402u64, "docs/ui/looks/ref/windows/states/button-pressed-options-cancel@1x.png", 1u8, 23usize, 21usize, now + 7800000000i64)
+    say("button-pressed-options-cancel off ", st18)
+    check(st18 <= 550usize, 518)
+    let st19 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852407u64, "docs/ui/looks/ref/windows/states/hover-button-options-apply@1x.png", 0u8, 23usize, 21usize, now + 7900000000i64)
+    say("hover-button-options-apply off ", st19)
+    check(st19 <= 310usize, 519)
+    let st20 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852407u64, "docs/ui/looks/ref/windows/states/button-pressed-options-apply@1x.png", 1u8, 23usize, 21usize, now + 8000000000i64)
+    say("button-pressed-options-apply off ", st20)
+    check(st20 <= 580usize, 520)
+    let st21 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852407u64, "docs/ui/looks/ref/windows/states/button-focused-options-apply@1x.png", 2u8, 23usize, 21usize, now + 8100000000i64)
+    say("button-focused-options-apply off ", st21)
+    check(st21 <= 340usize, 521)
     // Set and Reset on the Shortcuts page, at rest and hovered, against v3's captures
     mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
@@ -448,6 +519,16 @@ fn main(a: *mem.Arena, args: []str) -> err {
     say("set hover off ", set_hover)
     check(set_hover <= set_rest + 40usize, 138)
     check(testing.hover(&harness, 5.0, 5.0) == ok, 139)
+    // the buttons hovered, held down and focused, against v3's state captures
+    let st22 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852403u64, "docs/ui/looks/ref/windows/states/button-pressed-options-shortcut-set@1x.png", 1u8, 23usize, 21usize, now + 8600000000i64)
+    say("button-pressed-options-shortcut-set off ", st22)
+    check(st22 <= 960usize, 522)
+    let st23 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852404u64, "docs/ui/looks/ref/windows/states/hover-button-options-shortcut-reset@1x.png", 0u8, 23usize, 21usize, now + 8700000000i64)
+    say("hover-button-options-shortcut-reset off ", st23)
+    check(st23 <= 820usize, 523)
+    let st24 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852404u64, "docs/ui/looks/ref/windows/states/button-pressed-options-shortcut-reset@1x.png", 1u8, 23usize, 21usize, now + 8800000000i64)
+    say("button-pressed-options-shortcut-reset off ", st24)
+    check(st24 <= 1100usize, 524)
     // a tap on a row of the Shortcuts table selects it: the highlight leaves row 0 and the model follows
     mtg.show_options(&grid)
     mem.reset(&frame, 0usize)
@@ -948,6 +1029,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rs, bs) = dg.build(&frame, &sort_grid, &theme, 1280.0)
     check(bs == ok && settle(&harness, rs, now + 40000000000i64) == ok, 60)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-sort@1x.png", 0usize, 0usize, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), "sort off ", 12075usize), 61)
+    // the buttons hovered, held down and focused, against v3's state captures
+    let st0 = button_off(&harness, a, &frame, &sort_grid, &theme, &runtime, sort_grid.key + dg.MENU_KEY + 699990u64, "docs/ui/looks/ref/windows/states/hover-button-sort-clear@1x.png", 0u8, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), now + 41000000000i64)
+    say("hover-button-sort-clear off ", st0)
+    check(st0 <= 690usize, 500)
+    let st1 = button_off(&harness, a, &frame, &sort_grid, &theme, &runtime, sort_grid.key + dg.MENU_KEY + 699990u64, "docs/ui/looks/ref/windows/states/button-pressed-sort-clear@1x.png", 1u8, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), now + 41100000000i64)
+    say("button-pressed-sort-clear off ", st1)
+    check(st1 <= 850usize, 501)
+    let st2 = button_off(&harness, a, &frame, &sort_grid, &theme, &runtime, sort_grid.key + dg.MENU_KEY + 699991u64, "docs/ui/looks/ref/windows/states/hover-button-sort-ok@1x.png", 0u8, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), now + 41200000000i64)
+    say("hover-button-sort-ok off ", st2)
+    check(st2 <= 610usize, 502)
+    let st3 = button_off(&harness, a, &frame, &sort_grid, &theme, &runtime, sort_grid.key + dg.MENU_KEY + 699991u64, "docs/ui/looks/ref/windows/states/button-pressed-sort-ok@1x.png", 1u8, usize(sort_grid.win_x[0usize]), usize(sort_grid.win_y[0usize]), now + 41300000000i64)
+    say("button-pressed-sort-ok off ", st3)
+    check(st3 <= 770usize, 503)
     // a click on a row cycles its order (None, then Ascending)
     let (sr, sr_found) = widget.bounds_of(&runtime, testing.by_key(&harness, sort_grid.key + dg.MENU_KEY + 700000u64).element)
     check(sr_found, 63)
@@ -995,6 +1089,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rf, bf) = dg.build(&frame, &crit_grid, &theme, 1280.0)
     check(bf == ok && settle(&harness, rf, now + 40000000000i64) == ok, 75)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/search-advanced-filter@1x.png", 0usize, 0usize, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), "filter off ", 2970usize), 76)
+    // the buttons hovered, held down and focused, against v3's state captures
+    let st4 = button_off(&harness, a, &frame, &crit_grid, &theme, &runtime, crit_grid.key + dg.MENU_KEY + 899993u64, "docs/ui/looks/ref/windows/states/hover-button-advanced-filter-ok@1x.png", 0u8, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), now + 41000000000i64)
+    say("hover-button-advanced-filter-ok off ", st4)
+    check(st4 <= 450usize, 504)
+    let st5 = button_off(&harness, a, &frame, &crit_grid, &theme, &runtime, crit_grid.key + dg.MENU_KEY + 899993u64, "docs/ui/looks/ref/windows/states/button-pressed-advanced-filter-ok@1x.png", 1u8, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), now + 41100000000i64)
+    say("button-pressed-advanced-filter-ok off ", st5)
+    check(st5 <= 620usize, 505)
+    let st6 = button_off(&harness, a, &frame, &crit_grid, &theme, &runtime, crit_grid.key + dg.MENU_KEY + 899991u64, "docs/ui/looks/ref/windows/states/hover-button-advanced-filter-open@1x.png", 0u8, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), now + 41200000000i64)
+    say("hover-button-advanced-filter-open off ", st6)
+    check(st6 <= 580usize, 506)
+    let st7 = button_off(&harness, a, &frame, &crit_grid, &theme, &runtime, crit_grid.key + dg.MENU_KEY + 899991u64, "docs/ui/looks/ref/windows/states/button-pressed-advanced-filter-open@1x.png", 1u8, usize(crit_grid.win_x[3usize]), usize(crit_grid.win_y[3usize]), now + 41300000000i64)
+    say("button-pressed-advanced-filter-open off ", st7)
+    check(st7 <= 740usize, 507)
     // the Conditional Formatting Rules Manager with no rule yet
     let (rules_made, rules_made_error) = dg.create(a, t, &groupings[0usize], cols_specs[0..], dg.no_events(), 1200u64)
     check(rules_made_error == ok, 77)
@@ -1005,6 +1112,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (rr, br) = dg.build(&frame, &rules_grid, &theme, 1280.0)
     check(br == ok && settle(&harness, rr, now + 40000000000i64) == ok, 78)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-conditional-formatting@1x.png", 0usize, 0usize, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), "rules off ", 3740usize), 79)
+    // the buttons hovered, held down and focused, against v3's state captures
+    let st8 = button_off(&harness, a, &frame, &rules_grid, &theme, &runtime, rules_grid.key + dg.MENU_KEY + 799980u64, "docs/ui/looks/ref/windows/states/hover-button-conditional-formatting-new-rule@1x.png", 0u8, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), now + 41000000000i64)
+    say("hover-button-conditional-formatting-new-rule off ", st8)
+    check(st8 <= 1040usize, 508)
+    let st9 = button_off(&harness, a, &frame, &rules_grid, &theme, &runtime, rules_grid.key + dg.MENU_KEY + 799980u64, "docs/ui/looks/ref/windows/states/button-pressed-conditional-formatting-new-rule@1x.png", 1u8, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), now + 41100000000i64)
+    say("button-pressed-conditional-formatting-new-rule off ", st9)
+    check(st9 <= 1310usize, 509)
+    let st10 = button_off(&harness, a, &frame, &rules_grid, &theme, &runtime, rules_grid.key + dg.MENU_KEY + 799990u64, "docs/ui/looks/ref/windows/states/hover-button-conditional-formatting-ok@1x.png", 0u8, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), now + 41200000000i64)
+    say("hover-button-conditional-formatting-ok off ", st10)
+    check(st10 <= 490usize, 510)
+    let st11 = button_off(&harness, a, &frame, &rules_grid, &theme, &runtime, rules_grid.key + dg.MENU_KEY + 799990u64, "docs/ui/looks/ref/windows/states/button-pressed-conditional-formatting-ok@1x.png", 1u8, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), now + 41300000000i64)
+    say("button-pressed-conditional-formatting-ok off ", st11)
+    check(st11 <= 680usize, 511)
+    let st12 = button_off(&harness, a, &frame, &rules_grid, &theme, &runtime, rules_grid.key + dg.MENU_KEY + 799981u64, "docs/ui/looks/ref/windows/states/hover-button-conditional-formatting-edit-rule-disabled@1x.png", 0u8, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), now + 41400000000i64)
+    say("hover-button-conditional-formatting-edit-rule-disabled off ", st12)
+    check(st12 <= 630usize, 512)
+    let st13 = button_off(&harness, a, &frame, &rules_grid, &theme, &runtime, rules_grid.key + dg.MENU_KEY + 799981u64, "docs/ui/looks/ref/windows/states/button-disabled-conditional-formatting-edit-rule@1x.png", 3u8, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), now + 41500000000i64)
+    say("button-disabled-conditional-formatting-edit-rule off ", st13)
+    check(st13 <= 630usize, 513)
     let (rs_made, rs_error) = gr.create(a, t, 8usize)
     check(rs_error == ok, 480)
     var rset = rs_made
