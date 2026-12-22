@@ -37,7 +37,7 @@ fn check(holds: bool, code: i32) {
 }
 
 fn say(label: str, n: usize) {
-    var buf: [48]u8 = zero
+    var buf: [128]u8 = zero
     var len = 0usize
     var k = 0usize
     while k < label.len {
@@ -395,6 +395,34 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(path_error == ok, 106)
         check(measure(&harness, a, path, 0usize, 0usize, menu_x[menu_k], menu_y[menu_k], menu_names[menu_k], menu_ceiling[menu_k]), 110 + i32(menu_k))
         menu_k += 1usize
+    }
+    // every menu row hovered (and v3's keyboard-selected row, which it draws the same), against its popup capture
+    let row_files = [60]str{ "docs/ui/looks/ref/windows/states/hover-menu-cardart-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cardart-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cardart-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-row4@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-row5@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-row6@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-row7@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row10@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row4@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row5@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row6@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row7@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row8@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row9@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-help-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-help-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-help-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-help-row4@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-online-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-online-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-reports-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-reports-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-reports-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-reports-row4@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row4@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row5@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row6@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row7@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row8@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-tools-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-tools-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-tools-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-view-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-view-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-view-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-view-row4@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-view-row5@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-view-row6@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-cardart-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-cardart-3@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-cards-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-cards-4@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-file-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-file-24@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-help-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-help-4@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-online-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-reports-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-reports-4@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-search-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-search-5@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-tools-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-tools-3@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-view-1@1x.png", "docs/ui/looks/ref/windows/states/menu-item-selected-view-5@1x.png" }
+    let row_menu = [60]usize{ 4usize, 4usize, 4usize, 1usize, 1usize, 1usize, 1usize, 1usize, 1usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 9usize, 9usize, 9usize, 9usize, 5usize, 5usize, 6usize, 6usize, 6usize, 6usize, 2usize, 2usize, 2usize, 2usize, 2usize, 2usize, 2usize, 7usize, 7usize, 7usize, 3usize, 3usize, 3usize, 3usize, 3usize, 3usize, 4usize, 4usize, 1usize, 1usize, 0usize, 0usize, 9usize, 9usize, 5usize, 6usize, 6usize, 2usize, 2usize, 7usize, 7usize, 3usize, 3usize }
+    let row_dx = [60]usize{ 94usize, 94usize, 94usize, 108usize, 108usize, 108usize, 108usize, 108usize, 108usize, 125usize, 125usize, 125usize, 125usize, 125usize, 125usize, 125usize, 125usize, 95usize, 95usize, 95usize, 95usize, 81usize, 81usize, 114usize, 114usize, 114usize, 114usize, 113usize, 113usize, 113usize, 113usize, 113usize, 113usize, 113usize, 127usize, 127usize, 127usize, 107usize, 107usize, 107usize, 107usize, 107usize, 107usize, 94usize, 94usize, 108usize, 108usize, 125usize, 125usize, 95usize, 95usize, 81usize, 114usize, 114usize, 113usize, 113usize, 127usize, 127usize, 107usize, 107usize }
+    let row_dy = [60]usize{ 35usize, 95usize, 159usize, 103usize, 123usize, 343usize, 373usize, 393usize, 433usize, 567usize, 317usize, 337usize, 377usize, 427usize, 477usize, 497usize, 537usize, 33usize, 93usize, 143usize, 203usize, 33usize, 53usize, 103usize, 123usize, 143usize, 163usize, 13usize, 53usize, 157usize, 221usize, 325usize, 385usize, 455usize, 33usize, 103usize, 153usize, 75usize, 139usize, 199usize, 303usize, 483usize, 553usize, 35usize, 75usize, 13usize, 73usize, 13usize, 537usize, 13usize, 73usize, 13usize, 13usize, 73usize, 13usize, 117usize, 13usize, 53usize, 35usize, 139usize }
+    let row_ceiling = [60]usize{ 980usize, 980usize, 970usize, 4760usize, 4760usize, 4760usize, 4720usize, 4720usize, 4760usize, 7280usize, 10340usize, 7240usize, 7290usize, 7290usize, 7280usize, 7280usize, 7280usize, 1960usize, 1970usize, 1960usize, 1970usize, 330usize, 330usize, 2980usize, 2980usize, 2980usize, 2980usize, 6600usize, 6600usize, 6560usize, 6360usize, 6360usize, 6600usize, 6590usize, 3040usize, 3040usize, 3070usize, 6210usize, 5980usize, 6180usize, 6210usize, 6180usize, 6160usize, 980usize, 980usize, 7680usize, 7320usize, 10820usize, 7280usize, 1970usize, 1970usize, 340usize, 5370usize, 6050usize, 6600usize, 6320usize, 3040usize, 3040usize, 5990usize, 5980usize }
+    var row_k = 0usize
+    // each popup capture decodes into the same memory
+    let held_off = a.off
+    while row_k < 60usize && os.NATIVE_SEPARATOR == 92u8 {
+        mw.open = 99usize
+        mem.reset(&frame, 0usize)
+        let (closed, closed_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(closed_error == ok && settle(&harness, closed, now) == ok, 160)
+        let at_menu = row_menu[row_k]
+        mw.open = at_menu
+        mem.reset(&frame, 0usize)
+        let (shown, shown_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(shown_error == ok && settle(&harness, shown, now) == ok, 161)
+        check(testing.hover(&harness, f32(menu_x[at_menu] + row_dx[row_k]), f32(menu_y[at_menu] + row_dy[row_k])) == ok, 162)
+        mem.reset(&frame, 0usize)
+        let (lit, lit_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(lit_error == ok && settle(&harness, lit, now) == ok, 163)
+        check(measure(&harness, a, row_files[row_k], 0usize, 0usize, menu_x[at_menu], menu_y[at_menu], row_files[row_k], row_ceiling[row_k]), 164)
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 165)
+        a.off = held_off
+        row_k += 1usize
     }
     // deck mode (Mode: Deck from Pool): the open deck replaces the collection grid and the decks page control sits under it
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
