@@ -1033,6 +1033,65 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(row_off10 <= 70000usize, 871)
         screens.opt_row = kept_row
         screens.opt_focus = 0u8
+        // more of the Options pages under the pointer
+        let kept_page = screens.sw_page
+        screens.sw_page = 0u8
+        let more0 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-interface-after@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now + 221000000000i64)
+        say("dialog-options-interface-after off ", more0)
+        check(more0 <= 45900usize, 900)
+        screens.sw_page = 7u8
+        let more1 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-grids-after@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now + 222000000000i64)
+        say("dialog-options-grids-after off ", more1)
+        check(more1 <= 34230usize, 901)
+        screens.sw_page = 0u8
+        let more2 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-panel-options-header@1x.png", 8usize, 31usize, 712usize, 455usize, 400usize, 47usize, 0u8, now + 223000000000i64)
+        say("hover-panel-options-header off ", more2)
+        check(more2 <= 25430usize, 902)
+        screens.sw_page = 0u8
+        let more3 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-category-list-options-decks@1x.png", 8usize, 31usize, 712usize, 455usize, 90usize, 90usize, 0u8, now + 224000000000i64)
+        say("hover-category-list-options-decks off ", more3)
+        check(more3 <= 25430usize, 903)
+        screens.sw_page = 0u8
+        let more4 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-category-list-options-selected@1x.png", 8usize, 31usize, 712usize, 455usize, 90usize, 54usize, 0u8, now + 225000000000i64)
+        say("hover-category-list-options-selected off ", more4)
+        check(more4 <= 25430usize, 904)
+        screens.sw_page = 0u8
+        let more5 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/category-list-pressed-options-decks@1x.png", 8usize, 31usize, 712usize, 455usize, 90usize, 90usize, 1u8, now + 226000000000i64)
+        say("category-list-pressed-options-decks off ", more5)
+        check(more5 <= 45900usize, 905)
+        screens.sw_page = 0u8
+        let more6 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-button-options-cancel-pressed@1x.png", 8usize, 31usize, 712usize, 455usize, 590usize, 467usize, 0u8, now + 227000000000i64)
+        say("hover-button-options-cancel-pressed off ", more6)
+        check(more6 <= 26110usize, 906)
+        screens.sw_page = 3u8
+        let more7 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-button-options-password-change@1x.png", 8usize, 31usize, 712usize, 455usize, 252usize, 243usize, 0u8, now + 228000000000i64)
+        say("hover-button-options-password-change off ", more7)
+        check(more7 <= 32880usize, 907)
+        screens.sw_page = 3u8
+        let more8 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/button-pressed-options-password-change@1x.png", 8usize, 31usize, 712usize, 455usize, 252usize, 243usize, 1u8, now + 229000000000i64)
+        say("button-pressed-options-password-change off ", more8)
+        check(more8 <= 31730usize, 908)
+        screens.sw_page = 3u8
+        let more9 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/button-focused-options-password-change@1x.png", 8usize, 31usize, 712usize, 455usize, 252usize, 243usize, 2u8, now + 230000000000i64)
+        say("button-focused-options-password-change off ", more9)
+        check(more9 <= 31590usize, 909)
+        screens.sw_page = 9u8
+        let more10 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-button-options-cardart-validate@1x.png", 8usize, 31usize, 712usize, 455usize, 495usize, 427usize, 0u8, now + 231000000000i64)
+        say("hover-button-options-cardart-validate off ", more10)
+        check(more10 <= 35610usize, 910)
+        screens.sw_page = 9u8
+        let more11 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/button-pressed-options-cardart-validate@1x.png", 8usize, 31usize, 712usize, 455usize, 495usize, 427usize, 1u8, now + 232000000000i64)
+        say("button-pressed-options-cardart-validate off ", more11)
+        check(more11 <= 45710usize, 911)
+        screens.sw_page = 9u8
+        let more12 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-button-image-options-cardart-move-up@1x.png", 8usize, 31usize, 712usize, 455usize, 697usize, 103usize, 0u8, now + 233000000000i64)
+        say("hover-button-image-options-cardart-move-up off ", more12)
+        check(more12 <= 35000usize, 912)
+        screens.sw_page = 9u8
+        let more13 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/button-image-pressed-options-cardart-move-up@1x.png", 8usize, 31usize, 712usize, 455usize, 697usize, 103usize, 1u8, now + 234000000000i64)
+        say("button-image-pressed-options-cardart-move-up off ", more13)
+        check(more13 <= 45500usize, 913)
+        screens.sw_page = kept_page
         screens.opt_rules = kept_rules
         screens.opt_prices = kept_prices
         screens.opt_art = kept_art

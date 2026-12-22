@@ -35,7 +35,7 @@ fn check(holds: bool, code: i32) {
 }
 
 fn say(label: str, n: usize) {
-    var buf: [48]u8 = zero
+    var buf: [96]u8 = zero
     var len = 0usize
     var k = 0usize
     while k < label.len {
@@ -170,6 +170,57 @@ fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.G
         if testing.send(h, input.Event { PointerUp: up }) != ok { ret 99999999usize }
     }
     if mode == 0u8 && testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
+}
+
+// A box of the dialog with the pointer at a point of it (v3 capture coordinates): hovered (0), held (1) or clicked (2).
+fn part_off(h: *testing.Harness, a: *mem.Arena, spare: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, path: str, x: usize, y: usize, w: usize, hh: usize, px: usize, py: usize, mode: u8, at: i64) -> usize {
+    mem.reset(spare, 0usize)
+    let point = testing.pointer_at(f32(px + 23usize), f32(py + 21usize))
+    mem.reset(frame, 0usize)
+    let (shown, shown_error) = dg.build(frame, grid, theme, 1280.0)
+    if shown_error != ok || settle(h, shown, at - 500000000i64) != ok { ret 99999999usize }
+    if mode == 0u8 && testing.hover(h, f32(px + 23usize), f32(py + 21usize)) != ok { ret 99999999usize }
+    if mode != 0u8 && testing.send(h, input.Event { PointerDown: point }) != ok { ret 99999999usize }
+    if mode == 2u8 {
+        var lifted = point
+        lifted.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: lifted }) != ok { ret 99999999usize }
+    }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, at) != ok { ret 99999999usize }
+    let (shot, shot_error) = testing.snapshot(h, spare)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(spare, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(spare, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    var off = 0usize
+    var dy = 0usize
+    while dy < hh {
+        var dx = 0usize
+        while dx < w {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                var d = i32(shot.pixels[(y + 21usize + dy) * usize(shot.stride) + (x + 23usize + dx) * 4usize + k]) - i32(decoded.pixels[(y + dy) * usize(decoded.stride) + (x + dx) * 4usize + k])
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            dx += 1usize
+        }
+        dy += 1usize
+    }
+    var away = testing.pointer_at(2.0, 2.0)
+    if mode == 1u8 {
+        if testing.send(h, input.Event { PointerMove: away }) != ok { ret 99999999usize }
+        away.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: away }) != ok { ret 99999999usize }
+    } else if testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
     ret off
 }
 
@@ -315,6 +366,24 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let off1 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853303u64, "docs/ui/looks/ref/windows/states/button-pressed-about-ok@1x.png", 1u8, 23usize, 21usize, now + 6000000000i64)
         say("button-pressed-about-ok off ", off1)
         check(off1 <= 450usize, 201)
+    }
+    // the dialog under the pointer against v3's state captures (Windows ClearType)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let (spare_bytes, spare_error) = mem.alloc[u8](a, 16777216usize)
+        check(spare_error == ok, 209)
+        var spare = mem.arena_from(spare_bytes)
+        let part0 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-about-rest@1x.png", 8usize, 31usize, 436usize, 333usize, 2usize, 2usize, 0u8, now + 41000000000i64)
+        say("dialog-about-rest off ", part0)
+        check(part0 <= 54280usize, 210)
+        let part1 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-about-rest@1x.png", 8usize, 31usize, 436usize, 333usize, 2usize, 2usize, 0u8, now + 42000000000i64)
+        say("hover-about-rest off ", part1)
+        check(part1 <= 54280usize, 211)
+        let part2 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-label-link-about-support@1x.png", 8usize, 31usize, 436usize, 333usize, 200usize, 300usize, 0u8, now + 43000000000i64)
+        say("hover-label-link-about-support off ", part2)
+        check(part2 <= 54280usize, 212)
+        let part3 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/label-link-pressed-about-support@1x.png", 8usize, 31usize, 436usize, 333usize, 200usize, 300usize, 1u8, now + 44000000000i64)
+        say("label-link-pressed-about-support off ", part3)
+        check(part3 <= 54280usize, 213)
     }
     os.exit(0)
     ret ok
