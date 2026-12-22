@@ -168,13 +168,13 @@ fn load_pool(a: *mem.Arena, m: *Main) -> err {
     var row = 0usize
     var wanted = POOL_ROWS
     if m.pool_empty { wanted = 0usize }
-    if m.pool_flat { wanted = 9usize }
     while row < wanted {
         let (got, append_error) = table.append_row(&m.pool)
         if append_error != ok { ret append_error }
         try table.set_str(&m.pool, PC_RARITY, got, rarity_letter(row))
         table.set_i32(&m.pool, PC_KEY, got, i32(row))
-        if m.pool_flat {
+        // only the flat view's first rows are ever on screen, so only they are named
+        if m.pool_flat && row < 9usize {
             table.set_bool(&m.pool, PC_FAVORITE, got, false)
             try table.set_str(&m.pool, PC_NAME, got, card_name(row))
             try table.set_str(&m.pool, PC_EDITION, got, card_edition(row))

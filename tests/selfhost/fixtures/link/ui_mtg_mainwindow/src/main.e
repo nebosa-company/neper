@@ -868,6 +868,42 @@ fn main(a: *mem.Arena, args: []str) -> err {
         say("grid-star-header off ", head6)
         check(head6 <= 350usize, 246)
         a.off = head_from
+        // the navigator buttons under the pointer, on the same flat pool
+        mem.reset(&frame, 0usize)
+        let (still0, still0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(still0_error == ok && settle(&harness, still0, now) == ok, 250)
+        let nav0 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-navigator-next@1x.png", 354usize, 298usize, 21usize, 23usize, false, time.Instant { nanos: now })
+        say("nav-next off ", nav0)
+        check(nav0 <= 290usize, 255)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (still1, still1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(still1_error == ok && settle(&harness, still1, now) == ok, 251)
+        let nav1 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-navigator-last@1x.png", 376usize, 298usize, 21usize, 23usize, false, time.Instant { nanos: now })
+        say("nav-last off ", nav1)
+        check(nav1 <= 340usize, 256)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (still2, still2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(still2_error == ok && settle(&harness, still2, now) == ok, 252)
+        let nav2 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-navigator-filter@1x.png", 420usize, 298usize, 21usize, 23usize, false, time.Instant { nanos: now })
+        say("nav-filter off ", nav2)
+        check(nav2 <= 480usize, 257)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (still3, still3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(still3_error == ok && settle(&harness, still3, now) == ok, 253)
+        let nav3 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-navigator-bottom-next@1x.png", 324usize, 548usize, 21usize, 23usize, false, time.Instant { nanos: now })
+        say("nav-bottom-next off ", nav3)
+        check(nav3 <= 290usize, 258)
+        a.off = head_from
+        mem.reset(&frame, 0usize)
+        let (still4, still4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(still4_error == ok && settle(&harness, still4, now) == ok, 254)
+        let nav4 = bar_off(&harness, a, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-navigator-bottom-filter@1x.png", 408usize, 548usize, 21usize, 23usize, false, time.Instant { nanos: now })
+        say("nav-bottom-filter off ", nav4)
+        check(nav4 <= 480usize, 259)
+        a.off = head_from
         mw.grids = &mains[0usize]
     }
     os.exit(0)
