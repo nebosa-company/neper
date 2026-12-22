@@ -17742,18 +17742,18 @@ fn windows_glyph_toggle_picture(a: *mem.Arena, key: widget.Key, t: *const Theme,
     let (cell, cell_error) = mem.alloc[widget.Node](a, 1usize)
     if cell_error != ok { ret (zero, TooLarge) }
     cell[0usize] = node
-    var n = 0usize
+    // the frame's slot is there boxed or not: a child added before the cell would remount it, and it would lose the hover
+    let (box_held, box_held_error) = mem.alloc[widget.Node](a, 1usize)
+    if box_held_error != ok { ret (zero, TooLarge) }
+    box_held[0usize] = widget.box(0u64, style.defaults(), zero)
     if boxed {
         let (box, box_error) = windows_tool_box(a, state.pressed, along)
         if box_error != ok { ret (zero, box_error) }
-        let (box_held, box_held_error) = mem.alloc[widget.Node](a, 1usize)
-        if box_held_error != ok { ret (zero, TooLarge) }
         box_held[0usize] = box
-        parts[n] = widget.positioned(0u64, 0.0, 0.0, sized_style(24.0, 23.0), box_held[0usize..1usize])
-        n += 1usize
     }
-    parts[n] = widget.positioned(0u64, 0.0, 1.0, style.defaults(), cell[0usize..1usize])
-    n += 1usize
+    parts[0usize] = widget.positioned(0u64, 0.0, 0.0, sized_style(24.0, 23.0), box_held[0usize..1usize])
+    parts[1usize] = widget.positioned(0u64, 0.0, 1.0, style.defaults(), cell[0usize..1usize])
+    let n = 2usize
     var wrap = sized_style(24.0, 23.0)
     wrap.margin = style.EdgeLengths { left: style.Length { Px: 0.0 }, top: style.Length { Px: -1.0 }, right: style.Length { Px: -1.0 }, bottom: style.Length { Px: 0.0 } }
     ret (widget.stack(0u64, wrap, parts[0usize..n]), ok)

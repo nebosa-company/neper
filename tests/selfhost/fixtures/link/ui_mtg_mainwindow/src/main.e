@@ -232,8 +232,8 @@ fn bar_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid
     ret off
 }
 
-// The submenu popup's place is not in v3's capture: the closest origin around where the library opens it, and its count there.
-fn sub_off(h: *testing.Harness, a: *mem.Arena, path: str) -> usize {
+// A popup whose place v3's capture does not hold (a submenu, a hint): its least count over the origins in the window given.
+fn near_off(h: *testing.Harness, a: *mem.Arena, path: str, x0: usize, x1: usize, y0: usize, y1: usize) -> usize {
     let (shot, shot_error) = testing.snapshot(h, a)
     if shot_error != ok { ret 99999999usize }
     let (data, read_error) = fs.read_file(a, path, 4194304usize)
@@ -244,10 +244,10 @@ fn sub_off(h: *testing.Harness, a: *mem.Arena, path: str) -> usize {
     var best = 99999999usize
     var best_x = 0usize
     var best_y = 0usize
-    var oy = 300usize
-    while oy + usize(decoded.height) <= usize(shot.height) {
-        var ox = 350usize
-        while ox < 400usize {
+    var oy = y0
+    while oy < y1 && oy + usize(decoded.height) <= usize(shot.height) {
+        var ox = x0
+        while ox < x1 {
             var off = 0usize
             var y = 0usize
             while y < usize(decoded.height) && off < best {
@@ -569,6 +569,89 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(combo1 <= 1000usize, 191)
         a.off = bar_off_from
     }
+    // the toolbar hints under a resting pointer, against v3's hint windows
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
+        mw.open = 99usize
+        mem.reset(&frame, 0usize)
+        let (calm, calm_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(calm_error == ok && settle(&harness, calm, now) == ok, 209)
+        let hint_from = a.off
+        check(testing.hover(&harness, 420.0, 117.0) == ok, 210)
+        now += 900000000i64
+        var wait0 = 0usize
+        while wait0 < 3usize {
+            mem.reset(&frame, 0usize)
+            let (tip_root, tip_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(tip_error == ok && settle(&harness, tip_root, now) == ok, 215)
+            now += 1500000000i64
+            wait0 += 1usize
+        }
+        let tip0 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-hint-toolbar-cards-expand@1x.png", 200usize, 464usize, 100usize, 150usize)
+        say("hint-cards-expand off ", tip0)
+        check(tip0 <= 60usize, 220)
+        a.off = hint_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 225)
+        check(testing.hover(&harness, 443.0, 117.0) == ok, 211)
+        now += 900000000i64
+        var wait1 = 0usize
+        while wait1 < 3usize {
+            mem.reset(&frame, 0usize)
+            let (tip_root, tip_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(tip_error == ok && settle(&harness, tip_root, now) == ok, 216)
+            now += 1500000000i64
+            wait1 += 1usize
+        }
+        let tip1 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-hint-toolbar-cards-f@1x.png", 200usize, 487usize, 100usize, 150usize)
+        say("hint-cards-f off ", tip1)
+        check(tip1 <= 70usize, 221)
+        a.off = hint_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 226)
+        check(testing.hover(&harness, 502.0, 117.0) == ok, 212)
+        now += 900000000i64
+        var wait2 = 0usize
+        while wait2 < 3usize {
+            mem.reset(&frame, 0usize)
+            let (tip_root, tip_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(tip_error == ok && settle(&harness, tip_root, now) == ok, 217)
+            now += 1500000000i64
+            wait2 += 1usize
+        }
+        let tip2 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-hint-toolbar-search-filter@1x.png", 200usize, 546usize, 100usize, 150usize)
+        say("hint-search-filter off ", tip2)
+        check(tip2 <= 40usize, 222)
+        a.off = hint_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 227)
+        check(testing.hover(&harness, 548.0, 117.0) == ok, 213)
+        now += 900000000i64
+        var wait3 = 0usize
+        while wait3 < 3usize {
+            mem.reset(&frame, 0usize)
+            let (tip_root, tip_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(tip_error == ok && settle(&harness, tip_root, now) == ok, 218)
+            now += 1500000000i64
+            wait3 += 1usize
+        }
+        let tip3 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-hint-toolbar-search-binoculars@1x.png", 200usize, 592usize, 100usize, 150usize)
+        say("hint-search-binoculars off ", tip3)
+        check(tip3 <= 40usize, 223)
+        a.off = hint_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 228)
+        check(testing.hover(&harness, 653.0, 117.0) == ok, 214)
+        now += 900000000i64
+        var wait4 = 0usize
+        while wait4 < 3usize {
+            mem.reset(&frame, 0usize)
+            let (tip_root, tip_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(tip_error == ok && settle(&harness, tip_root, now) == ok, 219)
+            now += 1500000000i64
+            wait4 += 1usize
+        }
+        let tip4 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-hint-toolbar-help-home@1x.png", 200usize, 697usize, 100usize, 150usize)
+        say("hint-help-home off ", tip4)
+        check(tip4 <= 70usize, 224)
+        a.off = hint_from
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 229)
+    }
     // View > Toolbars open: the menu with its row lit, and the submenu popup, against v3's two captures and their hover pair
     if os.NATIVE_SEPARATOR == 92u8 {
         mw.open = 99usize
@@ -589,11 +672,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
         a.off = sub_from
         check(measure(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-view-toolbars-popup2@1x.png", 0usize, 0usize, menu_x[3usize], menu_y[3usize], "sub1 ", 6290usize), 203)
         a.off = sub_from
-        let sub2 = sub_off(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-view-toolbars-0@1x.png")
+        let sub2 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/menu-submenu-open-view-toolbars-0@1x.png", 350usize, 400usize, 300usize, 700usize)
         say("sub2 off ", sub2)
         check(sub2 <= 1930usize, 204)
         a.off = sub_from
-        let sub3 = sub_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-view-toolbars-popup1@1x.png")
+        let sub3 = near_off(&harness, a, "docs/ui/looks/ref/windows/states/hover-menu-submenu-view-toolbars-popup1@1x.png", 350usize, 400usize, 300usize, 700usize)
         say("sub3 off ", sub3)
         check(sub3 <= 3710usize, 205)
         a.off = sub_from

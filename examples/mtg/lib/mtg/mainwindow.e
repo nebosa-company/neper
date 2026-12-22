@@ -8,6 +8,7 @@ use e.ui.datagrid as dg
 use e.ui.gridlook as gl
 use e.ui.layout as ui_layout
 use e.ui.navigation
+use e.ui.overlay
 use e.ui.style
 use mtg.apptheme
 use e.ui.widget
@@ -133,6 +134,25 @@ fn toolbars(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widg
     out[n] = dg.st_place(a, 599.0, 52.0, help)
     n += 1usize
     ret (n, ok)
+}
+
+// v3's hint under the toolbar button the pointer rests on (the Cards bar's Add to Collection pair, the two first Search
+// buttons and Home are the ones captured).
+fn toolbar_hint(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, out: []widget.Node, from: usize) -> (usize, err) {
+    let buttons = [5]u64{ 853736u64, 853737u64, 853750u64, 853752u64, 853770u64 }
+    let hints = [5]str{ "Add cards to your collection (Ins / +)", "Add Foil cards to your collection", "Filter top grid cards by various properties (F3)", "Start incremental search (Ctrl+F)", "Visit MTG Studio online resources" }
+    var i = 0usize
+    while i < 5usize {
+        let anchor = grid.key + dg.MENU_KEY + buttons[i]
+        if overlay.tooltip_wanted(wt, anchor) {
+            let (tip, tip_error) = overlay.tooltip(a, grid.key + dg.MENU_KEY + 853820u64, wt, anchor, hints[i], true)
+            if tip_error != ok { ret (0usize, tip_error) }
+            out[from] = tip
+            ret (from + 1usize, ok)
+        }
+        i += 1usize
+    }
+    ret (from, ok)
 }
 
 // The main menu's second row: the quick-search combo, Next and Reset All Filters, and the Mode label and combo at the right.
@@ -325,7 +345,7 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     if title_error != ok { ret (zero, title_error) }
     let (wt, wt_error) = windows_theme(a, grid)
     if wt_error != ok { ret (zero, wt_error) }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 30usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 31usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
     let (menu, menu_error) = main_menu(a, grid, &wt, mw.open, mw.toolbars_menu)
@@ -356,6 +376,9 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     n += 1usize
     var body_box = control.sized_style(width(), body_h())
     body_box.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    let (hint_n, hint_error) = toolbar_hint(a, grid, &wt, parts[0usize..31usize], n)
+    if hint_error != ok { ret (zero, hint_error) }
+    n = hint_n
     let body = widget.stack(0u64, body_box, parts[0usize..n])
     let (rows, rows_error) = mem.alloc[widget.Node](a, 2usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
