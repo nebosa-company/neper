@@ -477,17 +477,25 @@ fn main(a: *mem.Arena, args: []str) -> err {
         new_seed.light = true
         new_seed.deck_empty = true
         new_seed.deck_new = true
+        new_seed.pool_flat = true
         mains[2usize] = new_seed
         check(maingrids.setup_main(&mains[2usize], true) == ok, 145)
         dg.set_empty_text(&mains[2usize].deck_grid, "<No cards in deck. To create a new deck use File | Deck menu.>")
-        // the capture's Rules page is the full width; its pool is flat card rows, which the mock pool does not hold
+        // the capture's pool: flat, no filter row, group box or footer, ES and Legal hidden; the Rules page full width
+        dg.show_filter_row(&mains[2usize].pool_grid, false)
+        dg.show_group_box(&mains[2usize].pool_grid, false)
+        dg.show_footer(&mains[2usize].pool_grid, false)
+        mains[2usize].pool_grid.hidden[2usize] = true
+        mains[2usize].pool_grid.hidden[3usize] = true
+        mains[2usize].pool_grid.widths[7usize] = 150.0
+        dg.relayout(&mains[2usize].pool_grid)
         if gar_error == ok { check(mainwindow.open_rules_html(&page_arena, &mw, &page_fonts, gar_html, 262.0) == ok, 149) }
         mw.grids = &mains[2usize]
         mem.reset(&frame, 0usize)
         let (new_root, new_error) = dg.build(&frame, &grid, &theme, 1280.0)
         check(new_error == ok, 146)
         check(settle(&harness, new_root, now) == ok, 147)
-        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-open@1x.png", 8usize, 31usize, 32usize, 52usize, "deck open ", 106350usize), 148)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-open@1x.png", 8usize, 31usize, 32usize, 52usize, "deck open ", 80450usize), 148)
         mw.deck = false
         mw.grids = &mains[0usize]
         mw.card = kept_card

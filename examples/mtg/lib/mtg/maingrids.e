@@ -48,6 +48,11 @@ fn mix(x: u64) -> u64 {
 const POOL_ROWS: usize = 120283usize
 const PC_RARITY: usize = 0usize
 const PC_KEY: usize = 1usize
+const PC_FAVORITE: usize = 2usize
+const PC_NAME: usize = 3usize
+const PC_EDITION: usize = 4usize
+const PC_COLOR: usize = 5usize
+const PC_TYPE: usize = 6usize
 const CC_NAME: usize = 0usize
 const CC_EDITION: usize = 1usize
 const CC_QTY: usize = 2usize
@@ -68,6 +73,8 @@ type Main = struct {
     deck_empty: bool,
     // a new deck is open and holds nothing: its tab and its count footer stay
     deck_new: bool,
+    // the pool as v3 lists it ungrouped: the capture's first nine cards instead of the rarity groups
+    pool_flat: bool,
     // how far v3's upright splitter has been dragged left of its place in the main captures: the grids are this much wider
     extra_w: f32,
     // the pool pane's content is built this much shorter, so the filter panel and the navigator rise to v3's rows
@@ -100,8 +107,58 @@ fn rarity_letter(row: usize) -> str {
     ret "U"
 }
 
+fn card_name(row: usize) -> str {
+    if row == 0usize { ret "Gargantos, the Endbringer" }
+    if row == 1usize { ret "Temple of Khonshu" }
+    if row == 2usize { ret "Magik, Illyana Rasputin/Darkchilde" }
+    if row == 3usize { ret "Rise from the Nether" }
+    if row == 4usize { ret "Hela's Arcanum" }
+    if row == 5usize { ret "Hela, Mistress of Darkness" }
+    if row == 6usize { ret "The Darkhold" }
+    if row == 7usize { ret "Penance Stare" }
+    ret "Mindless-One"
+}
+
+fn card_edition(row: usize) -> str {
+    if row == 0usize { ret "MDC" }
+    ret "MDD"
+}
+
+fn card_color(row: usize) -> str {
+    if row == 0usize || row == 2usize { ret "M" }
+    if row == 1usize { ret "N" }
+    if row == 3usize { ret "R" }
+    if row == 7usize { ret "W" }
+    ret "B"
+}
+
+fn card_type(row: usize) -> str {
+    if row == 0usize { ret "Legendary Creature — Elder God Horror" }
+    if row == 1usize { ret "Land" }
+    if row == 2usize { ret "Legendary Creature — Mutant" }
+    if row == 3usize { ret "Sorcery — Arcane" }
+    if row == 4usize { ret "Instant — Arcane" }
+    if row == 5usize { ret "Legendary Creature — God" }
+    if row == 6usize { ret "Legendary Artifact — Book" }
+    if row == 7usize { ret "Instant" }
+    ret "Token Creature — Mindless"
+}
+
+// v3 writes a card's row in its colour
+fn pool_ink(ctx: *void, row: usize) -> (paint.Color, bool) {
+    if row == 0usize || row == 2usize { ret (gl.rgb(0xF07030u32), true) }
+    if row == 1usize || row == 7usize { ret (gl.rgb(0x808080u32), true) }
+    if row == 3usize { ret (gl.rgb(0xFF2020u32), true) }
+    ret (gl.rgb(0x000000u32), true)
+}
+
 fn load_pool(a: *mem.Arena, m: *Main) -> err {
-    var spec: [2]table.Spec = zero
+    var spec: [7]table.Spec = zero
+    spec[PC_FAVORITE] = table.Spec { name: "Favorite", kind: table.Kind.Bool, heap_bytes: 0usize, dict_cap: 0usize }
+    spec[PC_NAME] = table.Spec { name: "Name", kind: table.Kind.Dict, heap_bytes: 512usize, dict_cap: 16usize }
+    spec[PC_EDITION] = table.Spec { name: "Edition", kind: table.Kind.Dict, heap_bytes: 64usize, dict_cap: 8usize }
+    spec[PC_COLOR] = table.Spec { name: "Color", kind: table.Kind.Dict, heap_bytes: 64usize, dict_cap: 8usize }
+    spec[PC_TYPE] = table.Spec { name: "Type", kind: table.Kind.Dict, heap_bytes: 512usize, dict_cap: 16usize }
     spec[PC_RARITY] = table.Spec { name: "Rarity", kind: table.Kind.Dict, heap_bytes: 256usize, dict_cap: 8usize }
     spec[PC_KEY] = table.Spec { name: "Key", kind: table.Kind.I32, heap_bytes: 0usize, dict_cap: 0usize }
     let (made, made_error) = table.create(a, spec[0..], POOL_ROWS)
@@ -111,11 +168,19 @@ fn load_pool(a: *mem.Arena, m: *Main) -> err {
     var row = 0usize
     var wanted = POOL_ROWS
     if m.pool_empty { wanted = 0usize }
+    if m.pool_flat { wanted = 9usize }
     while row < wanted {
         let (got, append_error) = table.append_row(&m.pool)
         if append_error != ok { ret append_error }
         try table.set_str(&m.pool, PC_RARITY, got, rarity_letter(row))
         table.set_i32(&m.pool, PC_KEY, got, i32(row))
+        if m.pool_flat {
+            table.set_bool(&m.pool, PC_FAVORITE, got, false)
+            try table.set_str(&m.pool, PC_NAME, got, card_name(row))
+            try table.set_str(&m.pool, PC_EDITION, got, card_edition(row))
+            try table.set_str(&m.pool, PC_COLOR, got, card_color(row))
+            try table.set_str(&m.pool, PC_TYPE, got, card_type(row))
+        }
         row += 1usize
     }
     table.end_load(&m.pool)
@@ -310,13 +375,13 @@ fn pool_specs(a: *mem.Arena) -> ([]dg.ColumnSpec, err) {
     if specs_error != ok { ret (zero, specs_error) }
     let sk = grp.SummaryKind.Rows
     specs[0usize] = dg.ColumnSpec { title: "", width: 12.0, column: PC_KEY, kind: dg.CellKind.Indicator, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
-    specs[1usize] = dg.ColumnSpec { title: "Favorite", width: 38.0, column: PC_KEY, kind: dg.CellKind.Star, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
+    specs[1usize] = dg.ColumnSpec { title: "Favorite", width: 38.0, column: PC_FAVORITE, kind: dg.CellKind.Star, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
     specs[2usize] = dg.ColumnSpec { title: "ES", width: 21.0, column: PC_RARITY, kind: dg.CellKind.Picture, decimals: 0u8, summary: -1, summary_kind: sk, filter: false, editable: false, choice: false }
     specs[3usize] = dg.ColumnSpec { title: "Legal", width: 75.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
-    specs[4usize] = dg.ColumnSpec { title: "Name", width: 150.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
-    specs[5usize] = dg.ColumnSpec { title: "Edition", width: 70.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
-    specs[6usize] = dg.ColumnSpec { title: "Color", width: 60.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
-    specs[7usize] = dg.ColumnSpec { title: "Type", width: 54.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
+    specs[4usize] = dg.ColumnSpec { title: "Name", width: 150.0, column: PC_NAME, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
+    specs[5usize] = dg.ColumnSpec { title: "Edition", width: 70.0, column: PC_EDITION, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
+    specs[6usize] = dg.ColumnSpec { title: "Color", width: 60.0, column: PC_COLOR, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
+    specs[7usize] = dg.ColumnSpec { title: "Type", width: 54.0, column: PC_TYPE, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
     // the columns v3 has beyond the pane (the capture's scroll thumb says the content is about 1315 px wide)
     specs[8usize] = dg.ColumnSpec { title: "Power", width: 817.0, column: PC_RARITY, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: sk, filter: true, editable: false, choice: false }
     ret (specs, ok)
@@ -360,7 +425,9 @@ fn setup_main(m: *Main, windows: bool) -> err {
     levels[0usize] = grp.GroupLevel { column: PC_RARITY, descending: false, fold: true }
     var key: [1]view.Key = zero
     key[0usize] = view.column_key(PC_KEY, false, true)
-    try grp.group_by(&m.pool_group, levels[0usize..1usize], key[0usize..1usize], &m.scratch)
+    var depth = 1usize
+    if m.pool_flat { depth = 0usize }
+    try grp.group_by(&m.pool_group, levels[0usize..depth], key[0usize..1usize], &m.scratch)
     var pool_sum: [1]grp.SummarySpec = zero
     pool_sum[0usize] = grp.SummarySpec { column: PC_KEY }
     try grp.apply_summaries(&m.pool_group, pool_sum[0usize..1usize], &m.store)
@@ -428,6 +495,7 @@ fn setup_main(m: *Main, windows: bool) -> err {
     if windows && m.light { pool_look.crisp = true }
     dg.set_look(&m.pool_grid, pool_look)
     dg.show_filter_row(&m.pool_grid, true)
+    if m.pool_flat { dg.set_row_ink(&m.pool_grid, mem.cast[*void](m), pool_ink) }
     dg.show_group_box(&m.pool_grid, true)
     dg.show_navigator(&m.pool_grid, true)
     dg.set_navigator_pictures(&m.pool_grid, navigator_pictures(), delphiimg.img_w(127usize))
