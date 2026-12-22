@@ -66,6 +66,8 @@ type Main = struct {
     windows: bool,
     pool_empty: bool,
     deck_empty: bool,
+    // a new deck is open and holds nothing: its tab and its count footer stay
+    deck_new: bool,
     // how far v3's upright splitter has been dragged left of its place in the main captures: the grids are this much wider
     extra_w: f32,
     // the pool pane's content is built this much shorter, so the filter panel and the navigator rise to v3's rows
@@ -512,7 +514,8 @@ fn setup_main(m: *Main, windows: bool) -> err {
     dg.set_row_ink(&m.deck_grid, mem.cast[*void](m), deck_ink)
     dg.set_footer_label(&m.deck_grid, "Lands: 2, Spells: 8, Creatures")
     if m.deck_empty {
-        dg.set_footer_label(&m.deck_grid, "(no decks opened)")
+        if !m.deck_new { dg.set_footer_label(&m.deck_grid, "(no decks opened)") }
+        if m.deck_new { dg.set_footer_label(&m.deck_grid, "Lands: 0, Spells: 0, Creatures") }
         dg.set_empty_text(&m.deck_grid, "<No cards in deck. To create a new deck use File | Deck menu.>")
     }
     dg.set_grid_lines(&m.deck_grid, dg.GridLines.Both)

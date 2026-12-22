@@ -332,7 +332,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     var page_arena = mem.arena_from(page_bytes)
     check(mainwindow.open_rules(&page_arena, &mw, &page_fonts) == ok, 99)
     // the two grids of the window: the capture's pool and collection samples
-    let (mains, mains_error) = mem.alloc[maingrids.Main](a, 2usize)
+    let (mains, mains_error) = mem.alloc[maingrids.Main](a, 3usize)
     check(mains_error == ok, 102)
     var mseed: maingrids.Main = zero
     mseed.a = a
@@ -471,6 +471,23 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(held_error == ok, 140)
         check(settle(&harness, held_root, now) == ok, 141)
         check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-empty-pool@1x.png", 8usize, 31usize, 32usize, 52usize, "empty pool ", 77050usize), 133)
+        // File | Deck from Card Pool with a new deck: the whole pool over an empty deck that has its tab
+        var new_seed: maingrids.Main = zero
+        new_seed.a = a
+        new_seed.light = true
+        new_seed.deck_empty = true
+        new_seed.deck_new = true
+        mains[2usize] = new_seed
+        check(maingrids.setup_main(&mains[2usize], true) == ok, 145)
+        dg.set_empty_text(&mains[2usize].deck_grid, "<No cards in deck. To create a new deck use File | Deck menu.>")
+        // the capture's Rules page is the full width; its pool is flat card rows, which the mock pool does not hold
+        if gar_error == ok { check(mainwindow.open_rules_html(&page_arena, &mw, &page_fonts, gar_html, 262.0) == ok, 149) }
+        mw.grids = &mains[2usize]
+        mem.reset(&frame, 0usize)
+        let (new_root, new_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(new_error == ok, 146)
+        check(settle(&harness, new_root, now) == ok, 147)
+        check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window-deck-open@1x.png", 8usize, 31usize, 32usize, 52usize, "deck open ", 106350usize), 148)
         mw.deck = false
         mw.grids = &mains[0usize]
         mw.card = kept_card

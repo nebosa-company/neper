@@ -342,7 +342,7 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     let (grids_n, grids_error) = grid_panes(a, &wt, mw, parts[0usize..30usize], n)
     if grids_error != ok { ret (zero, grids_error) }
     n = grids_n
-    if mw.deck && !mw.grids.deck_empty {
+    if mw.deck && (!mw.grids.deck_empty || mw.grids.deck_new) {
         let (pages, pages_error) = deck_pages(a, grid, &wt)
         if pages_error != ok { ret (zero, pages_error) }
         parts[n] = dg.st_place(a, 288.0, 515.0, pages)
