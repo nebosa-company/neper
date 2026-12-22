@@ -517,6 +517,42 @@ fn main(a: *mem.Arena, args: []str) -> err {
         a.off = held_off
         row_k += 1usize
     }
+    // the menu bar's titles under the pointer, and each with its menu open (v3 has no capture of Admin open)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let title_files = [10]str{ "file", "cards", "search", "view", "cardart", "online", "reports", "tools", "admin", "help" }
+        let title_x = [10]usize{ 19usize, 48usize, 89usize, 138usize, 177usize, 234usize, 280usize, 334usize, 375usize, 421usize }
+        let title_w = [10]usize{ 29usize, 41usize, 49usize, 39usize, 58usize, 47usize, 55usize, 42usize, 47usize, 37usize }
+        let title_ceiling = [20]usize{ 200usize, 320usize, 420usize, 340usize, 550usize, 480usize, 570usize, 410usize, 470usize, 390usize, 200usize, 320usize, 420usize, 340usize, 510usize, 470usize, 570usize, 410usize, 20usize, 390usize }
+        let title_from = a.off
+        var title_k = 0usize
+        while title_k < 20usize {
+            let which = title_k % 10usize
+            let opened = title_k >= 10usize
+            if !(opened && which == 8usize) {
+                mw.open = 99usize
+                mem.reset(&frame, 0usize)
+                let (quiet, quiet_error) = dg.build(&frame, &grid, &theme, 1280.0)
+                check(quiet_error == ok && settle(&harness, quiet, now) == ok, 260)
+                if opened {
+                    mw.open = which
+                    mem.reset(&frame, 0usize)
+                    let (wide, wide_error) = dg.build(&frame, &grid, &theme, 1280.0)
+                    check(wide_error == ok && settle(&harness, wide, now) == ok, 261)
+                }
+                var kind = "docs/ui/looks/ref/windows/states/hover-menubar-title-"
+                if opened { kind = "docs/ui/looks/ref/windows/states/menu-bar-open-title-" }
+                let parts = [3]str{ kind, title_files[which], "@1x.png" }
+                let (path, path_error) = str.join(a, parts[0usize..3usize], "")
+                check(path_error == ok, 262)
+                let off = bar_off(&harness, a, &frame, &grid, &theme, path, title_x[which], 33usize, title_w[which], 20usize, false, time.Instant { nanos: now })
+                say(path, off)
+                check(off <= title_ceiling[title_k], 263)
+                a.off = title_from
+            }
+            title_k += 1usize
+        }
+        mw.open = 99usize
+    }
     // the enabled toolbar buttons hovered and held down, against v3's captures
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card {
         mw.open = 99usize
