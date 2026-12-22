@@ -2954,26 +2954,28 @@ fn dialog_face(grid: *Grid, key: widget.Key, rest: style.Style) -> style.Style {
     ret box
 }
 
+fn on_sort_press(ctx: *void) -> err { ret on_sort_act(ctx, widget.Gesture { Tap: geometry.Point { x: 0.0, y: 0.0 } }) }
+
 fn sort_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, act: *SortAct, default_button: bool) -> (widget.Node, err) {
-    let (label, label_error) = flat_text(a, grid, label_text, gl.rgb(0x000000u32))
-    if label_error != ok { ret (zero, label_error) }
-    var box = control.sized_style(75.0, 23.0)
-    box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
-    box.radius = 4.0
-    var edge = gl.rgb(0xADADADu32)
-    var edge_width: f32 = 1.0
-    if default_button {
-        edge = gl.rgb(0x0078D7u32)
-        edge_width = 2.0
-    }
-    box.border = style.Border { width: edge_width, color: edge }
-    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
-    if held_error != ok { ret (zero, control.TooLarge) }
-    var centred = style.defaults()
-    centred.width = style.Length { Percent: 100.0 }
-    centred.height = style.Length { Percent: 100.0 }
-    held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Center, cross: .Center, gap: 0.0 }, centred, one(a, label))
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_sort_act }, gestures: 5u8, enabled: true, focusable: false }, dialog_face(grid, key, box), held[0usize..1usize]), ok)
+    let (button, button_error) = dialog_button(a, grid, key, label_text, widget.Submit { ctx: mem.cast[*void](act), invoke: on_sort_press }, default_button, 75.0, 23.0)
+    ret (button, button_error)
+}
+
+// A dialog's push button: the library's Windows button at the dialog's size.
+fn dialog_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, press: widget.Submit, default_button: bool, width: f32, height: f32) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let (act, act_error) = mem.alloc[widget.Submit](a, 1usize)
+    if act_error != ok { ret (zero, control.TooLarge) }
+    act[0usize] = press
+    var o = control.button_options()
+    if default_button { o.variant = .Default }
+    o.width = width
+    o.height = height
+    let (button, button_error) = control.windows_button(a, key, &wt, label_text, zero, false, true, false, style.Corners { top_left: 0.0, top_right: 0.0, bottom_right: 0.0, bottom_left: 0.0 }, &act[0usize], o)
+    ret (button, button_error)
 }
 
 // v3's TSortColumnsForm as the capture has it (view-sort@1x.png, 367 x 347 with its frame): the 31 px title bar, the 8 px frame, the
@@ -3858,31 +3860,11 @@ fn crit_word(a: *mem.Arena, grid: *Grid, key: widget.Key, text: str, ink: paint.
     ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](row), invoke: on_crit_tap }, gestures: 1u8, enabled: true, focusable: false }, style.defaults(), one(a, label)), ok)
 }
 
+fn on_crit_press(ctx: *void) -> err { ret on_crit_act(ctx, widget.Gesture { Tap: geometry.Point { x: 0.0, y: 0.0 } }) }
+
 fn crit_button(a: *mem.Arena, grid: *Grid, key: widget.Key, text: str, w: f32, h: f32, left: bool, act: *CritAct, default_button: bool) -> (widget.Node, err) {
-    // Tahoma 8 pt, a '&' underlined as the mnemonic
-    let (label, label_error) = control.windows_label(a, grid.theme, text, 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
-    if label_error != ok { ret (zero, label_error) }
-    var box = control.sized_style(w, h)
-    box.background = paint.Brush { Solid: gl.rgb(0xFDFDFDu32) }
-    box.radius = 4.0
-    box.border = style.Border { width: 1.0, color: gl.rgb(0xD0D0D0u32) }
-    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
-    if held_error != ok { ret (zero, control.TooLarge) }
-    var centred = style.defaults()
-    centred.width = style.Length { Percent: 100.0 }
-    centred.height = style.Length { Percent: 100.0 }
-    var main = ui_layout.MainAlign.Center
-    var pad_left = 0.0f32
-    var pad_low = 2.0f32
-    if left {
-        main = .Start
-        pad_left = 4.0
-        pad_low = 4.0
-    }
-    // Tahoma's line box is 1 px lower than GDI centres its text
-    centred.padding = style.EdgeLengths { left: style.Length { Px: pad_left }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: pad_low } }
-    held[0usize] = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: main, cross: .Center, gap: 0.0 }, centred, one(a, label))
-    ret (widget.region(key, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](act), invoke: on_crit_act }, gestures: 5u8, enabled: true, focusable: false }, dialog_face(grid, key, box), held[0usize..1usize]), ok)
+    let (button, button_error) = dialog_button(a, grid, key, text, widget.Submit { ctx: mem.cast[*void](act), invoke: on_crit_press }, default_button, w, h)
+    ret (button, button_error)
 }
 
 fn criteria_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
