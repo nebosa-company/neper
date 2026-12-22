@@ -360,87 +360,85 @@ fn set_messages(grid: *dg.Grid, list: MessageList) {
     st(grid).messages = list
 }
 
+type MessageRows = struct { grid: *dg.Grid }
+
+fn on_message_pick(ctx: *void, key: widget.Key) -> err { ret ok }
+
+fn message_count(ctx: *void) -> usize {
+    let rows = mem.cast[*MessageRows](ctx)
+    ret st(rows.grid).messages.n
+}
+
+fn message_key(ctx: *void, row: usize) -> widget.Key { ret 852200u64 + u64(row) }
+
+fn message_cell(ctx: *void, a: *mem.Arena, row: usize, column: usize, out: *widget.Node) -> err {
+    let rows = mem.cast[*MessageRows](ctx)
+    if column == 0usize {
+        var px = delphiimg.img(22usize)
+        let (tile, tile_error) = wintile.tile_node(a, delphiimg.img_w(22usize), delphiimg.img_h(22usize), px[0usize..delphiimg.img_w(22usize) * delphiimg.img_h(22usize)])
+        if tile_error != ok { ret tile_error }
+        *out = tile
+        ret ok
+    }
+    var words = ""
+    if column == 1usize { words = st(rows.grid).messages.event[row] }
+    if column == 2usize { words = st(rows.grid).messages.time[row] }
+    if column == 3usize { words = st(rows.grid).messages.text[row] }
+    let (node, node_error) = dg.flat_text(a, rows.grid, words, gl.rgb(0x000000u32))
+    if node_error != ok { ret node_error }
+    *out = node
+    ret ok
+}
+
+// The messages in the library's table, under v3's tree-list look.
+fn messages_table(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
+    let (ctx, ctx_error) = mem.alloc[MessageRows](a, 1usize)
+    if ctx_error != ok { ret (zero, control.TooLarge) }
+    ctx[0usize] = MessageRows { grid: grid }
+    let (columns, columns_error) = mem.alloc[collection.Column](a, 4usize)
+    if columns_error != ok { ret (zero, control.TooLarge) }
+    columns[0usize] = collection.Column { title: "", width: 22.0 }
+    columns[1usize] = collection.Column { title: "Event", width: 100.0 }
+    columns[2usize] = collection.Column { title: "Timestamp", width: 150.0 }
+    columns[3usize] = collection.Column { title: "Message", width: 162.0 }
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    var options: collection.TableOptions = zero
+    options.look = collection.windows_table_look()
+    options.look.horizontal_on = true
+    options.look.vertical_off = false
+    options.look.line = gl.rgb(0xDCDCDCu32)
+    let source = collection.TableSource { ctx: mem.cast[*void](&ctx[0usize]), count: message_count, key: message_key, cell: message_cell }
+    var none: []const widget.Key = zero
+    var sort: widget.Change[usize] = zero
+    var reorder: widget.Change[collection.Reorder] = zero
+    var resize: widget.Change[collection.ColumnResize] = zero
+    let pick = widget.Change[widget.Key] { ctx: mem.cast[*void](&ctx[0usize]), invoke: on_message_pick }
+    var scroll: widget.Change[f32] = zero
+    let (made, made_error) = collection.table_with(a, grid.key + dg.MENU_KEY + 852195u64, &wt, "Messages", columns[0usize..4usize], source, none, 2usize, true, sort, reorder, resize, pick, 19.0, 0.0, scroll, 181.0, options)
+    ret (made, made_error)
+}
+
 fn messages_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (rows, rows_error) = mem.alloc[widget.Node](a, 2usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
     let (title, title_error) = dg.window_title(a, grid, 2u8, "Messages", 455.0, 31.0, false)
     if title_error != ok { ret (zero, title_error) }
     rows[0usize] = title
-    let titles: [4]str = [4]str{ "", "Event", "Timestamp", "Message" }
-    let widths: [4]f32 = [4]f32{ 22.0, 100.0, 150.0, 162.0 }
-    let aligns: [4]u8 = [4]u8{ 0u8, 0u8, 0u8, 0u8 }
-    let n = st(grid).messages.n
-    let (cells, cells_error) = mem.alloc[str](a, 4usize * n + 1usize)
-    if cells_error != ok { ret (zero, control.TooLarge) }
-    var r = 0usize
-    while r < n {
-        cells[4usize * r] = ""
-        cells[4usize * r + 1usize] = st(grid).messages.event[r]
-        cells[4usize * r + 2usize] = st(grid).messages.time[r]
-        cells[4usize * r + 3usize] = st(grid).messages.text[r]
-        r += 1usize
-    }
-    let no_inks: [0]u32 = zero
-    let held_row = grid.look.row_height
-    grid.look.row_height = 19.0
-    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..4usize * n], no_inks[0usize..0usize], 2usize, 255usize, false, "<No messages to display>", 455.0, 183.0)
-    grid.look.row_height = held_row
-    if grid_error != ok { ret (zero, grid_error) }
-    // v3's list: a #DCDCDC line under each 19 px row and between the columns, a 1 px frame, a 16 px scroll bar
-    var shown = n
-    if shown > 8usize { shown = 8usize }
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize + 2usize * n + 8usize)
-    if parts_error != ok { ret (zero, control.TooLarge) }
-    var used = 0usize
+    let (list, list_error) = messages_table(a, grid)
+    if list_error != ok { ret (zero, list_error) }
+    // the list keeps the window's keyboard focus, so Escape closes it
     let (nothing, nothing_error) = mem.alloc[dg.DesignTap](a, 1usize)
     if nothing_error != ok { ret (zero, control.TooLarge) }
     nothing[0usize] = dg.DesignTap { grid: grid, kind: 255u8, value: 0usize }
-    parts[used] = widget.region(grid.key + dg.MENU_KEY + 852194u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&nothing[0usize]), invoke: dg.on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, style.defaults(), dg.one(a, grid_node))
-    used += 1usize
-    r = 0usize
-    while r < shown {
-        let (line, line_error) = dg.st_rect(a, 1.0, 37.0 + 19.0 * f32(r), 435.0, 1.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
-        if line_error != ok { ret (zero, line_error) }
-        parts[used] = line
-        used += 1usize
-        let (icon, icon_error) = stat_picture(a, 3.0, 21.0 + 19.0 * f32(r), 22usize)
-        if icon_error != ok { ret (zero, icon_error) }
-        parts[used] = icon
-        used += 1usize
-        r += 1usize
-    }
-    var c = 0usize
-    let line_x: [4]f32 = [4]f32{ 21.0, 121.0, 271.0, 435.0 }
-    while c < 4usize {
-        let (line, line_error) = dg.st_rect(a, line_x[c], 1.0, 1.0, 181.0, 0xDCDCDCu32, 0xDCDCDCu32, 0.0)
-        if line_error != ok { ret (zero, line_error) }
-        parts[used] = line
-        used += 1usize
-        c += 1usize
-    }
-    let (edge, edge_error) = dg.st_rect(a, 436.0, 1.0, 1.0, 181.0, 0xFFFFFFu32, 0xFFFFFFu32, 0.0)
-    if edge_error != ok { ret (zero, edge_error) }
-    parts[used] = edge
-    used += 1usize
-    let (bar, bar_error) = st_scroll(a, grid, 437.0, 1.0, 181.0, 118.0, 147.0, false)
-    if bar_error != ok { ret (zero, bar_error) }
-    parts[used] = bar
-    used += 1usize
-    let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
-    if outer_error != ok { ret (zero, control.TooLarge) }
-    var inner = control.sized_style(454.0, 182.0)
-    inner.overflow = .Clip
-    outer[0usize] = dg.st_place(a, 1.0, 1.0, widget.stack(0u64, inner, parts[0usize..used]))
-    let (top, top_error) = dg.st_rect(a, 0.0, 0.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
-    let (bottom, bottom_error) = dg.st_rect(a, 0.0, 182.0, 455.0, 1.0, 0x828790u32, 0x828790u32, 0.0)
-    let (left, left_error) = dg.st_rect(a, 0.0, 0.0, 1.0, 183.0, 0x828790u32, 0x828790u32, 0.0)
-    let (right, right_error) = dg.st_rect(a, 454.0, 0.0, 1.0, 183.0, 0x828790u32, 0x828790u32, 0.0)
-    if top_error != ok || bottom_error != ok || left_error != ok || right_error != ok { ret (zero, control.TooLarge) }
-    outer[1usize] = top
-    outer[2usize] = bottom
-    outer[3usize] = left
-    outer[4usize] = right
-    rows[1usize] = widget.padded(0u64, 1.0, 1.0, 0.0, 0.0, style.defaults(), dg.one(a, widget.stack(0u64, control.sized_style(455.0, 183.0), outer[0usize..5usize])))
+    let held = widget.region(grid.key + dg.MENU_KEY + 852194u64, widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&nothing[0usize]), invoke: dg.on_design_tap }, gestures: 1u8, enabled: true, focusable: true }, style.defaults(), dg.one(a, list))
+    var frame = control.sized_style(455.0, 183.0)
+    frame.border = style.Border { width: 1.0, color: gl.rgb(0x828790u32) }
+    frame.padding = style.EdgeLengths { left: style.Length { Px: 1.0 }, top: style.Length { Px: 1.0 }, right: style.Length { Px: 0.0 }, bottom: style.Length { Px: 0.0 } }
+    frame.overflow = .Clip
+    rows[1usize] = widget.padded(0u64, 1.0, 1.0, 0.0, 0.0, style.defaults(), dg.one(a, widget.box(0u64, frame, dg.one(a, held))))
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, sw_frame(457.0, 216.0), rows[0usize..2usize]), ok)
 }
 

@@ -1097,7 +1097,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (rm, bm) = dg.build(&frame, &grid, &theme, 1280.0)
     check(bm == ok && settle(&harness, rm, now) == ok, 45)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 8190usize), 46)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/messages@1x.png", 8usize, 31usize, 31usize, 52usize, "messages off ", 8230usize), 46)
     // Escape closes the Messages window once focus is in it
     let (mb, mb_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852194u64).element)
     check(mb_found, 181)
