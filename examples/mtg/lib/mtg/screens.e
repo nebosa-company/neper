@@ -753,8 +753,8 @@ fn opt_prices(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
 }
 
 // The Defaults page (collection_defaults.vcl.form.dfm): the note and the Condition image combo box (335 wide, edge 371 by 99, the
-// fit the image_combo_box looks sheet has for this capture). The condition names are filled in by v3's code, not its dfm: the list
-// here is the usual grading words, only "Unknown" (the capture's value) is certain.
+// fit the image_combo_box looks sheet has for this capture). The condition names are filled in by v3's code, not its dfm: they are those of
+// v3's open list (states/combo-box-open-list-options-condition).
 fn opt_defaults(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
@@ -768,8 +768,8 @@ fn opt_defaults(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (label, label_error) = control.windows_label_faced(a, &wt, "&Condition", 13.0, 400u32, style.hex(0u32), false, 0.0, 8u32, 0.0, 0.0, false)
     if label_error != ok { ret (zero, label_error) }
     parts[1usize] = dg.st_place(a, 10.0, 39.0, label)
-    let names = [7]str{ "Unknown", "Mint", "Near Mint", "Excellent", "Good", "Played", "Poor" }
-    let (combo, combo_error) = opt_drop_combo(a, grid, &wt, 2u8, grid.key + dg.MENU_KEY + 852590u64, "Condition", names[0usize..7usize], usize(st(grid).opt_cond), 335.0, 99.0, 371.0)
+    let names = [15]str{ "Unknown", "Sealed", "Brand New", "Mint", "Near Mint", "Fine", "Good", "Fair", "Poor", "Misprint", "Signed", "Foreign", "Graded", "Laminated", "Proof" }
+    let (combo, combo_error) = opt_drop_combo(a, grid, &wt, 2u8, grid.key + dg.MENU_KEY + 852590u64, "Condition", names[0usize..15usize], usize(st(grid).opt_cond), 335.0, 99.0, 371.0)
     if combo_error != ok { ret (zero, combo_error) }
     parts[2usize] = dg.st_place(a, 167.0, 37.0, combo)
     ret (widget.stack(0u64, control.sized_style(515.0, 384.0), parts[0usize..3usize]), ok)
@@ -967,6 +967,7 @@ fn opt_combo(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, id: u8, ke
     options.width = 389.0
     options.edge_y = edge_y
     options.edge_x = 321.0
+    options.read_only = true
     let (combo, combo_error) = control.combo_box(a, key, wt, "Combo", buffer, n, widget.Change[str] { ctx: zero, invoke: on_opt_nothing_str }, choices, selected, st(grid).opt_drop == id, acts[1usize..1usize + choices.len], widget.Change[usize] { ctx: zero, invoke: on_opt_nothing_at }, &acts[0usize], options)
     ret (combo, combo_error)
 }

@@ -162,6 +162,49 @@ fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.G
     ret off
 }
 
+// An open combo list against v3's capture of the popup window, which sits under the combo's box.
+fn list_off(h: *testing.Harness, a: *mem.Arena, runtime: *widget.Runtime, key: widget.Key, path: str, tag: str) -> usize {
+    let (box, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
+    if !found { ret 99999998usize }
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999997usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999996usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999995usize }
+    let ax = usize(box.x + 0.5)
+    let ay = usize(box.y + box.height + 0.5)
+    // the popup's screen position is not in the capture: the best origin within 4 px of the combo's foot
+    var best = 99999999usize
+    var shift = 0usize
+    while shift < 81usize {
+        let ox = ax + shift % 9usize - 4usize
+        let oy = ay + shift / 9usize - 4usize
+        var off = 0usize
+        var y = 0usize
+        while y < usize(decoded.height) && oy + y < usize(shot.height) {
+            var x = 0usize
+            while x < usize(decoded.width) && ox + x < usize(shot.width) {
+                var k = 0usize
+                var worst = 0i32
+                while k < 3usize {
+                    var d = i32(shot.pixels[(oy + y) * usize(shot.stride) + (ox + x) * 4usize + k]) - i32(decoded.pixels[y * usize(decoded.stride) + x * 4usize + k])
+                    if d < 0i32 { d = 0i32 - d }
+                    if d > worst { worst = d }
+                    k += 1usize
+                }
+                if worst > 8i32 { off += 1usize }
+                x += 1usize
+            }
+            y += 1usize
+        }
+        if off < best { best = off }
+        shift += 1usize
+    }
+    ret best
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -253,6 +296,69 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(build_error == ok && settle(&harness, root, now) == ok, 98)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-01-interface@1x.png", 8usize, 31usize, 31usize, 52usize, "interface off ", INTERFACE_CEILING), 99) }
+    // each combo open: the dialog showing it, and the list against v3's popup capture
+    if os.NATIVE_SEPARATOR == 92u8 {
+        screens.sw_page = 4u8
+        screens.opt_drop = 1u8
+        mem.reset(&frame, 0usize)
+        let (open0, open0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(open0_error == ok && settle(&harness, open0, now) == ok, 640)
+        let combo0 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-auth-type@1x.png", 3u8, 23usize, 21usize, now)
+        say("open auth-type off ", combo0)
+        check(combo0 <= 1310usize, 650)
+        let list0 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-auth-type@1x.png", "auth-type")
+        say("list auth-type off ", list0)
+        check(list0 <= 30usize, 660)
+        screens.sw_page = 8u8
+        screens.opt_drop = 2u8
+        mem.reset(&frame, 0usize)
+        let (open1, open1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(open1_error == ok && settle(&harness, open1, now) == ok, 641)
+        let combo1 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-condition@1x.png", 3u8, 23usize, 21usize, now)
+        say("open condition off ", combo1)
+        check(combo1 <= 1430usize, 651)
+        let list1 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852590u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-condition@1x.png", "condition")
+        say("list condition off ", list1)
+        check(list1 <= 3530usize, 661)
+        screens.sw_page = 10u8
+        screens.opt_drop = 3u8
+        mem.reset(&frame, 0usize)
+        let (open2, open2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(open2_error == ok && settle(&harness, open2, now) == ok, 642)
+        let combo2 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-card-art-position@1x.png", 3u8, 23usize, 21usize, now)
+        say("open card-art-position off ", combo2)
+        check(combo2 <= 830usize, 652)
+        let list2 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852635u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-card-art-position@1x.png", "card-art-position")
+        say("list card-art-position off ", list2)
+        check(list2 <= 1680usize, 662)
+        screens.sw_page = 7u8
+        screens.opt_drop = 4u8
+        mem.reset(&frame, 0usize)
+        let (open3, open3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(open3_error == ok && settle(&harness, open3, now) == ok, 643)
+        let combo3 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-row-color@1x.png", 3u8, 23usize, 21usize, now)
+        say("open row-color off ", combo3)
+        check(combo3 <= 630usize, 653)
+        let list3 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852700u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-row-color@1x.png", "row-color")
+        say("list row-color off ", list3)
+        check(list3 <= 3610usize, 663)
+        screens.sw_page = 7u8
+        screens.opt_drop = 5u8
+        mem.reset(&frame, 0usize)
+        let (open4, open4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(open4_error == ok && settle(&harness, open4, now) == ok, 644)
+        let combo4 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-options-font-size@1x.png", 3u8, 23usize, 21usize, now)
+        say("open font-size off ", combo4)
+        check(combo4 <= 280usize, 654)
+        let list4 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852710u64, "docs/ui/looks/ref/windows/states/combo-box-open-list-options-font-size@1x.png", "font-size")
+        say("list font-size off ", list4)
+        check(list4 <= 740usize, 664)
+        screens.opt_drop = 0u8
+        screens.sw_page = 0u8
+        mem.reset(&frame, 0usize)
+        let (shut, shut_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(shut_error == ok && settle(&harness, shut, now) == ok, 670)
+    }
     // check boxes and radios hovered, held down and focused, against v3's state captures
     if os.NATIVE_SEPARATOR == 92u8 {
         screens.sw_page = 0u8
