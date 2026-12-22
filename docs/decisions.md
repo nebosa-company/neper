@@ -54485,3 +54485,12 @@ Every MTG Studio screen built its theme with `style.windows(.Light)`, so forcing
 ## D8223 — the grid's own dialog buttons take hover and pressed colours from the control state
 
 The Sort, Advanced Filter and Conditional Formatting dialogs drew their buttons as boxes that only answered a tap. Each now reads `control.control_state` and takes v3's hover (#E5F1FB, edge #0078D4) and pressed (#CCE4F7, edge #005499) colours. Routing them through `control.windows_button` was tried first and reverted: the state captures matched better, but at rest the dialogs went past their ceilings (Sort by 55 pixels, Advanced Filter by 1,312), and the library button's caption shift had no effect on that path. Moving these buttons to the library control needs that control fitted to these captures first. The two Conditional Formatting Apply captures show an enabled button, which the fixture's dialog does not have, so they are not counted.
+
+## D8224 — the control-state captures the MTG app cannot be compared against
+
+513 of the 558 captures in `docs/ui/looks/ref/windows/states/` have a pixel count in a fixture. The other 45 are left, with the user's yes, for these reasons:
+
+- v3 took the main window states with its own card database (the pool grouped by edition, or ungrouped with other rows): the grouped and group box states, the grid rows, the pressed header, navigator, scroll bar and splitter states, the rest views and the menu switches. The app's sample data differs, so a count would measure the data.
+- The title bar buttons belong to the window frame, which the app does not draw.
+- The left panel's tabs were removed at the user's direction.
+- The app has no grid header hint, no progress dialog for the combos, and the Sort dialog's order cell does not drop a list.

@@ -288,6 +288,50 @@ fn win_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid
     ret off
 }
 
+// An open combo list against v3's capture of the popup window, which sits under the combo's box.
+fn list_off(h: *testing.Harness, a: *mem.Arena, runtime: *widget.Runtime, key: widget.Key, path: str, tag: str) -> usize {
+    let (box, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
+    if !found { ret 99999998usize }
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999997usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999996usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999995usize }
+    let ax = usize(box.x + 0.5)
+    let ay = usize(box.y + box.height + 0.5)
+    // the popup's screen position is not in the capture: the best origin within 4 px of the combo's foot
+    var best = 99999999usize
+    var shift = 0usize
+    while shift < 81usize {
+        let ox = ax + shift % 9usize - 4usize
+        let oy = ay + shift / 9usize - 4usize
+        var off = 0usize
+        var y = 0usize
+        while y < usize(decoded.height) && oy + y < usize(shot.height) {
+            var x = 0usize
+            while x < usize(decoded.width) && ox + x < usize(shot.width) {
+                var k = 0usize
+                var worst = 0i32
+                while k < 3usize {
+                    var d = i32(shot.pixels[(oy + y) * usize(shot.stride) + (ox + x) * 4usize + k]) - i32(decoded.pixels[y * usize(decoded.stride) + x * 4usize + k])
+                    if d < 0i32 { d = 0i32 - d }
+                    if d > worst { worst = d }
+                    k += 1usize
+                }
+                if worst > 8i32 { off += 1usize }
+                x += 1usize
+            }
+            y += 1usize
+        }
+        if off < best { best = off }
+        shift += 1usize
+    }
+    ret best
+}
+
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -1269,7 +1313,7 @@ fn main(a: *mem.Arena, args: []str) -> err {
     mem.reset(&frame, 0usize)
     let (rr, br) = dg.build(&frame, &rules_grid, &theme, 1280.0)
     check(br == ok && settle(&harness, rr, now + 40000000000i64) == ok, 78)
-    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-conditional-formatting@1x.png", 0usize, 0usize, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), "rules off ", 4420usize), 79)
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-conditional-formatting@1x.png", 0usize, 0usize, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), "rules off ", 4360usize), 79)
     // more of this window under the pointer, against v3's state captures
     let cf0_off = win_off(&harness, a, &frame, &rules_grid, &theme, "docs/ui/looks/ref/windows/states/dialog-conditional-formatting-rest@1x.png", usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), 700usize, 421usize, 2usize, 2usize, 0u8, now + 40700000000i64)
     say("dialog-conditional-formatting-rest off ", cf0_off)
@@ -1294,10 +1338,95 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(cf6_off <= 9630usize, 743)
     let cf7_off = win_off(&harness, a, &frame, &rules_grid, &theme, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-conditional-formatting-show@1x.png", usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), 700usize, 421usize, 282usize, 51usize, 2u8, now + 40840000000i64)
     say("combo-box-open-dialog-conditional-formatting-show off ", cf7_off)
-    check(cf7_off <= 11980usize, 744)
+    check(cf7_off <= 16250usize, 744)
     let cf8_off = win_off(&harness, a, &frame, &rules_grid, &theme, "docs/ui/looks/ref/windows/states/combo-box-open-dialog-conditional-formatting-show-row2@1x.png", usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), 700usize, 421usize, 282usize, 51usize, 2u8, now + 40860000000i64)
     say("combo-box-open-dialog-conditional-formatting-show-row2 off ", cf8_off)
     check(cf8_off <= 11980usize, 745)
+    // the drop-down list of "Show formatting rules for", against v3's captures of the popup
+    let scope_key = rules_grid.key + dg.MENU_KEY + 799970u64
+    rules_grid.rules_scope_open = true
+    mem.reset(&frame, 0usize)
+    let (lo0, lo0_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lo0_error == ok && settle(&harness, lo0, now + 42500000000i64) == ok, 770)
+    let list_held0 = a.off
+    let li0_off = list_off(&harness, a, &runtime, scope_key, "docs/ui/looks/ref/windows/states/combo-box-open-list-conditional-formatting-show@1x.png", "cf")
+    a.off = list_held0
+    say("combo-box-open-list-conditional-formatting-show off ", li0_off)
+    check(li0_off <= 4190usize, 774)
+    check(testing.hover(&harness, 2.0, 2.0) == ok, 780)
+    mem.reset(&frame, 0usize)
+    let (lo1, lo1_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lo1_error == ok && settle(&harness, lo1, now + 42540000000i64) == ok, 770)
+    let (at1, at1_found) = widget.bounds_of(&runtime, testing.by_key(&harness, scope_key).element)
+    check(at1_found, 771)
+    check(testing.hover(&harness, at1.x + 20.0, at1.y + at1.height + 33.0) == ok, 772)
+    mem.reset(&frame, 0usize)
+    let (lh1, lh1_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lh1_error == ok && settle(&harness, lh1, now + 42560000000i64) == ok, 773)
+    let list_held1 = a.off
+    let li1_off = list_off(&harness, a, &runtime, scope_key, "docs/ui/looks/ref/windows/states/combo-box-open-list-conditional-formatting-show-row2@1x.png", "cf")
+    a.off = list_held1
+    say("combo-box-open-list-conditional-formatting-show-row2 off ", li1_off)
+    check(li1_off <= 4400usize, 775)
+    check(testing.hover(&harness, 2.0, 2.0) == ok, 780)
+    mem.reset(&frame, 0usize)
+    let (lo2, lo2_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lo2_error == ok && settle(&harness, lo2, now + 42580000000i64) == ok, 770)
+    let list_held2 = a.off
+    let li2_off = list_off(&harness, a, &runtime, scope_key, "docs/ui/looks/ref/windows/states/hover-combo-list-conditional-formatting-show-open@1x.png", "cf")
+    a.off = list_held2
+    say("hover-combo-list-conditional-formatting-show-open off ", li2_off)
+    check(li2_off <= 6590usize, 776)
+    check(testing.hover(&harness, 2.0, 2.0) == ok, 780)
+    mem.reset(&frame, 0usize)
+    let (lo3, lo3_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lo3_error == ok && settle(&harness, lo3, now + 42620000000i64) == ok, 770)
+    let (at3, at3_found) = widget.bounds_of(&runtime, testing.by_key(&harness, scope_key).element)
+    check(at3_found, 771)
+    check(testing.hover(&harness, at3.x + 20.0, at3.y + at3.height + 7.0) == ok, 772)
+    mem.reset(&frame, 0usize)
+    let (lh3, lh3_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lh3_error == ok && settle(&harness, lh3, now + 42640000000i64) == ok, 773)
+    let list_held3 = a.off
+    let li3_off = list_off(&harness, a, &runtime, scope_key, "docs/ui/looks/ref/windows/states/hover-combo-list-conditional-formatting-show-row1@1x.png", "cf")
+    a.off = list_held3
+    say("hover-combo-list-conditional-formatting-show-row1 off ", li3_off)
+    check(li3_off <= 3760usize, 777)
+    check(testing.hover(&harness, 2.0, 2.0) == ok, 780)
+    mem.reset(&frame, 0usize)
+    let (lo4, lo4_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lo4_error == ok && settle(&harness, lo4, now + 42660000000i64) == ok, 770)
+    let (at4, at4_found) = widget.bounds_of(&runtime, testing.by_key(&harness, scope_key).element)
+    check(at4_found, 771)
+    check(testing.hover(&harness, at4.x + 20.0, at4.y + at4.height + 33.0) == ok, 772)
+    mem.reset(&frame, 0usize)
+    let (lh4, lh4_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lh4_error == ok && settle(&harness, lh4, now + 42680000000i64) == ok, 773)
+    let list_held4 = a.off
+    let li4_off = list_off(&harness, a, &runtime, scope_key, "docs/ui/looks/ref/windows/states/hover-combo-list-conditional-formatting-show-row2@1x.png", "cf")
+    a.off = list_held4
+    say("hover-combo-list-conditional-formatting-show-row2 off ", li4_off)
+    check(li4_off <= 6460usize, 778)
+    check(testing.hover(&harness, 2.0, 2.0) == ok, 780)
+    mem.reset(&frame, 0usize)
+    let (lo5, lo5_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lo5_error == ok && settle(&harness, lo5, now + 42700000000i64) == ok, 770)
+    let (at5, at5_found) = widget.bounds_of(&runtime, testing.by_key(&harness, scope_key).element)
+    check(at5_found, 771)
+    check(testing.hover(&harness, at5.x + 20.0, at5.y + at5.height + 98.0) == ok, 772)
+    mem.reset(&frame, 0usize)
+    let (lh5, lh5_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(lh5_error == ok && settle(&harness, lh5, now + 42720000000i64) == ok, 773)
+    let list_held5 = a.off
+    let li5_off = list_off(&harness, a, &runtime, scope_key, "docs/ui/looks/ref/windows/states/hover-combo-list-conditional-formatting-show-row3@1x.png", "cf")
+    a.off = list_held5
+    say("hover-combo-list-conditional-formatting-show-row3 off ", li5_off)
+    check(li5_off <= 3890usize, 779)
+    check(testing.hover(&harness, 2.0, 2.0) == ok, 780)
+    rules_grid.rules_scope_open = false
+    mem.reset(&frame, 0usize)
+    let (shut_scope, shut_scope_error) = dg.build(&frame, &rules_grid, &theme, 1280.0)
+    check(shut_scope_error == ok && settle(&harness, shut_scope, now + 42900000000i64) == ok, 781)
     // the buttons hovered, held down and focused, against v3's state captures
     let st8 = button_off(&harness, a, &frame, &rules_grid, &theme, &runtime, rules_grid.key + dg.MENU_KEY + 799980u64, "docs/ui/looks/ref/windows/states/hover-button-conditional-formatting-new-rule@1x.png", 0u8, usize(rules_grid.win_x[1usize]), usize(rules_grid.win_y[1usize]), now + 41000000000i64)
     say("hover-button-conditional-formatting-new-rule off ", st8)

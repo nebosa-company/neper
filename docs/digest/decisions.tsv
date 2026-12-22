@@ -5127,4 +5127,5 @@ D8219	936	G012: the baked dialog skin stub is gone
 D8220	1280	The application's screens take their palette from one switch, and dark follows
 D8221	804	The Price form has a v3 capture and a pixel count
 D8222	3155	The empty-pool state has a v3 capture at 1x and a pixel count
-D8223	848	the grid's own dialog buttons take hover and pressed colours from the control state
+D8223	849	the grid's own dialog buttons take hover and pressed colours from the control state
+D8224	845	the control-state captures the MTG app cannot be compared against

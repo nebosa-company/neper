@@ -438,6 +438,15 @@ fn main(a: *mem.Arena, args: []str) -> err {
         say("hover-list-auth-type-row2 off ", extra2)
         check(extra2 <= 30usize, 702)
         a.off = extra_from
+        // the pointer under the two rows
+        check(testing.hover(&harness, at1.x + 20.0, at1.y + at1.height + 1.0 + 37.5) == ok, 671)
+        mem.reset(&frame, 0usize)
+        let (row1_3, row1_3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(row1_3_error == ok && settle(&harness, row1_3, now) == ok, 661)
+        let auth3 = list_off(&harness, a, &runtime, grid.key + dg.MENU_KEY + 852540u64, "docs/ui/looks/ref/windows/states/hover-combo-list-options-auth-type-row3@1x.png", "auth-type")
+        say("hover-list-auth-type-row3 off ", auth3)
+        check(auth3 <= 30usize, 703)
+        a.off = extra_from
         check(testing.hover(&harness, at1.x + 20.0, at1.y + at1.height + 1.0 + 22.5) == ok, 671)
         mem.reset(&frame, 0usize)
         let (held1, held1_error) = dg.build(&frame, &grid, &theme, 1280.0)

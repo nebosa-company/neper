@@ -265,6 +265,8 @@ cust_rgb: u32,
     rules_backup_stats: []rules.Stat,
     rules_backup_total: usize,
     rules_dirty: bool,
+    rules_scope_open: bool,
+    rules_scope: u8,
     sort_marks: [24]u8,
     hint_key: widget.Key,
     hint_since: i64,
@@ -3153,6 +3155,12 @@ fn on_rule_act(ctx: *void, g: widget.Gesture) -> err {
     switch g {
     case .Tap as at:
         if act.kind == 4u8 { rules_restore(grid) }
+        // the "Show formatting rules for" box: 19 opens it, 20 and up pick
+        if act.kind == 19u8 { grid.rules_scope_open = !grid.rules_scope_open }
+        if act.kind >= 20u8 {
+            grid.rules_scope = act.kind - 20u8
+            grid.rules_scope_open = false
+        }
         if act.kind == 3u8 && grid.rules_dirty { grid.rules_changed = true }
         if act.kind == 3u8 || act.kind == 4u8 {
             grid.rules_dialog_open = false
@@ -3277,17 +3285,27 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if show_label_error != ok { ret (zero, show_label_error) }
     win[m] = st_place(a, 17.0, 43.0, show_label)
     m += 1usize
-    let (combo, combo_error) = winedit.combo_chrome(a, 0u32, 143.0, 21.0)
+    let (scope_tok, scope_tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if scope_tok_error != ok { ret (zero, control.TooLarge) }
+    scope_tok[0usize] = style.windows(.Light)
+    let scope_theme = control.Theme { tokens: &scope_tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let scope_names = [8]str{ "Current Selection", "All", "Favorite", "ES", "Name", "Legal", "Edition", "Color" }
+    let (scope_acts, scope_acts_error) = mem.alloc[RuleAct](a, 9usize)
+    if scope_acts_error != ok { ret (zero, control.TooLarge) }
+    let (scope_picks, scope_picks_error) = mem.alloc[widget.Submit](a, 9usize)
+    if scope_picks_error != ok { ret (zero, control.TooLarge) }
+    var pick = 0usize
+    while pick < 9usize {
+        scope_acts[pick] = RuleAct { grid: grid, kind: 19u8 + u8(pick) }
+        scope_picks[pick] = widget.Submit { ctx: mem.cast[*void](&scope_acts[pick]), invoke: on_rule_press }
+        pick += 1usize
+    }
+    var no_icons: []const widget.Node = zero
+    var scope_shown = usize(grid.rules_scope)
+    if scope_shown == 0usize { scope_shown = 1usize }
+    let (combo, combo_error) = control.image_select_at(a, grid.key + MENU_KEY + 799970u64, &scope_theme, "Show formatting rules for", scope_names[0usize..8usize], no_icons, scope_shown, grid.rules_scope_open, true, &scope_picks[0usize], scope_picks[1usize..9usize], 143.0, 0.0, 0.0)
     if combo_error != ok { ret (zero, combo_error) }
     win[m] = st_place(a, 149.0, 41.0, combo)
-    m += 1usize
-    let (all_word, all_error) = control.windows_label(a, grid.theme, "All", 11.0, 400u32, gl.rgb(0x000000u32), false, 0.0)
-    if all_error != ok { ret (zero, all_error) }
-    win[m] = st_place(a, 151.0, 44.0, all_word)
-    m += 1usize
-    let (all_dots, all_dots_error) = control.dotted_focus(a, gl.rgb(0x000000u32), 122.0, 15.0, control.DotGeom { s: 0.0, line: 0.0, lw: 0.0 - 1.0, tw: 0.0 - 1.0, face: 253.0, whole: true })
-    if all_dots_error != ok { ret (zero, all_dots_error) }
-    win[m] = st_place(a, 152.0, 44.0, all_dots)
     m += 1usize
     // New Rule..., Edit Rule..., Delete Rule, then Up and Down
     let has_selection = count > 0usize && grid.rules_selected < count
