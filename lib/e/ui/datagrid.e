@@ -9313,6 +9313,8 @@ fn summary_text(a: *mem.Arena, s: ColumnSpec, summary: grp.Summary) -> (str, err
     let (b, b_error) = str.builder(a, 40usize)
     if b_error != ok { ret ("", b_error) }
     var sb = b
+    // as DevExpress: a sum over no rows is blank, not 0 (the footer cell stays)
+    if s.summary_kind == grp.SummaryKind.Sum && summary.rows == 0usize { ret (" ", ok) }
     let value = grp.summary_value(summary, s.summary_kind)
     var kind = s.kind
     var decimals = s.decimals
