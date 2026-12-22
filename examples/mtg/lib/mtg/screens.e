@@ -46,7 +46,7 @@ use mtg.about
 use mtg.deckprops
 use mtg.reportview
 
-type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_check: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
+type Screens = struct { sw_tab: u8, sw_page: u8, opt_row: u8, opt_check: u8, opt_focus: u8, opt_pend: u32, opt_code: [18]u32, opt_saved: [18]u32, opt_flags: [4]u8, opt_max_same: i64, opt_rules: [18]u8, opt_prices: [5]u8, opt_grid: [6]u8, opt_art: [2]u8, opt_morph: [4]u8, opt_drop: u8, opt_auth: u8, opt_cond: u8, opt_row_color: u8, opt_font: u8, opt_speed: [2]i64, deck_stats: DeckStats, messages: MessageList, legality: *legality.Legality, filter: *filter.Filter, about: *about.About, deckprops: *deckprops.DeckProps, reportview: *reportview.ReportView, missing: *missingsets.MissingSets, search: *searchcard.SearchCard, preview: *cardartpreview.Preview, main: *mainwindow.MainWindow, price: *price.Price }
 
 fn st(grid: *dg.Grid) -> *Screens { ret mem.cast[*Screens](grid.app_ctx) }
 
@@ -192,6 +192,7 @@ fn show_options(grid: *dg.Grid) {
     dg.show_app_window(grid, 2u8)
     st(grid).sw_page = 2u8
     st(grid).opt_saved = st(grid).opt_code
+    st(grid).opt_focus = 0u8
 }
 
 fn show_statistics(grid: *dg.Grid) {
@@ -204,8 +205,12 @@ fn builtin_app_tap(ctx: *void, grid: *dg.Grid, kind: u8, value: usize) -> bool {
     if kind == 21u8 {
         st(grid).sw_page = u8(value)
         st(grid).opt_check = 0u8
+        st(grid).opt_focus = 0u8
     }
-    if kind == 23u8 { st(grid).opt_row = u8(value) }
+    if kind == 23u8 {
+        st(grid).opt_row = u8(value)
+        st(grid).opt_focus = 1u8
+    }
     // a check list's current row follows the row picked
     if kind == 31u8 || kind == 32u8 || kind == 36u8 { st(grid).opt_check = u8(value) }
     if kind == 30u8 { st(grid).opt_flags[value] = st(grid).opt_flags[value] ^ 1u8 }
@@ -1158,7 +1163,15 @@ fn opt_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     grid.look.row_height = 18.0
     grid.look.header_height = 21.0
     grid.look.selected = gl.rgb(0xD5E4EEu32)
-    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..72usize], no_inks[0usize..0usize], 255usize, usize(st(grid).opt_row), false, "", 494.0, 332.0)
+    // a row that was clicked holds the focus: the stronger blue, maroon text and the dotted box
+    var row_inks: [18]u32 = zero
+    var ink_count = 0usize
+    if st(grid).opt_focus != 0u8 {
+        grid.look.selected = gl.rgb(0xA6D2FFu32)
+        ink_count = 18usize
+        row_inks[usize(st(grid).opt_row)] = 0x800000u32
+    }
+    let (grid_node, grid_error) = st_table(a, grid, titles[0usize..4usize], widths[0usize..4usize], aligns[0usize..4usize], cells[0usize..72usize], row_inks[0usize..ink_count], 255usize, usize(st(grid).opt_row), false, "", 494.0, 332.0)
     grid.look.selected = held_pick
     grid.look.row_height = held_row
     grid.look.header_height = held_head
@@ -1168,6 +1181,12 @@ fn opt_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if marks_error != ok { ret (zero, control.TooLarge) }
     marks[0usize] = dg.st_place(a, 0.0, 0.0, grid_node)
     var mark_count = 1usize
+    if st(grid).opt_focus != 0u8 {
+        let (dots, dots_error) = control.dotted_focus(a, gl.rgb(0x000000u32), 494.0, 18.0, control.DotGeom { s: 0.0, line: 0.0, lw: 0.0 - 1.0, tw: 0.0 - 1.0, face: 166.0, whole: true })
+        if dots_error != ok { ret (zero, dots_error) }
+        marks[mark_count] = dg.st_place(a, 0.0, 22.0 + 18.0 * f32(st(grid).opt_row), dots)
+        mark_count += 1usize
+    }
     var mark_row = 0usize
     while mark_row < 17usize {
         var mark_id = 1000usize
