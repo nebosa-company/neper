@@ -101,6 +101,9 @@ PICKS.append(("CardArtDownload", "keyed", 188))
 FRX_RES = "D:/tools/FastReport 2023-2 VCL Enterprise D12/Sources/FastReport/VCL/Sources/frxPreview.res"
 
 
+# the Filter dialog's Cards page: the multicolour coin (the other coins are ids 0 to 5)
+PICKS.append(("Multicolor", "symbol", "Multicolor"))
+
 def frx_strip():
     import gzip, struct
     b = open(FRX_RES, "rb").read()

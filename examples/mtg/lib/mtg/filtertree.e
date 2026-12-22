@@ -14,14 +14,31 @@ use mtg.setsymbols
 
 var checked_on: bool = false
 var expanded_on: bool = false
+var selected_key: u64 = 1u64
 // The sheet or the screen says whether the first block is checked and Core Sets open before it builds the list.
 fn set_state(checked: bool, expanded: bool) {
     checked_on = checked
     expanded_on = expanded
+    selected_key = 1u64
+    if checked { selected_key = 2u64 }
 }
 fn checked_two() -> bool { ret checked_on }
+fn is_expanded() -> bool { ret expanded_on }
+fn selected() -> u64 { ret selected_key }
 
-fn noop_key(ctx: *void, value: widget.Key) -> err { ret ok }
+// Core Sets is the one block with editions here: its plus box opens it and its check box ticks it.
+fn on_toggle(ctx: *void, value: widget.Key) -> err {
+    if value == 2u64 { expanded_on = !expanded_on }
+    ret ok
+}
+fn on_pick(ctx: *void, value: widget.Key) -> err {
+    selected_key = value
+    ret ok
+}
+fn on_check(ctx: *void) -> err {
+    checked_on = !checked_on
+    ret ok
+}
 fn noop_press(ctx: *void) -> err { ret ok }
 fn noop_sort(ctx: *void, value: usize) -> err { ret ok }
 fn noop_reorder(ctx: *void, value: collection.Reorder) -> err { ret ok }
@@ -175,6 +192,7 @@ fn build_row(ctx: *void, a: *mem.Arena, node: widget.Key, out: *widget.Node) -> 
     let (press, press_error) = mem.alloc[widget.Submit](a, 1usize)
     if press_error != ok { ret press_error }
     press[0usize] = widget.Submit { ctx: ctx, invoke: noop_press }
+    if node == 2u64 { press[0usize].invoke = on_check }
     var on = false
     if node == 2u64 && checked_two() { on = true }
     let (box, box_error) = control.windows_checkbox_sized(a, 0u64, t, "", on, false, &press[0usize], true, 17.0, true)
@@ -303,8 +321,8 @@ fn filter_list(a: *mem.Arena, t: *const control.Theme, key: widget.Key, focus_tw
     columns[3usize] = collection.Column { title: released_title(t), width: 64.0 }
     let (picked, picked_error) = mem.alloc[widget.Key](a, 1usize)
     if picked_error != ok { ret (zero, picked_error) }
-    picked[0usize] = 1u64
-    if checked_on || focus_two { picked[0usize] = 2u64 }
+    picked[0usize] = selected_key
+    if focus_two { picked[0usize] = 2u64 }
     var held = t
     if t.tokens.profile == .Windows { held = &copies[0usize] }
     let source = collection.TreeSource { ctx: mem.cast[*void](held), count: count_of, key: key_of, has_children: has_children, build: build_row }
@@ -332,7 +350,7 @@ fn filter_list(a: *mem.Arena, t: *const control.Theme, key: widget.Key, focus_tw
     if focus_two { options.height = 71.0 }
     if focus_two { options.bar_view = 300.0 }
     if expanded_on && !focus_two { options.bar_scale = 1.0233 }
-    let (node, node_error) = collection.tree_table_with(a, key, held, "Blocks", columns[0usize..4usize], source, cells, opened, picked[0usize..1usize], widget.Change[widget.Key] { ctx: zero, invoke: noop_key }, widget.Change[widget.Key] { ctx: zero, invoke: noop_key }, 99usize, false, widget.Change[usize] { ctx: zero, invoke: noop_sort }, widget.Change[collection.Reorder] { ctx: zero, invoke: noop_reorder }, widget.Change[collection.ColumnResize] { ctx: zero, invoke: noop_resize }, 17.0, options)
+    let (node, node_error) = collection.tree_table_with(a, key, held, "Blocks", columns[0usize..4usize], source, cells, opened, picked[0usize..1usize], widget.Change[widget.Key] { ctx: zero, invoke: on_toggle }, widget.Change[widget.Key] { ctx: zero, invoke: on_pick }, 99usize, false, widget.Change[usize] { ctx: zero, invoke: noop_sort }, widget.Change[collection.Reorder] { ctx: zero, invoke: noop_reorder }, widget.Change[collection.ColumnResize] { ctx: zero, invoke: noop_resize }, 17.0, options)
     ret (node, node_error)
 }
 
