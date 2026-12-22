@@ -7137,7 +7137,14 @@ type PropertyStatus = struct { modified: bool, message: str }
 // sets one back to its default by index (neither unless `has_status`).
 // (D1544) `selected` is the property row (by key) picked for docs or binding;
 // `divide` hears the name column's divider dragged: the new name width.
-type PropertyGridOptions = struct { kind: str, name: str, filter: []u8, filter_len: usize, filtering: widget.Change[str], has_filter: bool, status: fn(*void, usize) -> PropertyStatus, has_status: bool, reset: widget.Change[usize], selected: widget.Key, divide: widget.Change[f32], height: f32 }
+type PropertyGridOptions = struct { kind: str, name: str, filter: []u8, filter_len: usize, filtering: widget.Change[str], has_filter: bool, status: fn(*void, usize) -> PropertyStatus, has_status: bool, reset: widget.Change[usize], selected: widget.Key, divide: widget.Change[f32], height: f32, pick: widget.Change[widget.Key], has_pick: bool }
+
+// A tap on a row's name picks the row: the application keeps the key and hands it back as `selected`.
+type PropertyPick = struct { key: widget.Key, pick: widget.Change[widget.Key] }
+fn property_pick_fire(ctx: *void) -> err {
+    let p = mem.cast[*PropertyPick](ctx)
+    ret widget.fire_change[widget.Key](p.pick, p.key)
+}
 
 // (D1544) A property grid's divider drag: the name width is the pointer's
 // distance from the grid's (keyed `grid`) start, at least 96 and at most 60% of
@@ -12080,7 +12087,7 @@ fn windows_property_grid(a: *mem.Arena, key: widget.Key, t: *const control.Theme
     let (row_last, row_last_error) = mem.alloc[bool](a, total + 1usize)
     let (toggles, toggles_error) = mem.alloc[GroupToggle](a, total + 1usize)
     let (actions, actions_error) = mem.alloc[widget.Submit](a, total + 1usize)
-    let (parts, parts_error) = mem.alloc[widget.Node](a, 7usize * total + 2usize)
+    let (parts, parts_error) = mem.alloc[widget.Node](a, 8usize * total + 2usize)
     let (row_h, row_h_error) = mem.alloc[f32](a, total + 1usize)
     let (row_hs1, row_hs1_error) = mem.alloc[f32](a, total + 1usize)
     let (row_hs2, row_hs2_error) = mem.alloc[f32](a, total + 1usize)
@@ -12136,7 +12143,13 @@ fn windows_property_grid(a: *mem.Arena, key: widget.Key, t: *const control.Theme
             let (header_held, header_held_error) = mem.alloc[widget.Node](a, 1usize)
             if header_held_error != ok { ret (zero, TooLarge) }
             header_held[0usize] = header
-            parts[n] = widget.positioned(0u64, 1.0, cursor, style.defaults(), header_held[0usize..1usize])
+            // the press area is the band alone: unbounded it reaches down over the rows
+            var band_box = control.sized_style(width - 2.0, 22.0)
+            band_box.overflow = .Clip
+            let (banded, banded_error) = mem.alloc[widget.Node](a, 1usize)
+            if banded_error != ok { ret (zero, TooLarge) }
+            banded[0usize] = widget.box(0u64, band_box, header_held[0usize..1usize])
+            parts[n] = widget.positioned(0u64, 1.0, cursor, style.defaults(), banded[0usize..1usize])
             n += 1usize
             var caption = control.text_options()
             caption.role = .BodyMedium
@@ -12238,6 +12251,24 @@ fn windows_property_grid(a: *mem.Arena, key: widget.Key, t: *const control.Theme
                     if chosen && !style.windark_active() { name_y -= 1.0 }
                     parts[n] = widget.positioned(0u64, name_x, name_y, style.defaults(), name_holder[0usize..1usize])
                     n += 1usize
+                    if options.has_pick {
+                        let (picking, picking_error) = mem.alloc[PropertyPick](a, 1usize)
+                        if picking_error != ok { ret (zero, TooLarge) }
+                        picking[0usize] = PropertyPick { key: p.key, pick: options.pick }
+                        let (presses, presses_error) = mem.alloc[widget.Submit](a, 1usize)
+                        if presses_error != ok { ret (zero, TooLarge) }
+                        presses[0usize] = widget.Submit { ctx: mem.cast[*void](&picking[0usize]), invoke: property_pick_fire }
+                        var over = control.sized_style(name_width, rh)
+                        let (blank, blank_error) = mem.alloc[widget.Node](a, 1usize)
+                        if blank_error != ok { ret (zero, TooLarge) }
+                        blank[0usize] = widget.box(0u64, over, zero)
+                        let hit_row = widget.region(key + 5000u64 + u64(k), widget.Region { gesture: widget.GestureAction { ctx: mem.cast[*void](&presses[0usize]), invoke: control.press_tap }, gestures: 1u8, enabled: true, focusable: false }, over, blank[0usize..1usize])
+                        let (targets, targets_error) = mem.alloc[widget.Node](a, 1usize)
+                        if targets_error != ok { ret (zero, TooLarge) }
+                        targets[0usize] = hit_row
+                        parts[n] = widget.positioned(0u64, 14.0, cursor, style.defaults(), targets[0usize..1usize])
+                        n += 1usize
+                    }
                     var editor: widget.Node = zero
                     let editor_error = source.editor(source.ctx, a, k, &editor)
                     if editor_error != ok { ret (zero, editor_error) }

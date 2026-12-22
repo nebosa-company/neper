@@ -35,7 +35,7 @@ fn check(holds: bool, code: i32) {
 }
 
 fn say(label: str, n: usize) {
-    var buf: [48]u8 = zero
+    var buf: [96]u8 = zero
     var len = 0usize
     var k = 0usize
     while k < label.len {
@@ -174,6 +174,58 @@ fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.G
     ret off
 }
 
+// A box of the dialog with the pointer at a point of it (v3 capture coordinates): hovered (0), held (1) or clicked (2).
+fn part_off(h: *testing.Harness, a: *mem.Arena, spare: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, path: str, x: usize, y: usize, w: usize, hh: usize, px: usize, py: usize, mode: u8, at: i64) -> usize {
+    mem.reset(spare, 0usize)
+    let point = testing.pointer_at(f32(px + 24usize), f32(py + 21usize))
+    // the pointer lands on what is shown now, not on the frame left by the capture before
+    mem.reset(frame, 0usize)
+    let (shown, shown_error) = dg.build(frame, grid, theme, 1280.0)
+    if shown_error != ok || settle(h, shown, at - 500000000i64) != ok { ret 99999999usize }
+    if mode == 0u8 && testing.hover(h, f32(px + 24usize), f32(py + 21usize)) != ok { ret 99999999usize }
+    if mode != 0u8 && testing.send(h, input.Event { PointerDown: point }) != ok { ret 99999999usize }
+    if mode == 2u8 {
+        var lifted = point
+        lifted.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: lifted }) != ok { ret 99999999usize }
+    }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, at) != ok { ret 99999999usize }
+    let (shot, shot_error) = testing.snapshot(h, spare)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(spare, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(spare, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    var off = 0usize
+    var dy = 0usize
+    while dy < hh {
+        var dx = 0usize
+        while dx < w {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                var d = i32(shot.pixels[(y + 21usize + dy) * usize(shot.stride) + (x + 24usize + dx) * 4usize + k]) - i32(decoded.pixels[(y + dy) * usize(decoded.stride) + (x + dx) * 4usize + k])
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            dx += 1usize
+        }
+        dy += 1usize
+    }
+    var away = testing.pointer_at(2.0, 2.0)
+    if mode == 1u8 {
+        if testing.send(h, input.Event { PointerMove: away }) != ok { ret 99999999usize }
+        away.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: away }) != ok { ret 99999999usize }
+    } else if testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
     var spec: [2]table.Spec = zero
     spec[0usize] = table.Spec { name: "Name", kind: table.Kind.Str, heap_bytes: 1024usize, dict_cap: 0usize }
@@ -302,6 +354,86 @@ fn main(a: *mem.Arena, args: []str) -> err {
         say("button-pressed-deck-properties-ok off ", off1)
         check(off1 <= 730usize, 201)
     }
+    // the property grid's rows, captions and category acted on, against v3's state captures (Windows ClearType)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        mtg.show_deck_properties(&grid)
+        let (spare_bytes, spare_error) = mem.alloc[u8](a, 33554432usize)
+        check(spare_error == ok, 209)
+        var spare = mem.arena_from(spare_bytes)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part0 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-deck-properties-rest@1x.png", 8usize, 31usize, 348usize, 513usize, 2usize, 2usize, 0u8, now + 41000000000i64)
+        say("dialog-deck-properties-rest off ", part0)
+        check(part0 <= 28680usize, 210)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part1 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-deck-properties-rest@1x.png", 8usize, 31usize, 348usize, 513usize, 2usize, 2usize, 0u8, now + 42000000000i64)
+        say("hover-deck-properties-rest off ", part1)
+        check(part1 <= 28680usize, 211)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part2 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-vertical-grid-row-deck-properties-name@1x.png", 8usize, 31usize, 348usize, 513usize, 75usize, 111usize, 0u8, now + 43000000000i64)
+        say("hover-vertical-grid-row-deck-properties-name off ", part2)
+        check(part2 <= 28680usize, 212)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part3 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-vertical-grid-caption-deck-properties-author@1x.png", 8usize, 31usize, 348usize, 513usize, 75usize, 130usize, 0u8, now + 44000000000i64)
+        say("hover-vertical-grid-caption-deck-properties-author off ", part3)
+        check(part3 <= 28680usize, 213)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part4 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-vertical-grid-category-deck-properties-general@1x.png", 8usize, 31usize, 348usize, 513usize, 55usize, 91usize, 0u8, now + 45000000000i64)
+        say("hover-vertical-grid-category-deck-properties-general off ", part4)
+        check(part4 <= 28680usize, 214)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part5 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-vertical-grid-row-deck-properties-description@1x.png", 8usize, 31usize, 348usize, 513usize, 75usize, 225usize, 0u8, now + 46000000000i64)
+        say("hover-vertical-grid-row-deck-properties-description off ", part5)
+        check(part5 <= 28680usize, 215)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part6 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-vertical-grid-combo-deck-properties-archetype@1x.png", 8usize, 31usize, 348usize, 513usize, 250usize, 362usize, 0u8, now + 47000000000i64)
+        say("hover-vertical-grid-combo-deck-properties-archetype off ", part6)
+        check(part6 <= 28680usize, 216)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part7 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/vertical-grid-row-focused-deck-properties-name@1x.png", 8usize, 31usize, 348usize, 513usize, 250usize, 111usize, 2u8, now + 48000000000i64)
+        say("vertical-grid-row-focused-deck-properties-name off ", part7)
+        check(part7 <= 29080usize, 217)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part8 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/vertical-grid-row-selected-deck-properties-author@1x.png", 8usize, 31usize, 348usize, 513usize, 75usize, 130usize, 2u8, now + 49000000000i64)
+        say("vertical-grid-row-selected-deck-properties-author off ", part8)
+        check(part8 <= 33680usize, 218)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part9 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/vertical-grid-editor-open-deck-properties-description@1x.png", 8usize, 31usize, 348usize, 513usize, 250usize, 225usize, 2u8, now + 50000000000i64)
+        say("vertical-grid-editor-open-deck-properties-description off ", part9)
+        check(part9 <= 33690usize, 219)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part10 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/vertical-grid-editor-combo-deck-properties-archetype@1x.png", 8usize, 31usize, 348usize, 513usize, 250usize, 362usize, 2u8, now + 51000000000i64)
+        say("vertical-grid-editor-combo-deck-properties-archetype off ", part10)
+        check(part10 <= 33750usize, 220)
+        dp.shut[0usize] = 0u8
+        dp.shut[1usize] = 0u8
+        let part11 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/vertical-grid-category-pressed-deck-properties-general@1x.png", 8usize, 31usize, 348usize, 513usize, 55usize, 91usize, 2u8, now + 52000000000i64)
+        say("vertical-grid-category-pressed-deck-properties-general off ", part11)
+        check(part11 <= 17280usize, 221)
+    }
+    // a tap on a row's caption picks the row
+    mtg.show_deck_properties(&grid)
+    dp.shut[0usize] = 0u8
+    dp.shut[1usize] = 0u8
+    dp.selected = 0usize
+    mem.reset(&frame, 0usize)
+    let (pick_root, pick_error) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(pick_error == ok && settle(&harness, pick_root, now + 80000000000i64) == ok, 240)
+    var on_author = testing.pointer_at(99.0, 151.0)
+    check(testing.send(&harness, input.Event { PointerDown: on_author }) == ok, 241)
+    on_author.buttons = 0u32
+    check(testing.send(&harness, input.Event { PointerUp: on_author }) == ok, 242)
+    check(dp.selected == 1usize, 243)
     os.exit(0)
     ret ok
 }

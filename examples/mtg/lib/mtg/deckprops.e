@@ -305,6 +305,12 @@ fn editor_of(ctx: *void, a: *mem.Arena, index: usize, out: *widget.Node) -> err 
     ret ok
 }
 
+fn on_pick_row(ctx: *void, key: widget.Key) -> err {
+    let dp = mem.cast[*DeckProps](ctx)
+    if key >= name_key() && key < name_key() + 9u64 { dp.selected = usize(key - name_key()) }
+    ret ok
+}
+
 fn on_toggle(ctx: *void, key: widget.Key) -> err {
     let dp = mem.cast[*DeckProps](ctx)
     if key == collection.property_group_key("General") { dp.shut[0usize] = dp.shut[0usize] ^ 1u8 }
@@ -369,6 +375,8 @@ fn deckprops_panel(a: *mem.Arena, grid: *dg.Grid, dp: *DeckProps) -> (widget.Nod
     let source = collection.PropertySource { ctx: mem.cast[*void](&cxs[0usize]), count: count_of, property: property_at, editor: editor_of }
     var options = collection.property_grid_options()
     options.selected = name_key() + u64(dp.selected)
+    options.pick = widget.Change[widget.Key] { ctx: mem.cast[*void](dp), invoke: on_pick_row }
+    options.has_pick = true
     options.height = 425.0
     let (shut, shut_error) = mem.alloc[widget.Key](a, 2usize)
     if shut_error != ok { ret (zero, control.TooLarge) }
