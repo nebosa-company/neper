@@ -350,6 +350,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window@1x.png", 8usize, 31usize, 32usize, 52usize, "main off ", MAIN_CEILING), 99) }
     // Tools | Locate My Collection opens no window: its capture is the main window itself
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/tools-locate-my-collection-main@1x.png", 8usize, 31usize, 32usize, 52usize, "locate off ", 66000usize), 150) }
+    // View | Card Rules, View | Legality and the two Help links leave the main window as their capture
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-card-rules-main@1x.png", 8usize, 31usize, 32usize, 52usize, "rules off ", 64100usize), 152) }
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/view-legality-main@1x.png", 8usize, 31usize, 32usize, 52usize, "legal off ", 63800usize), 153) }
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/help-version-history-main@1x.png", 8usize, 31usize, 32usize, 52usize, "history off ", 64100usize), 154) }
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/help-report-missing-card-main@1x.png", 8usize, 31usize, 32usize, 52usize, "report off ", 64100usize), 155) }
     // the pool navigator's arrows and funnel are the application's pictures on the library's button face: a marker handed in for Next (slot 3) and for the funnel
     // (slot 12) is what the buttons show
     if os.NATIVE_SEPARATOR == 92u8 {
