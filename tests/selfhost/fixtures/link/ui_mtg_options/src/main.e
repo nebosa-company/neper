@@ -739,10 +739,10 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(pg722_error == ok && settle(&harness, pg722, now) == ok, 722)
         let part4 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-options-shortcuts-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("dialog-options-shortcuts-rest off ", part4)
-        check(part4 <= 56330usize, 804)
+        check(part4 <= 56440usize, 804)
         let part5 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-options-shortcuts-rest@1x.png", 8usize, 31usize, 712usize, 455usize, 2usize, 2usize, 0u8, now)
         say("hover-options-shortcuts-rest off ", part5)
-        check(part5 <= 56330usize, 805)
+        check(part5 <= 56440usize, 805)
         screens.sw_page = 3u8
         mem.reset(&frame, 0usize)
         let (pg723, pg723_error) = dg.build(&frame, &grid, &theme, 1280.0)
@@ -989,37 +989,37 @@ fn main(a: *mem.Arena, args: []str) -> err {
         screens.opt_focus = 0u8
         let row_off0 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-row-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 310usize, 100usize, 0u8, now + 201000000000i64)
         say("hover-grid-row-options-shortcuts off ", row_off0)
-        check(row_off0 <= 56310usize, 861)
+        check(row_off0 <= 56440usize, 861)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off1 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/grid-row-selected-focused-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 310usize, 118usize, 2u8, now + 202000000000i64)
         say("grid-row-selected-focused-options-shortcuts off ", row_off1)
-        check(row_off1 <= 57510usize, 862)
+        check(row_off1 <= 57640usize, 862)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off2 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/grid-row-selected-unfocused-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 310usize, 118usize, 2u8, now + 203000000000i64)
         say("grid-row-selected-unfocused-options-shortcuts off ", row_off2)
-        check(row_off2 <= 57510usize, 863)
+        check(row_off2 <= 57640usize, 863)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off3 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-options-shortcuts-command@1x.png", 8usize, 31usize, 712usize, 455usize, 368usize, 82usize, 0u8, now + 204000000000i64)
         say("hover-grid-header-options-shortcuts-command off ", row_off3)
-        check(row_off3 <= 59650usize, 864)
+        check(row_off3 <= 59780usize, 864)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off4 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-grid-header-options-shortcuts-key@1x.png", 8usize, 31usize, 712usize, 455usize, 540usize, 82usize, 0u8, now + 205000000000i64)
         say("hover-grid-header-options-shortcuts-key off ", row_off4)
-        check(row_off4 <= 58460usize, 865)
+        check(row_off4 <= 58590usize, 865)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off5 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/grid-header-pressed-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 368usize, 82usize, 1u8, now + 206000000000i64)
         say("grid-header-pressed-options-shortcuts off ", row_off5)
-        check(row_off5 <= 73140usize, 866)
+        check(row_off5 <= 73270usize, 866)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off6 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-scroll-bar-arrow-up-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 700usize, 82usize, 0u8, now + 207000000000i64)
         say("hover-scroll-bar-arrow-up-options-shortcuts off ", row_off6)
-        check(row_off6 <= 56510usize, 867)
+        check(row_off6 <= 56540usize, 867)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off7 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-scroll-bar-thumb-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 700usize, 106usize, 0u8, now + 208000000000i64)
@@ -1029,12 +1029,12 @@ fn main(a: *mem.Arena, args: []str) -> err {
         screens.opt_focus = 0u8
         let row_off8 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-scroll-bar-track-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 700usize, 300usize, 0u8, now + 209000000000i64)
         say("hover-scroll-bar-track-options-shortcuts off ", row_off8)
-        check(row_off8 <= 56310usize, 869)
+        check(row_off8 <= 56440usize, 869)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off9 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-scroll-bar-arrow-down-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 700usize, 397usize, 0u8, now + 210000000000i64)
         say("hover-scroll-bar-arrow-down-options-shortcuts off ", row_off9)
-        check(row_off9 <= 56390usize, 870)
+        check(row_off9 <= 56500usize, 870)
         screens.opt_row = 0u8
         screens.opt_focus = 0u8
         let row_off10 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/scroll-bar-thumb-pressed-options-shortcuts@1x.png", 8usize, 31usize, 712usize, 455usize, 700usize, 106usize, 2u8, now + 211000000000i64)

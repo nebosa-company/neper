@@ -422,12 +422,10 @@ fn messages_panel(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     if edge_error != ok { ret (zero, edge_error) }
     parts[used] = edge
     used += 1usize
-    let (bar, bar_error) = dg.st_rect(a, 437.0, 1.0, 17.0, 181.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
-    let (thumb, thumb_error) = dg.st_rect(a, 444.0, 18.0, 2.0, 118.0, 0x858585u32, 0x858585u32, 0.0)
-    if bar_error != ok || thumb_error != ok { ret (zero, control.TooLarge) }
+    let (bar, bar_error) = st_scroll(a, grid, 437.0, 1.0, 181.0, 118.0, 147.0, false)
+    if bar_error != ok { ret (zero, bar_error) }
     parts[used] = bar
-    parts[used + 1usize] = thumb
-    used += 2usize
+    used += 1usize
     let (outer, outer_error) = mem.alloc[widget.Node](a, 5usize)
     if outer_error != ok { ret (zero, control.TooLarge) }
     var inner = control.sized_style(454.0, 182.0)
@@ -1214,16 +1212,10 @@ fn opt_shortcuts(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         tap_row += 1usize
     }
     // the list's slim scroll bar as v3 draws it: a 15 px #F0F0F0 track at x 694 of the window and a 3 px thumb at its top
-    let (sb_track, sb_track_error) = dg.st_rect(a, 480.0, 1.0, 15.0, 332.0, 0xF0F0F0u32, 0xF0F0F0u32, 0.0)
-    let (sb_a, sb_a_error) = dg.st_rect(a, 486.0, 18.0, 1.0, 34.0, 0xBBBBBBu32, 0xBBBBBBu32, 0.0)
-    let (sb_b, sb_b_error) = dg.st_rect(a, 487.0, 18.0, 1.0, 34.0, 0x858585u32, 0x858585u32, 0.0)
-    let (sb_c, sb_c_error) = dg.st_rect(a, 488.0, 18.0, 1.0, 34.0, 0xB9B9B9u32, 0xB9B9B9u32, 0.0)
-    if sb_track_error != ok || sb_a_error != ok || sb_b_error != ok || sb_c_error != ok { ret (zero, control.TooLarge) }
-    marks[mark_count] = sb_track
-    marks[mark_count + 1usize] = sb_a
-    marks[mark_count + 2usize] = sb_b
-    marks[mark_count + 3usize] = sb_c
-    mark_count += 4usize
+    let (sb, sb_error) = st_scroll(a, grid, 480.0, 1.0, 332.0, 34.0, 298.0, true)
+    if sb_error != ok { ret (zero, sb_error) }
+    marks[mark_count] = sb
+    mark_count += 1usize
     let (edge_top, edge_top_error) = dg.st_rect(a, 0.0, 0.0, 496.0, 1.0, 0xAAADB3u32, 0xAAADB3u32, 0.0)
     let (edge_bottom, edge_bottom_error) = dg.st_rect(a, 0.0, 333.0, 496.0, 1.0, 0xCED0D4u32, 0xCED0D4u32, 0.0)
     let (edge_left, edge_left_error) = dg.st_rect(a, 0.0, 0.0, 1.0, 334.0, 0x93979Fu32, 0x93979Fu32, 0.0)
@@ -1733,10 +1725,8 @@ fn stat_advanced(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
     let (tbl, tbl_error) = st_table(a, grid, titles[0usize..6usize], widths[0usize..6usize], aligns[0usize..6usize], cells[0usize..114usize], no_inks[0usize..0usize], 255usize, 255usize, true, "", 925.0, 366.0)
     grid.look.row_height = held_row
     if tbl_error != ok { ret (zero, tbl_error) }
-    let (thumb, thumb_error) = dg.st_rect(a, 6.0, 21.0, 2.0, 235.0, 0x858585u32, 0x858585u32, 0.0)
-    if thumb_error != ok { ret (zero, thumb_error) }
-    var track = control.sized_style(15.0, 366.0)
-    track.background = paint.Brush { Solid: gl.rgb(0xF0F0F0u32) }
+    let (side, side_error) = st_scroll(a, grid, 0.0, 0.0, 366.0, 235.0, 332.0, true)
+    if side_error != ok { ret (zero, side_error) }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 2usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     // the column lines of v3's list, the first pixel after each column
@@ -1771,7 +1761,7 @@ fn stat_advanced(a: *mem.Arena, grid: *dg.Grid) -> (widget.Node, err) {
         k += 1usize
     }
     parts[0usize] = widget.stack(0u64, control.sized_style(925.0, 366.0), lines[0usize..33usize])
-    parts[1usize] = widget.stack(0u64, track, dg.one(a, thumb))
+    parts[1usize] = widget.stack(0u64, control.sized_style(15.0, 366.0), dg.one(a, side))
     var frame = control.sized_style(941.0, 368.0)
     let grid_row = widget.flex(0u64, ui_layout.Flex { axis: .Horizontal, main: .Start, cross: .Start, gap: 0.0 }, frame, parts[0usize..2usize])
     let (fl, fl_error) = mem.alloc[widget.Node](a, 5usize)
@@ -1821,6 +1811,20 @@ fn st_group(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, w: f32, h: f32, capti
     let (box, box_error) = control.windows_group_box(a, key, &wt, caption, o, body[0usize..1usize])
     if box_error != ok { ret (zero, box_error) }
     ret (dg.st_place(a, x, y, box), ok)
+}
+
+// The library's vertical scroll bar at (x, y) of its parent; `thin` is v3's slim one.
+fn st_scroll(a: *mem.Arena, grid: *dg.Grid, x: f32, y: f32, length: f32, view: f32, content: f32, thin: bool) -> (widget.Node, err) {
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    let key = grid.key + dg.MENU_KEY + 2000000u64 + u64(length)
+    control.set_scroll_bar_thin(thin)
+    let (bar, bar_error) = control.windows_scroll_bar(a, key, &wt, true, length, view, content, 0.0)
+    control.set_scroll_bar_thin(false)
+    if bar_error != ok { ret (zero, bar_error) }
+    ret (dg.st_place(a, x, y, bar), ok)
 }
 
 type StatPick = struct { grid: *dg.Grid, slot: usize, value: u8 }
