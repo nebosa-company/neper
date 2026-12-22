@@ -84,14 +84,21 @@ fn legality_panel(a: *mem.Arena, grid: *dg.Grid, lg: *Legality) -> (widget.Node,
     let (parts, parts_error) = mem.alloc[widget.Node](a, 24usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
-    // the group box: a 1 px #DCDCDC frame under the caption, which sits on its top line
-    let (frame, frame_error) = dg.st_rect(a, 0.0, 0.0, 513.0, 85.0, 0xF0F0F0u32, 0xDCDCDCu32, 3.0)
+    // the library's group box, "Select Format" on its top line
+    let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
+    if tok_error != ok { ret (zero, control.TooLarge) }
+    tok[0usize] = style.windows(.Light)
+    let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
+    var group = control.group_options()
+    group.width = 513.0
+    var fill = style.defaults()
+    fill.height = style.Length { Px: 68.0 }
+    let (held, held_error) = mem.alloc[widget.Node](a, 1usize)
+    if held_error != ok { ret (zero, control.TooLarge) }
+    held[0usize] = widget.padded(0u64, 0.0, 0.0, 0.0, 0.0, fill, zero)
+    let (frame, frame_error) = control.windows_group_box(a, grid.key + dg.MENU_KEY + 853090u64, &wt, "Select Format", group, held[0usize..1usize])
     if frame_error != ok { ret (zero, frame_error) }
-    parts[n] = placed(a, 18.0, 15.0, frame)
-    n += 1usize
-    let (caption, caption_error) = dialog_text(a, grid, "Select Format ", 0x000000u32)
-    if caption_error != ok { ret (zero, caption_error) }
-    parts[n] = placed(a, 24.0, 6.0, caption)
+    parts[n] = placed(a, 18.0, 7.0, frame)
     n += 1usize
     let names: [12]str = [12]str{ "&Standard", "&Modern", "&Pioneer", "&Legacy", "&Vintage", "&All", "&Pauper", "&2HG", "&Commander", "Comm &1v1", "&Brawl", "P&easant" }
     let (taps, taps_error) = mem.alloc[dg.DesignTap](a, 14usize)
