@@ -33,7 +33,7 @@ fn check(holds: bool, code: i32) {
 }
 
 fn say(label: str, n: usize) {
-    var buf: [48]u8 = zero
+    var buf: [96]u8 = zero
     var len = 0usize
     var k = 0usize
     while k < label.len {
@@ -107,6 +107,59 @@ fn settle(h: *testing.Harness, root: widget.Node, start: i64) -> err {
         step += 1i64
     }
     ret ok
+}
+
+// Pixels of one button off its v3 state capture, more than 8 levels in any channel. The capture's crop follows the button's own
+// bounds, (dx, dy) being the window's offset in the harness. Mode 0 hovers it, 1 holds it down, 2 focuses it, 4 hovers its mark 6 px in.
+fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, runtime: *widget.Runtime, key: widget.Key, path: str, mode: u8, dx: usize, dy: usize, at: i64) -> usize {
+    let (box, found) = widget.bounds_of(runtime, testing.by_key(h, key).element)
+    if !found { ret 99999999usize }
+    let away = testing.pointer_at(2.0, 2.0)
+    let mid_x = box.x + box.width * 0.5
+    let mid_y = box.y + box.height * 0.5
+    if mode == 0u8 && testing.hover(h, mid_x, mid_y) != ok { ret 99999999usize }
+    if mode == 4u8 && testing.hover(h, box.x + 6.0, mid_y) != ok { ret 99999999usize }
+    if mode == 1u8 && testing.send(h, input.Event { PointerDown: testing.pointer_at(mid_x, mid_y) }) != ok { ret 99999999usize }
+    if mode == 2u8 && widget.focus_key(runtime, key) != ok { ret 99999999usize }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, time.Instant { nanos: at }.nanos) != ok { ret 99999999usize }
+    let (shot, shot_error) = testing.snapshot(h, a)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(a, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(a, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    let ax = usize(box.x + 0.5)
+    let ay = usize(box.y + 0.5)
+    var off = 0usize
+    var y = 0usize
+    while y < usize(box.height + 0.5) {
+        var x = 0usize
+        while x < usize(box.width + 0.5) {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                var d = i32(shot.pixels[(ay + y) * usize(shot.stride) + (ax + x) * 4usize + k]) - i32(decoded.pixels[(ay - dy + y) * usize(decoded.stride) + (ax - dx + x) * 4usize + k])
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            x += 1usize
+        }
+        y += 1usize
+    }
+    if mode == 1u8 {
+        // the pointer leaves before the release, so nothing is clicked
+        var up = away
+        if testing.send(h, input.Event { PointerMove: up }) != ok { ret 99999999usize }
+        up.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: up }) != ok { ret 99999999usize }
+    }
+    if (mode == 0u8 || mode == 4u8) && testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
 }
 
 fn main(a: *mem.Arena, args: []str) -> err {
@@ -200,6 +253,100 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(build_error == ok && settle(&harness, root, now) == ok, 98)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/options-01-interface@1x.png", 8usize, 31usize, 31usize, 52usize, "interface off ", INTERFACE_CEILING), 99) }
+    // check boxes and radios hovered, held down and focused, against v3's state captures
+    if os.NATIVE_SEPARATOR == 92u8 {
+        screens.sw_page = 0u8
+        mem.reset(&frame, 0usize)
+        let (page0, page0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(page0_error == ok && settle(&harness, page0, now) == ok, 600)
+        let st0 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852500u64, "docs/ui/looks/ref/windows/states/hover-checkbox-options-hide-splash-label@1x.png", 0u8, 23usize, 21usize, now)
+        say("hover-checkbox-options-hide-splash-label off ", st0)
+        check(st0 <= 970usize, 620)
+        let st1 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852502u64, "docs/ui/looks/ref/windows/states/hover-checkbox-options-card-preview-label@1x.png", 0u8, 23usize, 21usize, now)
+        say("hover-checkbox-options-card-preview-label off ", st1)
+        check(st1 <= 960usize, 621)
+        let st2 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852500u64, "docs/ui/looks/ref/windows/states/hover-checkbox-options-hide-splash@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-checkbox-options-hide-splash off ", st2)
+        check(st2 <= 970usize, 622)
+        let st3 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852500u64, "docs/ui/looks/ref/windows/states/checkbox-pressed-options-hide-splash@1x.png", 1u8, 23usize, 21usize, now)
+        say("checkbox-pressed-options-hide-splash off ", st3)
+        check(st3 <= 1500usize, 623)
+        let st4 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852503u64, "docs/ui/looks/ref/windows/states/hover-checkbox-options-show-tooltips@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-checkbox-options-show-tooltips off ", st4)
+        check(st4 <= 570usize, 624)
+        let st5 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852503u64, "docs/ui/looks/ref/windows/states/checkbox-pressed-options-show-tooltips@1x.png", 1u8, 23usize, 21usize, now)
+        say("checkbox-pressed-options-show-tooltips off ", st5)
+        check(st5 <= 870usize, 625)
+        let st6 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852500u64, "docs/ui/looks/ref/windows/states/checkbox-focused-options-hide-splash@1x.png", 2u8, 23usize, 21usize, now)
+        say("checkbox-focused-options-hide-splash off ", st6)
+        check(st6 <= 1520usize, 626)
+        let st7 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852503u64, "docs/ui/looks/ref/windows/states/checkbox-focused-options-show-tooltips@1x.png", 2u8, 23usize, 21usize, now)
+        say("checkbox-focused-options-show-tooltips off ", st7)
+        check(st7 <= 870usize, 627)
+        screens.sw_page = 7u8
+        mem.reset(&frame, 0usize)
+        let (page7, page7_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(page7_error == ok && settle(&harness, page7, now) == ok, 607)
+        let st8 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852577u64, "docs/ui/looks/ref/windows/states/hover-radio-options-search-within-label@1x.png", 0u8, 23usize, 21usize, now)
+        say("hover-radio-options-search-within-label off ", st8)
+        check(st8 <= 1880usize, 628)
+        let st9 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852571u64, "docs/ui/looks/ref/windows/states/hover-checkbox-options-show-foil@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-checkbox-options-show-foil off ", st9)
+        check(st9 <= 700usize, 629)
+        let st10 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852571u64, "docs/ui/looks/ref/windows/states/checkbox-pressed-options-show-foil@1x.png", 1u8, 23usize, 21usize, now)
+        say("checkbox-pressed-options-show-foil off ", st10)
+        check(st10 <= 1160usize, 630)
+        let st11 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852572u64, "docs/ui/looks/ref/windows/states/hover-checkbox-options-show-filter-row@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-checkbox-options-show-filter-row off ", st11)
+        check(st11 <= 750usize, 631)
+        let st12 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852572u64, "docs/ui/looks/ref/windows/states/checkbox-pressed-options-show-filter-row@1x.png", 1u8, 23usize, 21usize, now)
+        say("checkbox-pressed-options-show-filter-row off ", st12)
+        check(st12 <= 1100usize, 632)
+        let st13 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852576u64, "docs/ui/looks/ref/windows/states/hover-radio-options-search-from-start@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-radio-options-search-from-start off ", st13)
+        check(st13 <= 2150usize, 633)
+        let st14 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852576u64, "docs/ui/looks/ref/windows/states/radio-pressed-options-search-from-start@1x.png", 1u8, 23usize, 21usize, now)
+        say("radio-pressed-options-search-from-start off ", st14)
+        check(st14 <= 3340usize, 634)
+        let st15 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852577u64, "docs/ui/looks/ref/windows/states/hover-radio-options-search-within@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-radio-options-search-within off ", st15)
+        check(st15 <= 1880usize, 635)
+        let st16 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852577u64, "docs/ui/looks/ref/windows/states/radio-pressed-options-search-within@1x.png", 1u8, 23usize, 21usize, now)
+        say("radio-pressed-options-search-within off ", st16)
+        check(st16 <= 2910usize, 636)
+        let st17 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852582u64, "docs/ui/looks/ref/windows/states/hover-radio-options-move-next-row@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-radio-options-move-next-row off ", st17)
+        check(st17 <= 650usize, 637)
+        let st18 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852582u64, "docs/ui/looks/ref/windows/states/radio-pressed-options-move-next-row@1x.png", 1u8, 23usize, 21usize, now)
+        say("radio-pressed-options-move-next-row off ", st18)
+        check(st18 <= 1030usize, 638)
+        let st19 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852571u64, "docs/ui/looks/ref/windows/states/checkbox-focused-options-show-foil@1x.png", 2u8, 23usize, 21usize, now)
+        say("checkbox-focused-options-show-foil off ", st19)
+        check(st19 <= 1070usize, 639)
+        let st20 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852576u64, "docs/ui/looks/ref/windows/states/radio-focused-options-search-from-start@1x.png", 2u8, 23usize, 21usize, now)
+        say("radio-focused-options-search-from-start off ", st20)
+        check(st20 <= 3390usize, 640)
+        let st21 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852577u64, "docs/ui/looks/ref/windows/states/radio-focused-options-search-within@1x.png", 2u8, 23usize, 21usize, now)
+        say("radio-focused-options-search-within off ", st21)
+        check(st21 <= 2990usize, 641)
+        screens.sw_page = 10u8
+        mem.reset(&frame, 0usize)
+        let (page10, page10_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(page10_error == ok && settle(&harness, page10, now) == ok, 610)
+        let st22 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852620u64, "docs/ui/looks/ref/windows/states/hover-checkbox-options-morph-use@1x.png", 4u8, 23usize, 21usize, now)
+        say("hover-checkbox-options-morph-use off ", st22)
+        check(st22 <= 700usize, 642)
+        let st23 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852620u64, "docs/ui/looks/ref/windows/states/checkbox-pressed-options-morph-use@1x.png", 1u8, 23usize, 21usize, now)
+        say("checkbox-pressed-options-morph-use off ", st23)
+        check(st23 <= 1060usize, 643)
+        let st24 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 852620u64, "docs/ui/looks/ref/windows/states/checkbox-focused-options-morph-use@1x.png", 2u8, 23usize, 21usize, now)
+        say("checkbox-focused-options-morph-use off ", st24)
+        check(st24 <= 1070usize, 644)
+        screens.sw_page = 0u8
+        mem.reset(&frame, 0usize)
+        let (back, back_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(back_error == ok && settle(&harness, back, now) == ok, 611)
+    }
     // the first box starts unchecked: a tap checks it
     check(screens.opt_flags[0usize] == 0u8, 101)
     check(tap_key(&harness, &runtime, grid.key + dg.MENU_KEY + 852500u64), 102)
