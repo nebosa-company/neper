@@ -154,7 +154,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(build0 == ok && settle(&harness, root0, now) == ok, 30)
     now += 2000000000i64
     check(testing.by_key(&harness, k_row + 2u64).count == 1usize && testing.by_key(&harness, k_row + 3u64).count == 0usize, 31)
-    check(testing.by_key(&harness, k_apply).count == 0usize, 32)
+    // Apply is on screen from the start, disabled until a change
+    check(testing.by_key(&harness, k_apply).count == 1usize && !grid.rules_dirty, 32)
 
     // Delete removes the selected rule
     check(press_key(&harness, &runtime, k_row, 40.0), 33)
