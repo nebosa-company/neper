@@ -348,6 +348,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(settle(&harness, root, now) == ok, 98)
     // the counts are against a Windows ClearType capture
     if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/main-window@1x.png", 8usize, 31usize, 32usize, 52usize, "main off ", MAIN_CEILING), 99) }
+    // Tools | Locate My Collection opens no window: its capture is the main window itself
+    if os.NATIVE_SEPARATOR == 92u8 && mw.have_card { check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/tools-locate-my-collection-main@1x.png", 8usize, 31usize, 32usize, 52usize, "locate off ", 66000usize), 150) }
     // the pool navigator's arrows and funnel are the application's pictures on the library's button face: a marker handed in for Next (slot 3) and for the funnel
     // (slot 12) is what the buttons show
     if os.NATIVE_SEPARATOR == 92u8 {
