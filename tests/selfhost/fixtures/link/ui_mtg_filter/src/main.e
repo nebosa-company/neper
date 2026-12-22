@@ -27,6 +27,7 @@ use e.gfx.paint
 use e.ui.widget
 
 use mtg.screens as mtg
+use mtg.filtertree as ft
 use mtg.filter
 use e.text.fontset as fontset
 fn check(holds: bool, code: i32) {
@@ -34,7 +35,7 @@ fn check(holds: bool, code: i32) {
 }
 
 fn say(label: str, n: usize) {
-    var buf: [48]u8 = zero
+    var buf: [96]u8 = zero
     var len = 0usize
     var k = 0usize
     while k < label.len {
@@ -170,6 +171,54 @@ fn button_off(h: *testing.Harness, a: *mem.Arena, frame: *mem.Arena, grid: *dg.G
         if testing.send(h, input.Event { PointerUp: up }) != ok { ret 99999999usize }
     }
     if mode == 0u8 && testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
+    ret off
+}
+
+// A box of the dialog with the pointer at a point of it (v3 capture coordinates): hovered (0), held (1) or clicked (2).
+fn part_off(h: *testing.Harness, a: *mem.Arena, spare: *mem.Arena, frame: *mem.Arena, grid: *dg.Grid, theme: *const control.Theme, path: str, x: usize, y: usize, w: usize, hh: usize, px: usize, py: usize, mode: u8, at: i64) -> usize {
+    mem.reset(spare, 0usize)
+    let point = testing.pointer_at(f32(px + 23usize), f32(py + 21usize))
+    if mode == 0u8 && testing.hover(h, f32(px + 23usize), f32(py + 21usize)) != ok { ret 99999999usize }
+    if mode != 0u8 && testing.send(h, input.Event { PointerDown: point }) != ok { ret 99999999usize }
+    if mode == 2u8 {
+        var lifted = point
+        lifted.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: lifted }) != ok { ret 99999999usize }
+    }
+    mem.reset(frame, 0usize)
+    let (root, build_error) = dg.build(frame, grid, theme, 1280.0)
+    if build_error != ok || settle(h, root, at) != ok { ret 99999999usize }
+    let (shot, shot_error) = testing.snapshot(h, spare)
+    if shot_error != ok { ret 99999999usize }
+    let (data, read_error) = fs.read_file(spare, path, 4194304usize)
+    if read_error != ok { ret 99999999usize }
+    var source = io.SliceReader { data: data, off: 0usize }
+    let (decoded, decode_error) = png.decode(spare, io.slice_reader(&source), png.DecodeOptions { max_width: 0u32, max_height: 0u32, max_pixels: 0u64, verify_crc: true })
+    if decode_error != ok { ret 99999999usize }
+    var off = 0usize
+    var dy = 0usize
+    while dy < hh {
+        var dx = 0usize
+        while dx < w {
+            var k = 0usize
+            var worst = 0i32
+            while k < 3usize {
+                var d = i32(shot.pixels[(y + 21usize + dy) * usize(shot.stride) + (x + 23usize + dx) * 4usize + k]) - i32(decoded.pixels[(y + dy) * usize(decoded.stride) + (x + dx) * 4usize + k])
+                if d < 0i32 { d = 0i32 - d }
+                if d > worst { worst = d }
+                k += 1usize
+            }
+            if worst > 8i32 { off += 1usize }
+            dx += 1usize
+        }
+        dy += 1usize
+    }
+    var away = testing.pointer_at(2.0, 2.0)
+    if mode == 1u8 {
+        if testing.send(h, input.Event { PointerMove: away }) != ok { ret 99999999usize }
+        away.buttons = 0u32
+        if testing.send(h, input.Event { PointerUp: away }) != ok { ret 99999999usize }
+    } else if testing.hover(h, 2.0, 2.0) != ok { ret 99999999usize }
     ret off
 }
 
@@ -337,6 +386,104 @@ fn main(a: *mem.Arena, args: []str) -> err {
         let off7 = button_off(&harness, a, &frame, &grid, &theme, &runtime, grid.key + dg.MENU_KEY + 853532u64, "docs/ui/looks/ref/windows/states/button-focused-filter-invert@1x.png", 2u8, 23usize, 21usize, now + 38000000000i64)
         say("button-focused-filter-invert off ", off7)
         check(off7 <= 930usize, 207)
+    }
+    // the dialog with its tree, radios, tabs and scroll bar acted on, against v3's state captures (Windows ClearType)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let (spare_bytes, spare_error) = mem.alloc[u8](a, 33554432usize)
+        check(spare_error == ok, 719)
+        var spare = mem.arena_from(spare_bytes)
+        ft.set_state(false, false)
+        let part0 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-filter-rest@1x.png", 8usize, 31usize, 692usize, 450usize, 2usize, 2usize, 0u8, now + 31000000000i64)
+        say("dialog-filter-rest off ", part0)
+        check(part0 <= 55420usize, 210)
+        ft.set_state(false, false)
+        let part1 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-filter-rest@1x.png", 8usize, 31usize, 692usize, 450usize, 2usize, 2usize, 0u8, now + 32000000000i64)
+        say("hover-filter-rest off ", part1)
+        check(part1 <= 55420usize, 211)
+        ft.set_state(false, false)
+        let part2 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-radio-filter-blocks@1x.png", 8usize, 31usize, 692usize, 450usize, 20usize, 56usize, 0u8, now + 33000000000i64)
+        say("hover-radio-filter-blocks off ", part2)
+        check(part2 <= 55420usize, 212)
+        ft.set_state(false, false)
+        let part3 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-radio-filter-formats@1x.png", 8usize, 31usize, 692usize, 450usize, 72usize, 56usize, 0u8, now + 34000000000i64)
+        say("hover-radio-filter-formats off ", part3)
+        check(part3 <= 55420usize, 213)
+        ft.set_state(true, true)
+        let part4 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/radio-pressed-filter-blocks@1x.png", 8usize, 31usize, 692usize, 450usize, 20usize, 56usize, 1u8, now + 35000000000i64)
+        say("radio-pressed-filter-blocks off ", part4)
+        check(part4 <= 68820usize, 214)
+        ft.set_state(true, true)
+        let part5 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/radio-pressed-filter-formats@1x.png", 8usize, 31usize, 692usize, 450usize, 72usize, 56usize, 1u8, now + 36000000000i64)
+        say("radio-pressed-filter-formats off ", part5)
+        check(part5 <= 68840usize, 215)
+        ft.set_state(true, true)
+        let part6 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/radio-focused-filter-blocks@1x.png", 8usize, 31usize, 692usize, 450usize, 20usize, 56usize, 2u8, now + 37000000000i64)
+        say("radio-focused-filter-blocks off ", part6)
+        check(part6 <= 68820usize, 216)
+        ft.set_state(false, false)
+        let part7 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-tab-filter-blocks-selected@1x.png", 8usize, 31usize, 692usize, 450usize, 60usize, 37usize, 0u8, now + 38000000000i64)
+        say("hover-tab-filter-blocks-selected off ", part7)
+        check(part7 <= 55420usize, 217)
+        ft.set_state(false, false)
+        let part8 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-tab-filter-cards@1x.png", 8usize, 31usize, 692usize, 450usize, 115usize, 37usize, 0u8, now + 39000000000i64)
+        say("hover-tab-filter-cards off ", part8)
+        check(part8 <= 55420usize, 218)
+        ft.set_state(false, false)
+        let part9 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-tab-filter-options@1x.png", 8usize, 31usize, 692usize, 450usize, 152usize, 37usize, 0u8, now + 40000000000i64)
+        say("hover-tab-filter-options off ", part9)
+        check(part9 <= 55420usize, 219)
+        ft.set_state(false, false)
+        let part10 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-tree-list-row-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 150usize, 92usize, 0u8, now + 41000000000i64)
+        say("hover-tree-list-row-filter off ", part10)
+        check(part10 <= 57080usize, 220)
+        ft.set_state(false, false)
+        let part11 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-tree-list-checkbox-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 30usize, 92usize, 0u8, now + 42000000000i64)
+        say("hover-tree-list-checkbox-filter off ", part11)
+        check(part11 <= 56800usize, 221)
+        ft.set_state(false, false)
+        let part12 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-tree-list-expander-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 20usize, 92usize, 0u8, now + 43000000000i64)
+        say("hover-tree-list-expander-filter off ", part12)
+        check(part12 <= 56800usize, 222)
+        ft.set_state(false, false)
+        let part13 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/tree-list-row-selected-focused-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 150usize, 92usize, 2u8, now + 44000000000i64)
+        say("tree-list-row-selected-focused-filter off ", part13)
+        check(part13 <= 62090usize, 223)
+        ft.set_state(false, false)
+        let part14 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/tree-list-row-selected-unfocused-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 150usize, 92usize, 2u8, now + 45000000000i64)
+        say("tree-list-row-selected-unfocused-filter off ", part14)
+        check(part14 <= 62090usize, 224)
+        ft.set_state(true, false)
+        let part15 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/tree-list-checkbox-pressed-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 30usize, 92usize, 1u8, now + 46000000000i64)
+        say("tree-list-checkbox-pressed-filter off ", part15)
+        check(part15 <= 58480usize, 225)
+        ft.set_state(true, true)
+        let part16 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/tree-list-expander-pressed-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 20usize, 92usize, 1u8, now + 47000000000i64)
+        say("tree-list-expander-pressed-filter off ", part16)
+        check(part16 <= 72080usize, 226)
+        ft.set_state(false, false)
+        let part17 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-scroll-bar-thumb-filter-tree@1x.png", 8usize, 31usize, 692usize, 450usize, 318usize, 200usize, 0u8, now + 48000000000i64)
+        say("hover-scroll-bar-thumb-filter-tree off ", part17)
+        check(part17 <= 55350usize, 227)
+        ft.set_state(false, false)
+        let part18 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-scroll-bar-track-filter-tree@1x.png", 8usize, 31usize, 692usize, 450usize, 318usize, 400usize, 0u8, now + 49000000000i64)
+        say("hover-scroll-bar-track-filter-tree off ", part18)
+        check(part18 <= 55380usize, 228)
+        ft.set_state(true, true)
+        let part19 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/scroll-bar-thumb-pressed-filter-tree@1x.png", 8usize, 31usize, 692usize, 450usize, 318usize, 200usize, 1u8, now + 50000000000i64)
+        say("scroll-bar-thumb-pressed-filter-tree off ", part19)
+        check(part19 <= 72100usize, 229)
+        ft.set_state(false, false)
+        let part20 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/hover-splitter-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 332usize, 250usize, 0u8, now + 51000000000i64)
+        say("hover-splitter-filter off ", part20)
+        check(part20 <= 55330usize, 230)
+        ft.set_state(true, true)
+        let part21 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/splitter-pressed-filter@1x.png", 8usize, 31usize, 692usize, 450usize, 332usize, 250usize, 1u8, now + 52000000000i64)
+        say("splitter-pressed-filter off ", part21)
+        check(part21 <= 68750usize, 231)
+        ft.set_state(true, true)
+        let part22 = part_off(&harness, a, &spare, &frame, &grid, &theme, "docs/ui/looks/ref/windows/states/dialog-filter-after@1x.png", 8usize, 31usize, 692usize, 450usize, 2usize, 2usize, 0u8, now + 53000000000i64)
+        say("dialog-filter-after off ", part22)
+        check(part22 <= 72080usize, 232)
     }
     os.exit(0)
     ret ok
