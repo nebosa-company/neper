@@ -708,6 +708,31 @@ fn main(a: *mem.Arena, args: []str) -> err {
         check(testing.hover(&harness, 2.0, 2.0) == ok, 229)
     }
     // View > Toolbars open: the menu with its row lit, and the submenu popup, against v3's two captures and their hover pair
+    // the menus as v3 showed them when the pointer had moved on or between titles (each capture equals its popup at rest)
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let pop_files = [19]str{ "docs/ui/looks/ref/windows/states/hover-menu-file-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-view-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cardart-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-online-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-reports-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-tools-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-help-rest@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-cards-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-file-row2@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-search-row3@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-switch-file-to-search-popup1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-switch-file-to-view-popup1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-switch-help-to-file-popup1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-switch-search-to-reports-popup1@1x.png", "docs/ui/looks/ref/windows/states/hover-menu-switch-view-to-tools-popup1@1x.png", "docs/ui/looks/ref/windows/states/menu-reports-deck-mode@1x.png" }
+        let pop_menu = [19]usize{ 0usize, 1usize, 2usize, 3usize, 4usize, 5usize, 6usize, 7usize, 9usize, 1usize, 0usize, 0usize, 2usize, 2usize, 3usize, 0usize, 6usize, 7usize, 6usize }
+        let pop_deck = [19]usize{ 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 1usize }
+        let pop_ceiling = [19]usize{ 6760usize, 4300usize, 6120usize, 5770usize, 1000usize, 360usize, 2500usize, 2540usize, 1560usize, 4300usize, 6760usize, 6760usize, 6120usize, 6120usize, 5770usize, 6960usize, 2500usize, 2540usize, 3030usize }
+        let pop_from = a.off
+        var pop_k = 0usize
+        while pop_k < 19usize {
+            mw.open = 99usize
+            mem.reset(&frame, 0usize)
+            let (shut, shut_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(shut_error == ok && settle(&harness, shut, now) == ok, 182)
+            mw.deck = pop_deck[pop_k] == 1usize
+            mw.open = pop_menu[pop_k]
+            mem.reset(&frame, 0usize)
+            let (popped, popped_error) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(popped_error == ok && settle(&harness, popped, now) == ok, 180)
+            check(measure(&harness, a, pop_files[pop_k], 0usize, 0usize, menu_x[pop_menu[pop_k]], menu_y[pop_menu[pop_k]], pop_files[pop_k], pop_ceiling[pop_k]), 181)
+            a.off = pop_from
+            pop_k += 1usize
+        }
+        mw.deck = false
+        mw.open = 99usize
+    }
     if os.NATIVE_SEPARATOR == 92u8 {
         mw.open = 99usize
         mem.reset(&frame, 0usize)
