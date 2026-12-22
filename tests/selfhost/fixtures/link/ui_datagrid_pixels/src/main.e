@@ -794,6 +794,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (r2, b2) = dg.build(&frame, &grid, &theme, 1280.0)
     check(b2 == ok && settle(&harness, r2, now) == ok, 40)
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/stat-colors@1x.png", 8usize, 31usize, 31usize, 52usize, "statistics off ", STATS_CEILING), 41)
+    // the capture taken from the deck window's own Statistics command: the same dialog over a 12-card deck, where the fixture holds stat-colors' 10
+    check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 8usize, 31usize, 31usize, 52usize, "deck statistics off ", 26400usize), 488)
     check(tab_underlined(&harness, a), 70)
     // the Close button at rest, then hovered, against v3's state captures (docs/ui/looks/ref/windows/states)
     let rest_off = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-statistics-rest@1x.png", 867usize, 473usize, 71usize, 20usize, 890usize, 494usize)
