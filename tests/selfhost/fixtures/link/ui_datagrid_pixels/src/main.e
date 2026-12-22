@@ -878,6 +878,51 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // the capture taken from the deck window's own Statistics command: the same dialog over a 12-card deck, where the fixture holds stat-colors' 10
     check(measure(&harness, a, "docs/ui/looks/ref/windows/dialogs/deck-statistics@1x.png", 8usize, 31usize, 31usize, 52usize, "deck statistics off ", 26400usize), 488)
     check(tab_underlined(&harness, a), 70)
+    // the tab strip with each tab chosen, and with the pointer on each (v3 draws no hover on a tab), against v3's captures
+    let tab_from = a.off
+    var tab_i = 0usize
+    while tab_i < 11usize {
+        screens.sw_tab = u8(tab_i)
+        check(testing.hover(&harness, 2.0, 2.0) == ok, 90)
+        mem.reset(&frame, 0usize)
+        let (tr, te) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(te == ok && settle(&harness, tr, now) == ok, 93)
+        // v3's chosen tab holds the focus: it was clicked
+        check(widget.focus_key(&runtime, grid.key + dg.MENU_KEY + 852199u64 + 1u64 + u64(tab_i)) == ok, 101)
+        mem.reset(&frame, 0usize)
+        let (fr, fe) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(fe == ok && settle(&harness, fr, now) == ok, 102)
+        let chosen_files = [11]str{ "docs/ui/looks/ref/windows/states/tab-selected-statistics-1@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-2@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-3@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-4@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-5@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-6@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-7@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-8@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-9@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-10@1x.png", "docs/ui/looks/ref/windows/states/tab-selected-statistics-11@1x.png" }
+        let chosen = region_off(&harness, a, chosen_files[tab_i], 8usize, 31usize, 941usize, 26usize, 31usize, 52usize)
+        say(chosen_files[tab_i], chosen)
+        check(chosen <= 7400usize, 94)
+        a.off = tab_from
+        tab_i += 1usize
+    }
+    screens.sw_tab = 0u8
+    var over_i = 0usize
+    while over_i < 11usize {
+        if over_i != 2usize {
+            mem.reset(&frame, 0usize)
+            let (hr, he) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(he == ok && settle(&harness, hr, now) == ok, 95)
+            let (tb_at, tb_at_found) = widget.bounds_of(&runtime, testing.by_key(&harness, grid.key + dg.MENU_KEY + 852199u64 + 1u64 + u64(over_i)).element)
+            check(tb_at_found && testing.hover(&harness, tb_at.x + tb_at.width * 0.5, tb_at.y + tb_at.height * 0.5) == ok, 96)
+            mem.reset(&frame, 0usize)
+            let (hv, hve) = dg.build(&frame, &grid, &theme, 1280.0)
+            check(hve == ok && settle(&harness, hv, now) == ok, 97)
+    let over_files = [11]str{ "docs/ui/looks/ref/windows/states/hover-tab-statistics-1@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-2@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-3@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-4@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-5@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-6@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-7@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-8@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-9@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-10@1x.png", "docs/ui/looks/ref/windows/states/hover-tab-statistics-11@1x.png" }
+            let over = region_off(&harness, a, over_files[over_i], 8usize, 31usize, 941usize, 26usize, 31usize, 52usize)
+            say(over_files[over_i], over)
+            check(over <= 7400usize, 98)
+            a.off = tab_from
+        }
+        over_i += 1usize
+    }
+    check(testing.hover(&harness, 2.0, 2.0) == ok, 99)
+    mem.reset(&frame, 0usize)
+    let (back_r, back_e) = dg.build(&frame, &grid, &theme, 1280.0)
+    check(back_e == ok && settle(&harness, back_r, now) == ok, 100)
     // the Close button at rest, then hovered, against v3's state captures (docs/ui/looks/ref/windows/states)
     let rest_off = region_off(&harness, a, "docs/ui/looks/ref/windows/states/dialog-statistics-rest@1x.png", 867usize, 473usize, 71usize, 20usize, 890usize, 494usize)
     say("close rest off ", rest_off)
