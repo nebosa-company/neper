@@ -106,6 +106,8 @@ extern fn client_rect(handle: usize, rect: *i32) -> i32
 extern fn outer_rect(handle: usize, rect: *i32) -> i32
 @import("user32.dll", "SystemParametersInfoW")
 extern fn system_parameter(action: u32, size: u32, value: *i32, change: u32) -> i32
+@import("user32.dll", "GetSystemMetrics")
+extern fn system_metric(index: i32) -> i32
 
 // The dialog a slot holds, drawn as its window draws it (uncut), then the named button pressed.
 fn press(h: *testing.Harness, m: *demo.Model, now: *i64, k: usize, label: str, scratch: []u8) {
@@ -293,15 +295,26 @@ fn windows(a: *mem.Arena, m: *demo.Model) {
     dg.close_app_window(&m.grid)
     turn(host)
 
-    // Card Art Preview is far wider than the window it opens over, which would put it off the left of the screen
+    // Card Art Preview covers the screen with no frame (0 and 1 are the primary screen's width and height), the card as
+    // tall as it is, and Escape (0x100 is WM_KEYDOWN, scan code 1 in its second word) closes it
+    // the window draws at the screen's scale, so the host has to be told the same
+    let (screens, screens_error) = window.screens(a, 8usize)
+    check(screens_error == ok, 101)
+    var s = 0usize
+    while s < screens.len {
+        if screens[s].primary { host.scale = screens[s].scale }
+        s += 1usize
+    }
     dg.show_app_window(&m.grid, 10u8)
     turn(host)
-    check(outer_rect(host.slots[0usize].hwnd, &outside[0usize]) != 0i32, 96)
-    check(outside[0usize] >= work[0usize], 97)
-    // as wide as v3's preview canvas, whose clock stands at its right edge
-    check(client_rect(host.slots[0usize].hwnd, &inside[0usize]) != 0i32 && inside[2usize] == 1280i32, 98)
-    dg.close_app_window(&m.grid)
+    let art = host.slots[0usize].hwnd
+    check(outer_rect(art, &outside[0usize]) != 0i32 && client_rect(art, &inside[0usize]) != 0i32, 96)
+    check(outside[0usize] == 0i32 && outside[1usize] == 0i32 && inside[2usize] == system_metric(0i32) && inside[3usize] == system_metric(1i32), 97)
+    let (card, has_card) = control.keyed_bounds(host.slots[0usize].theme.runtime, 7201u64)
+    check(has_card && i32(card.height * host.scale + 0.5) == inside[3usize], 98)
+    check(post_message(art, 256u32, 27usize, 65537usize) != 0i32, 99)
     turn(host)
+    check(!host.slots[0usize].open, 100)
     check(app.close(&host.main) == ok, 76)
 }
 

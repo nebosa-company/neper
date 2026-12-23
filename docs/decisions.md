@@ -54587,3 +54587,9 @@ Five dialogs draw their title bar one logical pixel lower than the rest, inside 
 150% the row left in showed as a red line. `ui_mtg_menus` draws every dialog at 150% and looks for the close
 button's red below its cut. A dialog is also kept inside the work area sideways, not only top and bottom: one wider
 than its owner was centred off the screen.
+
+## D8235 — Card Art Preview covers the screen
+
+As v3's, the preview is a frameless full-screen window: the card is as tall as the screen, the texts stand in its
+corners, and Escape (v3's Exit shortcut) or Alt+F4 closes it. It covers the primary screen only, the one the
+window module's full-screen mode covers. v3's preview menu and its other keys are not built.

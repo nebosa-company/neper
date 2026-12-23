@@ -26,13 +26,20 @@ fn text(a: *mem.Arena, grid: *dg.Grid, value: str, ink: u32) -> (widget.Node, er
 }
 
 fn cardartpreview_panel(a: *mem.Arena, grid: *dg.Grid, pv: *Preview) -> (widget.Node, err) {
+    let (node, node_error) = cardartpreview_canvas(a, grid, pv, width(), height())
+    ret (node, node_error)
+}
+
+// The canvas at a screen's size: v3's covers the whole screen.
+fn cardartpreview_canvas(a: *mem.Arena, grid: *dg.Grid, pv: *Preview, wide: f32, tall: f32) -> (widget.Node, err) {
     let (parts, parts_error) = mem.alloc[widget.Node](a, 5usize)
     if parts_error != ok { ret (zero, control.TooLarge) }
     var n = 0usize
     // the picture: scaled to the screen's height, centred
-    let (picture, picture_error) = control.image(a, 0u64, pv.picture, 574.0, height(), .Fill, "")
+    let across = tall * 574.0 / 800.0
+    let (picture, picture_error) = control.image(a, 7201u64, pv.picture, across, tall, .Fill, "")
     if picture_error != ok { ret (zero, picture_error) }
-    parts[n] = dg.st_place(a, 353.0, 0.0, picture)
+    parts[n] = dg.st_place(a, (wide - across) / 2.0, 0.0, picture)
     n += 1usize
     let (path, path_error) = text(a, grid, pv.path, 0x00FF00u32)
     if path_error != ok { ret (zero, path_error) }
@@ -44,13 +51,13 @@ fn cardartpreview_panel(a: *mem.Arena, grid: *dg.Grid, pv: *Preview) -> (widget.
     n += 1usize
     let (counters, counters_error) = text(a, grid, pv.counters, 0xA0A0A0u32)
     if counters_error != ok { ret (zero, counters_error) }
-    parts[n] = dg.st_place(a, 7.0, 782.0, counters)
+    parts[n] = dg.st_place(a, 7.0, tall - 18.0, counters)
     n += 1usize
     let (clock, clock_error) = text(a, grid, pv.clock, 0xA0A0A0u32)
     if clock_error != ok { ret (zero, clock_error) }
-    parts[n] = dg.st_place(a, 1247.0, 782.0, clock)
+    parts[n] = dg.st_place(a, wide - 33.0, tall - 18.0, clock)
     n += 1usize
-    var box = control.sized_style(width(), height())
+    var box = control.sized_style(wide, tall)
     box.background = paint.Brush { Solid: gl.rgb(0x000000u32) }
     ret (widget.stack(0u64, box, parts[0usize..n]), ok)
 }

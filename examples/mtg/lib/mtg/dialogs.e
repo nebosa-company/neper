@@ -9,6 +9,7 @@ use e.ui.datagrid as dg
 use e.ui.style
 use e.ui.widget
 use e.ui.window
+use mtg.cardartpreview
 use mtg.demo
 
 @import("user32.dll", "SetWindowLongPtrW")
@@ -27,10 +28,12 @@ extern fn client_rect(handle: usize, rect: *i32) -> i32
 extern fn monitor_of(handle: usize, flags: u32) -> usize
 @import("user32.dll", "GetMonitorInfoW")
 extern fn monitor_info(monitor: usize, info: *i32) -> i32
+@import("user32.dll", "GetSystemMetrics")
+extern fn system_metric(index: i32) -> i32
 
 // One place for each thing that can be open: the application's own window, and the card pool's sort, rules, rule and
 // criteria windows.
-type Slot = struct { host: *Host, k: usize, which: u8, open: bool, loaded: bool, window: app.App, hwnd: usize, owner: usize, theme: control.Theme, storage: []u8, arena: mem.Arena, space: mem.Arena, frame: []u8, tall: f32 }
+type Slot = struct { host: *Host, k: usize, which: u8, open: bool, loaded: bool, window: app.App, hwnd: usize, owner: usize, theme: control.Theme, storage: []u8, arena: mem.Arena, space: mem.Arena, frame: []u8, wide: f32, tall: f32 }
 // `room` is the most a dialog's content may be tall, in logical pixels; 0 takes what the monitor's work area leaves.
 type Host = struct { m: *demo.Model, main: app.App, main_hwnd: usize, scale: f32, slots: []Slot, room: f32 }
 
@@ -145,10 +148,26 @@ fn build(s: *Slot, ctx: *widget.BuildContext) -> (widget.Node, err) {
     aim(s)
     var frame = mem.arena_from(s.frame)
     s.arena = frame
+    // v3's preview covers the screen, without a title bar to cut off; Escape is its way out
+    if s.which == 10u8 {
+        let (canvas, canvas_error) = cardartpreview.cardartpreview_canvas(&s.arena, &m.grid, &m.preview, s.wide, s.tall)
+        if canvas_error != ok { ret (zero, canvas_error) }
+        let (inside, inside_error) = mem.alloc[widget.Node](&s.arena, 1usize)
+        if inside_error != ok { ret (zero, inside_error) }
+        inside[0usize] = canvas
+        var no_action: widget.Submit = zero
+        ret (widget.scope(7200u64, widget.Scope { traps_focus: false, shortcuts: zero, default_action: no_action, cancel_action: widget.Submit { ctx: mem.cast[*void](s), invoke: on_escape }, keys: zero }, style.defaults(), inside[0usize..1usize]), ok)
+    }
     let (node, node_error) = panel(&s.arena, m, s.k)
     if node_error != ok { ret (zero, node_error) }
     let (moved, moved_error) = cut(&s.arena, s, node)
     ret (moved, moved_error)
+}
+
+fn on_escape(ctx: *void) -> err {
+    let s = mem.cast[*Slot](ctx)
+    dismiss(s.host.m, s.k)
+    ret ok
 }
 
 // What each dialog draws, in logical pixels: its whole width and height, then the title bar and the border it draws,
@@ -162,7 +181,7 @@ fn extent(which: u8) -> (f32, f32, f32, f32) {
     if which == 6u8 { ret (350.0, 546.0, 33.0, 0.0) }
     if which == 8u8 { ret (252.0, 497.0, 33.0, 0.0) }
     if which == 9u8 { ret (311.0, 251.0, 33.0, 0.0) }
-    if which == 10u8 { ret (1280.0, 800.0, 0.0, 0.0) }
+
     if which == 12u8 { ret (908.0, 841.0, 33.0, 0.0) }
     if which == 13u8 { ret (694.0, 487.0, 32.0, 0.0) }
     if which == 15u8 { ret (367.0, 347.0, 31.0, 8.0) }
@@ -221,12 +240,22 @@ fn open(h: *Host, s: *Slot, which: u8) -> err {
     if room == 0.0 && known { room = f32(info[8usize] - info[6usize] - (outer[3usize] - outer[1usize] - client[3usize])) / h.scale }
     var tall_f = whole
     if room > 0.0 && tall_f > room { tall_f = room }
+    // full screen is the primary screen (0 and 1 are its width and height), the one window mode there is for it
+    let full = which == 10u8
+    var shown = wide_f
+    if full {
+        shown = f32(system_metric(0i32)) / h.scale
+        tall_f = f32(system_metric(1i32)) / h.scale
+    }
+    s.wide = shown
     s.tall = tall_f
-    let wide = u32(wide_f * h.scale)
+    let wide = u32(shown * h.scale)
     let tall = u32(tall_f * h.scale)
+    var mode: window.Mode = .Windowed
+    if full { mode = .Fullscreen }
     s.space = mem.arena_from(s.storage)
     let options = app.Options {
-        window: window.Options { title: title(which), width: wide, height: tall, min_width: wide, min_height: tall, resizable: false, transparent: false, mode: .Windowed },
+        window: window.Options { title: title(which), width: wide, height: tall, min_width: wide, min_height: tall, resizable: false, transparent: false, mode: mode },
         widget_limits: widget.Limits { max_elements: 16384usize, max_states: 2048usize, state_bytes: 4096usize, state_classes: 16u16, max_depth: 96u16, max_commands: 262144usize },
         frame_arena_bytes: 33554432usize,
         event_capacity: 256usize,
@@ -250,7 +279,7 @@ fn open(h: *Host, s: *Slot, which: u8) -> err {
     var own: [4]i32 = zero
     let had_over = window_rect(owner, &over[0usize])
     let had_own = window_rect(hwnd, &own[0usize])
-    if had_over != 0i32 && had_own != 0i32 {
+    if !full && had_over != 0i32 && had_own != 0i32 {
         var x = (over[0usize] + over[2usize]) / 2i32 - (own[2usize] - own[0usize]) / 2i32
         if known && x + own[2usize] - own[0usize] > info[7usize] { x = info[7usize] - (own[2usize] - own[0usize]) }
         if known && x < info[5usize] { x = info[5usize] }
