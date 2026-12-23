@@ -4241,6 +4241,188 @@
    ]
   },
   {
+   "id": "G045",
+   "category": "library",
+   "group": "UI",
+   "order": 494,
+   "title": "MTG Studio application shell: start-up and shutdown, single instance, MRU list, command line, file associations (.deck .dec .dek), portable start",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: docs\\migration-inventory.md section A; D:\\repos\\mtg.studio.src\\version-3\\src\\mtgstudio\\mtgstudio.vcl.app.pas, workflow.pas, settings.pas. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G046",
+   "category": "library",
+   "group": "UI",
+   "order": 495,
+   "title": "MTG Studio installer: install, start-menu and desktop entries, file associations, registry keys, firewall entry, uninstall cleanup, no Inno Setup",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: inventory section P; installation.iss. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G047",
+   "category": "library",
+   "group": "UI",
+   "order": 496,
+   "title": "MTG Studio updater: separate updater program, start-up version check, What's New, download with progress, close the app and run the installer, Help > Check for Update",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: inventory section Q; D:\\repos\\mtg.studio.src\\version-3\\src\\update\\ (update.dpr, update.vcl.form.dfm), mtgstudio\\kicker.pas, update_checker.pas. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G048",
+   "category": "library",
+   "group": "UI",
+   "order": 497,
+   "title": "MTG Studio first-run licence flow: the EULA shown on first start and under Help, Accept and Decline, and the decision on the licensing model",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: inventory section R; the Software License Agreement dialog is G026; the checklist notes v3 has no enforced key check, so the model is a decision to record. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G049",
+   "category": "library",
+   "group": "UI",
+   "order": 498,
+   "title": "MTG Studio usage analytics and crash reporting in place of madExcept: events, crash text with screenshot, the analytics importer program and its form",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: inventory section S; D:\\repos\\mtg.studio.src\\version-3\\src\\analytics\\ (analytics.dpr, analytics.form.dfm), shared\\helpers\\analytics.helper.pas. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G050",
+   "category": "library",
+   "group": "UI",
+   "order": 499,
+   "title": "MTG Studio admin and debug tools: Wagic and Forge importers, new-edition and lexicon updates, combo downloaders, the Debug and Assert forms",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: inventory section T; debug.vcl.form.dfm, assert.vcl.form.dfm. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G051",
+   "category": "library",
+   "group": "UI",
+   "order": 500,
+   "title": "MTG Studio online lookups and help links: Gatherer, Google Images, eBay, DCI ratings, wiki, version history, report a bug or missing card",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: inventory section U. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G052",
+   "category": "library",
+   "group": "UI",
+   "order": 501,
+   "title": "MTG Studio companion tools: Preview, protect and unprotect, and the build and release pipeline",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: inventory section W; D:\\repos\\mtg.studio.src\\version-3\\src\\preview\\, protect\\, unprotect\\, CICD.ps1. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G053",
+   "category": "library",
+   "group": "UI",
+   "order": 502,
+   "title": "MTG Studio playtest window: the playtest forms and their controls, tiles, dialogs and setup, built in code in v3",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: D:\\repos\\mtg.studio.src\\version-3\\src\\mtgstudio\\ui\\vcl\\playtest*.pas; the model is G040. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G054",
+   "category": "library",
+   "group": "UI",
+   "order": 503,
+   "title": "MTG Studio report templates without FastReport: the eleven .fr3 reports on Neper's report and PDF output",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: D:\\repos\\mtg.studio.src\\version-3\\bin\\data\\reports\\*.fr3 (CardQuantities, CombosFromCollection, ComprehensiveRules, DeckAvailability, DeckCombos, DeckRegistrationSheet1999 and 2021, EditionAvailability, MissingSetCards, PrintProxies, Scorepad); the generation logic is G044. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G055",
+   "category": "library",
+   "group": "UI",
+   "order": 504,
+   "title": "MTG Studio tests without DUnitX: v3's 102 .test.pas files, about 16,400 lines, as Neper tests",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: D:\\repos\\mtg.studio.src\\version-3\\src\\tests\\tests.dpr and every *.test.pas; each logic row ports its own test file, and this row tracks the rest and the gate that runs them. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G056",
+   "category": "library",
+   "group": "UI",
+   "order": 505,
+   "title": "MTG Studio DevExpress audit: every cx and dx control the v3 forms use, matched to a library control, with a gap row for each one without",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: units used by D:\\repos\\mtg.studio.src\\version-3\\src\\mtgstudio\\ui\\vcl, most used: cxEdit, cxLabel, cxButtons, cxTextEdit, cxMaskEdit, cxMemo, cxImageComboBox, cxDropDownEdit, cxSpinEdit, cxGroupBox, cxCheckBox, cxProgressBar, cxRadioGroup, dxBar, dxScrollbarAnnotations; the grid is G003-G013. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G057",
+   "category": "library",
+   "group": "UI",
+   "order": 506,
+   "title": "MTG Studio third-party component inventory: what shared\\third-party and the dpr uses beyond DevExpress, FastReport, madExcept and DUnitX (CEF, mORMot, OXml and the rest), matched to a Neper replacement",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. In scope: v3 is replaced entirely, with no Delphi, DevExpress, FastReport, madExcept or DUnitX left. Reference: D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\third-party\\ and mtgstudio.dpr. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e or lib/x. Acceptance: a regression fixture that fails if the behaviour breaks, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
    "id": "L602",
    "category": "library",
    "group": "Library",

@@ -370,6 +370,19 @@ G041	library	0	470	MTG Studio deck legality engine: formats, per-card legality a
 G042	library	0	428	MTG Studio deck statistics calculations: mana curve, mana slots, starting hand, card probability, deck strategy	Not started.
 G043	library	0	430	MTG Studio descriptive statistics helper	Not started.
 G044	library	0	449	MTG Studio report generation: the ten report types, Print Proxies and the Deck Registration Sheets 1999 and 2021	Not started.
+G045	library	0	454	MTG Studio application shell: start-up and shutdown, single instance, MRU list, command line, file associations (.deck .dec .dek), portable start	Not started.
+G046	library	0	355	MTG Studio installer: install, start-menu and desktop entries, file associations, registry keys, firewall entry, uninstall cleanup, no Inno Setup	Not started.
+G047	library	0	460	MTG Studio updater: separate updater program, start-up version check, What's New, download with progress, close the app and run the installer, Help > Check for Update	Not started.
+G048	library	0	472	MTG Studio first-run licence flow: the EULA shown on first start and under Help, Accept and Decline, and the decision on the licensing model	Not started.
+G049	library	0	460	MTG Studio usage analytics and crash reporting in place of madExcept: events, crash text with screenshot, the analytics importer program and its form	Not started.
+G050	library	0	378	MTG Studio admin and debug tools: Wagic and Forge importers, new-edition and lexicon updates, combo downloaders, the Debug and Assert forms	Not started.
+G051	library	0	337	MTG Studio online lookups and help links: Gatherer, Google Images, eBay, DCI ratings, wiki, version history, report a bug or missing card	Not started.
+G052	library	0	417	MTG Studio companion tools: Preview, protect and unprotect, and the build and release pipeline	Not started.
+G053	library	0	405	MTG Studio playtest window: the playtest forms and their controls, tiles, dialogs and setup, built in code in v3	Not started.
+G054	library	0	591	MTG Studio report templates without FastReport: the eleven .fr3 reports on Neper's report and PDF output	Not started.
+G055	library	0	490	MTG Studio tests without DUnitX: v3's 102 .test.pas files, about 16,400 lines, as Neper tests	Not started.
+G056	library	0	609	MTG Studio DevExpress audit: every cx and dx control the v3 forms use, matched to a library control, with a gap row for each one without	Not started.
+G057	library	0	393	MTG Studio third-party component inventory: what shared\third-party and the dpr uses beyond DevExpress, FastReport, madExcept and DUnitX (CEF, mORMot, OXml and the rest), matched to a Neper replacement	Not started.
 L602	library	0	200	PDF tables: a row taller than the page continues on the next	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L603	library	0	410	Locale sorting: the other scripts and built-in locales for every sorted language	Opened 2026-12-14 from the limits of the locale sorting work (D7922).
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;
