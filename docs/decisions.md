@@ -54564,3 +54564,13 @@ at full size and keeps hit testing right. Each dialog's size is a table in `mtg.
 `ui_mtg_menus` presses every dialog's OK, Cancel and Close and opens real windows to check ownership, modality and both
 ways of closing. Known ceiling: a dialog larger than the screen (Update Prices is 810 logical pixels tall) is still cut
 off by the screen itself.
+
+## D8232 — A dialog taller than the screen scrolls
+
+A dialog window is never taller than the monitor's work area less its own frame, and it is kept above the work area's
+bottom edge. What does not fit scrolls with the wheel, under a thin position indicator. This removes the ceiling D8231
+recorded.
+
+The wheel goes to the innermost scroll view under the pointer and does not pass on. The two held scrolls that cut off
+the drawn title bar were innermost, so a wheel over any dialog brought the title bar back; a third one inside them now
+takes the wheel and moves only what does not fit.

@@ -100,6 +100,12 @@ extern fn related_window(handle: usize, relation: u32) -> usize
 extern fn is_enabled(handle: usize) -> i32
 @import("user32.dll", "IsWindow")
 extern fn is_window(handle: usize) -> i32
+@import("user32.dll", "GetClientRect")
+extern fn client_rect(handle: usize, rect: *i32) -> i32
+@import("user32.dll", "GetWindowRect")
+extern fn outer_rect(handle: usize, rect: *i32) -> i32
+@import("user32.dll", "SystemParametersInfoW")
+extern fn system_parameter(action: u32, size: u32, value: *i32, change: u32) -> i32
 
 // The dialog a slot holds, drawn as its window draws it (uncut), then the named button pressed.
 fn press(h: *testing.Harness, m: *demo.Model, now: *i64, k: usize, label: str, scratch: []u8) {
@@ -204,6 +210,48 @@ fn windows(a: *mem.Arena, m: *demo.Model) {
     check(!host.slots[1usize].open && is_window(sort) == 0i32, 73)
     check(dialogs.wanted(m, 1usize) == 0u8, 74)
     check(is_enabled(main_hwnd) != 0i32, 75)
+
+    // Update Prices where there is less room than it is tall: the window takes what there is, and the wheel scrolls
+    // the rest into view without ever bringing back the cut title bar
+    host.room = 400.0
+    dg.show_app_window(&m.grid, 12u8)
+    turn(host)
+    check(host.slots[0usize].open, 77)
+    let prices = host.slots[0usize].hwnd
+    var inside: [4]i32 = zero
+    var outside: [4]i32 = zero
+    check(client_rect(prices, &inside[0usize]) != 0i32 && outer_rect(prices, &outside[0usize]) != 0i32, 78)
+    check(inside[3usize] == 400i32, 79)
+    let runtime = host.slots[0usize].theme.runtime
+    let (start, has_start) = control.keyed_bounds(runtime, 7102u64)
+    check(has_start && start.height > 700.0, 80)
+    let middle = (usize((outside[1usize] + outside[3usize]) / 2i32) << 16usize) | (usize((outside[0usize] + outside[2usize]) / 2i32) & 65535usize)
+    // 522 is WM_MOUSEWHEEL; the high half of the first word is the notch, -120 down and 120 up
+    check(post_message(prices, 522u32, 4287102976usize, middle) != 0i32, 81)
+    turn(host)
+    let (down, has_down) = control.keyed_bounds(runtime, 7102u64)
+    check(has_down && down.y < start.y, 82)
+    var n = 0usize
+    while n < 3usize {
+        let posted_up = post_message(prices, 522u32, 7864320usize, middle)
+        n += 1usize
+    }
+    turn(host)
+    let (back, has_back) = control.keyed_bounds(runtime, 7102u64)
+    check(has_back && back.y == start.y, 83)
+    dg.close_app_window(&m.grid)
+    turn(host)
+    check(!host.slots[0usize].open, 84)
+
+    // with no limit of the test's own the monitor's work area (48 is SPI_GETWORKAREA) is the limit
+    host.room = 0.0
+    dg.show_app_window(&m.grid, 12u8)
+    turn(host)
+    var work: [4]i32 = zero
+    check(system_parameter(48u32, 0u32, &work[0usize], 0u32) != 0i32 && outer_rect(host.slots[0usize].hwnd, &outside[0usize]) != 0i32, 85)
+    check(outside[3usize] - outside[1usize] <= work[3usize] - work[1usize], 86)
+    dg.close_app_window(&m.grid)
+    turn(host)
     check(app.close(&host.main) == ok, 76)
 }
 
