@@ -298,6 +298,8 @@ fn windows(a: *mem.Arena, m: *demo.Model) {
     turn(host)
     check(outer_rect(host.slots[0usize].hwnd, &outside[0usize]) != 0i32, 96)
     check(outside[0usize] >= work[0usize], 97)
+    // as wide as v3's preview canvas, whose clock stands at its right edge
+    check(client_rect(host.slots[0usize].hwnd, &inside[0usize]) != 0i32 && inside[2usize] == 1280i32, 98)
     dg.close_app_window(&m.grid)
     turn(host)
     check(app.close(&host.main) == ok, 76)
