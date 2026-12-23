@@ -27,7 +27,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     let (m, create_error) = demo.create(a)
     if create_error != ok { ret create_error }
 
-    // the window is asked for in device pixels: v3's 786 x 595 at the primary screen's scale (-4 is per-monitor aware v2)
+    // the window is asked for in device pixels: what v3's 786 x 595 form holds inside its title bar and border, at the
+    // primary screen's scale (-4 is per-monitor aware v2)
     let aware = set_dpi_awareness(0isize - 4isize)
     var scale: f32 = 1.0
     let (screens, screens_error) = window.screens(a, 8usize)
@@ -38,8 +39,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
             k += 1usize
         }
     }
-    let wide = u32(786.0 * scale)
-    let tall = u32(595.0 * scale)
+    let wide = u32(784.0 * scale)
+    let tall = u32(561.0 * scale)
 
     let options = app.Options {
         window: window.Options { title: "MTG Studio", width: wide, height: tall, min_width: wide, min_height: tall, resizable: false, transparent: false, mode: .Windowed },

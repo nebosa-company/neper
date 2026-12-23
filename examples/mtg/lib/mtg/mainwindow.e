@@ -429,6 +429,8 @@ fn mainwindow_panel(a: *mem.Arena, grid: *dg.Grid, mw: *MainWindow) -> (widget.N
     if hint_error != ok { ret (zero, hint_error) }
     n = hint_n
     let body = widget.stack(0u64, body_box, parts[0usize..n])
+    // an application's own OS window has a title bar and a border already
+    if grid.hosted { ret (body, ok) }
     let (rows, rows_error) = mem.alloc[widget.Node](a, 2usize)
     if rows_error != ok { ret (zero, control.TooLarge) }
     rows[0usize] = title

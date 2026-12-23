@@ -5136,4 +5136,5 @@ D8228	1008	MTG Studio's menu items run, and its dialogs open over the main windo
 D8229	999	A runnable MTG Studio window, over sample data
 D8230	738	Every wired menu item is picked by a test, and a squeezed rectangle paints nothing
 D8231	1015	MTG Studio's dialogs are OS windows of their own
-D8232	589	A dialog taller than the screen scrolls
+D8232	590	A dialog taller than the screen scrolls
+D8233	356	MTG Studio's main window draws no title bar of its own

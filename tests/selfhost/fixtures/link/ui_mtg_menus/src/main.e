@@ -346,6 +346,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     pool.rules_dialog_open = false
     let (scratch, scratch_error) = mem.alloc[u8](a, 33554432usize)
     check(scratch_error == ok, 14)
+    settle(&h, m, &now)
+    check(testing.by_text(&h, "MTG Studio - Card Pool").count > 0usize, 87)
     m.grid.hosted = true
     pool.hosted = true
     // the dialogs are larger than the main window, so their buttons are pressed on a screen that holds them
@@ -356,7 +358,11 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(wide_state_error == ok, 16)
     wide_state.frame_storage = frame_bytes
     buttons(&wide, m, &now, scratch)
+    // a main window of the application's own has Windows' title bar, so it draws none
+    settle(&h, m, &now)
     windows(a, m)
+    settle(&h, m, &now)
+    check(testing.by_text(&h, "MTG Studio - Card Pool").count == 0usize, 88)
 
     ret ok
 }

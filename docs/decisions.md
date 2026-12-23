@@ -54574,3 +54574,9 @@ recorded.
 The wheel goes to the innermost scroll view under the pointer and does not pass on. The two held scrolls that cut off
 the drawn title bar were innermost, so a wheel over any dialog brought the title bar back; a third one inside them now
 takes the wheel and moves only what does not fit.
+
+## D8233 — MTG Studio's main window draws no title bar of its own
+
+In an application window (`grid.hosted`) the main window is what v3's form holds inside its title bar and border,
+784 by 561 logical pixels, and Windows draws the frame. Drawn on the harness's screen it keeps v3's title bar and
+border, so the captures it is compared with are unchanged.
