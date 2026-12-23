@@ -768,6 +768,7 @@ fn self_test(a: *mem.Arena) -> err {
     try decimal.self_test()
     try check.format_self_test()
     try nir.self_test()
+    try check.memo_self_test()
     try nir.verify_self_test()
     try nir.signature_self_test()
     try nir.discard_module_self_test()

@@ -420,13 +420,6 @@ unbounded answers. These items fix each of those at its source.
   unguarded at loop depth 65 (inferred: bounds trap).
 - Do: each returns the named capacity error of C254 instead of dropping.
 
-### C315 Type memo key ignores `in_shared` and `foreign`
-- Evidence (source): `same_expectation` (`check.e:13706-13710`) omits both;
-  `type_equal` honours them (`:1345,1373`). `memo_intern` (`:13581`) and the
-  expression cache (`:13657`) key on it and lowering reads the memo. Inferred
-  consequence: `[]shared T` answered as `[]T`.
-- Do: add both fields to `same_expectation` and `memo_hash`.
-
 ### C316 Identical-function folding trusts a 64-bit hash
 - Evidence (source): `fold_function` (`main.e:10845-10848`) folds on a hash match
   with no byte comparison, and scans every earlier hash linearly.

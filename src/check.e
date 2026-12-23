@@ -13551,6 +13551,8 @@ fn memo_hash(ty: Type) -> usize {
     if ty.has_element { flags += 1usize }
     if ty.is_const { flags += 2usize }
     if ty.has_length { flags += 4usize }
+    if ty.in_shared { flags += 8usize }
+    if ty.foreign { flags += 16usize }
     h = (h ^ flags) *% 1099511628211usize
     var at = 0usize
     while at < ty.name.len {
@@ -13711,7 +13713,18 @@ fn note_mismatch_expression(c: *Checker, tree: *parse.Tree, node_index: usize) {
 fn same_expectation(a: Type, b: Type) -> bool {
     if a.kind != b.kind || a.module_index != b.module_index || a.element != b.element || a.has_element != b.has_element { ret false }
     if a.is_const != b.is_const || a.array_length != b.array_length || a.has_length != b.has_length { ret false }
+    if a.in_shared != b.in_shared || a.foreign != b.foreign { ret false }
     ret same(a.name, b.name)
+}
+
+fn memo_self_test() -> err {
+    var plain: Type = zero
+    var shared_space = plain
+    shared_space.in_shared = true
+    var c_callable = plain
+    c_callable.foreign = true
+    if !same_expectation(plain, plain) || same_expectation(plain, shared_space) || same_expectation(plain, c_callable) { ret InvalidType }
+    ret ok
 }
 
 fn check_expr_uncached(c: *Checker, g: *graph.Graph, tree: *parse.Tree, module_index: usize, node_index: usize, expected: Type) -> (Type, err) {

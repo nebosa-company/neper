@@ -653,17 +653,6 @@
    "evidence": "Opened from the 2026-11-12 compiler review. Acceptance: a `regalloc.self_test` case with an out-of-order value under pressure asserting no two overlapping ranges share a register; a kernel fixture with more than 12 hot locals in a loop equal to the serial result. Notes: docs/compiler-hardening-plan.md."
   },
   {
-   "id": "C315",
-   "category": "compiler",
-   "group": "Hardening",
-   "order": 62,
-   "title": "Type memo key ignores `in_shared` and `foreign`",
-   "score": 0,
-   "model": "opus",
-   "thinking": "high",
-   "evidence": "Opened from the 2026-11-12 compiler review. Acceptance: one expression checked under both expectations in one function yields both types (C255-style probe). Notes: docs/compiler-hardening-plan.md."
-  },
-  {
    "id": "C316",
    "category": "compiler",
    "group": "Hardening",

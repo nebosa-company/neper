@@ -240,10 +240,6 @@ Opened from the 2026-11-12 compiler review. Acceptance: `enum i8/i16/i32 { A = -
 
 Opened from the 2026-11-12 compiler review. Acceptance: a `regalloc.self_test` case with an out-of-order value under pressure asserting no two overlapping ranges share a register; a kernel fixture with more than 12 hot locals in a loop equal to the serial result. Notes: docs/compiler-hardening-plan.md.
 
-### C315 — Type memo key ignores `in_shared` and `foreign` (0%)
-
-Opened from the 2026-11-12 compiler review. Acceptance: one expression checked under both expectations in one function yields both types (C255-style probe). Notes: docs/compiler-hardening-plan.md.
-
 ### C316 — Identical-function folding trusts a 64-bit hash (0%)
 
 Opened from the 2026-11-12 compiler review. Acceptance: a self-test forcing two different bodies to one hash keeps both; `--time` `fold_ns` on the all-library root drops; byte gate. Notes: docs/compiler-hardening-plan.md.
@@ -4477,3 +4473,7 @@ Closed 2026-12-23 (D8236): each postfix link and each `switch` is a level of the
 ### C313 — Valid large literals are rejected as syntax errors
 
 Closed 2026-12-23 (D8236): a full node or child pool is `parse.PoolFull`; the graph and the comptime reparse grow and parse again. Tests: link/large_table, a 20,000-element literal built and summed.
+
+### C315 — Type memo key ignores `in_shared` and `foreign`
+
+Closed 2026-12-23: the type memo and expression cache keys compare `in_shared` and `foreign`. Test: `check.memo_self_test` in the compiler self-test, at the key itself; no source program that reaches the collision was found.
