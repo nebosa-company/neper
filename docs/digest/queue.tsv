@@ -355,6 +355,21 @@ G026	library	0	404	MTG Studio Software License Agreement dialog (v3 TForm licens
 G027	library	0	438	MTG Studio input prompt dialog (v3 TForm input)	Not started.
 G028	library	0	446	MTG Studio password prompt dialog (v3 TForm password)	Not started.
 G029	library	0	465	MTG Studio number prompt dialog (v3 TForm number_box)	Not started.
+G030	library	0	453	MTG Studio database: open the v3 SQLite file, read its schema versions and fill the card pool into e.data.table	Not started.
+G031	library	0	381	MTG Studio cards model: card, printing, edition, set data and the card-level fields the grids and the card pane read	Not started.
+G032	library	0	385	MTG Studio collection model: entries with quantity, condition, foil, notes and storage; add, edit, remove, Buy At and Sell At	Not started.
+G033	library	0	407	MTG Studio decks model: deck lists, deck mode, sideboard, deck properties and the deck-level calculations	Not started.
+G034	library	0	380	MTG Studio prices: Vendors and Prices tables, the four-tier average-price fallback, batch download and the schema-obsolete migration prompt	Not started.
+G035	library	0	411	MTG Studio rules data: rules text, flavor, abilities, combos and similar cards	Not started.
+G036	library	0	396	MTG Studio card art store: image lookup, cache and preview sizes	Not started.
+G037	library	0	374	MTG Studio import and export: XML 1.0 and 1.1, binary 2.0 ClientDataSet, SQLite v3 (366)	Not started.
+G038	library	0	342	MTG Studio data protection: integrity check at start, automatic .bak by online backup, restore offer and .damaged preservation	Not started.
+G039	library	0	416	MTG Studio settings and config files: mtgstudio.conf in SQLite, .desk, .menus, .printer and .filter, the MRU list and obfuscated passwords	Not started.
+G040	library	0	402	MTG Studio playtest model: starting hand, zones and turn state	Not started.
+G041	library	0	470	MTG Studio deck legality engine: formats, per-card legality and the deck checks	Not started.
+G042	library	0	428	MTG Studio deck statistics calculations: mana curve, mana slots, starting hand, card probability, deck strategy	Not started.
+G043	library	0	430	MTG Studio descriptive statistics helper	Not started.
+G044	library	0	449	MTG Studio report generation: the ten report types, Print Proxies and the Deck Registration Sheets 1999 and 2021	Not started.
 L602	library	0	200	PDF tables: a row taller than the page continues on the next	Opened 2026-12-14 from the limits of the PDF writer work (D7915).
 L603	library	0	410	Locale sorting: the other scripts and built-in locales for every sorted language	Opened 2026-12-14 from the limits of the locale sorting work (D7922).
 L453	library	0.95	2283	cubature: adaptive multidimensional integration	Partial (2026-11-21, merged 9e1b3e122;

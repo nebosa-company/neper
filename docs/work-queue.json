@@ -4031,6 +4031,216 @@
    ]
   },
   {
+   "id": "G030",
+   "category": "library",
+   "group": "UI",
+   "order": 479,
+   "title": "MTG Studio database: open the v3 SQLite file, read its schema versions and fill the card pool into e.data.table",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\database\\ (9 files, 5085 lines); FillCardPool in mtgstudio.database.pas; x.sqlite; the 119,117-row benchmark pool becomes the real one. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G031",
+   "category": "library",
+   "group": "UI",
+   "order": 480,
+   "title": "MTG Studio cards model: card, printing, edition, set data and the card-level fields the grids and the card pane read",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\cards\\ (37 files, 8788 lines); loaded through the database row. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G032",
+   "category": "library",
+   "group": "UI",
+   "order": 481,
+   "title": "MTG Studio collection model: entries with quantity, condition, foil, notes and storage; add, edit, remove, Buy At and Sell At",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\collection\\ (39 files, 5491 lines); saved through the database row. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G033",
+   "category": "library",
+   "group": "UI",
+   "order": 482,
+   "title": "MTG Studio decks model: deck lists, deck mode, sideboard, deck properties and the deck-level calculations",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\deck\\ (40 files, 10283 lines); the Deck Properties, Decks and Statistics screens read it. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G034",
+   "category": "library",
+   "group": "UI",
+   "order": 483,
+   "title": "MTG Studio prices: Vendors and Prices tables, the four-tier average-price fallback, batch download and the schema-obsolete migration prompt",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\prices\\ (8 files, 1068 lines); SQLite price cache, schema 347. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G035",
+   "category": "library",
+   "group": "UI",
+   "order": 484,
+   "title": "MTG Studio rules data: rules text, flavor, abilities, combos and similar cards",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\rules\\ (11 files, 3292 lines); feeds the Rules pane, the Abilities filter and the Rules form. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G036",
+   "category": "library",
+   "group": "UI",
+   "order": 485,
+   "title": "MTG Studio card art store: image lookup, cache and preview sizes",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\card-art\\ (10 files, 950 lines); feeds the card pane and the Card Art preview. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G037",
+   "category": "library",
+   "group": "UI",
+   "order": 486,
+   "title": "MTG Studio import and export: XML 1.0 and 1.1, binary 2.0 ClientDataSet, SQLite v3 (366)",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 docs\\migration-inventory.md; inventory section L; the ClientDataSet reader is L597, which this row waits on. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G038",
+   "category": "library",
+   "group": "UI",
+   "order": 487,
+   "title": "MTG Studio data protection: integrity check at start, automatic .bak by online backup, restore offer and .damaged preservation",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 docs\\migration-inventory.md; database.integrity.pas and inventory section O. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G039",
+   "category": "library",
+   "group": "UI",
+   "order": 488,
+   "title": "MTG Studio settings and config files: mtgstudio.conf in SQLite, .desk, .menus, .printer and .filter, the MRU list and obfuscated passwords",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\software\\ (7 files, 618 lines); inventory sections A and M; the Options screens read and write it. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G040",
+   "category": "library",
+   "group": "UI",
+   "order": 489,
+   "title": "MTG Studio playtest model: starting hand, zones and turn state",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: v3 D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\playtest\\ (6 files, 5127 lines); the playtest forms are built in code, with no .dfm. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic readers in lib/e or lib/x. Acceptance: a regression fixture loads the same data as v3 and compares the values it reads or writes with v3's, on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G041",
+   "category": "library",
+   "group": "UI",
+   "order": 490,
+   "title": "MTG Studio deck legality engine: formats, per-card legality and the deck checks",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\cards\\legality\\ (deck_legality.pas 1,036 lines, formats.pas 44) and cards\\characteristics\\card_legality.pas (139); tests in deck_legality.test.pas; the Deck Legality screen (legality.e) reads it. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e. Acceptance: a regression fixture feeds v3's cases and compares the results with v3's on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G042",
+   "category": "library",
+   "group": "UI",
+   "order": 491,
+   "title": "MTG Studio deck statistics calculations: mana curve, mana slots, starting hand, card probability, deck strategy",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\models\\deck\\statistics\\ (8 units, about 1,300 lines; mana_curve.pas 570, starting_hand.pas 259); the Statistics screen and the Starting Hand Setup form read it. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e. Acceptance: a regression fixture feeds v3's cases and compares the results with v3's on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G043",
+   "category": "library",
+   "group": "UI",
+   "order": 492,
+   "title": "MTG Studio descriptive statistics helper",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: D:\\repos\\mtg.studio.src\\version-3\\src\\shared\\helpers\\descriptive_statistics.helper.pas (1,232 lines) and its test (478); first check whether lib/e/algo/stat already covers it; close the row against it if so. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e. Acceptance: a regression fixture feeds v3's cases and compares the results with v3's on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
+   "id": "G044",
+   "category": "library",
+   "group": "UI",
+   "order": 493,
+   "title": "MTG Studio report generation: the ten report types, Print Proxies and the Deck Registration Sheets 1999 and 2021",
+   "score": 0,
+   "model": "opus",
+   "thinking": "high",
+   "evidence": "Not started. Reference: D:\\repos\\mtg.studio.src\\version-3\\src\\mtgstudio\\ui\\vcl\\reports.vcl.data.pas (834 lines) and shared\\models\\reports\\ (97); the report viewer (reportview.e) shows them; this row is the generation; the three dialogs are G022-G024. Application code belongs in D:\\repos\\mtg.studio.src\\version-5, generic code in lib/e. Acceptance: a regression fixture feeds v3's cases and compares the results with v3's on Windows; Linux run open.",
+   "tags": [
+    "mtg-studio"
+   ]
+  },
+  {
    "id": "L602",
    "category": "library",
    "group": "Library",
