@@ -9661,7 +9661,7 @@ if ($LASTEXITCODE -ne 1) { throw "the short test --only exited $LASTEXITCODE, ex
 [IO.File]::WriteAllText($testShortActual, ([IO.File]::ReadAllText($testShortActual) -replace '"duration_ms":\d+', '"duration_ms":0'), (New-Object Text.UTF8Encoding($false)))
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $testShortActual).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $conformanceRoot 'tools\test_only.expected.jsonl')).Hash) { throw 'the short test --only differs from the positional form' }
 $shortUnknown = cmd /c "`"$shortCompiler`" check `"$(Join-Path $conformanceRoot 'tools\test.e')`" --nope 2>&1"
-if ($LASTEXITCODE -ne 2 -or "$shortUnknown" -notmatch '--nope') { throw "the short check with an unknown flag exited $LASTEXITCODE: $shortUnknown" }
+if ($LASTEXITCODE -ne 2 -or "$shortUnknown" -notmatch '--nope') { throw "the short check with an unknown flag exited ${LASTEXITCODE}: $shortUnknown" }
 # `neper check` and `neper test` with no operand (D294): the project the current
 # directory is in, as the project forms, working under its `.neper/debug/<command>/`.
 $checkShortActual = Join-Path $testBuild 'conformance-tools-check-project-short.jsonl'
