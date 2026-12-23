@@ -157,13 +157,13 @@ fn extent(which: u8) -> (f32, f32, f32, f32) {
     if which == 1u8 { ret (457.0, 216.0, 32.0, 0.0) }
     if which == 2u8 { ret (714.0, 488.0, 32.0, 0.0) }
     if which == 3u8 { ret (943.0, 503.0, 32.0, 0.0) }
-    if which == 4u8 { ret (541.0, 480.0, 32.0, 0.0) }
+    if which == 4u8 { ret (541.0, 480.0, 33.0, 0.0) }
     if which == 5u8 { ret (438.0, 366.0, 32.0, 0.0) }
-    if which == 6u8 { ret (350.0, 546.0, 32.0, 0.0) }
-    if which == 8u8 { ret (252.0, 497.0, 32.0, 0.0) }
-    if which == 9u8 { ret (311.0, 251.0, 32.0, 0.0) }
+    if which == 6u8 { ret (350.0, 546.0, 33.0, 0.0) }
+    if which == 8u8 { ret (252.0, 497.0, 33.0, 0.0) }
+    if which == 9u8 { ret (311.0, 251.0, 33.0, 0.0) }
     if which == 10u8 { ret (1200.0, 800.0, 0.0, 0.0) }
-    if which == 12u8 { ret (908.0, 841.0, 32.0, 0.0) }
+    if which == 12u8 { ret (908.0, 841.0, 33.0, 0.0) }
     if which == 13u8 { ret (694.0, 487.0, 32.0, 0.0) }
     if which == 15u8 { ret (367.0, 347.0, 31.0, 8.0) }
     if which == 20u8 { ret (700.0, 421.0, 31.0, 8.0) }
@@ -251,7 +251,9 @@ fn open(h: *Host, s: *Slot, which: u8) -> err {
     let had_over = window_rect(owner, &over[0usize])
     let had_own = window_rect(hwnd, &own[0usize])
     if had_over != 0i32 && had_own != 0i32 {
-        let x = (over[0usize] + over[2usize]) / 2i32 - (own[2usize] - own[0usize]) / 2i32
+        var x = (over[0usize] + over[2usize]) / 2i32 - (own[2usize] - own[0usize]) / 2i32
+        if known && x + own[2usize] - own[0usize] > info[7usize] { x = info[7usize] - (own[2usize] - own[0usize]) }
+        if known && x < info[5usize] { x = info[5usize] }
         var y = (over[1usize] + over[3usize]) / 2i32 - (own[3usize] - own[1usize]) / 2i32
         if known && y + own[3usize] - own[1usize] > info[8usize] { y = info[8usize] - (own[3usize] - own[1usize]) }
         if y < 0i32 { y = 0i32 }

@@ -54580,3 +54580,10 @@ takes the wheel and moves only what does not fit.
 In an application window (`grid.hosted`) the main window is what v3's form holds inside its title bar and border,
 784 by 561 logical pixels, and Windows draws the frame. Drawn on the harness's screen it keeps v3's title bar and
 border, so the captures it is compared with are unchanged.
+
+## D8234 — A dialog's drawn title bar is cut whole, and a dialog stays on the screen
+
+Five dialogs draw their title bar one logical pixel lower than the rest, inside a frame, so they are cut at 33; at
+150% the row left in showed as a red line. `ui_mtg_menus` draws every dialog at 150% and looks for the close
+button's red below its cut. A dialog is also kept inside the work area sideways, not only top and bottom: one wider
+than its owner was centred off the screen.

@@ -142,6 +142,46 @@ fn open_dialog(m: *demo.Model, which: u8) -> usize {
     ret 0usize
 }
 
+// The drawn close button's red (#C75050) must lie wholly within what a dialog window cuts off the top.
+fn uncut(h: *testing.Harness, a: *mem.Arena, m: *demo.Model, now: *i64, scratch: []u8) {
+    let whiches = [13]u8{ 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 8u8, 9u8, 12u8, 13u8, 15u8, 20u8, 10u8 }
+    var i = 0usize
+    var showing = 0usize
+    while i < 13usize {
+        let k = open_dialog(m, whiches[i])
+        var step = 0usize
+        while step < 3usize {
+            var frame = mem.arena_from(scratch)
+            let (node, node_error) = dialogs.panel(&frame, m, k)
+            check(node_error == ok, 90)
+            *now = *now + 250000000i64
+            check(testing.pump(h, node, time.Instant { nanos: *now }) == ok, 91)
+            step += 1usize
+        }
+        var used = mem.mark(a)
+        let (picture, picture_error) = testing.snapshot(h, a)
+        check(picture_error == ok, 92)
+        let (_, _, top, _) = dialogs.extent(whiches[i])
+        var at = usize(top * 1.5) * 7200usize
+        var red = 0usize
+        while at < (usize(top * 1.5) + 6usize) * 7200usize {
+            let p = picture.pixels
+            if p[at + 1usize] == 80u8 && ((p[at] == 199u8 && p[at + 2usize] == 80u8) || (p[at] == 80u8 && p[at + 2usize] == 199u8)) { red += 1usize }
+            at += 4usize
+        }
+        mem.reset(a, used)
+        if red != 0usize {
+            say("title bar showing on dialog ", usize(whiches[i]))
+            showing += 1usize
+        }
+        dg.close_app_window(&m.grid)
+        m.main.grids.pool_grid.sort_dialog_open = false
+        m.main.grids.pool_grid.rules_dialog_open = false
+        i += 1usize
+    }
+    check(showing == 0usize, 93)
+}
+
 fn buttons(h: *testing.Harness, m: *demo.Model, now: *i64, scratch: []u8) {
     let whiches = [21]u8{ 2u8, 2u8, 3u8, 4u8, 5u8, 6u8, 6u8, 8u8, 8u8, 9u8, 9u8, 12u8, 12u8, 13u8, 13u8, 15u8, 15u8, 20u8, 20u8, 0u8, 0u8 }
     let labels = [21]str{ "OK", "Cancel", "Close", "Close", "OK", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "", "" }
@@ -252,6 +292,14 @@ fn windows(a: *mem.Arena, m: *demo.Model) {
     check(outside[3usize] - outside[1usize] <= work[3usize] - work[1usize], 86)
     dg.close_app_window(&m.grid)
     turn(host)
+
+    // Card Art Preview is far wider than the window it opens over, which would put it off the left of the screen
+    dg.show_app_window(&m.grid, 10u8)
+    turn(host)
+    check(outer_rect(host.slots[0usize].hwnd, &outside[0usize]) != 0i32, 96)
+    check(outside[0usize] >= work[0usize], 97)
+    dg.close_app_window(&m.grid)
+    turn(host)
     check(app.close(&host.main) == ok, 76)
 }
 
@@ -358,6 +406,14 @@ fn main(a: *mem.Arena, args: []str) -> err {
     check(wide_state_error == ok, 16)
     wide_state.frame_storage = frame_bytes
     buttons(&wide, m, &now, scratch)
+    // at 150%, where a row left in by rounding shows
+    let (made_sharp, sharp_error) = testing.harness(a, &runtime, 1800u32, 1500u32, 1.5)
+    check(sharp_error == ok, 94)
+    var sharp = made_sharp
+    let (sharp_state, sharp_state_error) = testing.state_of(&sharp)
+    check(sharp_state_error == ok, 95)
+    sharp_state.frame_storage = frame_bytes
+    uncut(&sharp, a, m, &now, scratch)
     // a main window of the application's own has Windows' title bar, so it draws none
     settle(&h, m, &now)
     windows(a, m)
