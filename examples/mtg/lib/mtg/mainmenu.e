@@ -43,6 +43,17 @@ fn unmark(a: *mem.Arena, label: str) -> (str, err) {
     ret (text, ok)
 }
 
+// What a command does, by its label (0: nothing yet). screens.menu_command runs them.
+fn action_of(label: str) -> usize {
+    let labels = [30]str{ "&Properties...", "Deck &Legality...", "&Statistics...", "To&ggle Mode", "To&ggle Mode in Reverse", "Update Prices...", "&Filter Top...", "&Filter Bottom...", "&Search...", "&Missing Set Cards...", "Options", "&About MTG Studio", "&Messages", "Preview...", "Sort...", "Clear Sort Order", "Full &Expand", "Full &Collapse", "Best &Fit (all columns)", "Conditional Formatting...", "&Both", "&Horizontal", "&Vertical", "&None", "&First", "&Last", "Pre&vious Page", "Ne&xt Page", "&Previous Card", "&Next Card" }
+    var i = 0usize
+    while i < 30usize {
+        if strs.eq(label, labels[i]) { ret i + 1usize }
+        i += 1usize
+    }
+    ret 0usize
+}
+
 // The rows with a submenu: 1 View > Toolbars, 2 Cards > Print, 3 Cards > Export, 4 View > Show Grid Lines, and their items.
 fn submenu_of(label: str) -> (usize, str) {
     if strs.eq(label, "&Toolbars") { ret (1usize, "cx;&Standard;|c;&Cards;|c;&Search;|;&Edit;|;E&xtended;|;&View;|;&Actions;|;&Navigator;|;Deck;|s;C&ustomize...;") }
@@ -52,7 +63,7 @@ fn submenu_of(label: str) -> (usize, str) {
     ret (0usize, "")
 }
 
-fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, opened: u8, subs: []const widget.Submit) -> ([]navigation.BarCommand, err) {
+fn parse_items(a: *mem.Arena, picks: []const widget.Submit, text: str, room: usize, opened: u8, subs: []const widget.Submit) -> ([]navigation.BarCommand, err) {
     let (list, list_error) = mem.alloc[navigation.BarCommand](a, room + 1usize)
     if list_error != ok { ret (zero, list_error) }
     var rest = text
@@ -63,7 +74,7 @@ fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, ope
         if !more { rest = "" }
         let (flags, after_flags, _) = strs.split_once(item, ";")
         let (label, shortcut, _) = strs.split_once(after_flags, ";")
-        var c = command(action, label, shortcut, !has_flag(flags, 100u8), has_flag(flags, 115u8))
+        var c = command(picks[action_of(label)], label, shortcut, !has_flag(flags, 100u8), has_flag(flags, 115u8))
         c.header = has_flag(flags, 104u8)
         c.checked = has_flag(flags, 99u8)
         c.split = has_flag(flags, 117u8)
@@ -87,7 +98,7 @@ fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, ope
         // a row with a submenu has its items; the one open is highlighted
         let (id, items) = submenu_of(label)
         if id != 0usize && subs.len >= id {
-            let (inner, inner_error) = parse_items(a, action, items, 12usize, 0u8, subs[0usize..0usize])
+            let (inner, inner_error) = parse_items(a, picks, items, 12usize, 0u8, subs[0usize..0usize])
             if inner_error != ok { ret (zero, inner_error) }
             c.submenu = inner
             c.submenu_toggle = subs[id - 1usize]
@@ -99,7 +110,7 @@ fn parse_items(a: *mem.Arena, action: widget.Submit, text: str, room: usize, ope
         list[n] = c
         n += 1usize
     }
-    list[room] = command(action, "Sub", "", true, false)
+    list[room] = command(picks[0usize], "Sub", "", true, false)
     ret (list[0usize..n], ok)
 }
 
@@ -117,9 +128,9 @@ fn items_of(menu: usize) -> str {
     ret ""
 }
 
-// Menu `menu` (0 File .. 9 Help) as library commands, all bound to `action`. `opened` is the submenu shown (see
+// Menu `menu` (0 File .. 9 Help) as library commands, bound to `picks[action_of(label)]`. `opened` is the submenu shown (see
 // submenu_of), `subs` what each of those rows' taps call.
-fn commands(a: *mem.Arena, menu: usize, action: widget.Submit, opened: u8, subs: []const widget.Submit) -> ([]navigation.BarCommand, err) {
-    let (list, list_error) = parse_items(a, action, items_of(menu), 64usize, opened, subs)
+fn commands(a: *mem.Arena, menu: usize, picks: []const widget.Submit, opened: u8, subs: []const widget.Submit) -> ([]navigation.BarCommand, err) {
+    let (list, list_error) = parse_items(a, picks, items_of(menu), 64usize, opened, subs)
     ret (list, list_error)
 }

@@ -760,6 +760,50 @@ fn main(a: *mem.Arena, args: []str) -> err {
         mw.submenu = 0u8
         a.off = live_from
     }
+    // a menu item runs: a dialog opens over the window, a click beside it keeps it, Escape closes it; a grid item acts on the pool
+    if os.NATIVE_SEPARATOR == 92u8 {
+        let item_from = a.off
+        var no_keys: input.Modifiers = zero
+        mw.open = 3usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (m0, m0_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(m0_error == ok && settle(&harness, m0, now) == ok, 260)
+        let (item_at, item_found) = widget.bounds_of(&runtime, testing.by_text(&harness, "Messages").element)
+        check(item_found && testing.tap(&harness, item_at.x + 4.0, item_at.y + 4.0) == ok, 261)
+        check(grid.app_open == 1u8 && mw.open == 99usize, 262)
+        mem.reset(&frame, 0usize)
+        let (m1, m1_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(m1_error == ok && settle(&harness, m1, now) == ok, 263)
+        check(testing.tap(&harness, 760.0, 560.0) == ok && grid.app_open == 1u8, 264)
+        check(testing.press_key(&harness, 27u32, no_keys) == ok && grid.app_open == 11u8, 265)
+        mw.open = 3usize
+        mw.submenu = 4u8
+        mem.reset(&frame, 0usize)
+        let (m2, m2_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(m2_error == ok && settle(&harness, m2, now) == ok, 266)
+        let was = mw.grids.pool_grid.lines
+        let (none_at, none_found) = widget.bounds_of(&runtime, testing.by_text(&harness, "None").element)
+        check(none_found && testing.tap(&harness, none_at.x + 4.0, none_at.y + 4.0) == ok, 267)
+        check(mw.grids.pool_grid.lines == dg.GridLines.None && mw.open == 99usize, 268)
+        dg.set_grid_lines(&mw.grids.pool_grid, was)
+        // the sort dialog is the pool grid's own: the pick must put it on screen, not only set its flag
+        mw.open = 3usize
+        mw.submenu = 0u8
+        mem.reset(&frame, 0usize)
+        let (m3, m3_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(m3_error == ok && settle(&harness, m3, now) == ok, 269)
+        let oks = testing.by_text(&harness, "OK").count
+        let (sort_at, sort_found) = widget.bounds_of(&runtime, testing.by_text(&harness, "Sort...").element)
+        check(sort_found && testing.tap(&harness, sort_at.x + 4.0, sort_at.y + 4.0) == ok && mw.grids.pool_grid.sort_dialog_open, 270)
+        mem.reset(&frame, 0usize)
+        let (m4, m4_error) = dg.build(&frame, &grid, &theme, 1280.0)
+        check(m4_error == ok && settle(&harness, m4, now) == ok, 271)
+        say("ok buttons before and after ", oks * 100usize + testing.by_text(&harness, "OK").count)
+        check(testing.by_text(&harness, "OK").count > oks, 272)
+        mw.grids.pool_grid.sort_dialog_open = false
+        a.off = item_from
+    }
     // the Print, Export and Show Grid Lines submenus: the parent menu with the row lit, and the submenu where it stands
     if os.NATIVE_SEPARATOR == 92u8 {
         let sm_from = a.off

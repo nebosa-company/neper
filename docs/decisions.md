@@ -54519,3 +54519,16 @@ madExcept or DUnitX, so their replacements are rows too: the report templates, t
 third-party inventory. The left panel's second tab and the Prices sheet stay out, as decided earlier. The rows are G015 to G057
 in `docs/work-queue.json`, grouped from the v3 form list, the `.dpr` and the v3 migration inventory; the audits (G056, G057)
 will add rows of their own.
+
+## D8228 — MTG Studio's menu items run, and its dialogs open over the main window
+
+`mainmenu.action_of` numbers the items that have something to do, by label, and `screens.menu_command` does it: the main
+window module cannot call the screens that import it, so the screens hand it that function. Items with no number keep the
+do-nothing action. The grid items act on the card pool, not on whichever grid has focus as v3 does.
+
+The grid hosted one application window at a time, so a dialog would have replaced the main window. `set_app_home` names the
+window the others open over, and closing one returns to it. The layer under a dialog fills the window, so a click beside the
+dialog closes nothing and only Escape or the dialog's own button does. A dialog stands at a fixed offset, not centred.
+
+The dialogs read state the host supplies (About, Legality, Deck Properties and the rest), and only the fixtures host MTG
+Studio today, so an application must set all of it before these items are safe to pick.

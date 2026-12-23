@@ -179,6 +179,7 @@ star: [324]u32,
 star_size: usize,
 document_title: str,
 app_open: u8,
+app_home: u8,
 app_ctx: *void,
 app_panel: fn(*void, *mem.Arena, *Grid, u8) -> (widget.Node, err),
 app_tap: fn(*void, *Grid, u8, usize) -> bool,
@@ -2745,8 +2746,7 @@ fn on_window_close(ctx: *void, g: widget.Gesture) -> err {
     case .Tap as at:
         if w.which == 0u8 { w.grid.sort_dialog_open = false }
         if w.which == 1u8 { w.grid.rules_dialog_open = false }
-        if w.which == 2u8 { w.grid.wiz_open = false
-            w.grid.app_open = 0u8
+        if w.which == 2u8 { close_app_window(w.grid)
             w.grid.fmt_open = false
             w.grid.print_open = false
         }
@@ -5236,6 +5236,36 @@ fn show_app_window(grid: *Grid, which: u8) {
     grid.app_open = which
 }
 
+// Window `which` is the application's own: the others open over it, and closing one comes back to it.
+fn set_app_home(grid: *Grid, which: u8) { grid.app_home = which }
+
+fn close_app_window(grid: *Grid) {
+    if grid.app_open == grid.app_home { grid.app_open = 0u8 } else { grid.app_open = grid.app_home }
+    grid.wiz_open = grid.app_open != 0u8
+}
+
+fn on_app_dismiss(ctx: *void) -> err {
+    close_app_window(mem.cast[*Grid](ctx))
+    ret ok
+}
+
+// The home window with the open one over it. The layer under the dialog fills the window, so a click beside the dialog
+// lands on it and closes nothing; only Escape reaches the dismiss.
+fn app_over_home(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    let (home, home_error) = grid.app_panel(grid.app_ctx, a, grid, grid.app_home)
+    if home_error != ok { ret (zero, home_error) }
+    let (dialog, dialog_error) = grid.app_panel(grid.app_ctx, a, grid, grid.app_open)
+    if dialog_error != ok { ret (zero, dialog_error) }
+    let placed = widget.padded(0u64, 100.0, 60.0, 0.0, 0.0, style.defaults(), one(a, dialog))
+    let layer = widget.Overlay { anchor: 0u64, placement: .At, offset: geometry.Point { x: 0.0, y: 0.0 }, modal: true, dismiss: widget.Submit { ctx: mem.cast[*void](grid), invoke: on_app_dismiss } }
+    let (both, both_error) = mem.alloc[widget.Node](a, 2usize)
+    if both_error != ok { ret (zero, control.TooLarge) }
+    both[0usize] = home
+    let cover = widget.box(0u64, control.sized_style(1280.0, 800.0), one(a, placed))
+    both[1usize] = widget.overlay(grid.key + MENU_KEY + 41u64, layer, style.defaults(), one(a, cover))
+    ret (widget.stack(0u64, style.defaults(), both[0usize..2usize]), ok)
+}
+
 fn show_print_preview(grid: *Grid) {
     grid.wiz_open = true
     grid.fmt_open = false
@@ -6182,6 +6212,10 @@ fn fmt_layers(a: *mem.Arena, grid: *Grid, base: widget.Node) -> (widget.Node, er
 
 fn wiz_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     if grid.app_open != 0u8 {
+        if grid.app_home != 0u8 && grid.app_open != grid.app_home {
+            let (over, over_error) = app_over_home(a, grid)
+            ret (over, over_error)
+        }
         let (app_node, app_error) = grid.app_panel(grid.app_ctx, a, grid, grid.app_open)
         ret (app_node, app_error)
     }
@@ -13600,8 +13634,7 @@ fn on_design_tap(ctx: *void, g: widget.Gesture) -> err {
         if t.kind == 8u8 { t.grid.dz_style = 0u8 }
         if t.kind >= 20u8 && t.kind <= 60u8 {
             if t.grid.app_tap(t.grid.app_ctx, t.grid, t.kind, t.value) {
-                t.grid.app_open = 0u8
-                t.grid.wiz_open = false
+                close_app_window(t.grid)
             }
         }
         if t.kind == 9u8 { t.grid.dz_pick_color = windows_basic(t.value) ^ 0xFFFFFFu32 }

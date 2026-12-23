@@ -347,7 +347,54 @@ fn show_search_card(grid: *dg.Grid) { dg.show_app_window(grid, 9u8) }
 
 fn show_cardart_preview(grid: *dg.Grid) { dg.show_app_window(grid, 10u8) }
 
-fn show_main_window(grid: *dg.Grid) { dg.show_app_window(grid, 11u8) }
+// The main menu's actions, by mainmenu.action_of's ids. The grid ones act on the card pool.
+fn menu_command(mw: *mainwindow.MainWindow, grid: *dg.Grid, id: usize) {
+    let pool = &mw.grids.pool_grid
+    if id == 1usize { show_deck_properties(grid) }
+    if id == 2usize { show_legality(grid) }
+    if id == 3usize { show_statistics(grid) }
+    if id == 4usize || id == 5usize { mw.deck = !mw.deck }
+    if id == 6usize { show_price(grid) }
+    if id == 7usize || id == 8usize {
+        st(grid).filter.collection = id == 8usize
+        show_filter(grid)
+    }
+    if id == 9usize { show_search_card(grid) }
+    if id == 10usize { show_missing_sets(grid) }
+    if id == 11usize { show_options(grid) }
+    if id == 12usize { show_about(grid) }
+    if id == 13usize { show_messages(grid) }
+    if id == 14usize { show_cardart_preview(grid) }
+    if id == 15usize { dg.open_sort_dialog(pool) }
+    if id == 16usize { dg.clear_sort(pool) }
+    if id == 17usize || id == 18usize { dg.set_all_groups(pool, id == 17usize) }
+    if id == 19usize {
+        let fitted = dg.best_fit_all(mw.grids.a, pool)
+        if fitted != ok { ret }
+    }
+    if id == 20usize { dg.open_rules_manager(pool) }
+    if id == 21usize { dg.set_grid_lines(pool, dg.GridLines.Both) }
+    if id == 22usize { dg.set_grid_lines(pool, dg.GridLines.Horizontal) }
+    if id == 23usize { dg.set_grid_lines(pool, dg.GridLines.Vertical) }
+    if id == 24usize { dg.set_grid_lines(pool, dg.GridLines.None) }
+    var move = dg.Nav.First
+    if id == 26usize { move = dg.Nav.Last }
+    if id == 27usize { move = dg.Nav.PrevPage }
+    if id == 28usize { move = dg.Nav.NextPage }
+    if id == 29usize { move = dg.Nav.Prev }
+    if id == 30usize { move = dg.Nav.Next }
+    if id >= 25usize && id <= 30usize {
+        let moved = dg.navigate(pool, move)
+        if moved != ok { ret }
+    }
+}
+
+fn show_main_window(grid: *dg.Grid) {
+    dg.set_app_home(grid, 11u8)
+    st(grid).main.run = menu_command
+    st(grid).main.can_run = true
+    dg.show_app_window(grid, 11u8)
+}
 
 fn show_price(grid: *dg.Grid) { dg.show_app_window(grid, 12u8) }
 
@@ -2990,8 +3037,7 @@ fn on_opt_page_step(ctx: *void) -> err {
 
 fn on_stat_escape(ctx: *void) -> err {
     let grid = mem.cast[*dg.Grid](ctx)
-    grid.app_open = 0u8
-    grid.wiz_open = false
+    dg.close_app_window(grid)
     ret ok
 }
 

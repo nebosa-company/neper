@@ -22,7 +22,7 @@ use e.ui.html_view as view
 use mtg.reportview
 
 // The main window's state: the title the form shows.
-type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize, deck: bool, page_w: f32, submenu: u8 }
+type MainWindow = struct { title: str, card: scene.TextureId, have_card: bool, rules: *view.View, grids: *maingrids.Main, open: usize, deck: bool, page_w: f32, submenu: u8, run: fn(*MainWindow, *dg.Grid, usize), can_run: bool }
 
 fn width() -> f32 { ret 784.0 }
 
@@ -74,6 +74,15 @@ fn on_menu_submenu(ctx: *void) -> err {
     ret ok
 }
 
+// A menu item's tap: `run` (screens) does action `id`; the library closes the menus itself, through the title's toggle.
+type MenuPick = struct { mw: *MainWindow, grid: *dg.Grid, id: usize }
+
+fn on_menu_pick(ctx: *void) -> err {
+    let pick = mem.cast[*MenuPick](ctx)
+    if pick.mw.can_run { pick.mw.run(pick.mw, pick.grid, pick.id) }
+    ret ok
+}
+
 fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *MainWindow) -> (widget.Node, err) {
     let titles = [10]str{ "&File", "&Cards", "&Search", "&View", "Card &Art", "&Online", "&Reports", "&Tools", "A&dmin", "&Help" }
     let (menus, menus_error) = mem.alloc[navigation.BarMenu](a, 10usize)
@@ -91,12 +100,23 @@ fn main_menu(a: *mem.Arena, grid: *dg.Grid, wt: *const control.Theme, mw: *MainW
         subs[i] = widget.Submit { ctx: mem.cast[*void](&taps[10usize + i]), invoke: on_menu_submenu }
         i += 1usize
     }
-    let action = widget.Submit { ctx: zero, invoke: nothing }
+    // one action per id (mainmenu.action_of), 0 for the items with nothing to do yet
+    let (picks, picks_error) = mem.alloc[widget.Submit](a, 31usize)
+    if picks_error != ok { ret (zero, control.TooLarge) }
+    let (chosen, chosen_error) = mem.alloc[MenuPick](a, 31usize)
+    if chosen_error != ok { ret (zero, control.TooLarge) }
+    picks[0usize] = widget.Submit { ctx: zero, invoke: nothing }
+    i = 1usize
+    while i < 31usize {
+        chosen[i] = MenuPick { mw: mw, grid: grid, id: i }
+        picks[i] = widget.Submit { ctx: mem.cast[*void](&chosen[i]), invoke: on_menu_pick }
+        i += 1usize
+    }
     i = 0usize
     while i < 10usize {
         taps[i] = MenuTap { mw: mw, at: i }
         toggles[i] = widget.Submit { ctx: mem.cast[*void](&taps[i]), invoke: on_menu_title }
-        let (commands, commands_error) = mainmenu.commands(a, i, action, mw.submenu, subs[0usize..4usize])
+        let (commands, commands_error) = mainmenu.commands(a, i, picks[0usize..31usize], mw.submenu, subs[0usize..4usize])
         if commands_error != ok { ret (zero, commands_error) }
         menus[i] = navigation.BarMenu { label: titles[i], commands: commands }
         i += 1usize

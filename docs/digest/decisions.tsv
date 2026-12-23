@@ -5131,4 +5131,5 @@ D8223	849	the grid's own dialog buttons take hover and pressed colours from the 
 D8224	846	the control-state captures the MTG app cannot be compared against
 D8225	541	a picture list for an options dialog's pages
 D8226	559	MTG Studio's main menus open on click, their submenus on hover
-D8227	998	All of MTG Studio is in scope, and Delphi, DevExpress, FastReport, madExcept and DUnitX are retired
+D8227	999	All of MTG Studio is in scope, and Delphi, DevExpress, FastReport, madExcept and DUnitX are retired
+D8228	1007	MTG Studio's menu items run, and its dialogs open over the main window
