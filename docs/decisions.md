@@ -54629,3 +54629,9 @@ v3 sets `options.Sorting`, `Grouping`, `Moving`, `HorzSizing` and `VisibleForCus
 drop on the group box, header drag, edge drag, the column chooser and quick list); the application's calls still
 work. Filtering was already `ColumnSpec.filter`. `options.Focusing` has no meaning here, the grid's focus being the
 row.
+
+## D8240 — a wildcard in the filter row makes the default "=" a pattern
+
+DevExpress's filter row picks `foLike` rather than `foEqual` when a new condition's text holds a wildcard
+(`TcxGridFilterRow.GetDefaultFilterOperatorKind`); v3 sets the wildcards to `*` and `?`. The grid's compiled filter does
+the same under its default operator on text columns. Other text is still matched literally.

@@ -157,6 +157,13 @@ fn main(a: *mem.Arena, args: []str) -> err {
     grid.filter_ops[0usize] = 8u8
     grid.filter_lens[0usize] = type_into(grid.filter_text[0usize..], "an")
     check(shown(app) == 1usize, 24)
+    // v3 (DevExpress): under the default "=", text holding a wildcard is matched as a pattern, other text literally
+    grid.filter_ops[0usize] = 0u8
+    grid.filter_lens[0usize] = type_into(grid.filter_text[0usize..], "*an*")
+    check(shown(app) == 1usize, 40)
+    grid.filter_lens[0usize] = type_into(grid.filter_text[0usize..], "an")
+    check(shown(app) == 0usize, 41)
+    grid.filter_ops[0usize] = 8u8
     grid.filter_lens[0usize] = 0usize
     // Select All cleared keeps no row; ticked values, and ticked blanks, bring theirs back.
     check(dg.select_all_values(a, grid, 1usize, false) == ok && view.len(&app.rows) == 0usize, 25)

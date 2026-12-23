@@ -15551,6 +15551,15 @@ fn typed_leaf(a: *mem.Arena, grid: *const Grid, spec: usize, op: tview.Op, text:
     ret (tview.leaf_node(column, op, operand), true, ok)
 }
 
+fn has_wildcard(text: str) -> bool {
+    var at = 0usize
+    while at < text.len {
+        if text[at] == 42u8 || text[at] == 63u8 { ret true }
+        at += 1usize
+    }
+    ret false
+}
+
 fn filter_nodes(a: *mem.Arena, grid: *const Grid) -> ([]tview.Node, err) {
     var nothing: []tview.Node = zero
     let (nodes, nodes_error) = mem.alloc[tview.Node](a, 16usize + grid.all.len * 5usize)
@@ -15565,7 +15574,11 @@ fn filter_nodes(a: *mem.Arena, grid: *const Grid) -> ([]tview.Node, err) {
         let column = grid.all[spec].column
         let typed = filter_value(grid, spec)
         if typed.len != 0usize {
-            let (leaf, taken, leaf_error) = typed_leaf(a, grid, spec, row_op(grid.filter_ops[spec]), typed)
+            // v3 (DevExpress GetDefaultFilterOperatorKind): under the default "=", a wildcard makes it a pattern
+            var op = row_op(grid.filter_ops[spec])
+            let kind = table.column_kind(grid.t, column)
+            if grid.filter_ops[spec] == 0u8 && (kind == table.Kind.Str || kind == table.Kind.Dict) && has_wildcard(typed) { op = .Like }
+            let (leaf, taken, leaf_error) = typed_leaf(a, grid, spec, op, typed)
             if leaf_error != ok { ret (nothing, leaf_error) }
             if taken {
                 nodes[n] = leaf

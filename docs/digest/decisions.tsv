@@ -5143,4 +5143,5 @@ D8235	366	Card Art Preview covers the screen
 D8236	878	every level the tree nests is counted, and a full parser pool is not a syntax error
 D8237	769	G012's finish line is behaviour; the typed search ends when the row moves
 D8238	475	the filter row applies a second after the last key, as v3's does
-D8239	557	a column can refuse sorting, grouping, moving, resizing and the chooser
+D8239	558	a column can refuse sorting, grouping, moving, resizing and the chooser
+D8240	394	a wildcard in the filter row makes the default "=" a pattern

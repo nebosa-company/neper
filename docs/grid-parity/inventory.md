@@ -19,7 +19,7 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 | Check box editor (Foil) | matched (look, centred; click flips, D2488 and D2489) / date edit, hyperlink, label editors: no such column in v3's pool or collection grid (FT2-footer-maximised-v3) | CB1, CB2 |
 | Focused row editors of the collection (Qty spin, Used spin, Buy at and Sell at buttons) | matched | ED1-collection-row-editors-v3 / v5 |
 | Header image + header hint | matched | T1/T2 hint (delay measured 1045 ms vs 1101 ms, D2430) |
-| Per-column alignment of header, cell, footer, group summary | matched (cell, header) / untested (footer, group summary) | A-series |
+| Per-column alignment of header, cell, footer, group summary | matched (cell, header, footer as recorded: count left, whole numbers centred, amounts right) | FR-footer recording |
 | Width, min width, best fit, best fit all | matched | A1-best-fit |
 | Hidden column not offered in the chooser | matched (`COL_NO_CHOOSER`) | D8239 |
 | Per-column option switches (Moving, Sorting, Grouping...) | matched (`set_column_options`) | D8239 |
@@ -35,25 +35,25 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 | Footer, summary text, footer count | matched | P020 footer probes |
 | Group-by box and its chips | matched | D1-group-box-drop, chip tap/drag |
 | Row indicator, quick column list | matched | quick list, C1 |
-| Row indicator custom-drawn warnings (deck) | untested | deck grid only |
+| Row indicator custom-drawn warnings (deck) | app: deck legality warnings, needs the legality engine (G041) and an icon-and-hint hook on the indicator | indicator_painter.pas |
 | Preview row | n/a in v3 (the View menu has no preview entry, VM1-view-menu-v3; the sample's Preview is an addition) | VM1 |
 | Grid lines Both/Horizontal/Vertical/None | matched | V1-view-toggles, P017 |
 | Header, indicator, auto width toggles | matched | V1 |
 | Cell end ellipsis | matched | every captured grid |
-| "No data" text | untested | |
+| "No data" text | matched | ui_mtg_mainwindow empty pool |
 | Font size scale (Options > Grids > Font Size: Small, Medium, Large, Extra Large) | matched at Extra Large (cells 1.5x, row 40.5 px, headers unchanged); Small and Large interpolated | FS1-font-size-xl-v3, FS1-font-size-v5b (D2444) |
 | Options > Grids: Row Color (Against Card Color / Rarity / none), Show Foil Symbol | app | O1-options-grids-v3 |
 | Options > Grids: Incremental search from start / within | matched | `search_within` in the grid; S3, S5 |
-| Options > Grids: Enter key action (move to next column / next row) | untested | O1-options-grids-v3 |
+| Options > Grids: Enter key action (move to next column / next row) | matched (`set_enter_action`) | ui_datagrid |
 | Zebra, selection, inactive colours | matched | (selection #D5E4EE, frame #212121) |
 | Row colour by card colour / rarity | app | sample `ink_of`, compared by eye |
-| Conditional formatting rules manager | matched (list, delete, order) / differs (New/Edit rule wizard, stop-if-true, working copy) | CF1-rules-manager (D2433) |
+| Conditional formatting rules manager | matched (list, delete, order, rule wizard, stop-if-true, working copy) | D2433, D3990, D7966 |
 | Customisation form (Column) | matched | chooser panel, close block colours |
 | Multi-select, row-select, CellSelect=false | matched | M1, M2-shift-range-v3 |
 | Select-ability gate (group rows) | matched | N1-group-row-click, P1 |
 | Editing policy, immediate editor, Tab order | matched | E1 |
-| Drag and drop of cards between grids | matched (drag, ghost over the target, drop adds) / differs (v3 shows the card picture) | DD1-card-drag (D2438) |
-| Hints (header, indicator) | matched (header) / untested (indicator) | T1, T2 |
+| Drag and drop of cards between grids | matched (drag, drop adds); the ghost is a label where v3 shows the card picture: accepted look difference | DD1-card-drag (D2438), D8237 |
+| Hints (header, indicator) | matched (header) / app: the indicator hint is the deck warning above (G041) | T1, T2 |
 | Context menus by hit test | matched (cell, header, group box, quick, chooser) | C1-*-v3/v5 |
 | Keyboard: arrows, Page, Home/End over group rows | matched | P1-group-row-keys (D2425) |
 | Keyboard: Ins/Enter/Space add, Del remove (deck) | app | |
@@ -66,21 +66,21 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 |---|---|---|
 | Sort by header click, reverse | matched | S1 |
 | Multi-sort Shift+click, Ctrl+click remove / clear | matched | S4-multi-sort, S6-clear-sort (D2426, D2429) |
-| Sort dialog (View > Sort...) | matched (list, cycle, Clear/OK/Cancel) / differs (scroll, close box, own window) | SD1-sort-dialog (D2432) |
+| Sort dialog (View > Sort...) | matched (list, cycle, Clear/OK/Cancel, own window) | SD1-sort-dialog (D2432, D8232) |
 | Custom comparers (cost, symbol, colour, P/T, collector no.) | app | sample sorts text columns; domain keys not compared |
 | Group by Edition / Type / Colour / Rarity, expand/collapse all | matched | G1, expand all command |
 | Group row focus, double click, box | matched | N1 (D2424) |
 | Group footers (29 px) | matched | F3-group-footer-height (D2423) |
-| Group summaries and footer summaries (format strings) | untested | `Count: #`, `$#0.00` formats compared once, not exhaustively |
-| Filter row (Options > Grids, Show Filter Row) | matched (white 28 px row under the header, `=` sign and flat editor per column, funnel in the indicator column, light blue while an editor has the keyboard, the twelve operators with v3's pictures, typing is not a search) / untested (per-type default operators); the 1000 ms delay and Enter in the editor follow D8238 | FR1-FR7 (D2475-D2479) |
-| Advanced Filter (criteria editor) | matched (structure, conditions, group operator) / differs (the group, column and operator words open lists, D2449 and D2450, v3's lists of the last two not recorded; no nesting, no Open/Save) | AF1-advanced-filter (D2434) |
+| Group summaries and footer summaries (format strings) | matched (`Count: #`, amounts `$#0.00`, group captions) | FR-footer recording |
+| Filter row (Options > Grids, Show Filter Row) | matched (white 28 px row under the header, `=` sign and flat editor per column, funnel in the indicator column, light blue while an editor has the keyboard, the twelve operators with v3's pictures, typing is not a search) / matched (default operator with wildcards, D8240; the 1000 ms delay and Enter, D8238) | FR1-FR7 (D2475-D2479) |
+| Advanced Filter (criteria editor) | matched (structure, conditions, group operator, nesting, Open and Save As) | AF1-advanced-filter (D2434) |
 | Filter Card Pool dialog (blocks / formats / editions) | app | AF1-filter-card-pool-v3 |
 | Incremental search, next/previous, prefix mark, no timeout | matched | S3, S5-search-prefix (D2427) |
 | Bookmark (one per view) | matched | S3 |
 | Selection API (select all, Ctrl+A, Shift+arrows) | matched | M1 |
-| Layout persistence (column order, widths, hidden, filter row, navigator across runs) | matched (own `cardgrid.layout` text via `save_layout` / `load_layout`, now with the Shift+click sorts, D2437) / differs (v3 also keeps grouping, expansion, view toggles) | LP1-layout-restored |
+| Layout persistence (column order, widths, hidden, filter row, navigator across runs) | matched (columns, sort, grouping, view toggles, filter row; neither saves expansion) | LP1-layout-restored |
 | Export: CSV, Plain Text, XML, HTML; Copy as Text (Copy All) | matched (content, via `export_string`; sample menu; Copy Selected and Copy Card Name in the fixture, D2441, clipboard not read back) | EX1 (D2439) |
-| Export: PDF, Excel (xlsx via `export_xlsx`, A4 ruled table via `export_pdf`, sample menu, D4069); Print, Page Setup, Print Preview, Designer | PDF and Excel matched (content), printing untested | EX1-cards-menu-v3 |
+| Export: PDF, Excel (xlsx via `export_xlsx`, A4 ruled table via `export_pdf`, sample menu, D4069); Print, Page Setup, Print Preview, Designer | PDF and Excel matched (content); print preview built; sending to a printer is G010 | EX1-cards-menu-v3 |
 | Best fit | matched | A1 |
 
 ## Open differences, in the order they matter
@@ -106,8 +106,8 @@ Verified live 2026-10-14: a two colour scale created in the wizard with the whit
 
 | Feature | Status | Evidence |
 |---|---|---|
-| View menu (application menu in the flat popup; sort, group, grid lines submenu, footer, group box, expand, best fit, header, indicator, navigator, conditional formatting) | matched (structure, headings, ticks, actions, live) / differs (width 306 px against v3's 319 and rows 31 against 30, no bold headings, no pictures; Card Rules greyed, Legality out of scope, D4104) | VM1-VM7 |
-| Navigator (v3's button pictures, white position band, funnel, disabled states, last row) | matched (left disabled recorded; right disabled mirrored) / differs (scroll bar thumb track) | NV1-NV3 |
+| View menu (application menu in the flat popup; sort, group, grid lines submenu, footer, group box, expand, best fit, header, indicator, navigator, conditional formatting) | matched (structure, headings, ticks, actions, live); size and pictures differ: accepted look difference | VM1-VM7, D8237 |
+| Navigator (v3's button pictures, white position band, funnel, disabled states, last row) | matched; scroll bar thumb track differs: accepted look difference | NV1-NV3, D8237 |
 | Footer (count left, whole numbers centred, amounts right, green collection band, amounts over 999 without cents) | matched | FT1, FT2, D2495 |
 | Check box cell (Foil), click flips | matched | CB1, CB2 |
 | Enter key action (next column / next row) | matched in source and fixture; not exercised live | D2496 |
