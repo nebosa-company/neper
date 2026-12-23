@@ -3000,10 +3000,16 @@ fn sort_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, act
 }
 
 // A dialog's push button: the library's Windows button at the dialog's size.
+// the library controls of the grid's dialogs follow the grid's palette
+fn dialog_tokens(grid: *const Grid) -> style.ThemeTokens {
+    if grid.theme.tokens.palette == .Dark || style.windows_dark_on() { ret style.windows(.Dark) }
+    ret style.windows(.Light)
+}
+
 fn dialog_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, press: widget.Submit, default_button: bool, width: f32, height: f32) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = dialog_tokens(grid)
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (act, act_error) = mem.alloc[widget.Submit](a, 1usize)
     if act_error != ok { ret (zero, control.TooLarge) }
@@ -3259,7 +3265,7 @@ fn on_rule_press(ctx: *void) -> err { ret on_rule_act(ctx, widget.Gesture { Tap:
 fn rules_button(a: *mem.Arena, grid: *Grid, key: widget.Key, label_text: str, w: f32, h: f32, act: *RuleAct, enabled: bool, default_button: bool, picture: usize) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = dialog_tokens(grid)
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (press, press_error) = mem.alloc[widget.Submit](a, 1usize)
     if press_error != ok { ret (zero, control.TooLarge) }
@@ -3323,7 +3329,7 @@ fn rules_dialog_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     m += 1usize
     let (scope_tok, scope_tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if scope_tok_error != ok { ret (zero, control.TooLarge) }
-    scope_tok[0usize] = style.windows(.Light)
+    scope_tok[0usize] = dialog_tokens(grid)
     let scope_theme = control.Theme { tokens: &scope_tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let scope_names = [8]str{ "Current Selection", "All", "Favorite", "ES", "Name", "Legal", "Edition", "Color" }
     let (scope_acts, scope_acts_error) = mem.alloc[RuleAct](a, 9usize)
@@ -12875,7 +12881,7 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     var body_height = height
     if grid.footer_visible && grid.g.specs.len != 0usize { body_height = body_height - grid.row_height - 8.0 }
     if grid.footer_visible && grid.g.specs.len != 0usize && grid.look.on && grid.look.group_flat { body_height = body_height + grid.row_height + 8.0 - 24.0 }
-    if grid.filter_visible && !grid.look.on { body_height = body_height - 44.0 }
+
     if grid.bands.len != 0usize { body_height = body_height - 36.0 }
     if grid.navigator_visible { body_height = body_height - 52.0 }
     if grid.look.on && grid.look.group_flat && !grid.footer_visible && grid.navigator_visible { body_height = body_height - 2.0 }
@@ -12885,7 +12891,10 @@ fn build_parts(a: *mem.Arena, grid: *Grid, theme: *const control.Theme, height: 
     // round 86: the 1:1 pool grid's last row runs to the pixel row above the navigator (the 1 px rule is the row's)
     let rule_in_body = crisp_rule_row(grid) && grid.tail_gap == 0.0
     if rule_in_body { body_height = body_height + 1.0 }
-    grid.page_rows = usize(body_height / grid.row_height)
+    // the plain filter row stands inside the table, which takes its 40 from the rows itself
+    var rows_height = body_height
+    if grid.filter_visible && !grid.look.on { rows_height = rows_height - 40.0 }
+    grid.page_rows = usize(rows_height / grid.row_height)
     follow_row_after_reorder(grid)
     if grid.fit_all_pending {
         grid.fit_all_pending = false
@@ -14890,7 +14899,7 @@ fn v3_button(a: *mem.Arena, grid: *Grid, text: str, wide: f32, key: u64, tap: *D
 fn v3_library_button(a: *mem.Arena, grid: *Grid, text: str, key: u64, tap: *DesignTap, left: f32, ox: f32, oy: f32) -> (widget.Node, err) {
     let (tok, tok_error) = mem.alloc[style.ThemeTokens](a, 1usize)
     if tok_error != ok { ret (zero, control.TooLarge) }
-    tok[0usize] = style.windows(.Light)
+    tok[0usize] = dialog_tokens(grid)
     let wt = control.Theme { tokens: &tok[0usize], fonts: grid.theme.fonts, language: grid.theme.language, runtime: grid.theme.runtime }
     let (act, act_error) = mem.alloc[widget.Submit](a, 1usize)
     if act_error != ok { ret (zero, control.TooLarge) }

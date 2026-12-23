@@ -1727,7 +1727,16 @@ fn native_mark(a: *mem.Arena, slot: u32) -> (widget.Node, err) {
     let at = usize(slot % 30u32) * 4usize
     let (marks, marks_error) = mem.alloc[NativeMark](a, 1usize)
     if marks_error != ok { ret (zero, marks_error) }
-    marks[0usize] = NativeMark { arena: a, border: rgb(table[at]), face: rgb(table[at + 1usize]), ink: rgb(table[at + 2usize]), kind: (slot % 15u32) / 3u32, dot: f32(table[at + 3usize]) / 10.0 }
+    // the dark theme's colours (slots 15 on) are final, so the dark look must not map them a second time
+    var border = rgb(table[at])
+    var face = rgb(table[at + 1usize])
+    var ink = rgb(table[at + 2usize])
+    if slot % 30u32 >= 15u32 {
+        border = style.hex_raw(table[at])
+        face = style.hex_raw(table[at + 1usize])
+        ink = style.hex_raw(table[at + 2usize])
+    }
+    marks[0usize] = NativeMark { arena: a, border: border, face: face, ink: ink, kind: (slot % 15u32) / 3u32, dot: f32(table[at + 3usize]) / 10.0 }
     var size = style.defaults()
     size.width = style.Length { Px: 13.0 }
     size.height = style.Length { Px: 13.0 }

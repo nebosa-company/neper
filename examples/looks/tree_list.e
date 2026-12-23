@@ -57,7 +57,7 @@ fn rules_list(a: *mem.Arena, t: *const control.Theme, key: widget.Key) -> (widge
     var none: []const widget.Key = zero
     var options: collection.TreeOptions = zero
     options.height = 237.0
-    let (node, node_error) = collection.tree_table_with(a, key, held, "Rules", columns[0usize..5usize], source, cells, none, none, widget.Change[widget.Key] { ctx: zero, invoke: ft.noop_key }, widget.Change[widget.Key] { ctx: zero, invoke: ft.noop_key }, 99usize, false, widget.Change[usize] { ctx: zero, invoke: ft.noop_sort }, widget.Change[collection.Reorder] { ctx: zero, invoke: ft.noop_reorder }, widget.Change[collection.ColumnResize] { ctx: zero, invoke: ft.noop_resize }, 17.0, options)
+    let (node, node_error) = collection.tree_table_with(a, key, held, "Rules", columns[0usize..5usize], source, cells, none, none, widget.Change[widget.Key] { ctx: zero, invoke: noop_key }, widget.Change[widget.Key] { ctx: zero, invoke: noop_key }, 99usize, false, widget.Change[usize] { ctx: zero, invoke: ft.noop_sort }, widget.Change[collection.Reorder] { ctx: zero, invoke: ft.noop_reorder }, widget.Change[collection.ColumnResize] { ctx: zero, invoke: ft.noop_resize }, 17.0, options)
     if node_error != ok { ret (zero, node_error) }
     // the frame
     if t.tokens.profile == .Windows {
@@ -117,6 +117,8 @@ fn rules_list(a: *mem.Arena, t: *const control.Theme, key: widget.Key) -> (widge
     wrap.padding = style.EdgeLengths { left: style.Length { Px: 1.0 }, top: style.Length { Px: 0.0 }, right: style.Length { Px: 1.0 }, bottom: style.Length { Px: 1.0 } }
     ret (widget.flex(0u64, ui_layout.Flex { axis: .Vertical, main: .Start, cross: .Start, gap: 0.0 }, wrap, column[0usize..1usize]), ok)
 }
+
+fn noop_key(ctx: *void, value: widget.Key) -> err { ret ok }
 
 fn build(ctx: *void, a: *mem.Arena, t: *const control.Theme, cells: []looks.Cell) -> (usize, err) {
     let (left, left_error) = filter_with(a, t, 1000u64, false)

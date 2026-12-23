@@ -14,6 +14,7 @@ use e.gfx.paint
 use e.mem
 use e.ui.control
 use e.ui.datagrid as dg
+use mtg.apptheme
 use mtg.delphiimg
 use mtg.dlggrid as dlg
 use e.ui.layout as ui_layout
@@ -588,6 +589,8 @@ fn whole(a: *mem.Arena, node: widget.Node, width: f32, height: f32, cell_w: f32,
 }
 
 fn build_set(app: *dlg.App, a: *mem.Arena, t: *const control.Theme, cells: []looks.Cell, first: usize, count: usize, cell_w: f32, cell_h: f32) -> (usize, err) {
+    // the application's screens take their palette from its own switch (D8220)
+    apptheme.set_dark(t.tokens.palette == .Dark)
     if t.tokens.profile != .Windows {
         let (n, e) = neper_card(a, t, cells)
         ret (n, e)

@@ -5145,4 +5145,5 @@ D8237	769	G012's finish line is behaviour; the typed search ends when the row mo
 D8238	475	the filter row applies a second after the last key, as v3's does
 D8239	558	a column can refuse sorting, grouping, moving, resizing and the chooser
 D8240	395	a wildcard in the filter row makes the default "=" a pattern
-D8241	506	recent picks on single-pick columns; G012 closed
+D8241	507	recent picks on single-pick columns; G012 closed
+D8242	1210	the looks row closes on a re-render of its 30 planned controls

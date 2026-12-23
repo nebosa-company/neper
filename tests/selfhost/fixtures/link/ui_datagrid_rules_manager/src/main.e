@@ -235,6 +235,20 @@ fn main(a: *mem.Arena, args: []str) -> err {
     now += 2000000000i64
     check(press_key(&harness, &runtime, k_cancel, 20.0), 65)
     check(rs.rules[0usize].stop && !rs.rules[1usize].stop, 66)
+    // in the Windows Dark palette the dialog's library buttons have dark faces
+    let dark_tokens = style.windows(.Dark)
+    let dark_theme = control.Theme { tokens: &dark_tokens, fonts: fonts, language: "", runtime: &runtime }
+    grid.theme = &dark_theme
+    dg.open_rules_manager(&grid)
+    now += 2000000000i64
+    mem.reset(&frame, 0usize)
+    let (root12, build12) = dg.build(&frame, &grid, &dark_theme, 1300.0)
+    check(build12 == ok && settle(&harness, root12, now) == ok, 67)
+    let (dark_box, dark_placed) = widget.bounds_of(&runtime, testing.by_key(&harness, k_cancel).element)
+    let (shot, shot_error) = testing.snapshot(&harness, a)
+    check(dark_placed && shot_error == ok, 68)
+    let at = usize(dark_box.y + dark_box.height * 0.5) * shot.stride + usize(dark_box.x + 5.0) * 4usize
+    check(shot.pixels[at] < 128u8, 69)
     os.exit(0)
     ret ok
 }

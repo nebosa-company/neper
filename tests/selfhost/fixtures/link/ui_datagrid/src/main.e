@@ -450,6 +450,19 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if str.push(&sb, "$") != ok || str.push_f64_fixed(&sb, sum, cents) != ok { os.exit(37) }
     if testing.by_text(&harness, str.done(&sb)).count == 0usize { os.exit(38) }
 
+    // a filter row takes its room from the body once: the footer stays where it was
+    let (foot0, foot0_found) = widget.bounds_of(&runtime, testing.by_key(&harness, dg.footer_key(&grid)).element)
+    dg.show_filter_row(&grid, true)
+    mem.reset(&f, 0usize)
+    let (filtered, filtered_error) = dg.build(&f, &grid, &theme, 400.0)
+    if filtered_error != ok || testing.pump(&harness, filtered, now) != ok { os.exit(950) }
+    let (foot1, foot1_found) = widget.bounds_of(&runtime, testing.by_key(&harness, dg.footer_key(&grid)).element)
+    if !foot0_found || !foot1_found || foot1.y != foot0.y { os.exit(951) }
+    dg.show_filter_row(&grid, false)
+    mem.reset(&f, 0usize)
+    let (unfiltered, unfiltered_error) = dg.build(&f, &grid, &theme, 400.0)
+    if unfiltered_error != ok || testing.pump(&harness, unfiltered, now) != ok { os.exit(952) }
+
     // 2. a header tap: the grid reports the sort, the application re-sorts, the next frame follows
     let (price_title, price_found) = widget.bounds_of(&runtime, testing.by_text(&harness, "Price").element)
     if !price_found { os.exit(40) }

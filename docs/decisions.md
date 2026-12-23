@@ -54642,3 +54642,19 @@ DevExpress keeps a recent-values list only where a column's drop-down picks one 
 (`CanFilterMRUValueItems` excludes check lists), five per column. `COL_SINGLE_PICK` gives a column that popup: (All),
 the recent picks, then the values. v3's Favorite column is set so. The deck indicator warnings and their hint are the
 legality engine's output, so they are G041's work, not the grid's parity. With that G012 is closed on behaviour (D8237).
+
+## D8242 — the looks row closes on a re-render of its 30 planned controls
+
+The finish line the user chose: re-render the sheets of the plan's 30 controls, fix what regressed, take dialog
+contents as application work, and close. The idiom rows outside the 30 stay at review on the looks page.
+
+Found and fixed: the Windows Dark native check box and radio marks were mapped to dark a second time, so unchecked
+ones drew white (their table is already dark, so it is now used as final colours); the library buttons and the
+drop-down of the grid's own dialogs were built with the light tokens whatever the grid's palette; a grid without the
+v3 look lost rows under its filter row, whose height was taken twice; the dialog and tree list sheet programs did not
+follow the application's palette or did not compile.
+
+The other differences from the committed sheets are text placement (D8085 and after), splitter positions and the
+focus ring of the date edit. The committed sheet pictures and the looks page's audit (2026-11-03) are not refreshed,
+so they are older than the code. In the dialog sheet an application panel's own title bar lies over the sheet's and
+has no program icon; this is taken as dialog content.

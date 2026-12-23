@@ -10,6 +10,7 @@ use e.gfx.scene as scene
 use e.ui.widget as widget
 use e.ui.looks as looks
 use e.ui.style as style
+use e.ui.gridlook as gl
 use e.ui.winbutton as winbutton
 use e.ui.winchrome as winchrome
 use e.ui.winedit as winedit
@@ -64,7 +65,42 @@ fn painted_scaled(a: *mem.Arena, n: widget.Node, w: f32, h: f32, scale: f32) -> 
     ret (made, right, failure)
 }
 
+// the dark native mark's colours are final: the dark look must not map them again (an unchecked box is #242424 inside #AAAAAA)
+fn lightest_fill(a: *mem.Arena, n: widget.Node) -> f32 {
+    let (b, be) = scene.builder(a, 4096usize)
+    if be != ok { ret 1.0 }
+    var builder = b
+    switch n.kind {
+    case .Custom as c:
+        if c.paint(c.ctx, &builder, geo.rect(0.0, 0.0, 13.0, 13.0)) != ok { ret 1.0 }
+    default:
+        ret 1.0
+    }
+    let display = scene.finish(&builder)
+    var top: f32 = 0.0
+    var i = 0usize
+    while i < display.commands.len {
+        switch display.commands[i] {
+        case .FillRect as fill:
+            switch fill.brush {
+            case .Solid as ink:
+                if ink.red > top { top = ink.red }
+            default:
+                top = 1.0
+            }
+        default:
+            top = top
+        }
+        i += 1usize
+    }
+    ret top
+}
+
 fn main(a: *mem.Arena, args: []str) -> err {
+    style.set_windark(true)
+    let (off_box, off_error) = gl.native_mark(a, 15u32)
+    if off_error != ok || lightest_fill(a, off_box) > 0.75 { os.exit(41) }
+    style.set_windark(false)
     // winchrome: the window icon, the close tool and a glyph
     let (icon_tile, has_icon, icon_error) = winchrome.icon_node(a)
     if icon_error != ok { os.exit(1) }
