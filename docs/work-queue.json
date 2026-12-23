@@ -2077,20 +2077,6 @@
    ]
   },
   {
-   "id": "L196",
-   "category": "library",
-   "group": "UI",
-   "order": 461,
-   "title": "Card-flip motion: easing curves and a value tween (P6-01, P6-02 reduced)",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "high",
-   "evidence": "Opened 2026-11-03 from docs/animation-plan.md:1 by the single-list audit; not previously a queue row. Acceptance (narrowed by D7955 to MTG Studio's one animation, the card preview's flip, turn-over and card-back change in windows/card_preview.pas): e.ui.animation gains CubicBezierCurve and an ease-in-out and ease-out catalogue entry, plus a float value tween driven by a controller, so a card face can scale across 0 and back over a set duration; a fixture checks curve samples against closed-form values and a tween's start, mid and end. Dropped from the original text, as v3 has no use for them: IntervalCurve, StepCurve, curve transforms, colour, geometry and transform tweens, TweenSequence, Flutter reference values. Backlogged for later. Size S. Checked open: lib/e/ui/animation.e is 125 lines with four quadratic curves and one bezier",
-   "tags": [
-    "mtg-studio"
-   ]
-  },
-  {
    "id": "L197",
    "category": "library",
    "group": "UI",

@@ -54658,3 +54658,14 @@ The other differences from the committed sheets are text placement (D8085 and af
 focus ring of the date edit. The committed sheet pictures and the looks page's audit (2026-11-03) are not refreshed,
 so they are older than the code. In the dialog sheet an application panel's own title bar lies over the sheet's and
 has no program icon; this is taken as dialog content.
+
+## D8243 — MTG Studio v3 has no card flip animation; L196 closes on a fixture
+
+D7953 and D7955 read `windows/card_preview.pas` as animating flip, turn-over and card-back change. It does not.
+Flip rotates the image 180 degrees at once and Turn Over swaps the faces at once. The one animation is a crossfade
+when the previewed card changes (a 37 ms timer over `MorphSpeed div 37` steps). No card face scales across zero.
+
+`e.ui.animation` already has the Bezier, the ease-in-out and ease-out curves and the controller whose value is the
+timed 0 to 1 tween a crossfade needs, so no `CubicBezierCurve` type and no from-to float tween were added; `ui_anim`
+now checks the curves and the tween. The crossfade itself belongs to the card preview and is not built. L200's
+card-flip wording rests on the same misreading.

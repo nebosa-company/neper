@@ -3341,6 +3341,12 @@ $gameAnimWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixture
 if ($LASTEXITCODE -ne 0 -or $gameAnimWritten -ne 'executable written') { throw 'game_anim emission failed' }
 & $gameAnimPath
 if ($LASTEXITCODE -ne 0) { throw "a game_anim check failed: exit $LASTEXITCODE" }
+# `e.ui.animation`: the curves against their closed forms, and a controller's tween at its start, middle and end.
+$uiAnimPath = Join-Path $testBuild 'ui-anim-selfhost.exe'
+$uiAnimWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_anim\src\main.e') $repo 'x64' 'windows' $uiAnimPath
+if ($LASTEXITCODE -ne 0 -or $uiAnimWritten -ne 'executable written') { throw 'ui_anim emission failed' }
+& $uiAnimPath
+if ($LASTEXITCODE -ne 0) { throw "a ui_anim check failed: exit $LASTEXITCODE" }
 # `e.gfx.curve`: Bezier, B-spline, Catmull-Rom and NURBS points against scipy and numpy to 1e-12 (D865).
 $gfxCurvePath = Join-Path $testBuild 'gfx-curve-selfhost.exe'
 $gfxCurveWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\gfx_curve\src\main.e') $repo 'x64' 'windows' $gfxCurvePath

@@ -2867,6 +2867,11 @@ game_anim_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost
 [ "$game_anim_written" = 'executable written' ]
 chmod +x "$test_build/game-anim-selfhost"
 "$test_build/game-anim-selfhost"
+# `e.ui.animation`: the curves against their closed forms, and a controller's tween at its start, middle and end.
+ui_anim_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/ui_anim/src/main.e" "$repo" x64 linux "$test_build/ui-anim-selfhost")
+[ "$ui_anim_written" = 'executable written' ]
+chmod +x "$test_build/ui-anim-selfhost"
+"$test_build/ui-anim-selfhost"
 # `e.gfx.curve`: Bezier, B-spline, Catmull-Rom and NURBS points against scipy and numpy to 1e-12 (D865).
 gfx_curve_written=$($test_build/neper-self emit-executable "$repo/tests/selfhost/fixtures/link/gfx_curve/src/main.e" "$repo" x64 linux "$test_build/gfx-curve-selfhost")
 [ "$gfx_curve_written" = 'executable written' ]
