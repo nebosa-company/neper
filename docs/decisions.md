@@ -54543,3 +54543,11 @@ program is larger than the usual `--arena 1g` compiler holds, so it is built wit
 
     build/windows/neper-try.exe emit-executable src/main.e . x64 windows build/windows/neper-big.exe --arena 3g
     build/windows/neper-big.exe emit-executable examples/mtg/src/main.e . x64 windows build/windows/mtgstudio.exe --arena 1g --project examples/mtg --resources examples/mtg/resources.txt
+
+## D8230 — Every wired menu item is picked by a test, and a squeezed rectangle paints nothing
+
+`ui_mtg_menus` drives the application's own setup (moved to `examples/mtg/lib/mtg/demo.e`, which the window in `src/main.e` shows
+too): each of the thirty wired ids is on a menu, and picking it draws and changes the window. It found that Update Prices stopped
+the window from drawing. A dialog taller than the window leaves its lowest controls no height; a control's face inside its border
+then measures -2, and `e.gfx.scene.push` refused the whole frame as `Invalid`. A `FillRect` with a finite negative width or height
+is now accepted and records nothing, which covers every control at once. Such a dialog is still cut off by the window.

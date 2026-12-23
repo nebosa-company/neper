@@ -241,6 +241,8 @@ fn push(b: *Builder, command: Command) -> err {
             if !path_ok(p) { ret Invalid }
         }
     case .FillRect as fill:
+        // A box squeezed past nothing, less its border, comes out negative: there is nothing to fill.
+        if finite(fill.rect.width) && finite(fill.rect.height) && (fill.rect.width < 0.0 || fill.rect.height < 0.0) { ret ok }
         if !rect_ok(fill.rect) || paint.validate(&fill.brush) != ok { ret Invalid }
     case .FillPath as fill:
         if !path_ok(fill.path) || paint.validate(&fill.brush) != ok { ret Invalid }

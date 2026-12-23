@@ -3003,6 +3003,15 @@ Push-Location $repo
 $uiMwExit = $LASTEXITCODE
 Pop-Location
 if ($uiMwExit -ne 0) { throw "a ui_mtg_mainwindow check failed: exit $uiMwExit" }
+# every wired main menu item, picked over the application's sample data: each draws and changes the window.
+$uiMmPath = Join-Path $testBuild 'ui-mtg-menus-selfhost.exe'
+$uiMmWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_menus\src\main.e') $repo 'x64' 'windows' $uiMmPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')
+if ($LASTEXITCODE -ne 0 -or $uiMmWritten -ne 'executable written') { throw 'ui_mtg_menus emission failed' }
+Push-Location $repo
+& $uiMmPath
+$uiMmExit = $LASTEXITCODE
+Pop-Location
+if ($uiMmExit -ne 0) { throw "a ui_mtg_menus check failed: exit $uiMmExit" }
 # the Options pages (examples/mtg): the Interface page against the v3 capture, a tap on its first check box.
 $uiOptPath = Join-Path $testBuild 'ui-mtg-options-selfhost.exe'
 $uiOptWritten = & $compiler emit-executable (Join-Path $PSScriptRoot 'fixtures\link\ui_mtg_options\src\main.e') $repo 'x64' 'windows' $uiOptPath --arena 768m --project (Join-Path $repo 'examples\mtg') --resources (Join-Path $repo 'examples\mtg\resources.txt')

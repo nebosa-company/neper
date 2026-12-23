@@ -191,6 +191,8 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if scene.push(&builder, scene.Command { Transform: geometry.transform_rotate(0.7853982) }) != ok { os.exit(34i32) }
     if scene.push(&builder, scene.Command { FillRect: scene.FillRect { rect: geometry.rect(-2.0, -2.0, 4.0, 4.0), brush: blue } }) != ok { os.exit(35i32) }
     if scene.push(&builder, restore) != ok { os.exit(36i32) }
+    // a box squeezed past nothing (a control outside its window, less its border) paints nothing rather than failing
+    if scene.push(&builder, scene.Command { FillRect: scene.FillRect { rect: geometry.rect(4.0, 4.0, 61.0, -2.0), brush: blue } }) != ok { os.exit(66i32) }
     let list = scene.finish(&builder)
     let (compiled, compile_error) = scene.compile(&renderer, list)
     if compile_error != ok { os.exit(37i32) }

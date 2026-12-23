@@ -5133,4 +5133,5 @@ D8225	541	a picture list for an options dialog's pages
 D8226	559	MTG Studio's main menus open on click, their submenus on hover
 D8227	999	All of MTG Studio is in scope, and Delphi, DevExpress, FastReport, madExcept and DUnitX are retired
 D8228	1008	MTG Studio's menu items run, and its dialogs open over the main window
-D8229	998	A runnable MTG Studio window, over sample data
+D8229	999	A runnable MTG Studio window, over sample data
+D8230	737	Every wired menu item is picked by a test, and a squeezed rectangle paints nothing
