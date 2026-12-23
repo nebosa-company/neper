@@ -551,6 +551,7 @@ fn create(a: *mem.Arena, t: *table.Table, g: *grp.Grouping, specs: []const Colum
     stores[0usize].listed_for = 0usize
     stores[0usize].listed = 0usize
     stores[0usize].search_len = 0usize
+    stores[0usize].recent_count = 0usize
     grid.values = &stores[0usize]
     let (marks, marks_error) = mem.alloc[u8](a, (table.capacity(t) + 7usize) / 8usize)
     if marks_error != ok { ret (zero, marks_error) }
@@ -785,6 +786,8 @@ const COL_NO_GROUP: u8 = 2u8
 const COL_NO_MOVE: u8 = 4u8
 const COL_NO_RESIZE: u8 = 8u8
 const COL_NO_CHOOSER: u8 = 16u8
+// the column's drop-down picks one value and closes, its recent picks listed first (DevExpress's popup without multi-select)
+const COL_SINGLE_PICK: u8 = 32u8
 
 fn set_column_options(grid: *Grid, spec: usize, flags: u8) {
     if spec < grid.all.len { grid.col_flags[spec] = flags }
@@ -15067,6 +15070,82 @@ type ValueStore = struct {
     listed_text: [24000]u8,
     search: [32]u8,
     search_len: usize,
+    // the single-pick columns' recent values, newest first
+    // ponytail: RECENT_CAP entries over all columns, the oldest dropped
+    recent_count: usize,
+    recent_spec: [20]usize,
+    recent_len: [20]usize,
+    recent_text: [960]u8,
+}
+
+const RECENT_CAP: usize = 20usize
+const RECENT_PER_COLUMN: usize = 5usize
+
+fn recent_value(grid: *const Grid, spec: usize, nth: usize) -> (str, bool) {
+    let v = grid.values
+    var seen = 0usize
+    var at = 0usize
+    while at < v.recent_count {
+        if v.recent_spec[at] == spec {
+            if seen == nth { ret (v.recent_text[at * VALUE_TEXT..at * VALUE_TEXT + v.recent_len[at]], true) }
+            seen += 1usize
+        }
+        at += 1usize
+    }
+    ret ("", false)
+}
+
+fn drop_recent(v: *ValueStore, at: usize) {
+    var k = at
+    while k + 1usize < v.recent_count {
+        v.recent_spec[k] = v.recent_spec[k + 1usize]
+        v.recent_len[k] = v.recent_len[k + 1usize]
+        mem.copy[u8](v.recent_text[k * VALUE_TEXT..], v.recent_text[(k + 1usize) * VALUE_TEXT..(k + 1usize) * VALUE_TEXT + v.recent_len[k]])
+        k += 1usize
+    }
+    v.recent_count -= 1usize
+}
+
+fn remember_value(v: *ValueStore, spec: usize, raw: str) {
+    if raw.len > VALUE_TEXT { ret }
+    var held: [48]u8 = zero
+    mem.copy[u8](held[0usize..], raw)
+    var seen = 0usize
+    var at = 0usize
+    while at < v.recent_count {
+        var out = false
+        if v.recent_spec[at] == spec {
+            if same_text(v.recent_text[at * VALUE_TEXT..at * VALUE_TEXT + v.recent_len[at]], held[0usize..raw.len]) || seen + 1usize >= RECENT_PER_COLUMN { out = true } else { seen += 1usize }
+        }
+        if out { drop_recent(v, at) } else { at += 1usize }
+    }
+    if v.recent_count == RECENT_CAP { v.recent_count -= 1usize }
+    var k = v.recent_count
+    while k > 0usize {
+        v.recent_spec[k] = v.recent_spec[k - 1usize]
+        v.recent_len[k] = v.recent_len[k - 1usize]
+        var from: [48]u8 = zero
+        mem.copy[u8](from[0usize..], v.recent_text[(k - 1usize) * VALUE_TEXT..(k - 1usize) * VALUE_TEXT + v.recent_len[k]])
+        mem.copy[u8](v.recent_text[k * VALUE_TEXT..], from[0usize..v.recent_len[k]])
+        k -= 1usize
+    }
+    v.recent_spec[0usize] = spec
+    v.recent_len[0usize] = raw.len
+    mem.copy[u8](v.recent_text[0usize..], held[0usize..raw.len])
+    v.recent_count += 1usize
+}
+
+// The column's filter becomes this one value, which is remembered.
+fn pick_value(grid: *Grid, spec: usize, raw: str) -> err {
+    grid.filter_off = false
+    let v = grid.values
+    remember_value(v, spec, raw)
+    clear_values(v, spec)
+    v.include = v.include | value_bit(spec)
+    let (kept, found) = recent_value(grid, spec, 0usize)
+    if found { try store_value(v, spec, kept) }
+    v.open = 0usize
+    ret values_changed(grid, spec)
 }
 
 type ValuePick = struct { grid: *Grid, spec: usize, at: usize }
@@ -15345,6 +15424,25 @@ fn on_value_funnel(ctx: *void) -> err {
     ret ok
 }
 
+fn on_recent_pick(ctx: *void) -> err {
+    let pick = mem.cast[*ValuePick](ctx)
+    let (raw, found) = recent_value(pick.grid, pick.spec, pick.at)
+    if !found { ret ok }
+    ret pick_value(pick.grid, pick.spec, raw)
+}
+
+fn on_value_one(ctx: *void) -> err {
+    let pick = mem.cast[*ValuePick](ctx)
+    ret pick_value(pick.grid, pick.spec, listed_value(pick.grid.values, pick.at))
+}
+
+fn on_value_clear(ctx: *void) -> err {
+    let pick = mem.cast[*ValuePick](ctx)
+    clear_values(pick.grid.values, pick.spec)
+    pick.grid.values.open = 0usize
+    ret values_changed(pick.grid, pick.spec)
+}
+
 fn on_value_tick(ctx: *void) -> err {
     let pick = mem.cast[*ValuePick](ctx)
     let raw = listed_value(pick.grid.values, pick.at)
@@ -15383,12 +15481,32 @@ fn value_popup(a: *mem.Arena, grid: *Grid, out: *widget.Node) -> err {
     let spec = v.open - 1usize
     if v.listed_for != v.open { try list_values(a, grid, spec) }
     let theme = grid.theme
-    let (picks, picks_error) = mem.alloc[ValuePick](a, v.listed + 2usize)
+    let single = !column_allows(grid, spec, COL_SINGLE_PICK)
+    var recent = 0usize
+    while single && recent < RECENT_PER_COLUMN {
+        let (unused, found) = recent_value(grid, spec, recent)
+        if !found { break }
+        recent += 1usize
+    }
+    let (picks, picks_error) = mem.alloc[ValuePick](a, v.listed + recent + 2usize)
     if picks_error != ok { ret control.TooLarge }
-    let (submits, submits_error) = mem.alloc[widget.Submit](a, v.listed + 2usize)
+    let (submits, submits_error) = mem.alloc[widget.Submit](a, v.listed + recent + 2usize)
     if submits_error != ok { ret control.TooLarge }
-    let (rows, rows_error) = mem.alloc[widget.Node](a, v.listed + 1usize)
+    let (rows, rows_error) = mem.alloc[widget.Node](a, v.listed + recent + 1usize)
     if rows_error != ok { ret control.TooLarge }
+    var spot = 0usize
+    while spot < recent {
+        let (raw, found) = recent_value(grid, spec, spot)
+        let (label, label_error) = value_label(a, grid, spec, raw)
+        if label_error != ok { ret label_error }
+        let slot = v.listed + 2usize + spot
+        picks[slot] = ValuePick { grid: grid, spec: spec, at: spot }
+        submits[slot] = widget.Submit { ctx: mem.cast[*void](&picks[slot]), invoke: on_recent_pick }
+        let (entry, entry_error) = control.button(a, grid.key + VALUE_KEY + 600u64 + u64(spot), theme, label, &submits[slot], control.button_options())
+        if entry_error != ok { ret entry_error }
+        rows[spot] = entry
+        spot += 1usize
+    }
     var all = true
     var any = false
     var at = 0usize
@@ -15399,10 +15517,17 @@ fn value_popup(a: *mem.Arena, grid: *Grid, out: *widget.Node) -> err {
         let (label, label_error) = value_label(a, grid, spec, raw)
         if label_error != ok { ret label_error }
         picks[at] = ValuePick { grid: grid, spec: spec, at: at }
-        submits[at] = widget.Submit { ctx: mem.cast[*void](&picks[at]), invoke: on_value_tick }
-        let (box, box_error) = control.checkbox(a, grid.key + VALUE_KEY + 16u64 + u64(at), theme, label, checked, false, &submits[at], true)
-        if box_error != ok { ret box_error }
-        rows[at] = box
+        if single {
+            submits[at] = widget.Submit { ctx: mem.cast[*void](&picks[at]), invoke: on_value_one }
+            let (one_value, one_error) = control.button(a, grid.key + VALUE_KEY + 16u64 + u64(at), theme, label, &submits[at], control.button_options())
+            if one_error != ok { ret one_error }
+            rows[recent + at] = one_value
+        } else {
+            submits[at] = widget.Submit { ctx: mem.cast[*void](&picks[at]), invoke: on_value_tick }
+            let (box, box_error) = control.checkbox(a, grid.key + VALUE_KEY + 16u64 + u64(at), theme, label, checked, false, &submits[at], true)
+            if box_error != ok { ret box_error }
+            rows[at] = box
+        }
         at += 1usize
     }
     let (parts, parts_error) = mem.alloc[widget.Node](a, 4usize)
@@ -15418,13 +15543,19 @@ fn value_popup(a: *mem.Arena, grid: *Grid, out: *widget.Node) -> err {
     let (every, every_error) = control.checkbox(a, grid.key + VALUE_KEY + 2u64, theme, "(Select All)", all && v.listed != 0usize, any && !all, &submits[v.listed], v.listed != 0usize)
     if every_error != ok { ret every_error }
     parts[1usize] = every
+    if single {
+        submits[v.listed] = widget.Submit { ctx: mem.cast[*void](&picks[v.listed]), invoke: on_value_clear }
+        let (whole, whole_error) = control.button(a, grid.key + VALUE_KEY + 2u64, theme, "(All)", &submits[v.listed], control.button_options())
+        if whole_error != ok { ret whole_error }
+        parts[1usize] = whole
+    }
     var tall = style.defaults()
     tall.width = style.Length { Px: 200.0 }
     // as tall as its values, up to six of them, then it scrolls
-    var shown_rows = v.listed
+    var shown_rows = v.listed + recent
     if shown_rows > 6usize { shown_rows = 6usize }
     tall.height = style.Length { Px: f32(shown_rows) * 40.0 }
-    let (scrolled, scrolled_error) = widget.scroll_view(a, grid.key + VALUE_KEY + 3u64, .Vertical, tall, rows[0usize..v.listed])
+    let (scrolled, scrolled_error) = widget.scroll_view(a, grid.key + VALUE_KEY + 3u64, .Vertical, tall, rows[0usize..v.listed + recent])
     if scrolled_error != ok { ret scrolled_error }
     parts[2usize] = scrolled
     submits[v.listed + 1usize] = widget.Submit { ctx: mem.cast[*void](grid), invoke: on_value_close }

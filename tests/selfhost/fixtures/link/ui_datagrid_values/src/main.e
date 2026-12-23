@@ -315,5 +315,49 @@ fn main(a: *mem.Arena, args: []str) -> err {
     }
     check(tap_key(&harness, &runtime, GRID_KEY + dg.VALUE_KEY + 2u64) && view.len(&app.rows) == 8usize, 91)
     check(tap_key(&harness, &runtime, GRID_KEY + dg.VALUE_KEY + 4u64) && grid.values.open == 0usize, 92)
+    // v3's favourite column: a drop-down that picks one value, its recent picks listed first (DevExpress keeps no
+    // recent list where values are ticked)
+    dg.set_column_options(grid, 1usize, dg.COL_SINGLE_PICK)
+    var step = 0usize
+    while step < 4usize {
+        now += 2000000000i64
+        mem.reset(&frame, 0usize)
+        let (closed, closed_error) = dg.build(&frame, grid, &theme, 480.0)
+        check(closed_error == ok && settle(&harness, closed, now) == ok, 93)
+        check(tap_key(&harness, &runtime, funnel), 94)
+        now += 2000000000i64
+        mem.reset(&frame, 0usize)
+        let (open, open_error) = dg.build(&frame, grid, &theme, 480.0)
+        check(open_error == ok && settle(&harness, open, now) == ok, 95)
+        let recent = testing.by_key(&harness, GRID_KEY + dg.VALUE_KEY + 600u64).count + testing.by_key(&harness, GRID_KEY + dg.VALUE_KEY + 601u64).count
+        if step == 0usize {
+            // green alone
+            check(recent == 0usize && tap_key(&harness, &runtime, GRID_KEY + dg.VALUE_KEY + 17u64), 96)
+            check(grid.values.open == 0usize && view.len(&app.rows) == 2usize, 97)
+        } else if step == 1usize {
+            check(recent == 1usize && tap_key(&harness, &runtime, GRID_KEY + dg.VALUE_KEY + 18u64), 98)
+            check(view.len(&app.rows) == 3usize, 99)
+        } else if step == 2usize {
+            // newest first: red, then green
+            check(recent == 2usize && tap_key(&harness, &runtime, GRID_KEY + dg.VALUE_KEY + 601u64), 190)
+            check(view.len(&app.rows) == 2usize, 191)
+        } else {
+            check(tap_key(&harness, &runtime, GRID_KEY + dg.VALUE_KEY + 2u64), 192)
+            check(grid.values.open == 0usize && view.len(&app.rows) == 8usize, 193)
+        }
+        step += 1usize
+    }
+    let (first_recent, has_first) = dg.recent_value(grid, 1usize, 0usize)
+    check(has_first && first_recent.len == 5usize, 194)
+    // five are kept
+    let more = [6]str{ "a", "b", "c", "d", "e", "f" }
+    var k = 0usize
+    while k < 6usize {
+        check(dg.pick_value(grid, 1usize, more[k]) == ok, 195)
+        k += 1usize
+    }
+    let (fifth, has_fifth) = dg.recent_value(grid, 1usize, 4usize)
+    let (sixth, has_sixth) = dg.recent_value(grid, 1usize, 5usize)
+    check(has_fifth && !has_sixth && fifth.len == 1usize && fifth[0usize] == 98u8, 196)
     ret ok
 }

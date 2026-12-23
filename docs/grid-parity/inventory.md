@@ -23,7 +23,7 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 | Width, min width, best fit, best fit all | matched | A1-best-fit |
 | Hidden column not offered in the chooser | matched (`COL_NO_CHOOSER`) | D8239 |
 | Per-column option switches (Moving, Sorting, Grouping...) | matched (`set_column_options`) | D8239 |
-| Filter popup switches (MRU, multi-select) | untested | no filter drop-down in the grid |
+| Filter popup switches (MRU, multi-select) | matched (check list with Select All; a single-pick column lists its five recent picks first, `COL_SINGLE_PICK`) | ui_datagrid_values, D8241 |
 | Display text hook, display format, row ordinal | app | sample `custom_cell`, `$#0.00` |
 
 ## View level
@@ -35,7 +35,7 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 | Footer, summary text, footer count | matched | P020 footer probes |
 | Group-by box and its chips | matched | D1-group-box-drop, chip tap/drag |
 | Row indicator, quick column list | matched | quick list, C1 |
-| Row indicator custom-drawn warnings (deck) | app: deck legality warnings, needs the legality engine (G041) and an icon-and-hint hook on the indicator | indicator_painter.pas |
+| Row indicator custom-drawn warnings (deck) | app: deck legality warnings, needs the legality engine (G041, D8241) and an icon-and-hint hook on the indicator | indicator_painter.pas |
 | Preview row | n/a in v3 (the View menu has no preview entry, VM1-view-menu-v3; the sample's Preview is an addition) | VM1 |
 | Grid lines Both/Horizontal/Vertical/None | matched | V1-view-toggles, P017 |
 | Header, indicator, auto width toggles | matched | V1 |
@@ -53,7 +53,7 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 | Select-ability gate (group rows) | matched | N1-group-row-click, P1 |
 | Editing policy, immediate editor, Tab order | matched | E1 |
 | Drag and drop of cards between grids | matched (drag, drop adds); the ghost is a label where v3 shows the card picture: accepted look difference | DD1-card-drag (D2438), D8237 |
-| Hints (header, indicator) | matched (header) / app: the indicator hint is the deck warning above (G041) | T1, T2 |
+| Hints (header, indicator) | matched (header) / app: the indicator hint is the deck warning above (G041, D8241) | T1, T2 |
 | Context menus by hit test | matched (cell, header, group box, quick, chooser) | C1-*-v3/v5 |
 | Keyboard: arrows, Page, Home/End over group rows | matched | P1-group-row-keys (D2425) |
 | Keyboard: Ins/Enter/Space add, Del remove (deck) | app | |

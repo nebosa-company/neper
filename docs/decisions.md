@@ -54635,3 +54635,10 @@ row.
 DevExpress's filter row picks `foLike` rather than `foEqual` when a new condition's text holds a wildcard
 (`TcxGridFilterRow.GetDefaultFilterOperatorKind`); v3 sets the wildcards to `*` and `?`. The grid's compiled filter does
 the same under its default operator on text columns. Other text is still matched literally.
+
+## D8241 — recent picks on single-pick columns; G012 closed
+
+DevExpress keeps a recent-values list only where a column's drop-down picks one value
+(`CanFilterMRUValueItems` excludes check lists), five per column. `COL_SINGLE_PICK` gives a column that popup: (All),
+the recent picks, then the values. v3's Favorite column is set so. The deck indicator warnings and their hint are the
+legality engine's output, so they are G041's work, not the grid's parity. With that G012 is closed on behaviour (D8237).

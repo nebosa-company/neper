@@ -466,6 +466,8 @@ fn setup_main(m: *Main, windows: bool) -> err {
     let (g1, g1_error) = dg.create(a, &m.pool, &m.pool_group, ps, dg.no_events(), 100u64)
     if g1_error != ok { ret g1_error }
     m.pool_grid = g1
+    // v3 btvCardsFavorite: FilteringPopupMultiSelect := false
+    dg.set_column_options(&m.pool_grid, 1usize, dg.COL_SINGLE_PICK)
     var pool_look = gl.v3()
     // looks9-w1 (Windows only, in the grid): the live footer cells' edge pixels and the frame ring's colours along the left side
     pool_look.footer_edges = true
