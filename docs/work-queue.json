@@ -653,28 +653,6 @@
    "evidence": "Opened from the 2026-11-12 compiler review. Acceptance: a `regalloc.self_test` case with an out-of-order value under pressure asserting no two overlapping ranges share a register; a kernel fixture with more than 12 hot locals in a loop equal to the serial result. Notes: docs/compiler-hardening-plan.md."
   },
   {
-   "id": "C312",
-   "category": "compiler",
-   "group": "Hardening",
-   "order": 60,
-   "title": "Parser nesting bound has two holes: stack overflow, no diagnostic",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "low",
-   "evidence": "Opened from the 2026-11-12 compiler review. Acceptance: both shapes reject with the \"nesting deeper than 128\" diagnostic. Notes: docs/compiler-hardening-plan.md."
-  },
-  {
-   "id": "C313",
-   "category": "compiler",
-   "group": "Hardening",
-   "order": 61,
-   "title": "Valid large literals are rejected as syntax errors",
-   "score": 0,
-   "model": "sonnet",
-   "thinking": "medium",
-   "evidence": "Opened from the 2026-11-12 compiler review. Acceptance: link fixture with a generated 20,000-element table builds and sums right. Notes: docs/compiler-hardening-plan.md."
-  },
-  {
    "id": "C315",
    "category": "compiler",
    "group": "Hardening",

@@ -734,13 +734,18 @@ fn parse_into_pool(a: *mem.Arena, g: *Graph, module_index: usize) -> err {
     var tree: parse.Tree = zero
     try ensure_tree_pool(a, g, g.modules[module_index].text.len)
     g.has_parsed = false
-    try parse.init_tree(&tree, g.nodes, g.children)
     let headers = module_index < g.want_headers.len && g.want_headers[module_index]
     var parse_error = ok
-    if headers {
-        parse_error = parse.parse_tokens_headers(&tree, g.modules[module_index].text, g.modules[module_index].tokens, g.header_body_cap)
-    } else {
-        parse_error = parse.parse_tokens(&tree, g.modules[module_index].text, g.modules[module_index].tokens)
+    while true {
+        try parse.init_tree(&tree, g.nodes, g.children)
+        if headers {
+            parse_error = parse.parse_tokens_headers(&tree, g.modules[module_index].text, g.modules[module_index].tokens, g.header_body_cap)
+        } else {
+            parse_error = parse.parse_tokens(&tree, g.modules[module_index].text, g.modules[module_index].tokens)
+        }
+        if parse_error != parse.PoolFull { break }
+        // The pool's size is a guess from the bytes (C313): grow past it and reparse.
+        try ensure_tree_pool(a, g, g.nodes.len * 4usize)
     }
     if parse_error == ok || (g.keep_going && tree.has_failure) {
         try keep_tree(a, g, module_index, &tree)
@@ -932,8 +937,9 @@ fn worker_module(w: *Worker, module_index: usize) -> err {
     } else {
         parse_error = parse.parse_tokens(&tree, text, tokens)
     }
-    if parse_error != ok && !(w.g.keep_going && tree.has_failure) {
-        if tree.has_failure {
+    if parse_error != ok && (parse_error == parse.PoolFull || !(w.g.keep_going && tree.has_failure)) {
+        // A full pool stops the worker; the main thread's parse grows its own (C313).
+        if tree.has_failure && parse_error != parse.PoolFull {
             w.syntax_failure = true
             w.failure_tree = tree
         }

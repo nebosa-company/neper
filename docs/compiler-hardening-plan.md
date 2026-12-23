@@ -394,22 +394,6 @@ unbounded answers. These items fix each of those at its source.
 - Do: in `allocate_with`, sort by `first` with `sort_values_by_key`, or track the
   maximum `first` and make an out-of-order value spill itself.
 
-### C312 Parser nesting bound has two holes: stack overflow, no diagnostic
-- Evidence (verified): a 2,000-link `p.b.b...` chain and 20,000 nested `switch` exit
-  `0xC00000FD` with empty output. `parse.e:766-789` (postfix loop) and `:1550-1568`
-  (`parse_switch_statement`) never call `enter`; `resolve.e:973-983` recurses over it.
-- Do: count each postfix link as a level in `parse_postfix_node`; `enter` in
-  `parse_switch_statement`.
-
-### C313 Valid large literals are rejected as syntax errors
-- Context: C254-adjacent.
-- Evidence (verified): a 71 KB file with a 20,000-element `[_]u8{...}` gives
-  `E-SYNTAX-9999 unexpected ','` at 1248:16. The tree pool is a guess
-  (`graph.e:443-444`: `bytes / 2 + 4096` nodes, `bytes + 8192` children; again at
-  `:1073,1079`) and `parse.e:182,189` return `InvalidSyntax` when full.
-- Do: `add_child`/`add_node` return a distinct `parse.PoolFull`; `graph.parse_into_pool`
-  and `worker_module` double the pool and reparse.
-
 ### C254 Every capacity names itself (C254, concrete list)
 - Evidence: symbols sized `sized(4096, total, 64)` (`main.e:4525`); 12,000
   `const` lines give `1:1 E-NAME-9999 name resolution failed` because

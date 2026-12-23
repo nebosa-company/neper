@@ -738,7 +738,7 @@ fn self_test(a: *mem.Arena) -> err {
     let syntax_error = validate_test_parse("fn broken() -> err {\n    ret ok\n")
     if syntax_error != parse.InvalidSyntax { ret lex.InvalidSource }
     var recovery_nodes: [4]syntax.Node = zero
-    var recovery_children: [16]u32 = zero
+    var recovery_children: [64]u32 = zero
     var recovered: parse.Tree = zero
     try parse.init_tree(&recovered, recovery_nodes[..], recovery_children[..])
     let recovery_error = parse.parse(&recovered, "@\nerror Good\n")
@@ -760,7 +760,7 @@ fn self_test(a: *mem.Arena) -> err {
     var tiny: parse.Tree = zero
     try parse.init_tree(&tiny, tiny_nodes[..], tiny_children[..])
     let capacity_error = parse.parse(&tiny, "error Full\n")
-    if capacity_error != parse.InvalidSyntax { ret lex.InvalidSource }
+    if capacity_error != parse.PoolFull { ret lex.InvalidSource }
     try artifact_hash.self_test()
     try binary.self_test()
     try em.self_test()
@@ -2477,11 +2477,10 @@ fn discover_tests(a: *mem.Arena, text: str, names: []str, lines: []usize, bad: *
     var no_lines: [1]usize = zero
     let (tokens, token_count, invalid, scan_error) = tool.scan_all(a, text)
     if scan_error != ok { ret (0usize, scan_error) }
-    // The graph's tree-pool bounds (graph.ensure_tree_pool): a node per four bytes and a child
-    // per two, measured, doubled. A node per byte was twenty bytes of tree per source byte.
-    let (nodes, nodes_error) = mem.alloc[syntax.Node](a, text.len / 2usize + 4096usize)
+    // A node per byte and two children bound any tree (C313); one file, so nothing to grow.
+    let (nodes, nodes_error) = mem.alloc[syntax.Node](a, text.len + 4096usize)
     if nodes_error != ok { ret (0usize, nodes_error) }
-    let (children, children_error) = mem.alloc[u32](a, text.len + 8192usize)
+    let (children, children_error) = mem.alloc[u32](a, text.len * 2usize + 8192usize)
     if children_error != ok { ret (0usize, children_error) }
     var tree: parse.Tree = zero
     let init_error = parse.init_tree(&tree, nodes, children)
@@ -4669,9 +4668,9 @@ fn same(a: str, b: str) -> bool {
 
 fn validate_cli_parse(a: *mem.Arena, report: *Sink, path: str, text: str) -> err {
     // The CLI supplies explicit storage; parser lists have no separate caps.
-    let (nodes, nodes_error) = mem.alloc[syntax.Node](a, 4096usize)
+    let (nodes, nodes_error) = mem.alloc[syntax.Node](a, text.len + 4096usize)
     if nodes_error != ok { ret nodes_error }
-    let (children, children_error) = mem.alloc[u32](a, 65536usize)
+    let (children, children_error) = mem.alloc[u32](a, text.len * 2usize + 8192usize)
     if children_error != ok { ret children_error }
     var tree: parse.Tree = zero
     try parse.init_tree(&tree, nodes, children)

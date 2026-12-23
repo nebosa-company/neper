@@ -782,7 +782,7 @@ fn index_json_into(a: *mem.Arena, out: *Out, root: str, path: str, source: str, 
     if scan_error != ok { ret (2usize, scan_error) }
     let (nodes, nodes_error) = mem.alloc[syntax.Node](a, source.len + 1024usize)
     if nodes_error != ok { ret (2usize, nodes_error) }
-    let (children, children_error) = mem.alloc[u32](a, source.len + 1024usize)
+    let (children, children_error) = mem.alloc[u32](a, source.len * 2usize + 1024usize)
     if children_error != ok { ret (2usize, children_error) }
     var tree: parse.Tree = zero
     let init_error = parse.init_tree(&tree, nodes, children)

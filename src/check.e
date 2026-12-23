@@ -6569,23 +6569,28 @@ fn interp_module(c: *Checker, g: *graph.Graph, module_index: usize) -> (usize, e
         // Parsed into a scratch the size the graph's pool takes for the text, then kept at the
         // tree's own size: a re-parsed module costs its tree, not fourteen bytes per source byte.
         let text_length = g.modules[module_index].text.len
-        let nodes_needed = text_length / 2usize + 4096usize
-        let children_needed = text_length + 4096usize
-        if c.interp_scratch_nodes.len < nodes_needed {
-            let (scratch_nodes, scratch_nodes_error) = mem.alloc[syntax.Node](c.arena, nodes_needed)
-            if scratch_nodes_error != ok { ret (0usize, scratch_nodes_error) }
-            c.interp_scratch_nodes = scratch_nodes
-        }
-        if c.interp_scratch_children.len < children_needed {
-            let (scratch_children, scratch_children_error) = mem.alloc[u32](c.arena, children_needed)
-            if scratch_children_error != ok { ret (0usize, scratch_children_error) }
-            c.interp_scratch_children = scratch_children
-        }
+        var nodes_needed = text_length / 2usize + 4096usize
+        var children_needed = text_length + 4096usize
         var scratch_tree: parse.Tree = zero
-        let init_error = parse.init_tree(&scratch_tree, c.interp_scratch_nodes, c.interp_scratch_children)
-        if init_error != ok { ret (0usize, init_error) }
-        let full_error = parse.parse_tokens(&scratch_tree, g.modules[module_index].text, tokens)
-        if full_error != ok { ret (0usize, full_error) }
+        while true {
+            if c.interp_scratch_nodes.len < nodes_needed {
+                let (scratch_nodes, scratch_nodes_error) = mem.alloc[syntax.Node](c.arena, nodes_needed)
+                if scratch_nodes_error != ok { ret (0usize, scratch_nodes_error) }
+                c.interp_scratch_nodes = scratch_nodes
+            }
+            if c.interp_scratch_children.len < children_needed {
+                let (scratch_children, scratch_children_error) = mem.alloc[u32](c.arena, children_needed)
+                if scratch_children_error != ok { ret (0usize, scratch_children_error) }
+                c.interp_scratch_children = scratch_children
+            }
+            let init_error = parse.init_tree(&scratch_tree, c.interp_scratch_nodes, c.interp_scratch_children)
+            if init_error != ok { ret (0usize, init_error) }
+            let full_error = parse.parse_tokens(&scratch_tree, g.modules[module_index].text, tokens)
+            if full_error == ok { break }
+            if full_error != parse.PoolFull { ret (0usize, full_error) }
+            nodes_needed = c.interp_scratch_nodes.len * 2usize
+            children_needed = c.interp_scratch_children.len * 2usize
+        }
         let (nodes, nodes_error) = mem.alloc[syntax.Node](c.arena, scratch_tree.count + 1usize)
         if nodes_error != ok { ret (0usize, nodes_error) }
         let (children, children_error) = mem.alloc[u32](c.arena, usize(scratch_tree.child_count) + 1usize)

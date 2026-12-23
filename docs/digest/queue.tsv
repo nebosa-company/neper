@@ -58,8 +58,6 @@ C308	compiler	0	229	Resource containment is truncated at depth 6 and the wrong a
 C309	compiler	0	242	x64 does not widen narrow integer parameters arriving in registers	Opened from the 2026-11-12 compiler review.
 C310	compiler	0	242	Negative tags of a narrow signed enum never compare equal	Opened from the 2026-11-12 compiler review.
 C311	compiler	0	303	Register eviction assumes value numbers ascend with position	Opened from the 2026-11-12 compiler review.
-C312	compiler	0	161	Parser nesting bound has two holes: stack overflow, no diagnostic	Opened from the 2026-11-12 compiler review.
-C313	compiler	0	169	Valid large literals are rejected as syntax errors	Opened from the 2026-11-12 compiler review.
 C315	compiler	0	196	Type memo key ignores `in_shared` and `foreign`	Opened from the 2026-11-12 compiler review.
 C316	compiler	0	221	Identical-function folding trusts a 64-bit hash	Opened from the 2026-11-12 compiler review.
 C322	compiler	0	194	Module path segments are case-checked	Opened from the 2026-11-12 compiler review.

@@ -54564,3 +54564,15 @@ at full size and keeps hit testing right. Each dialog's size is a table in `mtg.
 `ui_mtg_menus` presses every dialog's OK, Cancel and Close and opens real windows to check ownership, modality and both
 ways of closing. Known ceiling: a dialog larger than the screen (Update Prices is 810 logical pixels tall) is still cut
 off by the screen itself.
+
+## D8233 — every level the tree nests is counted, and a full parser pool is not a syntax error
+
+D341's bound of 128 had two holes: a postfix chain `a.b.c…` and nested `switch` statements (an arm
+has no block of its own) built trees the later passes recurse over, and 20,000 of them ended in a
+stack overflow with no output. Each postfix link and each `switch` is now a level.
+
+The tree pool is sized from the source bytes, which a dense literal exceeds; the parser answered
+`InvalidSyntax`. It now answers `parse.PoolFull`: the graph and the comptime reparse double the pool
+and parse again, a wave's worker hands the module to the main thread, and the one-file parses in the
+tools are sized at a node per byte, which no source exceeds. Sizing every pool at that bound was
+rejected: the graph keeps its pool for the largest module, and the guess holds for ordinary source.

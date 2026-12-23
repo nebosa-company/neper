@@ -4,6 +4,8 @@ use lex
 use syntax
 
 error InvalidSyntax
+// The caller's node or child pool is too small (C313): reparse with a larger one.
+error PoolFull
 
 type Tree = struct {
     // Dense (D317): a node is 20 bytes and a child one word; `node_at` and `child_at`
@@ -22,6 +24,7 @@ type Tree = struct {
     // 128th level opened.
     failure_too_deep: bool,
     has_failure: bool,
+    pool_full: bool,
     // Every failure the parser recovered past, in order (D275): the token, whether it
     // was a soft delimiter still open at a column-0 declaration (E-SYNTAX-0012, at the
     // opener), and that declaration's keyword. The first is `failure_token`.
@@ -63,6 +66,7 @@ fn init_tree(tree: *Tree, nodes: []syntax.Node, children: []u32) -> err {
     tree.failure_reserved_name = false
     tree.failure_too_deep = false
     tree.has_failure = false
+    tree.pool_full = false
     ret ok
 }
 
@@ -163,6 +167,7 @@ fn init(tree: *Tree, source: str) -> Parser {
     p.tree.failure_too_deep = false
     p.tree.has_failure = false
     p.tree.failure_count = 0usize
+    p.tree.pool_full = false
     p.tree.nodes[0usize] = syntax.node(.File, 0usize, 0usize, 1usize, 0usize)
     ret p
 }
@@ -178,15 +183,20 @@ fn advance(p: *Parser) -> err {
     ret ok
 }
 
+fn pool_full(p: *Parser) -> err {
+    p.tree.pool_full = true
+    ret PoolFull
+}
+
 fn add_child(p: *Parser, child: syntax.Child) -> err {
-    if usize(p.tree.child_count) == p.tree.children.len { ret InvalidSyntax }
+    if usize(p.tree.child_count) == p.tree.children.len { ret pool_full(p) }
     set_child(p.tree, usize(p.tree.child_count), child)
     p.tree.child_count += 1usize
     ret ok
 }
 
 fn add_node(p: *Parser, kind: syntax.Kind, token_start: usize, token_end: usize) -> err {
-    if p.tree.count == p.tree.nodes.len { ret InvalidSyntax }
+    if p.tree.count == p.tree.nodes.len { ret pool_full(p) }
     let child_start = usize(p.tree.child_count)
     var token = token_start
     while token < token_end {
@@ -200,7 +210,7 @@ fn add_node(p: *Parser, kind: syntax.Kind, token_start: usize, token_end: usize)
 }
 
 fn add_parent_node(p: *Parser, kind: syntax.Kind, token_start: usize, token_end: usize, nested: []usize) -> err {
-    if p.tree.count == p.tree.nodes.len { ret InvalidSyntax }
+    if p.tree.count == p.tree.nodes.len { ret pool_full(p) }
     let child_start = usize(p.tree.child_count)
     var token = token_start
     var child = 0usize
@@ -227,7 +237,8 @@ fn add_parent_node(p: *Parser, kind: syntax.Kind, token_start: usize, token_end:
 }
 
 fn add_parent_since(p: *Parser, kind: syntax.Kind, token_start: usize, token_end: usize, node_start: usize) -> err {
-    if p.tree.count == p.tree.nodes.len || node_start > p.tree.count { ret InvalidSyntax }
+    if p.tree.count == p.tree.nodes.len { ret pool_full(p) }
+    if node_start > p.tree.count { ret InvalidSyntax }
     let child_start = usize(p.tree.child_count)
     var token = token_start
     var node_index = node_start
@@ -764,9 +775,18 @@ fn parse_bracket_postfix(p: *Parser, receiver: usize) -> err {
 }
 
 fn parse_postfix_node(p: *Parser) -> err {
+    let depth = p.depth
+    let inner_error = parse_postfix_chain(p)
+    p.depth = depth
+    ret inner_error
+}
+
+fn parse_postfix_chain(p: *Parser) -> err {
     try parse_primary_node(p)
     try skip_soft(p)
     while p.current.kind == .PunctDot || p.current.kind == .PunctLParen || p.current.kind == .PunctLBracket {
+        // Each link nests the tree a level (D341), like each operator of a chain.
+        try enter(p)
         let receiver = p.last_node
         if p.current.kind == .PunctDot {
             let token_start = usize(p.tree.nodes[receiver].token_start)
@@ -1548,6 +1568,13 @@ fn parse_switch_arm_node(p: *Parser) -> err {
 }
 
 fn parse_switch_statement(p: *Parser) -> err {
+    try enter(p)
+    let inner_error = parse_switch_inner(p)
+    if p.depth > 0usize { p.depth = p.depth - 1usize }
+    ret inner_error
+}
+
+fn parse_switch_inner(p: *Parser) -> err {
     let token_start = p.token_index
     let node_start = p.tree.count
     var arm_count = 0usize
@@ -2063,6 +2090,7 @@ fn parse_file(p: *Parser) -> err {
         p.depth = 0usize
         if !p.failure_frozen { p.tree.has_failure = false }
         let item_error = parse_one(p)
+        if p.tree.pool_full { ret PoolFull }
         if item_error != ok {
             record_failure(p, p.current, false)
             p.failure_frozen = true
@@ -2104,6 +2132,7 @@ fn parse_file(p: *Parser) -> err {
         token += 1usize
     }
     p.tree.nodes[0usize].child_count = u32(usize(p.tree.child_count) - usize(p.tree.nodes[0usize].first_child))
+    if p.tree.pool_full { ret PoolFull }
     if p.tree.errors != 0usize { ret InvalidSyntax }
     ret ok
 }
