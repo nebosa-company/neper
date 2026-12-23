@@ -54532,3 +54532,14 @@ dialog closes nothing and only Escape or the dialog's own button does. A dialog 
 
 The dialogs read state the host supplies (About, Legality, Deck Properties and the rest), and only the fixtures host MTG
 Studio today, so an application must set all of it before these items are safe to pick.
+
+## D8229 — A runnable MTG Studio window, over sample data
+
+`examples/mtg/src/main.e` opens the main window with its menus and dialogs on Windows. It shows sample data: the application has
+no data layer yet. Three things it has to do that the fixtures do not show. Each HTML page gets an arena of its own, because a page
+lays itself out again in the arena it was opened with and, sharing one, overwrote later allocations. The process declares DPI
+awareness before reading the screen's scale, since `e.ui.window.screens` reports 100% until the first window opens. And the whole
+program is larger than the usual `--arena 1g` compiler holds, so it is built with a compiler emitted with `--arena 3g`:
+
+    build/windows/neper-try.exe emit-executable src/main.e . x64 windows build/windows/neper-big.exe --arena 3g
+    build/windows/neper-big.exe emit-executable examples/mtg/src/main.e . x64 windows build/windows/mtgstudio.exe --arena 1g --project examples/mtg --resources examples/mtg/resources.txt
