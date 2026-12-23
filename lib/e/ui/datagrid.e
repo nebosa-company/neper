@@ -1090,7 +1090,9 @@ fn search_find(grid: *const Grid, from: usize, forward: bool, inclusive: bool) -
 
 // Makes the match current with the view scrolled to put it at the top (v3's `TopRecordIndex`).
 fn search_go(grid: *Grid, at: usize) -> err {
+    let typed = grid.search_len
     let moved = go_to(grid, at)
+    grid.search_len = typed
     grid.offset = entry_top(grid, at)
     // the row the keyboard was on may have scrolled away: the keyboard follows the match
     grid.rest_row = grid.selected_row
@@ -7887,6 +7889,8 @@ fn go_to(grid: *Grid, at: usize) -> err {
     grid.has_position = true
     grid.position = at
     let row = grp.visible_row(grid.g, at)
+    // v3 drops the typed search when the current row changes by any other means (search_go keeps it)
+    if !grid.has_selection || grid.selected_row != row { cancel_search(grid) }
     grid.has_selection = true
     grid.selected_row = row
     if grid.multi {
@@ -10427,6 +10431,7 @@ fn on_pick(ctx: *void, value: widget.Key) -> err {
                 grid.has_position = true
                 grid.position = at_group
                 grid.has_selection = false
+                cancel_search(grid)
             }
             if !grid.look.on {
                 ret grp.set_expanded(grid.g, group, !grp.is_expanded(grid.g, group))
@@ -10437,6 +10442,7 @@ fn on_pick(ctx: *void, value: widget.Key) -> err {
     }
     grid.chooser_active = false
     var again = grid.has_selection && grid.selected_row == usize(at)
+    if !again { cancel_search(grid) }
     grid.has_selection = true
     grid.selected_row = usize(at)
     var found = 0usize
@@ -12541,12 +12547,14 @@ fn follow_focus(grid: *Grid, theme: *const control.Theme) -> err {
             grid.has_position = true
             grid.position = at_group
             grid.has_selection = false
+            cancel_search(grid)
         }
         ret ok
     }
     if focus < base || focus >= base + u64(table.capacity(grid.t)) { ret ok }
     let row = usize(focus - base)
     if grid.has_selection && grid.selected_row == row { ret ok }
+    cancel_search(grid)
     grid.has_selection = true
     grid.selected_row = row
     var found = 0usize

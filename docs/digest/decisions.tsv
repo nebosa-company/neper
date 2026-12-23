@@ -5140,4 +5140,5 @@ D8232	590	A dialog taller than the screen scrolls
 D8233	357	MTG Studio's main window draws no title bar of its own
 D8234	472	A dialog's drawn title bar is cut whole, and a dialog stays on the screen
 D8235	366	Card Art Preview covers the screen
-D8236	877	every level the tree nests is counted, and a full parser pool is not a syntax error
+D8236	878	every level the tree nests is counted, and a full parser pool is not a syntax error
+D8237	768	G012's finish line is behaviour; the typed search ends when the row moves

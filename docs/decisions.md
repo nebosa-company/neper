@@ -54605,3 +54605,12 @@ The tree pool is sized from the source bytes, which a dense literal exceeds; the
 and parse again, a wave's worker hands the module to the main thread, and the one-file parses in the
 tools are sized at a node per byte, which no source exceeds. Sizing every pool at that bound was
 rejected: the graph keeps its pool for the largest module, and the guess holds for ordinary source.
+
+## D8237 — G012's finish line is behaviour; the typed search ends when the row moves
+
+The owner set G012's finish line on 2026-12-23: today's pixel counts are the accepted tolerance for looks, 125 and
+150 % captures are not required, and the row closes when the unrecorded behaviours and the inventory's open rows are
+settled. Taken from DevExpress's source instead of a new v3 recording: there is no reset timer on the incremental
+search, and any change of the focused record cancels it (`TcxCustomDataController.FocusedNotification`). The grid now
+drops the typed text on a click, a keyboard move, the navigator and a group row, keeping it only across its own
+next / previous match. Shift and Ctrl clicks on headers and rows already behaved so and are now tested.

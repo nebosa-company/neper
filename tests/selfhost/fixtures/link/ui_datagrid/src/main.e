@@ -36,6 +36,7 @@ use e.ui.gridlook as gl
 use e.ui.style
 use e.ui.testing
 use e.ui.widget
+use e.ui.window
 
 const ROWS: usize = 3000usize
 const C_NAME: usize = 0usize
@@ -322,6 +323,14 @@ fn tap_key(h: *testing.Harness, runtime: *widget.Runtime, key: widget.Key) -> bo
     let (b, found) = bounds(h, runtime, key)
     if !found { ret false }
     ret testing.tap(h, b.x + b.width * 0.5, b.y + b.height * 0.5) == ok
+}
+
+// A modifier key going down or up, so that the next click carries it.
+fn hold(h: *testing.Harness, code: u32, down: bool) -> bool {
+    var none: window.Id = zero
+    let key = input.KeyEvent { window: none, key: input.Key { physical: code, logical: code }, modifiers: zero, repeat: false }
+    if down { ret testing.send(h, input.Event { KeyDown: key }) == ok }
+    ret testing.send(h, input.Event { KeyUp: key }) == ok
 }
 
 // Frames at a quarter second apart: elements that left the tree finish their exit.
@@ -1739,6 +1748,52 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if dg.can_undo(&grid15) || !dg.can_redo(&grid15) { os.exit(616) }
     if testing.press_key(&harness, 89u32, ctrl_z) != ok { os.exit(617) }
     if !dg.can_undo(&grid15) || dg.can_redo(&grid15) { os.exit(618) }
+    // v3 drops the typed search when the current row moves by any other means: a click, an arrow, the navigator
+    dg.cancel_search(&grid15)
+    if dg.navigate(&grid15, dg.Nav.First) != ok { os.exit(925) }
+    if dg.on_search_char(mem.cast[*void](&srch_key)) != ok || dg.search_query(&grid15).len != 1usize { os.exit(900) }
+    if dg.on_pick(mem.cast[*void](&grid15), dg.row_key(&grid15, grp.visible_row(&app.grouping, 3usize))) != ok { os.exit(901) }
+    if dg.search_query(&grid15).len != 0usize { os.exit(902) }
+    if testing.press_key(&harness, 67u32, zero) != ok || dg.search_query(&grid15).len != 1usize { os.exit(903) }
+    // the search hands the keyboard to its match when the grid draws; move it on after that
+    mem.reset(&f, 0usize)
+    let (root_hand, hand_error) = dg.build(&f, &grid15, &theme, 400.0)
+    if hand_error != ok || settle(&harness, root_hand, 220500000000i64) != ok || dg.search_query(&grid15).len != 1usize { os.exit(922) }
+    if widget.focus_key(&runtime, dg.row_key(&grid15, grp.visible_row(&app.grouping, 4usize))) != ok { os.exit(904) }
+    // the grid follows the keyboard when it next draws
+    mem.reset(&f, 0usize)
+    let (root_key, key_error) = dg.build(&f, &grid15, &theme, 400.0)
+    if key_error != ok || settle(&harness, root_key, 222000000000i64) != ok { os.exit(919) }
+    if dg.search_query(&grid15).len != 0usize { os.exit(905) }
+    if dg.on_search_char(mem.cast[*void](&srch_key)) != ok || dg.search_query(&grid15).len != 1usize { os.exit(906) }
+    if dg.navigate(&grid15, dg.Nav.Last) != ok || dg.search_query(&grid15).len != 0usize { os.exit(907) }
+    // Shift+click selects the range from the anchor, Ctrl+click toggles one row
+    dg.set_multi_select(&grid15, true)
+    if dg.navigate(&grid15, dg.Nav.First) != ok { os.exit(908) }
+    if dg.on_pick(mem.cast[*void](&grid15), dg.row_key(&grid15, grp.visible_row(&app.grouping, 0usize))) != ok { os.exit(909) }
+    if !hold(&harness, 16u32, true) || dg.on_pick(mem.cast[*void](&grid15), dg.row_key(&grid15, grp.visible_row(&app.grouping, 3usize))) != ok || !hold(&harness, 16u32, false) { os.exit(910) }
+    var ranged = 0usize
+    while ranged < 4usize {
+        if !dg.is_marked(&grid15, grp.visible_row(&app.grouping, ranged)) { os.exit(911) }
+        ranged += 1usize
+    }
+    if !hold(&harness, 17u32, true) || dg.on_pick(mem.cast[*void](&grid15), dg.row_key(&grid15, grp.visible_row(&app.grouping, 1usize))) != ok || !hold(&harness, 17u32, false) { os.exit(912) }
+    if dg.is_marked(&grid15, grp.visible_row(&app.grouping, 1usize)) || !dg.is_marked(&grid15, grp.visible_row(&app.grouping, 2usize)) { os.exit(913) }
+    dg.set_multi_select(&grid15, false)
+    // on a header, Shift+click adds a second sort column and Ctrl+click takes it out again
+    var first_column = 0usize
+    while first_column < grid.specs.len && grid.specs[first_column].kind == dg.CellKind.Indicator { first_column += 1usize }
+    let plain_look = grid.look.on
+    grid.look.on = true
+    var second_column = first_column + 1usize
+    while second_column < grid.specs.len && (grid.specs[second_column].kind == dg.CellKind.Indicator || grid.origin[second_column] == grid.origin[first_column]) { second_column += 1usize }
+    if second_column >= grid.specs.len { os.exit(924) }
+    if dg.on_sort(mem.cast[*void](&grid), first_column) != ok { os.exit(914) }
+    if !hold(&harness, 16u32, true) || dg.on_sort(mem.cast[*void](&grid), second_column) != ok || !hold(&harness, 16u32, false) { os.exit(915) }
+    if grid.extra_count != 1usize || grid.sort_column != grid.origin[first_column] { os.exit(916) }
+    if !hold(&harness, 17u32, true) || dg.on_sort(mem.cast[*void](&grid), second_column) != ok || !hold(&harness, 17u32, false) { os.exit(917) }
+    if grid.extra_count != 0usize || grid.sort_column != grid.origin[first_column] { os.exit(918) }
+    grid.look.on = plain_look
     // 36. the sample's setup: the v3 look and the immediate editor; a tap on a Rarity cell with a select editor
     var tap_specs: [2]dg.ColumnSpec = zero
     tap_specs[0usize] = dg.ColumnSpec { title: "Name", width: 160.0, column: C_NAME, kind: dg.CellKind.Text, decimals: 0u8, summary: -1, summary_kind: grp.SummaryKind.Rows, filter: false, editable: false, choice: false }
