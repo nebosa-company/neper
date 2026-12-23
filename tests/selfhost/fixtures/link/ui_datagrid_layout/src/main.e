@@ -11,6 +11,9 @@ use e.mem
 use e.os
 use e.str
 use e.ui.datagrid as dg
+use e.gfx.geometry
+use e.ui.collection
+use e.ui.widget
 
 const COLS: usize = 5usize
 
@@ -229,6 +232,28 @@ fn main(a: *mem.Arena, args: []str) -> err {
     // a layout saved before the occurrence was written still reads onto the first column of that title
     let g11 = grid_of(a, t, twin[0..], 11000u64)
     check(dg.load_layout(g11, "datagrid 2\nsort\tPrice\tdesc\nfilter\tPrice\t7\n") == ok && g11.sort_column == 0usize && g11.filter_lens[0usize] == 1usize && g11.filter_lens[2usize] == 0usize, 95)
+    // v3 switches sorting, grouping, moving and resizing off on some columns, and keeps some out of the chooser
+    let g12 = grid_of(a, t, first[0..], 12000u64)
+    dg.set_column_options(g12, 0usize, dg.COL_NO_SORT | dg.COL_NO_GROUP | dg.COL_NO_MOVE | dg.COL_NO_RESIZE)
+    let c12 = mem.cast[*void](g12)
+    check(dg.on_sort(c12, 0usize) == ok && g12.sort_column == g12.all.len, 120)
+    check(dg.on_sort(c12, 1usize) == ok && g12.sort_column == 1usize, 121)
+    let width0 = dg.column_width(g12, 0usize)
+    check(dg.on_resize(c12, collection.ColumnResize { column: 0usize, width: 300.0 }) == ok && dg.column_width(g12, 0usize) == width0, 122)
+    check(dg.on_resize(c12, collection.ColumnResize { column: 1usize, width: 300.0 }) == ok && dg.column_width(g12, 1usize) == 300.0, 123)
+    check(dg.on_reorder(c12, collection.Reorder { from: 0usize, to: 2usize }) == ok && g12.origin[0usize] == 0usize, 124)
+    check(dg.on_reorder(c12, collection.Reorder { from: 1usize, to: 3usize }) == ok && g12.origin[1usize] != 1usize, 125)
+    let tag = collection.header_payload_tag()
+    var at_origin: geometry.Point = zero
+    check(dg.on_group_drop(c12, widget.Gesture { Drop: widget.Dropped { position: at_origin, payload: tag + 1u64 } }) == ok, 126)
+    let (held_spec, held) = dg.take_group_drop(g12)
+    check(!held, 127)
+    check(dg.on_group_drop(c12, widget.Gesture { Drop: widget.Dropped { position: at_origin, payload: tag + 2u64 } }) == ok, 128)
+    let (next_spec, next) = dg.take_group_drop(g12)
+    check(next, 129)
+    check(dg.in_chooser(g12, 2usize), 130)
+    dg.set_column_options(g12, 2usize, dg.COL_NO_CHOOSER)
+    check(!dg.in_chooser(g12, 2usize) && dg.in_chooser(g12, 1usize), 131)
     os.exit(0)
     ret ok
 }

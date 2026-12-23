@@ -146,6 +146,8 @@ type Grid = struct {
     origin: []usize,
     order: []usize,
     hidden: []bool,
+    // the COL_NO_ bits of each column (`set_column_options`)
+    col_flags: []u8,
     widths: []f32,
     events: Events,
     key: widget.Key,
@@ -510,6 +512,9 @@ fn create(a: *mem.Arena, t: *table.Table, g: *grp.Grouping, specs: []const Colum
         let (hidden, hidden_error) = mem.alloc[bool](a, specs.len)
         if hidden_error != ok { ret (grid, hidden_error) }
         grid.hidden = hidden
+        let (col_flags, col_flags_error) = mem.alloc[u8](a, specs.len)
+        if col_flags_error != ok { ret (grid, col_flags_error) }
+        grid.col_flags = col_flags
         let (widths, widths_error) = mem.alloc[f32](a, specs.len)
         if widths_error != ok { ret (grid, widths_error) }
         grid.widths = widths
@@ -522,6 +527,7 @@ fn create(a: *mem.Arena, t: *table.Table, g: *grp.Grouping, specs: []const Colum
         while at < specs.len {
             grid.order[at] = at
             grid.hidden[at] = false
+            grid.col_flags[at] = 0u8
             grid.widths[at] = specs[at].width
             lens[at] = 0usize
             at += 1usize
@@ -772,6 +778,23 @@ fn is_hidden(grid: *const Grid, spec: usize) -> bool { ret spec >= grid.all.len 
 
 // Moves column `spec` so that it stands where display position `to` is now (at the end when
 // `to` is past the last column).
+// What the user may not do with one column (v3's `options.Sorting := false` and the rest); the
+// application's own calls still work. Filtering is `ColumnSpec.filter`.
+const COL_NO_SORT: u8 = 1u8
+const COL_NO_GROUP: u8 = 2u8
+const COL_NO_MOVE: u8 = 4u8
+const COL_NO_RESIZE: u8 = 8u8
+const COL_NO_CHOOSER: u8 = 16u8
+
+fn set_column_options(grid: *Grid, spec: usize, flags: u8) {
+    if spec < grid.all.len { grid.col_flags[spec] = flags }
+}
+
+// Whether column `spec` has none of the COL_NO_ bits in `flag`.
+fn column_allows(grid: *const Grid, spec: usize, flag: u8) -> bool { ret spec >= grid.all.len || grid.col_flags[spec] & flag == 0u8 }
+
+fn in_chooser(grid: *const Grid, spec: usize) -> bool { ret column_allows(grid, spec, COL_NO_CHOOSER) }
+
 fn move_column(grid: *Grid, spec: usize, to: usize) {
     if spec >= grid.all.len { ret }
     var before = grid.all.len
@@ -2556,6 +2579,8 @@ fn menu_commands(a: *mem.Arena, grid: *Grid) -> ([]overlay.MenuCommand, err) {
         var enabled = ids[k] != 0u8
         if ids[k] == CMD_REMOVE_COLUMN && grid.specs.len < 2usize { enabled = false }
         if ids[k] == CMD_GROUP_FOOTERS && grid.g.level_count == 0usize { enabled = false }
+        if shown < grid.specs.len && (ids[k] == CMD_SORT_ASC || ids[k] == CMD_SORT_DESC) && !column_allows(grid, grid.origin[shown], COL_NO_SORT) { enabled = false }
+        if shown < grid.specs.len && ids[k] == CMD_GROUP_FIELD && !column_allows(grid, grid.origin[shown], COL_NO_GROUP) { enabled = false }
         commands[n] = menu_item(labels[k], widget.Submit { ctx: mem.cast[*void](&picks[k]), invoke: on_menu_pick }, enabled, separated, "")
         if ids[k] == CMD_ALIGN_MENU { commands[n].supporting = ">" }
         if ids[k] == CMD_FOOTER {
@@ -6595,7 +6620,7 @@ fn chooser_panel_v3(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     o = 0usize
     while o < grid.all.len {
-        if !grid.chooser_bands && grid.hidden[o] && grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
+        if !grid.chooser_bands && in_chooser(grid, o) && grid.hidden[o] && grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
             picks[listed] = ChooserItem { grid: grid, spec: o }
             let (item, item_error) = chooser_item(a, grid, &picks[listed], o, 2.0, 1.0, 10.67, listed == 0usize && grid.chooser_active)
             if item_error != ok { ret (zero, item_error) }
@@ -6824,7 +6849,7 @@ fn chooser_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     }
     o = 0usize
     while o < grid.all.len {
-        if !grid.chooser_bands && grid.hidden[o] && grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
+        if !grid.chooser_bands && in_chooser(grid, o) && grid.hidden[o] && grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
             picks[listed] = ChooserItem { grid: grid, spec: o }
             let (item, item_error) = chooser_item(a, grid, &picks[listed], o, 3.0, 1.0, 0.0, false)
             if item_error != ok { ret (zero, item_error) }
@@ -7350,7 +7375,7 @@ fn quick_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     var listed = 0usize
     var o = 0usize
     while o < grid.all.len {
-        if grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
+        if grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize && in_chooser(grid, o) {
             listed += 1usize
             if !grid.hidden[o] { shown += 1usize }
         }
@@ -7402,7 +7427,7 @@ fn quick_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
     while order_at < grid.order.len {
         o = listing[order_at]
         order_at += 1usize
-        if grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize {
+        if grid.all[o].kind != CellKind.Indicator && grid.all[o].title.len != 0usize && in_chooser(grid, o) {
             picks[item] = QuickPick { grid: grid, spec: o, all: false }
             let (col_row, col_error) = quick_row(a, grid, grid.key + MENU_KEY + 50u64 + u64(o), grid.all[o].title, !grid.hidden[o], false, &picks[item], width)
             if col_error != ok { ret (zero, col_error) }
@@ -10321,6 +10346,7 @@ fn on_sort(ctx: *void, shown: usize) -> err {
     }
     let spec = grid.origin[shown]
     grid.head_spec = spec
+    if !column_allows(grid, spec, COL_NO_SORT) { ret ok }
     // v3 (DevExpress): Shift+click adds the column to the sort or reverses it there, Ctrl+click takes
     // it out, a plain click sorts by it alone
     var mods: input.Modifiers = zero
@@ -10657,12 +10683,13 @@ fn on_reorder(ctx: *void, value: collection.Reorder) -> err {
         }
         ret ok
     }
-    if value.from < grid.specs.len && value.to < grid.specs.len { move_column(grid, grid.origin[value.from], value.to) }
+    if value.from < grid.specs.len && value.to < grid.specs.len && column_allows(grid, grid.origin[value.from], COL_NO_MOVE) { move_column(grid, grid.origin[value.from], value.to) }
     ret ok
 }
 
 fn on_resize(ctx: *void, value: collection.ColumnResize) -> err {
     let grid = mem.cast[*Grid](ctx)
+    if value.column < grid.specs.len && !column_allows(grid, grid.origin[value.column], COL_NO_RESIZE) { ret ok }
     if value.width < 0.0 {
         // a double tap on the handle: the best fit is made at the next build (it needs the fonts)
         if value.column < grid.specs.len {
@@ -12210,7 +12237,7 @@ fn on_group_drop(ctx: *void, g: widget.Gesture) -> err {
         let tag = collection.header_payload_tag()
         if d.payload <= tag || d.payload > tag + 4096u64 { ret ok }
         let shown = usize(d.payload - tag - 1u64)
-        if shown >= grid.specs.len { ret ok }
+        if shown >= grid.specs.len || !column_allows(grid, grid.origin[shown], COL_NO_GROUP) { ret ok }
         grid.group_drop_spec = grid.specs[shown].column
         grid.group_drop_pending = true
         ret ok

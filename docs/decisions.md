@@ -54621,3 +54621,11 @@ v3 sets `FilterRow.ApplyChanges := fracDelayed` with `ApplyInputDelay := 1000`. 
 what is typed and tells the application one second after the last key, at once on Enter or on picking a card, and at
 once for the previous column when typing moves to another. Without the look it still applies on every key. The
 operator menu and the clear button stay immediate.
+
+## D8239 — a column can refuse sorting, grouping, moving, resizing and the chooser
+
+v3 sets `options.Sorting`, `Grouping`, `Moving`, `HorzSizing` and `VisibleForCustomization` to false on some columns.
+`datagrid.set_column_options(grid, spec, COL_NO_…)` does the same for the user's own actions (header click and menu,
+drop on the group box, header drag, edge drag, the column chooser and quick list); the application's calls still
+work. Filtering was already `ColumnSpec.filter`. `options.Focusing` has no meaning here, the grid's focus being the
+row.

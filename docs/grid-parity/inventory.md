@@ -21,8 +21,8 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 | Header image + header hint | matched | T1/T2 hint (delay measured 1045 ms vs 1101 ms, D2430) |
 | Per-column alignment of header, cell, footer, group summary | matched (cell, header) / untested (footer, group summary) | A-series |
 | Width, min width, best fit, best fit all | matched | A1-best-fit |
-| Hidden column not offered in the chooser | untested | |
-| Per-column option switches (Moving, Sorting, Grouping...) | untested | |
+| Hidden column not offered in the chooser | matched (`COL_NO_CHOOSER`) | D8239 |
+| Per-column option switches (Moving, Sorting, Grouping...) | matched (`set_column_options`) | D8239 |
 | Filter popup switches (MRU, multi-select) | untested | no filter drop-down in the grid |
 | Display text hook, display format, row ordinal | app | sample `custom_cell`, `$#0.00` |
 
