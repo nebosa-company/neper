@@ -185,7 +185,6 @@ G008	library	0.9	1083	custom painters + row style + conditional formatting rules
 G009	library	0.95	1330	layout + filter persistence, customization panel, quick customization	D7942: save_layout writes version 2, every column, sort, filter text, value list and the preview named by title (width, hidden, alignment, order, sort and Shift+sort, filter row, navigator, footer, gr
 G010	library	0.9	1094	export + clipboard (+ print hand-off)	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
 G011	library	0.4	1349	MTG Studio reference app: card-pool/deck/collection views over a 150k fixture	Proposed by docs/grid.md section 9 (MTG Studio v3 migration grid, 150k records, DevExpress TcxGrid parity;
-L196	library	0	843	Card-flip motion: easing curves and a value tween (P6-01, P6-02 reduced)	Opened 2026-11-03 from docs/animation-plan.md:1 by the single-list audit;
 L197	library	0	570	Motion framework: controller v2 and physics simulations (P6-03, P6-04)	Opened 2026-11-03 from docs/animation-spec.md:235 by the single-list audit;
 L198	library	0	524	Motion framework: implicit animations and explicit transitions (P6-05, P6-06)	Opened 2026-11-03 from docs/animation-plan.md:30 by the single-list audit;
 L199	library	0	553	Motion framework: choreography, animated list changes, shared-element and route transitions (P6-07, P6-08)	Opened 2026-11-03 from docs/animation-controls.md:389 by the single-list audit;
