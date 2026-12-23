@@ -54508,3 +54508,14 @@ The main window passed do-nothing actions to the menu bar, so only a fixture set
 set and clear `open`, and the four rows with a submenu (View > Toolbars, Cards > Print, Cards > Export, View > Show Grid
 Lines) always carry their items, with a tap that opens and closes. The library runtime already opens a submenu after the
 pointer rests 200 ms and sends those taps, so it did not change. The menu items' own commands are still unbound.
+
+## D8227 — All of MTG Studio is in scope, and Delphi, DevExpress, FastReport, madExcept and DUnitX are retired
+
+The migration is the whole desktop application, not the screens and the grid: the screens, the data layer (database, cards,
+collection, decks, prices, rules, card art, import and export, integrity and backup, settings), legality, deck statistics,
+report generation, and the shell around them (start-up, installer, updater, licence flow, analytics and crash reporting,
+admin tools, online lookups, companion tools, the playtest window). Nothing is left on Delphi, DevExpress, FastReport,
+madExcept or DUnitX, so their replacements are rows too: the report templates, the tests, the control audit and the
+third-party inventory. The left panel's second tab and the Prices sheet stay out, as decided earlier. The rows are G015 to G057
+in `docs/work-queue.json`, grouped from the v3 form list, the `.dpr` and the v3 migration inventory; the audits (G056, G057)
+will add rows of their own.
