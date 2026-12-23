@@ -7,6 +7,7 @@ use e.ui.app
 use e.ui.widget
 use e.ui.window
 use mtg.demo
+use mtg.dialogs
 
 // Windows reports 100% until the process says it draws in device pixels, which e.os only does when the first window opens.
 @import("user32.dll", "SetProcessDpiAwarenessContext")
@@ -47,13 +48,22 @@ fn main(a: *mem.Arena, args: []str) -> err {
         event_capacity: 256usize,
         backend: .Cpu,
     }
-    let (application, init_error) = app.init[demo.Model](a, options, app.Builder[demo.Model] { ctx: m, build: build })
+    let (made_app, init_error) = app.init[demo.Model](a, options, app.Builder[demo.Model] { ctx: m, build: build })
     if init_error != ok { ret init_error }
-    var running = application
+    var application = made_app
+    let (handle, handle_error) = app.host_window(&application)
+    if handle_error != ok { ret handle_error }
+    let (hwnd, _, native_error) = os.window_native(handle)
+    if native_error != ok { ret native_error }
+    // the dialogs are OS windows of their own, stepped beside this one
+    let (made_host, host_error) = dialogs.create(a, m, application, hwnd, scale)
+    if host_error != ok { ret host_error }
+    var host = made_host
     while true {
-        let (more, step_error) = app.step(&running, time.millis(16i64))
+        let (more, step_error) = app.step(&host.main, time.millis(16i64))
         if step_error != ok { ret step_error }
         if !more { break }
+        try dialogs.pump(host)
     }
-    ret app.close(&running)
+    ret app.close(&host.main)
 }

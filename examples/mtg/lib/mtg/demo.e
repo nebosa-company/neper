@@ -93,25 +93,15 @@ fn picture(a: *mem.Arena, renderer: *scene.Renderer, path: str, kind: u8) -> (sc
     ret (texture, f32(made.width), f32(made.height), true)
 }
 
-// What needs the window's renderer: the fonts, the pictures and the HTML pages of the dialogs.
-fn load(m: *Model, renderer: *scene.Renderer) -> err {
+// What each window's renderer needs before it draws: the fonts and the pictures, uploaded in one order so a picture's
+// id is the same in every window.
+fn assets(m: *Model, renderer: *scene.Renderer) -> err {
     let a = m.keep
     var i = 0usize
     while i < m.fonts.len {
         try scene.register_font(renderer, m.fonts[i])
         i += 1usize
     }
-    scene.set_text_aa(.ClearType)
-    let (made_set, set_error) = fontset.new(a)
-    if set_error != ok { ret set_error }
-    m.page_fonts = made_set
-    let (regular, regular_error) = file(a, "C:/Windows/Fonts/verdana.ttf")
-    if regular_error != ok { ret regular_error }
-    let (bold, bold_error) = file(a, "C:/Windows/Fonts/verdanab.ttf")
-    if bold_error != ok { ret bold_error }
-    try fontset.add(&m.page_fonts, "Verdana", 400u32, false, regular, 0u32)
-    try fontset.add(&m.page_fonts, "Verdana", 700u32, false, bold, 0u32)
-    fontset.set_generic(&m.page_fonts, "sans-serif", "Verdana")
     try scene.register_font(renderer, m.page_fonts.faces.items[0usize].font)
     try scene.register_font(renderer, m.page_fonts.faces.items[1usize].font)
 
@@ -132,6 +122,24 @@ fn load(m: *Model, renderer: *scene.Renderer) -> err {
     if has_back { dg.set_backdrop_tiled(back, back_w, back_h) }
     let (logo, _, _, has_logo) = picture(a, renderer, "tests/selfhost/fixtures/link/ui_mtg_about/assets/logo.png", 0u8)
     if has_logo { m.about.logo = logo }
+    ret ok
+}
+
+// The fonts of the dialogs' HTML pages, the first window's assets, and the pages themselves.
+fn load(m: *Model, renderer: *scene.Renderer) -> err {
+    let a = m.keep
+    scene.set_text_aa(.ClearType)
+    let (made_set, set_error) = fontset.new(a)
+    if set_error != ok { ret set_error }
+    m.page_fonts = made_set
+    let (regular, regular_error) = file(a, "C:/Windows/Fonts/verdana.ttf")
+    if regular_error != ok { ret regular_error }
+    let (bold, bold_error) = file(a, "C:/Windows/Fonts/verdanab.ttf")
+    if bold_error != ok { ret bold_error }
+    try fontset.add(&m.page_fonts, "Verdana", 400u32, false, regular, 0u32)
+    try fontset.add(&m.page_fonts, "Verdana", 700u32, false, bold, 0u32)
+    fontset.set_generic(&m.page_fonts, "sans-serif", "Verdana")
+    try assets(m, renderer)
 
     // an HTML page lays itself out again in its arena, so each has one to itself
     let (pages, pages_error) = mem.alloc[mem.Arena](a, 3usize)

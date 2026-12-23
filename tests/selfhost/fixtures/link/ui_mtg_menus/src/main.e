@@ -11,7 +11,11 @@ use e.ui.datagrid as dg
 use e.ui.navigation
 use e.ui.testing
 use e.ui.widget
+use e.ui.app
+use e.ui.control
+use e.ui.window
 use mtg.demo
+use mtg.dialogs
 use mtg.mainmenu
 use mtg.screens as mtg
 
@@ -86,6 +90,121 @@ fn differing(x: []const u8, y: []const u8) -> usize {
         i += 4usize
     }
     ret n
+}
+
+@import("user32.dll", "PostMessageW")
+extern fn post_message(handle: usize, message: u32, first: usize, second: usize) -> i32
+@import("user32.dll", "GetWindow")
+extern fn related_window(handle: usize, relation: u32) -> usize
+@import("user32.dll", "IsWindowEnabled")
+extern fn is_enabled(handle: usize) -> i32
+@import("user32.dll", "IsWindow")
+extern fn is_window(handle: usize) -> i32
+
+// The dialog a slot holds, drawn as its window draws it (uncut), then the named button pressed.
+fn press(h: *testing.Harness, m: *demo.Model, now: *i64, k: usize, label: str, scratch: []u8) {
+    var step = 0usize
+    while step < 3usize {
+        var frame = mem.arena_from(scratch)
+        let (node, node_error) = dialogs.panel(&frame, m, k)
+        check(node_error == ok, 50)
+        *now = *now + 250000000i64
+        check(testing.pump(h, node, time.Instant { nanos: *now }) == ok, 51)
+        step += 1usize
+    }
+    let found = testing.by_text(h, label)
+    if found.count == 0usize { say("no button on slot ", k) }
+    check(found.count > 0usize, 52)
+    let (state, state_error) = testing.state_of(h)
+    check(state_error == ok, 53)
+    let (box, has_box) = widget.bounds_of(state.runtime, found.element)
+    check(has_box, 54)
+    check(testing.tap(h, box.x + box.width / 2.0, box.y + box.height / 2.0) == ok, 55)
+}
+
+fn open_dialog(m: *demo.Model, which: u8) -> usize {
+    let pool = &m.main.grids.pool_grid
+    if which == 15u8 {
+        dg.open_sort_dialog(pool)
+        ret 1usize
+    }
+    if which == 20u8 {
+        dg.open_rules_manager(pool)
+        ret 2usize
+    }
+    m.grid.app_open = which
+    ret 0usize
+}
+
+fn buttons(h: *testing.Harness, m: *demo.Model, now: *i64, scratch: []u8) {
+    let whiches = [21]u8{ 2u8, 2u8, 3u8, 4u8, 5u8, 6u8, 6u8, 8u8, 8u8, 9u8, 9u8, 12u8, 12u8, 13u8, 13u8, 15u8, 15u8, 20u8, 20u8, 0u8, 0u8 }
+    let labels = [21]str{ "OK", "Cancel", "Close", "Close", "OK", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "OK", "Cancel", "", "" }
+    var i = 0usize
+    while i < 19usize {
+        let k = open_dialog(m, whiches[i])
+        check(dialogs.wanted(m, k) == whiches[i], 56)
+        press(h, m, now, k, labels[i], scratch)
+        if dialogs.wanted(m, k) != 0u8 {
+            say("still open after the button, dialog ", usize(whiches[i]))
+            say("  button number ", i)
+        }
+        check(dialogs.wanted(m, k) == 0u8, 57)
+        i += 1usize
+    }
+}
+
+fn blank(m: *demo.Model, ctx: *widget.BuildContext) -> (widget.Node, err) {
+    var none: []const widget.Node = zero
+    ret (widget.box(0u64, control.sized_style(1.0, 1.0), none), ok)
+}
+
+fn turn(host: *dialogs.Host) {
+    var i = 0usize
+    while i < 4usize {
+        let (more, main_error) = app.step(&host.main, time.millis(1i64))
+        check(main_error == ok, 70)
+        check(dialogs.pump(host) == ok, 71)
+        i += 1usize
+    }
+}
+
+// Real windows: a dialog is an OS window of its own, owned by the main window, which takes no input while it is up.
+fn windows(a: *mem.Arena, m: *demo.Model) {
+    let options = app.Options { window: window.Options { title: "MTG Studio test", width: 786u32, height: 595u32, min_width: 0u32, min_height: 0u32, resizable: false, transparent: false, mode: .Windowed }, widget_limits: widget.Limits { max_elements: 1024usize, max_states: 256usize, state_bytes: 4096usize, state_classes: 16u16, max_depth: 32u16, max_commands: 4096usize }, frame_arena_bytes: 1048576usize, event_capacity: 256usize, backend: .Cpu }
+    let (main_window, init_error) = app.init[demo.Model](a, options, app.Builder[demo.Model] { ctx: m, build: blank })
+    check(init_error == ok, 60)
+    var running = main_window
+    let (handle, handle_error) = app.host_window(&running)
+    check(handle_error == ok, 61)
+    let (main_hwnd, _, native_error) = os.window_native(handle)
+    check(native_error == ok, 62)
+    let (host, host_error) = dialogs.create(a, m, running, main_hwnd, 1.0)
+    check(host_error == ok, 63)
+
+    // About, closed by the program
+    mtg.menu_command(&m.main, &m.grid, 12usize)
+    turn(host)
+    check(host.slots[0usize].open, 64)
+    let about = host.slots[0usize].hwnd
+    check(about != main_hwnd && is_window(about) != 0i32, 65)
+    check(related_window(about, 4u32) == main_hwnd, 66)
+    check(is_enabled(main_hwnd) == 0i32, 67)
+    dg.close_app_window(&m.grid)
+    turn(host)
+    check(!host.slots[0usize].open && is_window(about) == 0i32, 68)
+    check(is_enabled(main_hwnd) != 0i32, 69)
+
+    // Sort, closed by the window's own close button (0x10 is WM_CLOSE)
+    mtg.menu_command(&m.main, &m.grid, 15usize)
+    turn(host)
+    check(host.slots[1usize].open, 72)
+    let sort = host.slots[1usize].hwnd
+    let posted = post_message(sort, 16u32, 0usize, 0usize)
+    turn(host)
+    check(!host.slots[1usize].open && is_window(sort) == 0i32, 73)
+    check(dialogs.wanted(m, 1usize) == 0u8, 74)
+    check(is_enabled(main_hwnd) != 0i32, 75)
+    check(app.close(&host.main) == ok, 76)
 }
 
 fn main(a: *mem.Arena, args: []str) -> err {
@@ -173,6 +292,23 @@ fn main(a: *mem.Arena, args: []str) -> err {
         }
         k += 1usize
     }
+
+    let pool = &m.main.grids.pool_grid
+    pool.sort_dialog_open = false
+    pool.rules_dialog_open = false
+    let (scratch, scratch_error) = mem.alloc[u8](a, 33554432usize)
+    check(scratch_error == ok, 14)
+    m.grid.hosted = true
+    pool.hosted = true
+    // the dialogs are larger than the main window, so their buttons are pressed on a screen that holds them
+    let (made_wide, wide_error) = testing.harness(a, &runtime, 1200u32, 1000u32, 1.0)
+    check(wide_error == ok, 15)
+    var wide = made_wide
+    let (wide_state, wide_state_error) = testing.state_of(&wide)
+    check(wide_state_error == ok, 16)
+    wide_state.frame_storage = frame_bytes
+    buttons(&wide, m, &now, scratch)
+    windows(a, m)
 
     ret ok
 }

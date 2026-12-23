@@ -54551,3 +54551,16 @@ too): each of the thirty wired ids is on a menu, and picking it draws and change
 the window from drawing. A dialog taller than the window leaves its lowest controls no height; a control's face inside its border
 then measures -2, and `e.gfx.scene.push` refused the whole frame as `Invalid`. A `FillRect` with a finite negative width or height
 is now accepted and records nothing, which covers every control at once. Such a dialog is still cut off by the window.
+
+## D8231 — MTG Studio's dialogs are OS windows of their own
+
+v3's dialogs are native windows, so a dialog drawn inside the main window is wrong: it cannot leave it, and one taller
+than it (Update Prices) loses its buttons. The application, not the toolkit, decides this: `e.ui.datagrid` only takes a
+`hosted` flag that stops a grid drawing its own windows, and `mtg.dialogs` opens, steps and closes one `app.App` for
+each, owned by the window it opens over (GWLP_HWNDPARENT) and modal to it (EnableWindow). The panels still draw v3's
+title bar, which the OS window already has, so it is cut off with a scroll held at that offset, which lays the panel out
+at full size and keeps hit testing right. Each dialog's size is a table in `mtg.dialogs`.
+
+`ui_mtg_menus` presses every dialog's OK, Cancel and Close and opens real windows to check ownership, modality and both
+ways of closing. Known ceiling: a dialog larger than the screen (Update Prices is 810 logical pixels tall) is still cut
+off by the screen itself.

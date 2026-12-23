@@ -179,6 +179,8 @@ star: [324]u32,
 star_size: usize,
 document_title: str,
 app_open: u8,
+// The application shows the grid's windows as OS windows of its own, so the grid draws none of them.
+hosted: bool,
 app_home: u8,
 app_ctx: *void,
 app_panel: fn(*void, *mem.Arena, *Grid, u8) -> (widget.Node, err),
@@ -6211,6 +6213,10 @@ fn fmt_layers(a: *mem.Arena, grid: *Grid, base: widget.Node) -> (widget.Node, er
 }
 
 fn wiz_panel(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
+    if grid.hosted && grid.app_home != 0u8 && grid.app_open != 0u8 {
+        let (home, home_error) = grid.app_panel(grid.app_ctx, a, grid, grid.app_home)
+        ret (home, home_error)
+    }
     if grid.app_open != 0u8 {
         if grid.app_home != 0u8 && grid.app_open != grid.app_home {
             let (over, over_error) = app_over_home(a, grid)
@@ -7672,7 +7678,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
     while window_pass < 4usize {
     let which = window_order[window_pass]
     window_pass += 1usize
-    if which == 3u8 && grid.crit_open {
+    if which == 3u8 && grid.crit_open && !grid.hosted {
         let (crit_node, crit_error) = criteria_panel(a, grid)
         if crit_error != ok { ret (zero, crit_error) }
         let crit_size = widget.surface_size(theme.runtime)
@@ -7683,7 +7689,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
         parts[n] = widget.overlay(grid.key + MENU_KEY + 699902u64, widget.Overlay { anchor: 0u64, placement: .At, offset: geometry.Point { x: grid.win_x[3usize], y: grid.win_y[3usize] }, modal: false, dismiss: zero }, style.defaults(), crit_held[0usize..1usize])
         n += 1usize
     }
-    if which == 1u8 && grid.rules_dialog_open {
+    if which == 1u8 && grid.rules_dialog_open && !grid.hosted {
         let (rules_panel, rules_panel_error) = rules_dialog_panel(a, grid)
         if rules_panel_error != ok { ret (zero, rules_panel_error) }
         let rules_size = widget.surface_size(theme.runtime)
@@ -7694,7 +7700,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
         parts[n] = widget.overlay(grid.key + MENU_KEY + 699901u64, widget.Overlay { anchor: 0u64, placement: .At, offset: geometry.Point { x: grid.win_x[1usize], y: grid.win_y[1usize] }, modal: false, dismiss: zero }, style.defaults(), rules_held[0usize..1usize])
         n += 1usize
     }
-    if which == 0u8 && grid.sort_dialog_open {
+    if which == 0u8 && grid.sort_dialog_open && !grid.hosted {
         let (dialog, dialog_error) = sort_dialog_panel(a, grid)
         if dialog_error != ok { ret (zero, dialog_error) }
         let size = widget.surface_size(theme.runtime)
@@ -7705,7 +7711,7 @@ fn with_menus(a: *mem.Arena, grid: *Grid, inner: widget.Node) -> (widget.Node, e
         parts[n] = widget.overlay(grid.key + MENU_KEY + 699900u64, widget.Overlay { anchor: 0u64, placement: .At, offset: geometry.Point { x: grid.win_x[0usize], y: grid.win_y[0usize] }, modal: false, dismiss: zero }, style.defaults(), shown[0usize..1usize])
         n += 1usize
     }
-    if which == 2u8 && grid.wiz_open {
+    if which == 2u8 && grid.wiz_open && !grid.hosted {
         let (wiz_node, wiz_error) = wiz_panel(a, grid)
         if wiz_error != ok { ret (zero, wiz_error) }
         let wiz_size = widget.surface_size(theme.runtime)
