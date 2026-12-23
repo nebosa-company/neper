@@ -5136,4 +5136,8 @@ D8228	1008	MTG Studio's menu items run, and its dialogs open over the main windo
 D8229	999	A runnable MTG Studio window, over sample data
 D8230	738	Every wired menu item is picked by a test, and a squeezed rectangle paints nothing
 D8231	1015	MTG Studio's dialogs are OS windows of their own
-D8233	877	every level the tree nests is counted, and a full parser pool is not a syntax error
+D8232	590	A dialog taller than the screen scrolls
+D8233	357	MTG Studio's main window draws no title bar of its own
+D8234	472	A dialog's drawn title bar is cut whole, and a dialog stays on the screen
+D8235	366	Card Art Preview covers the screen
+D8236	877	every level the tree nests is counted, and a full parser pool is not a syntax error

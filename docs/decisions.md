@@ -54565,7 +54565,36 @@ at full size and keeps hit testing right. Each dialog's size is a table in `mtg.
 ways of closing. Known ceiling: a dialog larger than the screen (Update Prices is 810 logical pixels tall) is still cut
 off by the screen itself.
 
-## D8233 — every level the tree nests is counted, and a full parser pool is not a syntax error
+## D8232 — A dialog taller than the screen scrolls
+
+A dialog window is never taller than the monitor's work area less its own frame, and it is kept above the work area's
+bottom edge. What does not fit scrolls with the wheel, under a thin position indicator. This removes the ceiling D8231
+recorded.
+
+The wheel goes to the innermost scroll view under the pointer and does not pass on. The two held scrolls that cut off
+the drawn title bar were innermost, so a wheel over any dialog brought the title bar back; a third one inside them now
+takes the wheel and moves only what does not fit.
+
+## D8233 — MTG Studio's main window draws no title bar of its own
+
+In an application window (`grid.hosted`) the main window is what v3's form holds inside its title bar and border,
+784 by 561 logical pixels, and Windows draws the frame. Drawn on the harness's screen it keeps v3's title bar and
+border, so the captures it is compared with are unchanged.
+
+## D8234 — A dialog's drawn title bar is cut whole, and a dialog stays on the screen
+
+Five dialogs draw their title bar one logical pixel lower than the rest, inside a frame, so they are cut at 33; at
+150% the row left in showed as a red line. `ui_mtg_menus` draws every dialog at 150% and looks for the close
+button's red below its cut. A dialog is also kept inside the work area sideways, not only top and bottom: one wider
+than its owner was centred off the screen.
+
+## D8235 — Card Art Preview covers the screen
+
+As v3's, the preview is a frameless full-screen window: the card is as tall as the screen, the texts stand in its
+corners, and Escape (v3's Exit shortcut) or Alt+F4 closes it. It covers the primary screen only, the one the
+window module's full-screen mode covers. v3's preview menu and its other keys are not built.
+
+## D8236 — every level the tree nests is counted, and a full parser pool is not a syntax error
 
 D341's bound of 128 had two holes: a postfix chain `a.b.c…` and nested `switch` statements (an arm
 has no block of its own) built trees the later passes recurse over, and 20,000 of them ended in a
