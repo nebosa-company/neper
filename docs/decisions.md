@@ -54614,3 +54614,10 @@ settled. Taken from DevExpress's source instead of a new v3 recording: there is 
 search, and any change of the focused record cancels it (`TcxCustomDataController.FocusedNotification`). The grid now
 drops the typed text on a click, a keyboard move, the navigator and a group row, keeping it only across its own
 next / previous match. Shift and Ctrl clicks on headers and rows already behaved so and are now tested.
+
+## D8238 — the filter row applies a second after the last key, as v3's does
+
+v3 sets `FilterRow.ApplyChanges := fracDelayed` with `ApplyInputDelay := 1000`. With the v3 look the grid now holds
+what is typed and tells the application one second after the last key, at once on Enter or on picking a card, and at
+once for the previous column when typing moves to another. Without the look it still applies on every key. The
+operator menu and the clear button stay immediate.

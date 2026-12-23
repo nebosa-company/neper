@@ -72,7 +72,7 @@ application, not the grid widget. Written 2026-10-14; the evidence column names 
 | Group row focus, double click, box | matched | N1 (D2424) |
 | Group footers (29 px) | matched | F3-group-footer-height (D2423) |
 | Group summaries and footer summaries (format strings) | untested | `Count: #`, `$#0.00` formats compared once, not exhaustively |
-| Filter row (Options > Grids, Show Filter Row) | matched (white 28 px row under the header, `=` sign and flat editor per column, funnel in the indicator column, light blue while an editor has the keyboard, the twelve operators with v3's pictures, typing is not a search) / untested (the 1000 ms delay, per-type default operators, Enter in the editor) | FR1-FR7 (D2475-D2479) |
+| Filter row (Options > Grids, Show Filter Row) | matched (white 28 px row under the header, `=` sign and flat editor per column, funnel in the indicator column, light blue while an editor has the keyboard, the twelve operators with v3's pictures, typing is not a search) / untested (per-type default operators); the 1000 ms delay and Enter in the editor follow D8238 | FR1-FR7 (D2475-D2479) |
 | Advanced Filter (criteria editor) | matched (structure, conditions, group operator) / differs (the group, column and operator words open lists, D2449 and D2450, v3's lists of the last two not recorded; no nesting, no Open/Save) | AF1-advanced-filter (D2434) |
 | Filter Card Pool dialog (blocks / formats / editions) | app | AF1-filter-card-pool-v3 |
 | Incremental search, next/previous, prefix mark, no timeout | matched | S3, S5-search-prefix (D2427) |

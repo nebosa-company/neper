@@ -1809,6 +1809,39 @@ fn main(a: *mem.Arena, args: []str) -> err {
     if settle(&harness, root_cx, 230000000000i64) != ok { os.exit(622) }
     if !tap_key(&harness, &runtime, dg.row_key(&grid_cx, grp.visible_row(&app.grouping, 1usize))) { os.exit(623) }
     if !grid_cx.editing { os.exit(624) }
+    // v3 applies what is typed in the filter row a second after the last key (ApplyInputDelay 1000), at once on
+    // Enter or when a row is picked, and at once when typing moves to another column
+    mem.reset(&f, 0usize)
+    let (root_wait, wait_error) = dg.build(&f, &grid_cx, &theme, 400.0)
+    if wait_error != ok { os.exit(929) }
+    if testing.pump(&harness, root_wait, time.Instant { nanos: 232000000000i64 }) != ok { os.exit(930) }
+    var typed = dg.FilterPick { grid: &grid_cx, spec: 0usize }
+    var calls = app.filter_calls
+    if dg.on_filter(mem.cast[*void](&typed), "a") != ok || app.filter_calls != calls { os.exit(931) }
+    if testing.pump(&harness, root_wait, time.Instant { nanos: 232500000000i64 }) != ok { os.exit(932) }
+    mem.reset(&f, 0usize)
+    let (root_early, early_error) = dg.build(&f, &grid_cx, &theme, 400.0)
+    if early_error != ok || app.filter_calls != calls { os.exit(933) }
+    if testing.pump(&harness, root_early, time.Instant { nanos: 233100000000i64 }) != ok { os.exit(934) }
+    mem.reset(&f, 0usize)
+    let (root_due, due_error) = dg.build(&f, &grid_cx, &theme, 400.0)
+    if due_error != ok || app.filter_calls != calls + 1usize { os.exit(935) }
+    calls = app.filter_calls
+    if dg.on_filter(mem.cast[*void](&typed), "ab") != ok || dg.on_row_enter(mem.cast[*void](&grid_cx)) != ok || app.filter_calls != calls + 1usize { os.exit(936) }
+    if dg.on_filter(mem.cast[*void](&typed), "abc") != ok || dg.on_pick(mem.cast[*void](&grid_cx), dg.row_key(&grid_cx, grp.visible_row(&app.grouping, 0usize))) != ok || app.filter_calls != calls + 2usize { os.exit(937) }
+    var other = dg.FilterPick { grid: &grid_cx, spec: 1usize }
+    if dg.on_filter(mem.cast[*void](&typed), "a") != ok || dg.on_filter(mem.cast[*void](&other), "b") != ok || app.filter_calls != calls + 3usize || app.filter_spec != 0usize { os.exit(938) }
+    // and a real Enter in the filter box, not only the handler
+    grid_cx.filter_visible = true
+    mem.reset(&f, 0usize)
+    let (root_box, box_error) = dg.build(&f, &grid_cx, &theme, 400.0)
+    if box_error != ok || settle(&harness, root_box, 233200000000i64) != ok { os.exit(940) }
+    if widget.focus_key(&runtime, 12100u64 + dg.FILTER_KEY + u64(grid_cx.origin[0usize])) != ok { os.exit(941) }
+    calls = app.filter_calls
+    if dg.on_filter(mem.cast[*void](&typed), "ab") != ok || testing.press_key(&harness, 13u32, zero) != ok || app.filter_calls != calls + 1usize { os.exit(942) }
+    grid_cx.filter_visible = false
+    // leave no filter behind: the second column's empty text is applied by Enter
+    if dg.on_filter(mem.cast[*void](&typed), "") != ok || dg.on_filter(mem.cast[*void](&other), "") != ok || dg.on_row_enter(mem.cast[*void](&grid_cx)) != ok { os.exit(939) }
     // 35. export: the shown columns and the rows on screen as CSV, header first
     let (csv, csv_error) = dg.export_string(&f, &grid15, dg.EXPORT_CSV, false, 3usize)
     if csv_error != ok { os.exit(601) }

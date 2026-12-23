@@ -358,6 +358,10 @@ cust_rgb: u32,
     search_within: bool,
     search_buf: []u8,
     search_len: usize,
+    // text typed in the filter row and not applied yet (v3's ApplyInputDelay)
+    filter_wait: bool,
+    filter_wait_spec: usize,
+    filter_due: i64,
     find_visible: bool,
     find_buf: []u8,
     find_len: usize,
@@ -8612,6 +8616,7 @@ fn set_enter_action(grid: *Grid, action: u8) { grid.enter_action = action }
 
 fn on_row_enter(ctx: *void) -> err {
     let grid = mem.cast[*Grid](ctx)
+    if grid.filter_wait { ret apply_filter(grid) }
     if grid.editing || grid.read_only { ret ok }
     // Enter must never end the program: a row that is not in the tree to take the focus is no error here
     if grid.enter_action == 1u8 {
@@ -10415,6 +10420,8 @@ fn on_box_tap(ctx: *void, g: widget.Gesture) -> err {
 // A tap on a group row focuses it; on a data row it selects it and tells the application.
 fn on_pick(ctx: *void, value: widget.Key) -> err {
     let grid = mem.cast[*Grid](ctx)
+    // leaving the filter row for a card applies what was typed there
+    if grid.filter_wait { try apply_filter(grid) }
     let base = grid.key + KEY_BASE
     let rows = u64(table.capacity(grid.t))
     if value < base { ret ok }
@@ -10610,9 +10617,23 @@ fn on_filter_pop_dismiss(ctx: *void) -> err {
 
 fn on_filter(ctx: *void, value: str) -> err {
     let pick = mem.cast[*FilterPick](ctx)
-    pick.grid.filter_lens[pick.spec] = value.len
-    pick.grid.filter_off = false
-    ret pick.grid.events.filter_changed(pick.grid.events.ctx, pick.spec, value)
+    let grid = pick.grid
+    // one timer, as v3's: typing in another column applies the first column's text at once
+    if grid.filter_wait && grid.filter_wait_spec != pick.spec { try apply_filter(grid) }
+    grid.filter_lens[pick.spec] = value.len
+    grid.filter_off = false
+    grid.filter_wait = true
+    grid.filter_wait_spec = pick.spec
+    if !grid.look.on || mem.address_of(grid.theme) == 0usize || mem.address_of(grid.theme.runtime) == 0usize { ret apply_filter(grid) }
+    // v3 applies a second after the last key
+    grid.filter_due = widget.frame_time(grid.theme.runtime).nanos + 1000000000i64
+    widget.request_animation_frame(grid.theme.runtime)
+    ret ok
+}
+
+fn apply_filter(grid: *Grid) -> err {
+    grid.filter_wait = false
+    ret grid.events.filter_changed(grid.events.ctx, grid.filter_wait_spec, filter_value(grid, grid.filter_wait_spec))
 }
 
 fn on_scroll(ctx: *void, value: f32) -> err {
@@ -12507,6 +12528,9 @@ fn group_box(a: *mem.Arena, grid: *Grid) -> (widget.Node, err) {
 // current row and the application hears `row_picked`.
 fn follow_focus(grid: *Grid, theme: *const control.Theme) -> err {
     if mem.address_of(theme.runtime) == 0usize { ret ok }
+    if grid.filter_wait {
+        if widget.frame_time(theme.runtime).nanos >= grid.filter_due { try apply_filter(grid) } else { widget.request_animation_frame(theme.runtime) }
+    }
     if grid.editing && grid.edit_focus_pending {
         // the editor takes the keyboard as soon as it stands in the tree
         if widget.focus_key(theme.runtime, grid.key + EDIT_KEY) == ok { grid.edit_focus_pending = false }
